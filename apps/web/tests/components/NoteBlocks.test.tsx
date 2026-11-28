@@ -24,6 +24,14 @@ const PAYLOADS = [
   "<style>body { display: none }</style>",
   '<math><mtext><table><mglyph><style><img src=x onerror="window.__xss = 1">',
   '<object data="https://attacker.example"></object><embed src="https://attacker.example">',
+  '<svg><a xlink:href="javascript:window.__xss = 1"><text>x</text></a><animate onbegin="window.__xss = 1"/></svg>',
+  '<p style="position: fixed; inset: 0; background: red">cover</p>',
+  '<a href="vbscript:msgbox(1)">link</a><a href=" javascript:window.__xss = 1">link</a>',
+  '<form><input type="text" name="password" formaction="javascript:window.__xss = 1"></form>',
+  '<noscript><p title="</noscript><img src=x onerror=window.__xss=1>">',
+  '<svg></p><style><a id="</style><img src=1 onerror=window.__xss=1>">',
+  '<table><tr><td><iframe srcdoc="<script>parent.__xss = 1</script>"></iframe></td></tr></table>',
+  '<base href="https://attacker.example/"><meta http-equiv="refresh" content="0;url=https://attacker.example">',
 ];
 
 /** The same in Markdown's own syntax, which the HTML filter does not see. */
@@ -123,5 +131,59 @@ describe("NoteBlocks against a crafted note", () => {
     expectInert(container);
     expect(container.textContent).toContain(PAYLOADS[0]);
     expect(container.textContent).toContain(PAYLOADS[4]);
+  });
+});
+
+describe("NoteBlocks with HTML in Markdown", () => {
+  function renderMarkdown(text: string) {
+    return renderBlocks([{ type: "text", format: "markdown", text }]);
+  }
+
+  it("renders the HTML GitHub allows", () => {
+    const container = renderMarkdown(
+      [
+        "<h4>Heading</h4>",
+        "Line one<br />line two, <b>bold</b>, <i>italic</i>, <kbd>Ctrl</kbd>, H<sub>2</sub>O, x<sup>2</sup>",
+        "<details><summary>More</summary>\n\nHidden **Markdown** inside\n\n</details>",
+        '<a href="https://example.com" title="Example">a link</a>',
+      ].join("\n\n"),
+    );
+    expectInert(container);
+    expect(container.querySelector("h4")?.textContent).toBe("Heading");
+    expect(container.querySelector("br")).not.toBeNull();
+    expect(container.querySelector("b")?.textContent).toBe("bold");
+    expect(container.querySelector("kbd")?.textContent).toBe("Ctrl");
+    expect(container.querySelector("sub")?.textContent).toBe("2");
+    expect(container.querySelector("sup")?.textContent).toBe("2");
+    expect(container.querySelector("details summary")?.textContent).toBe("More");
+    expect(container.querySelector("details strong")?.textContent).toBe("Markdown");
+    expect(container.querySelector("a")?.getAttribute("href")).toBe("https://example.com");
+  });
+
+  it("prefixes ids and names, so a note cannot clobber the page", () => {
+    const container = renderMarkdown('<p id="root">a</p><a name="config">b</a>');
+    expect(container.querySelector("p")?.id).toBe("user-content-root");
+    expect(container.querySelector("a")?.getAttribute("name")).toBe("user-content-config");
+  });
+
+  it("drops styles and classes from HTML", () => {
+    const container = renderMarkdown('<p style="color: red" class="fixed inset-0">text</p>');
+    const paragraph = container.querySelector("p");
+    expect(paragraph?.getAttribute("style")).toBeNull();
+    expect(paragraph?.getAttribute("class")).toBeNull();
+  });
+
+  it("shows an HTML image as its alt text and never loads it", () => {
+    const container = renderMarkdown('<img src="/api/logout" alt="a picture">');
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.textContent).toContain("a picture");
+  });
+
+  it("keeps markup inside an HTML code element as markup", () => {
+    const container = renderMarkdown(
+      '<pre><code class="language-js"><b>bold</b> code</code></pre>',
+    );
+    expectInert(container);
+    expect(container.querySelector("code b")?.textContent).toBe("bold");
   });
 });
