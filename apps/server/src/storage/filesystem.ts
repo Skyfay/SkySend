@@ -1,9 +1,12 @@
 import { createReadStream, createWriteStream } from "node:fs";
-import { chmod, mkdir, unlink, stat, access, rm } from "node:fs/promises";
+import { chmod, mkdir, readdir, unlink, stat, access, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { StorageBackend } from "./types.js";
+
+/** The name of a blob, which is all the orphan sweep may remove. */
+const BLOB_NAME = /^([a-f0-9-]{36})\.bin$/;
 
 /** Blobs are readable by the server's user only. */
 const FILE_MODE = 0o600;
@@ -123,6 +126,24 @@ export class FileStorage implements StorageBackend {
     } catch {
       return null;
     }
+  }
+
+  async removeOrphans(isKnown: (id: string) => boolean, minAgeMs: number): Promise<number> {
+    const before = Date.now() - minAgeMs;
+    let removed = 0;
+    for (const name of await readdir(this.uploadsDir)) {
+      const id = BLOB_NAME.exec(name)?.[1];
+      if (!id || isKnown(id)) continue;
+      try {
+        const info = await stat(this.getPath(id));
+        if (!info.isFile() || info.mtimeMs > before) continue;
+        await unlink(this.getPath(id));
+        removed++;
+      } catch {
+        // Gone meanwhile, or not removable now. The next sweep tries again.
+      }
+    }
+    return removed;
   }
 
   /** Remove the entire uploads directory. Used for testing cleanup. */

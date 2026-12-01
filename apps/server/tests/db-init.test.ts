@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { eq, sql } from "drizzle-orm";
-import { closeDatabase, initDatabase } from "../src/db/index.js";
+import { checkpointDatabase, closeDatabase, initDatabase } from "../src/db/index.js";
 import { notes, uploads } from "../src/db/schema.js";
 import { hashEncodedToken } from "../src/lib/request-validation.js";
 import { fakeBase64urlToken } from "./helpers.js";
@@ -96,6 +96,20 @@ describe("initDatabase", () => {
     for (const file of [dbFile, `${dbFile}-wal`].filter((f) => existsSync(f))) {
       expect(readFileSync(file).includes(auth)).toBe(false);
       expect(readFileSync(file).includes(owner)).toBe(false);
+    }
+  });
+
+  it("leaves nothing of a deleted row in the log after a checkpoint (GHSA-q6pj-x27g-57qg)", () => {
+    const db = initDatabase(dataDir);
+    const marker = "burned-note-marker-".repeat(64);
+    db.run(sql`CREATE TABLE burned (value TEXT)`);
+    db.run(sql`INSERT INTO burned (value) VALUES (${marker})`);
+    db.run(sql`DELETE FROM burned`);
+    const wal = join(dataDir, "db", "skysend.db-wal");
+    expect(readFileSync(wal).includes("burned-note-marker-")).toBe(true);
+    checkpointDatabase();
+    for (const file of [join(dataDir, "db", "skysend.db"), wal].filter((f) => existsSync(f))) {
+      expect(readFileSync(file).includes("burned-note-marker-")).toBe(false);
     }
   });
 });

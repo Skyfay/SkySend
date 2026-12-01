@@ -58,10 +58,8 @@ export function initDatabase(dataDir: string): ReturnType<typeof drizzle<typeof 
   const currentDir = dirname(fileURLToPath(import.meta.url));
   const migrationsFolder = join(currentDir, "migrations");
   migrate(_db, { migrationsFolder });
-  if (hashLegacyTokens(_db) > 0) {
-    // The tokens the update replaced would stay readable in the log until it wraps around.
-    sqlite.pragma("wal_checkpoint(TRUNCATE)");
-  }
+  // The tokens the update replaced would stay readable in the log until it wraps around.
+  if (hashLegacyTokens(_db) > 0) checkpointDatabase();
 
   return _db;
 }
@@ -72,6 +70,20 @@ export function initDatabase(dataDir: string): ReturnType<typeof drizzle<typeof 
 export function getDb(): ReturnType<typeof drizzle<typeof schema>> {
   if (!_db) throw new Error("Database not initialized. Call initDatabase() first.");
   return _db;
+}
+
+/**
+ * Moves the log into the database file and empties it. The log keeps the old versions of the
+ * pages a delete changed until it wraps around, so without this a burned note or a deleted share
+ * stayed in a copy of the data directory for weeks, despite secure_delete. A reader that holds
+ * the log back only delays it until a later call.
+ */
+export function checkpointDatabase(): void {
+  try {
+    _sqlite?.pragma("wal_checkpoint(TRUNCATE)");
+  } catch {
+    // Busy, the next delete tries again.
+  }
 }
 
 /**

@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import { getDb } from "../db/index.js";
+import { checkpointDatabase, getDb } from "../db/index.js";
 import { notes, type Note } from "../db/schema.js";
 import { getConfig } from "../lib/config.js";
 import {
@@ -431,6 +431,7 @@ noteRoute.delete("/:id", async (c) => {
   }
 
   db.delete(notes).where(eq(notes.id, id)).run();
+  checkpointDatabase();
 
   return c.json({ ok: true });
 });

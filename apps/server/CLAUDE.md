@@ -125,7 +125,9 @@ Use the Drizzle query builder. Raw SQL needs a comment explaining why.
 
 ## Storage
 
-`StorageBackend` in `src/storage/types.ts` is the contract: `init`, `save` (with the declared size when there is one), `createEmpty`, `appendChunk`, `finalizeChunkedUpload`, `createReadStream`, `delete`, `exists`, `size`, `clear`, `supportsPresignedUrls`, `getPresignedDownloadUrl`, `abortChunkedUpload`.
+`StorageBackend` in `src/storage/types.ts` is the contract: `init`, `save` (with the declared size when there is one), `createEmpty`, `appendChunk`, `finalizeChunkedUpload`, `createReadStream`, `delete`, `exists`, `size`, `clear`, `supportsPresignedUrls`, `getPresignedDownloadUrl`, `abortChunkedUpload`, `removeOrphans`.
+
+Deleting goes blob first, row second, and a row whose blob delete failed stays for a retry (`deleteBlobs` in `lib/cleanup.ts`, the owner delete route). `removeOrphanBlobs` runs at startup and hourly and removes blobs no row names that nobody wrote to for `ORPHAN_MIN_AGE_MS`, on S3 only multipart uploads, since a finished object is written together with its row. That makes `UPLOADS_DIR` and the bucket belong to one instance (GHSA-q6pj-x27g-57qg). A route or job that deletes rows calls `checkpointDatabase()` after it, or the log keeps the deleted rows for weeks.
 
 `createStorage(config)` returns `FileStorage` or, for `STORAGE_BACKEND=s3`, dynamically imports `S3Storage` so the AWS SDK stays out of the filesystem deployment. Keep that dynamic import.
 

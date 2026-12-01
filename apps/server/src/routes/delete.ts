@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { eq } from "drizzle-orm";
-import { getDb } from "../db/index.js";
+import { checkpointDatabase, getDb } from "../db/index.js";
 import { uploads } from "../db/schema.js";
 import { ownerMiddleware } from "../middleware/auth.js";
 import type { Upload } from "../db/schema.js";
@@ -19,11 +19,11 @@ export function createDeleteRoute(storage: StorageBackend) {
     const upload = c.get("upload");
     const db = getDb();
 
-    // Delete from database first
-    db.delete(uploads).where(eq(uploads.id, upload.id)).run();
-
-    // Delete file from disk (non-blocking, best-effort)
+    // The blob goes first. When its delete fails the row stays, so the owner can try again and
+    // the blob is not left without anything that would ever remove it (GHSA-q6pj-x27g-57qg).
     await storage.delete(upload.id);
+    db.delete(uploads).where(eq(uploads.id, upload.id)).run();
+    checkpointDatabase();
 
     return c.json({ ok: true });
   });

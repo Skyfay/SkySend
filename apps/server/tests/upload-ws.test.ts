@@ -11,6 +11,7 @@ import type { FileStorage } from "../src/storage/filesystem.js";
 // Mocks - order matters (hoisted before the route import).
 vi.mock("../src/db/index.js", () => ({
   getDb: vi.fn(),
+  checkpointDatabase: vi.fn(),
   initDatabase: vi.fn(),
 }));
 vi.mock("../src/lib/config.js", () => ({

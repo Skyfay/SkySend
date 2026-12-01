@@ -12,7 +12,7 @@ import { renderIndexHtml } from "./lib/index-html.js";
 import { createAssetHandler, hasFileExtension } from "./lib/static-assets.js";
 import { initDatabase, closeDatabase } from "./db/index.js";
 import { createStorage } from "./storage/index.js";
-import { startCleanupJob, runCleanup } from "./lib/cleanup.js";
+import { removeOrphanBlobs, startCleanupJob, runCleanup } from "./lib/cleanup.js";
 import { createRequestLogger } from "./middleware/request-logger.js";
 import { createRateLimiter, setTrustedProxies, skipsRateLimit } from "./middleware/rate-limit.js";
 import { createUploadQuota } from "./middleware/quota.js";
@@ -70,6 +70,14 @@ try {
   console.error("[startup] Initial cleanup failed:", describeError(err));
   process.exit(1);
 }
+
+// No session survives a restart, so what the cut off uploads wrote goes now. A storage that
+// cannot be listed does not stop the start, the hourly sweep tries again.
+removeOrphanBlobs(storage)
+  .then((removed) => {
+    if (removed > 0) console.log(`[cleanup] Removed ${removed} orphaned blob(s)`);
+  })
+  .catch((err) => console.error("[startup] Orphan sweep failed:", describeError(err)));
 
 const stopCleanup = startCleanupJob(storage, config.CLEANUP_INTERVAL);
 

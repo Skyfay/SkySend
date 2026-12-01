@@ -20,6 +20,7 @@ import type { StorageBackend } from "../src/storage/types.js";
 // Mock both db and config modules
 vi.mock("../src/db/index.js", () => ({
   getDb: vi.fn(),
+  checkpointDatabase: vi.fn(),
   initDatabase: vi.fn(),
 }));
 
@@ -928,6 +929,25 @@ describe("routes", () => {
   // ── Delete ──────────────────────────────────────────
 
   describe("DELETE /api/upload/:id", () => {
+    it("keeps the row when the blob cannot be deleted, so the owner can try again (GHSA-q6pj-x27g-57qg)", async () => {
+      const ownerToken = fakeBase64urlToken();
+      insertTestUpload(dbCtx.db, { ownerToken });
+      vi.spyOn(storage, "delete").mockRejectedValueOnce(new Error("EACCES"));
+      const app = new Hono();
+      app.onError((_err, c) => c.json({ error: "Internal server error" }, 500));
+      app.route("/api/upload", createDeleteRoute(storage));
+      const del = () =>
+        app.request(`/api/upload/${TEST_UUID}`, {
+          method: "DELETE",
+          headers: { "X-Owner-Token": ownerToken },
+        });
+
+      expect((await del()).status).toBe(500);
+      expect(dbCtx.db.select().from(uploads).all()).toHaveLength(1);
+      expect((await del()).status).toBe(200);
+      expect(dbCtx.db.select().from(uploads).all()).toHaveLength(0);
+    });
+
     it("should delete upload with valid owner token", async () => {
       const ownerToken = fakeBase64urlToken();
       insertTestUpload(dbCtx.db, { ownerToken });

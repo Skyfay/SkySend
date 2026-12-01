@@ -1,7 +1,7 @@
 import { Hono, type Context } from "hono";
 import { and, asc, eq, gt, sql } from "drizzle-orm";
 import { Readable } from "node:stream";
-import { getDb } from "../db/index.js";
+import { checkpointDatabase, getDb } from "../db/index.js";
 import { fileRequests, requestUploads, type FileRequest } from "../db/schema.js";
 import { getConfig } from "../lib/config.js";
 import { deleteFileRequest } from "../lib/cleanup.js";
@@ -200,6 +200,7 @@ export function createInboxRoute({ storage, lockout }: InboxRouteOptions) {
 
     await storage.delete(upload.id);
     db.delete(requestUploads).where(eq(requestUploads.id, upload.id)).run();
+    checkpointDatabase();
     return c.json({ ok: true });
   });
 

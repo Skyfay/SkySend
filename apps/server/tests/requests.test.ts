@@ -23,6 +23,7 @@ import type { FileStorage } from "../src/storage/filesystem.js";
 
 vi.mock("../src/db/index.js", () => ({
   getDb: vi.fn(),
+  checkpointDatabase: vi.fn(),
   initDatabase: vi.fn(),
 }));
 

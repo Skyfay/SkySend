@@ -1,4 +1,5 @@
 import { describe, expect, it, beforeEach, afterEach, vi } from "vitest";
+import { utimesSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import { createTestDb, createTestStorage, insertTestUpload, insertTestNote, TEST_UUID } from "./helpers.js";
 import { uploads, notes } from "../src/db/schema.js";
@@ -6,10 +7,16 @@ import { uploads, notes } from "../src/db/schema.js";
 // We need to mock getDb since cleanup.ts imports it directly
 vi.mock("../src/db/index.js", () => ({
   getDb: vi.fn(),
+  checkpointDatabase: vi.fn(),
 }));
 
 import { getDb } from "../src/db/index.js";
-import { runCleanup, startCleanupJob } from "../src/lib/cleanup.js";
+import {
+  ORPHAN_MIN_AGE_MS,
+  removeOrphanBlobs,
+  runCleanup,
+  startCleanupJob,
+} from "../src/lib/cleanup.js";
 
 describe("cleanup", () => {
   let dbCtx: ReturnType<typeof createTestDb>;
@@ -55,6 +62,41 @@ describe("cleanup", () => {
 
     // File should be gone
     expect(await storageCtx.storage.exists(id)).toBe(false);
+  });
+
+  it("keeps the row of an upload whose blob could not be deleted, and retries (GHSA-q6pj-x27g-57qg)", async () => {
+    insertTestUpload(dbCtx.db, { id: TEST_UUID, expiresAt: new Date(Date.now() - 1000) });
+    await storageCtx.storage.save(TEST_UUID, createStream(new Uint8Array([1])));
+    const remove = vi
+      .spyOn(storageCtx.storage, "delete")
+      .mockRejectedValueOnce(new Error("EACCES"));
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    expect(await runCleanup(storageCtx.storage)).toBe(0);
+    expect(dbCtx.db.select().from(uploads).all()).toHaveLength(1);
+
+    expect(await runCleanup(storageCtx.storage)).toBe(1);
+    expect(remove).toHaveBeenCalledTimes(2);
+    expect(await storageCtx.storage.exists(TEST_UUID)).toBe(false);
+  });
+
+  it("removes old blobs that no row names, and nothing else (GHSA-q6pj-x27g-57qg)", async () => {
+    const orphan = "650e8400-e29b-41d4-a716-446655440000";
+    const fresh = "750e8400-e29b-41d4-a716-446655440000";
+    insertTestUpload(dbCtx.db, { id: TEST_UUID });
+    for (const id of [TEST_UUID, orphan, fresh]) {
+      await storageCtx.storage.save(id, createStream(new Uint8Array([1])));
+    }
+    const old = (Date.now() - ORPHAN_MIN_AGE_MS - 60_000) / 1000;
+    for (const id of [TEST_UUID, orphan]) {
+      utimesSync(storageCtx.storage.getPath(id), old, old);
+    }
+
+    expect(await removeOrphanBlobs(storageCtx.storage)).toBe(1);
+    expect(await storageCtx.storage.exists(orphan)).toBe(false);
+    // The row names it, or a running upload may still write to it.
+    expect(await storageCtx.storage.exists(TEST_UUID)).toBe(true);
+    expect(await storageCtx.storage.exists(fresh)).toBe(true);
   });
 
   it("should delete uploads that reached download limit", async () => {

@@ -98,7 +98,11 @@ Uploads are deleted when:
 - The expiry time has passed (`expiresAt <= now`)
 - The download limit has been reached (`downloadCount >= maxDownloads`)
 
-Both the database record and the file on disk are removed.
+Both the database record and the file on disk are removed. When a file cannot be deleted, its record stays and the next run tries again.
+
+Deleted records are also moved out of the SQLite log right away, so a backup taken later does not hold a burned note or a deleted share in old log pages.
+
+On start and then once an hour, SkySend also removes the files that no record names and that nobody wrote to for over an hour, for example what an upload left that a restart or a crash cut off. With S3 storage it aborts such multipart uploads instead. The uploads directory and the bucket therefore belong to one SkySend instance.
 
 You can also trigger cleanup manually via the [Admin CLI](/user-guide/admin-cli/commands):
 

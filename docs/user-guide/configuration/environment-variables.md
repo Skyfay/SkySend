@@ -10,7 +10,7 @@ Complete reference of all environment variables supported by SkySend.
 | `HOST` | ❌ | `0.0.0.0` | Server bind address. |
 | `BASE_URL` | ✅ | - | Public URL of the instance (used for CORS and generated links). |
 | `DATA_DIR` | ❌ | `./data` | Directory for the database (`DATA_DIR/db/skysend.db`). |
-| `UPLOADS_DIR` | ❌ | `{DATA_DIR}/uploads` | Directory for encrypted upload files. In Docker, defaults to `/uploads`. |
+| `UPLOADS_DIR` | ❌ | `{DATA_DIR}/uploads` | Directory for encrypted upload files. In Docker, defaults to `/uploads`. It belongs to one instance: SkySend removes every blob in it that its own database does not name and that nobody wrote to for over an hour. |
 | `BRANDING_DIR` | ❌ | `{DATA_DIR}/branding` | Directory for your own branding assets. Its contents are served under `/branding/`. Created automatically on startup. |
 | `TRUST_PROXY` | ❌ | `false` | Trust `X-Forwarded-For` and `X-Real-IP` headers. Enable when behind a reverse proxy. |
 | `TRUSTED_PROXIES` | ❌ | _(private networks)_ | Addresses and networks your reverse proxy connects from, comma-separated, like `203.0.113.7,2001:db8::/32`. The headers of `TRUST_PROXY` count only on a connection from one of them. Unset, these are loopback, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10`, link-local and `fc00::/7`, which covers a proxy on the same host, in Docker, in Kubernetes or in a private network. Set it only when your proxy connects from a public address. A list replaces the default. |
