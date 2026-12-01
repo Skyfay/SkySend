@@ -21,7 +21,12 @@ vi.mock("../src/lib/config.js", () => ({
 import { getDb } from "../src/db/index.js";
 import { getConfig } from "../src/lib/config.js";
 import { createUploadWsRoute, type UploadWsRouteDeps } from "../src/routes/upload-ws.js";
-import { FRAME_STALL_MS, WS_MAX_PAYLOAD, WsBufferMemory } from "../src/lib/ws-upload.js";
+import {
+  FRAME_STALL_MS,
+  MIN_FRAME_BYTES,
+  WS_MAX_PAYLOAD,
+  WsBufferMemory,
+} from "../src/lib/ws-upload.js";
 import { PROGRESS_WINDOW_MS } from "../src/lib/chunked-upload.js";
 
 const DEFAULT_CONFIG = {
@@ -254,14 +259,46 @@ describe("upload-ws route", () => {
     expect(String((err as { message: string }).message)).toMatch(/more bytes/i);
   });
 
-  it("rejects when finalize sees fewer bytes than declared", async () => {
+  it("refuses an empty frame, which costs heap but counts no bytes (GHSA-vhxm-g864-hhqr)", async () => {
     const { events } = await bootstrap();
     const fake = createFakeWs();
     await events.onMessage!(
       msgEvent(JSON.stringify({ type: "init", headers: buildHeaders({ contentLength: "64" }) })),
       fake.ws,
     );
-    await events.onMessage!(msgEvent(new Uint8Array(32).buffer), fake.ws);
+    await events.onMessage!(msgEvent(new Uint8Array(0).buffer), fake.ws);
+    expect(fake.lastJson()).toMatchObject({ type: "error", message: "Frame too small" });
+    expect(fake.closed?.code).toBe(1008);
+    await vi.waitFor(() =>
+      expect(readdirSync(storageCtx.tempDir).filter((f) => f.endsWith(".bin"))).toHaveLength(0),
+    );
+  });
+
+  it("refuses a short frame that does not end the upload", async () => {
+    const { events } = await bootstrap();
+    const fake = createFakeWs();
+    await events.onMessage!(
+      msgEvent(JSON.stringify({ type: "init", headers: buildHeaders({ contentLength: "1024" }) })),
+      fake.ws,
+    );
+    await events.onMessage!(msgEvent(new Uint8Array(1).buffer), fake.ws);
+    expect(fake.lastJson()).toMatchObject({ type: "error", message: "Frame too small" });
+    expect(fake.closed?.code).toBe(1008);
+  });
+
+  it("rejects when finalize sees fewer bytes than declared", async () => {
+    const { events } = await bootstrap();
+    const fake = createFakeWs();
+    await events.onMessage!(
+      msgEvent(
+        JSON.stringify({
+          type: "init",
+          headers: buildHeaders({ contentLength: String(2 * MIN_FRAME_BYTES) }),
+        }),
+      ),
+      fake.ws,
+    );
+    await events.onMessage!(msgEvent(new Uint8Array(MIN_FRAME_BYTES).buffer), fake.ws);
     await events.onMessage!(
       msgEvent(JSON.stringify({ type: "finalize" })),
       fake.ws,
@@ -341,13 +378,18 @@ describe("upload-ws route", () => {
       const fake = createFakeWs();
       const append = vi.spyOn(storage, "appendChunk");
       await events.onMessage!(
-        msgEvent(JSON.stringify({ type: "init", headers: buildHeaders({ contentLength: "64" }) })),
+        msgEvent(
+          JSON.stringify({
+            type: "init",
+            headers: buildHeaders({ contentLength: String(2 * MIN_FRAME_BYTES + 44) }),
+          }),
+        ),
         fake.ws,
       );
-      await events.onMessage!(msgEvent(new Uint8Array(10).buffer), fake.ws);
+      await events.onMessage!(msgEvent(new Uint8Array(MIN_FRAME_BYTES).buffer), fake.ws);
       // A later frame does not push the deadline back.
       await vi.advanceTimersByTimeAsync(600);
-      await events.onMessage!(msgEvent(new Uint8Array(10).buffer), fake.ws);
+      await events.onMessage!(msgEvent(new Uint8Array(MIN_FRAME_BYTES).buffer), fake.ws);
       expect(append).not.toHaveBeenCalled();
       await vi.advanceTimersByTimeAsync(400);
       expect(append).toHaveBeenCalledTimes(1);
@@ -617,7 +659,7 @@ describe("upload-ws route", () => {
     // A second upload with only a small frame pauses at once, because the budget is full.
     const b = createFakeWs();
     await init(events, b.ws, 16 * 1024 * 1024);
-    await events.onMessage!(msgEvent(new Uint8Array(1024).buffer), b.ws);
+    await events.onMessage!(msgEvent(new Uint8Array(MIN_FRAME_BYTES).buffer), b.ws);
     expect(b.raw.paused).toBe(true);
 
     // The first upload's write lands, frees the budget and resumes both. The second one wrote

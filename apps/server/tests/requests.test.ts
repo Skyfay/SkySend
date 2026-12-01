@@ -42,7 +42,7 @@ import { createRequestLimiter, type RequestLimiter } from "../src/lib/request-li
 import { createPasswordLockout, type PasswordLockout } from "../src/lib/password-lockout.js";
 import { runCleanup } from "../src/lib/cleanup.js";
 import { hashToken } from "../src/lib/request-validation.js";
-import { WsBufferMemory } from "../src/lib/ws-upload.js";
+import { MIN_FRAME_BYTES, WsBufferMemory } from "../src/lib/ws-upload.js";
 
 const DEFAULT_CONFIG = {
   FILE_MAX_SIZE: 1024 * 1024,
@@ -2137,16 +2137,16 @@ describe("file requests", () => {
       try {
         const mock = createMockUpgrade();
         const app = createApp({ upgradeWebSocket: mock.upgrade });
-        const created = await createRequest(app);
+        const created = await createRequest(app, { maxSize: 256 * 1024 });
         const events = await connect(app, created.id, mock);
         const fake = createFakeWs();
         await events.onMessage!(
-          msgEvent(wsInit(created.headers.upload["X-Upload-Token"], 4096)),
+          msgEvent(wsInit(created.headers.upload["X-Upload-Token"], 256 * 1024)),
           fake.ws,
         );
-        // A byte every nine minutes never lets ten minutes pass in silence.
+        // The smallest frame every nine minutes never lets ten minutes pass in silence.
         for (let minute = 0; minute < 27; minute += 9) {
-          await events.onMessage!(msgEvent(new Uint8Array(1).buffer), fake.ws);
+          await events.onMessage!(msgEvent(new Uint8Array(MIN_FRAME_BYTES).buffer), fake.ws);
           await vi.advanceTimersByTimeAsync(9 * 60 * 1000);
         }
         expect(fake.lastJson()).toMatchObject({ type: "error", message: "Upload timed out" });
