@@ -1,9 +1,10 @@
 import { and, eq, lte, notExists, or, sql } from "drizzle-orm";
-import { getDb } from "../db/index.js";
+import { checkpointDatabase, getDb } from "../db/index.js";
 import { fileRequests, notes, requestUploads, uploads } from "../db/schema.js";
 import { SESSION_MAX_LIFETIME_MS } from "./chunked-upload.js";
 import type { StorageBackend } from "../storage/types.js";
 import { describeError } from "./log-error.js";
+import { forgetExpiredRevocations } from "./session-revocation.js";
 
 /**
  * An upload into a request can still finish as long as its session lives, because the
@@ -31,8 +32,43 @@ export async function deleteFileRequest(storage: StorageBackend, id: string): Pr
     const result = tx.delete(fileRequests).where(eq(fileRequests.id, id)).run();
     return { uploadIds: rows.map((row) => row.id), deleted: result.changes > 0 };
   });
+  // A blob whose delete fails here is found by the next orphan sweep.
   await Promise.allSettled(uploadIds.map((uploadId) => storage.delete(uploadId)));
+  if (deleted) checkpointDatabase();
   return deleted;
+}
+
+/**
+ * Deletes the blobs of the given IDs and answers the IDs whose blob is gone. A missing blob
+ * counts as gone. A row whose blob could not be deleted stays for the next run, since nothing
+ * else would ever remove the blob (GHSA-q6pj-x27g-57qg).
+ */
+async function deleteBlobs(storage: StorageBackend, ids: string[]): Promise<string[]> {
+  const results = await Promise.allSettled(ids.map((id) => storage.delete(id)));
+  const failed = results.filter((r) => r.status === "rejected").length;
+  if (failed > 0) {
+    console.warn(`[cleanup] Could not delete ${failed} blob(s), trying again on the next run`);
+  }
+  return ids.filter((_, i) => results[i]!.status === "fulfilled");
+}
+
+/**
+ * How long a blob that no row names is kept before the orphan sweep removes it. A running
+ * upload writes its blob before its row exists, and no session lives this long.
+ */
+export const ORPHAN_MIN_AGE_MS = SESSION_MAX_LIFETIME_MS;
+
+/**
+ * Removes the blobs that no upload row names: what an upload cut off by a restart or a crash
+ * wrote, and what a failed delete left (GHSA-q6pj-x27g-57qg). Returns how many went.
+ */
+export async function removeOrphanBlobs(storage: StorageBackend): Promise<number> {
+  const db = getDb();
+  const known = new Set([
+    ...db.select({ id: uploads.id }).from(uploads).all().map((row) => row.id),
+    ...db.select({ id: requestUploads.id }).from(requestUploads).all().map((row) => row.id),
+  ]);
+  return storage.removeOrphans((id) => known.has(id), ORPHAN_MIN_AGE_MS);
 }
 
 /**
@@ -59,19 +95,13 @@ export async function runCleanup(storage: StorageBackend): Promise<number> {
   let deleted = 0;
 
   if (expiredUploads.length > 0) {
-    // L-1 (Security Audit): Storage is deleted before the DB record intentionally
-    // (fire-and-forget via Promise.allSettled). In the rare case of a server crash
-    // between storage deletion and DB deletion, the DB record remains but the file
-    // is gone - the next download attempt will return 500 instead of 404.
-    // This is a non-critical edge case: there is no data leak (the file is already
-    // gone), only a minor UX degradation. The DB record will be cleaned up on the
-    // next cleanup run when the expiry/limit check fires again.
-    await Promise.allSettled(
-      expiredUploads.map((u) => storage.delete(u.id)),
+    // The blob goes before the row. A crash between the two leaves a row without a blob, which
+    // the next run removes since the expiry or limit still matches it.
+    const gone = await deleteBlobs(
+      storage,
+      expiredUploads.map((u) => u.id),
     );
-
-    // Delete from database
-    for (const { id } of expiredUploads) {
+    for (const id of gone) {
       const result = db
         .delete(uploads)
         .where(sql`${uploads.id} = ${id}`)
@@ -113,8 +143,11 @@ export async function runCleanup(storage: StorageBackend): Promise<number> {
     .all();
 
   if (expiredRequestUploads.length > 0) {
-    await Promise.allSettled(expiredRequestUploads.map((u) => storage.delete(u.id)));
-    for (const { id } of expiredRequestUploads) {
+    const gone = await deleteBlobs(
+      storage,
+      expiredRequestUploads.map((u) => u.id),
+    );
+    for (const id of gone) {
       deleted += db.delete(requestUploads).where(eq(requestUploads.id, id)).run().changes;
     }
   }
@@ -136,8 +169,17 @@ export async function runCleanup(storage: StorageBackend): Promise<number> {
     )
     .run().changes;
 
+  // Signed out sessions whose tokens expired anyway. Not counted, they hold nothing of a user.
+  forgetExpiredRevocations(now);
+
+  // A deleted row stays readable in the log until it wraps around, which on a quiet instance
+  // takes weeks, so a burned note was still in a backup (GHSA-q6pj-x27g-57qg).
+  if (deleted > 0) checkpointDatabase();
   return deleted;
 }
+
+/** How often the cleanup job looks for orphaned blobs, besides the run at startup. */
+export const ORPHAN_SWEEP_INTERVAL_MS = 60 * 60 * 1000;
 
 /**
  * Start the periodic cleanup job.
@@ -148,12 +190,19 @@ export function startCleanupJob(
   intervalSec: number,
 ): () => void {
   const intervalMs = intervalSec * 1000;
+  let lastOrphanSweep = Date.now();
 
   const timer = setInterval(async () => {
     try {
       const deleted = await runCleanup(storage);
       if (deleted > 0) {
         console.log(`[cleanup] Removed ${deleted} expired record(s)`);
+      }
+      // Listing the storage costs a request on S3, so the sweep runs hourly.
+      if (Date.now() - lastOrphanSweep >= ORPHAN_SWEEP_INTERVAL_MS) {
+        lastOrphanSweep = Date.now();
+        const orphans = await removeOrphanBlobs(storage);
+        if (orphans > 0) console.log(`[cleanup] Removed ${orphans} orphaned blob(s)`);
       }
     } catch (err) {
       console.error("[cleanup] Error during cleanup:", describeError(err));

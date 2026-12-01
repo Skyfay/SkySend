@@ -206,8 +206,9 @@ test.describe("[oidc]", () => {
     const path = testInfo.outputPath(file.name);
     await writeFile(path, file.buffer);
 
-    // The CLI prints the login address, the page logs in there, the server sends the session
-    // back to the CLI on 127.0.0.1, and the CLI sends it with the WebSocket handshake.
+    // The CLI prints the login address, the page logs in there and allows the CLI, the server
+    // sends the session back to the CLI on 127.0.0.1, and the CLI sends it with the WebSocket
+    // handshake.
     const home = testInfo.outputPath("home");
     const sent = await cliWithLogin(["upload", path, "--server", baseURL!], home, async (url) => {
       await page.goto(url);
@@ -215,6 +216,9 @@ test.describe("[oidc]", () => {
       await page.locator('input[name="password"]').fill("any-password");
       await page.getByRole("button", { name: "Sign-in" }).click();
       await page.getByRole("button", { name: "Continue" }).click();
+      // The instance asks before the session goes to the CLI (GHSA-8m5x-35mm-7jmw).
+      await expect(page.getByText(/wants to sign in as e2e-cli-user/)).toBeVisible();
+      await page.getByRole("button", { name: "Allow" }).click();
       await expect(page.getByText("Login successful")).toBeVisible();
     });
     const link = String(sent.url);

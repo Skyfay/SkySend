@@ -7,6 +7,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import * as schema from "../src/db/schema.js";
 import { FileStorage } from "../src/storage/filesystem.js";
+import { hashEncodedToken } from "../src/lib/request-validation.js";
 
 const currentDir = dirname(fileURLToPath(import.meta.url));
 const migrationsFolder = join(currentDir, "../src/db/migrations");
@@ -87,7 +88,15 @@ export function insertTestUpload(
   };
 
   const values = { ...defaults, ...overrides };
-  db.insert(schema.uploads).values(values).run();
+  // The server stores hashes, the test holds the tokens a client would send.
+  db.insert(schema.uploads)
+    .values({
+      ...values,
+      ownerToken: hashEncodedToken(values.ownerToken),
+      authToken: hashEncodedToken(values.authToken),
+      tokensHashed: true,
+    })
+    .run();
   return values;
 }
 
@@ -112,7 +121,15 @@ export function insertTestNote(
   };
 
   const values = { ...defaults, ...overrides };
-  db.insert(schema.notes).values(values).run();
+  // The server stores hashes, the test holds the tokens a client would send.
+  db.insert(schema.notes)
+    .values({
+      ...values,
+      ownerToken: hashEncodedToken(values.ownerToken),
+      authToken: hashEncodedToken(values.authToken),
+      tokensHashed: true,
+    })
+    .run();
   return values;
 }
 

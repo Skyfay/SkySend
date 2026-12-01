@@ -123,8 +123,7 @@ export async function ensureSwController(
 export async function streamDownloadViaSw(
   url: string,
   authToken: string,
-  secret: ArrayBuffer,
-  salt: ArrayBuffer,
+  fileKey: CryptoKey,
   filename: string,
   mimeType: string,
   encryptedSize: number,
@@ -178,22 +177,21 @@ export async function streamDownloadViaSw(
       url,
       authToken,
       tokenHeader,
-      secret,
-      salt,
+      fileKey,
       filename,
       mimeType,
       size: encryptedSize,
       plaintextSize,
       baseNonce,
     };
-    // A message to the worker starts it if the browser stopped it while the page sat open,
-    // a BroadcastChannel message does not. The copies over the BroadcastChannel reach a worker
-    // of an older release, which only listens there: the first message only woke it, and a
-    // copy that arrives before its channel exists is lost, so they go out until one answers.
-    // The worker keeps whichever comes first.
+    // A message to the worker starts it if the browser stopped it while the page sat open. It
+    // goes to the worker only, never over the BroadcastChannel, which every tab, frame and
+    // worker of the origin can listen to, and it holds the file key, not the secret of the
+    // link (GHSA-jmxh-4vpm-vwfc). activeWorker waits for the worker of this release, so no
+    // older worker that only listened on the channel is left to reach. It is sent again until
+    // the worker answers, since a worker that is starting may miss the first one.
     sw.postMessage(config);
-    downloadBc.postMessage(config);
-    resend = setInterval(() => downloadBc.postMessage(config), 250);
+    resend = setInterval(() => sw.postMessage(config), 250);
   });
 
   // When the caller aborts, tell the SW to cancel the in-progress download.

@@ -190,6 +190,15 @@ export const WS_MAX_PAYLOAD = 320 * 1024;
  */
 export const FRAME_STALL_MS = Math.ceil((PROGRESS_WINDOW_MS * (256 * 1024)) / MIN_PROGRESS_BYTES);
 
+/**
+ * The smallest frame accepted before the last one of an upload. The web app and every CLI since
+ * the transport exists send 256 KiB frames and only the last one shorter. Every buffered frame
+ * costs a few hundred bytes of heap whatever its size, and the buffer and the shared budget count
+ * bytes, so a stream of empty or one byte frames grew the heap until the process died
+ * (GHSA-vhxm-g864-hhqr). An empty frame is never accepted.
+ */
+export const MIN_FRAME_BYTES = 64 * 1024;
+
 /** How often a receiving session is checked for progress and stalled frames. */
 const PROGRESS_CHECK_MS = 30_000;
 
@@ -721,6 +730,11 @@ export function createWsUploadHandler<M>(deps: WsUploadDeps, target: WsUploadTar
 
         if (session.bytesReceived + frame.byteLength > session.contentLength) {
           fail(ws, session, "Received more bytes than declared content length", 1008);
+          return;
+        }
+        const completes = session.bytesReceived + frame.byteLength === session.contentLength;
+        if (frame.byteLength === 0 || (frame.byteLength < MIN_FRAME_BYTES && !completes)) {
+          fail(ws, session, "Frame too small", 1008);
           return;
         }
 

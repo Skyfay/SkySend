@@ -10,7 +10,11 @@ import type { Config } from "../src/lib/config.js";
 // shared client, so a server change that the clients would no longer read fails here, not in
 // front of a user.
 
-vi.mock("../src/db/index.js", () => ({ getDb: vi.fn(), initDatabase: vi.fn() }));
+vi.mock("../src/db/index.js", () => ({
+  getDb: vi.fn(),
+  initDatabase: vi.fn(),
+  checkpointDatabase: vi.fn(),
+}));
 vi.mock("../src/lib/config.js", async (importActual) => ({
   ...(await importActual<typeof import("../src/lib/config.js")>()),
   getConfig: vi.fn(),

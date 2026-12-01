@@ -91,7 +91,7 @@ When burn after reading is enabled, the note content is deleted from the server 
 
 ## Manage Your Uploads
 
-SkySend stores your upload and note history locally in your browser (IndexedDB). No account is needed.
+SkySend stores your upload and note history locally in your browser (IndexedDB). No account is needed. The history holds the full links, keys included, so anyone who can use this browser profile can open them. See [Links kept in this browser](/user-guide/security/threat-model#links-kept-in-this-browser).
 
 Navigate to **My Links** to:
 

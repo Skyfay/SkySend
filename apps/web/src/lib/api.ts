@@ -9,6 +9,7 @@ import { createApiClient } from "@skysend/transfer";
 export { ApiError } from "@skysend/transfer";
 export type {
   Ciphertext,
+  CliLogin,
   CreateNoteRequest,
   CreateNoteResponse,
   CreateRequestBody,
@@ -50,4 +51,6 @@ export const {
   closeRequest,
   deleteRequest,
   fetchAuthSession,
+  describeCliLogin,
+  confirmCliLogin,
 } = api;

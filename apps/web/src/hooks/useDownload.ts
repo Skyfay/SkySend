@@ -246,7 +246,7 @@ export function useDownload() {
           }
         }
 
-        const { secret, salt, keys, authToken } = prepared;
+        const { keys, authToken } = prepared;
 
         // Reuse the metadata decrypted during loadInfo()/unlock() when available.
         const metadata = state.metadata ?? (await decryptUploadMetadata(info, keys.metaKey));
@@ -305,8 +305,6 @@ export function useDownload() {
             tokenHeader: "X-Auth-Token",
             fetchCiphertext: () => api.downloadFile(id, authToken),
           },
-          secret,
-          salt,
           fileKey: keys.fileKey,
           filename,
           mimeType,

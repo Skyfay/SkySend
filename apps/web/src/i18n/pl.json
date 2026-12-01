@@ -873,5 +873,18 @@
     "passwordOff": "Na start wyłączone",
     "sendsHint": "W prośbie o pliki i notatkę są to zgłoszenia.",
     "defaultsHint": "Nowe udostępnienie lub prośba zaczyna się od tych wartości, a w formularzu nadal można je zmienić. Wartość, której serwer już nie oferuje, wraca do jego domyślnej, a hasło wymagane przez serwer jest zawsze włączone."
+  },
+  "cliLogin": {
+    "title": "Zalogować klienta wiersza poleceń?",
+    "text": "Klient wiersza poleceń na tym komputerze chce się zalogować jako {{account}}. Czeka na porcie {{port}}.",
+    "warning": "Zezwól na to tylko wtedy, gdy przed chwilą samodzielnie uruchomiłeś skysend auth login.",
+    "allow": "Zezwól",
+    "refuse": "Odrzuć",
+    "allowedTitle": "Zalogowano",
+    "allowedText": "Klient wiersza poleceń jest zalogowany. Możesz zamknąć tę kartę.",
+    "refusedTitle": "Logowanie odrzucone",
+    "refusedText": "Klient wiersza poleceń nie został zalogowany. Możesz zamknąć tę kartę.",
+    "goneTitle": "Żądanie logowania wygasło",
+    "goneText": "Zostało już użyte lub czekało zbyt długo. Uruchom ponownie skysend auth login."
   }
 }

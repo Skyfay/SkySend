@@ -12,6 +12,7 @@ import { notes } from "../src/db/schema.js";
 
 vi.mock("../src/db/index.js", () => ({
   getDb: vi.fn(),
+  checkpointDatabase: vi.fn(),
   initDatabase: vi.fn(),
 }));
 

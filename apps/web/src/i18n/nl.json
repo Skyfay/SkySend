@@ -809,5 +809,18 @@
     "passwordOff": "Begint uitgeschakeld",
     "sendsHint": "In een verzoek om bestanden en een notitie zijn dit inzendingen.",
     "defaultsHint": "Een nieuwe deling of een nieuw verzoek begint met deze waarden, en het formulier kan ze nog wijzigen. Een waarde die de server niet meer aanbiedt, valt terug op zijn standaard, en een wachtwoord dat de server vraagt, staat altijd aan."
+  },
+  "cliLogin": {
+    "title": "Command-line client aanmelden?",
+    "text": "Een command-line client op deze computer wil zich aanmelden als {{account}}. Hij wacht op poort {{port}}.",
+    "warning": "Sta dit alleen toe als je zelf net skysend auth login hebt uitgevoerd.",
+    "allow": "Toestaan",
+    "refuse": "Weigeren",
+    "allowedTitle": "Aangemeld",
+    "allowedText": "De command-line client is aangemeld. Je kunt dit tabblad sluiten.",
+    "refusedTitle": "Aanmelding geweigerd",
+    "refusedText": "De command-line client is niet aangemeld. Je kunt dit tabblad sluiten.",
+    "goneTitle": "Aanmeldverzoek verlopen",
+    "goneText": "Het is al gebruikt of wachtte te lang. Voer skysend auth login opnieuw uit."
   }
 }

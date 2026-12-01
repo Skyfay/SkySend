@@ -65,6 +65,7 @@ src/auth/             OIDC adapters, discovery, PKCE, JWT sessions
 | `GET /api/inbox/:id`, `GET /api/inbox/:id/file/:uid` | `X-Inbox-Token` | Vault and uploads, download one file |
 | `DELETE /api/inbox/:id/file/:uid`, `POST /api/inbox/:id/close`, `DELETE /api/inbox/:id` | `X-Inbox-Owner-Token` | Manage a request |
 | `GET /auth/login\|callback\|logout\|session` | - | OIDC, mounted outside `/api` so redirects avoid CORS |
+| `POST /auth/cli/describe`, `/auth/cli/confirm` | code from the fragment of `/cli-login` | The page that allows a CLI login |
 
 Service gating: `/info`, `/exists`, `/password`, `/meta`, `/download`, `/upload`, `/quota` are behind a `file` guard and `/note/*` behind a `note` guard, both driven by `ENABLED_SERVICES`. A new route in either family needs the matching guard registered in `src/index.ts`. The two file request routes are the exception: `createRequestRoute` and `createInboxRoute` register the `request` guard themselves and take the OIDC guard and the quota as options, so the tests mount exactly what production runs. Keep it that way for routes added to that family.
 
@@ -87,9 +88,13 @@ Two token types, both compared in constant time via `constantTimeEqual` from `@s
 
 Both middlewares load the row, verify the token, and put the record in `c.var.upload`. Never compare tokens with `===`, never look a row up by token, and never return either token in a response body.
 
+Every table stores only the SHA-256 hash of a token: `hashEncodedToken` on insert, `storedTokenMatches` or `tokenMatches` to compare (`lib/request-validation.ts`). Up to 3.3 shares and notes stored the tokens themselves, so a copy of the database could download, burn and delete every live share (GHSA-mw3x-r52w-m8fm). `tokens_hashed` marks the converted rows, and `hashLegacyTokens` (`src/db/hash-legacy-tokens.ts`) converts the old ones at startup. The database directory and the uploads directory are `0700`, the files `0600`, and the entrypoint sets `umask 077`.
+
 OIDC is optional and orthogonal: it gates *who may create* uploads, notes and file requests (`OIDC_PROTECT_FILES`, `OIDC_PROTECT_NOTES`, `OIDC_PROTECT_REQUESTS`), not who may read a link. Unset, `OIDC_PROTECT_REQUESTS` follows the other two and is on while either one is. `createOidcGuard` accepts the `skysend-auth` cookie or an `Authorization: Bearer` token so the CLI works too. Sessions are HS256 JWTs signed with `OIDC_SESSION_SECRET` (`src/auth/session.ts`), and login uses PKCE. Provider presets live in `src/auth/adapters/`: `generic`, `pocketid`, `authentik`, `keycloak`.
 
 Every `/auth` response is `no-store`, since `/auth/session` returns the user and the CLI callback carries a session token in its redirect.
+
+A CLI login (`cli_callback`) never sends the token straight on: the callback keeps it in memory (`lib/cli-login.ts`, five minutes, once) and redirects to the SPA page `/cli-login#<code>`, which shows the account and the port and posts the user's choice as JSON. Any web page can start a login in a signed-in browser, so going straight to the loopback URL handed a session to whatever listened on the port it named (GHSA-8m5x-35mm-7jmw). Every session JWT carries a `jti`, `/auth/logout` revokes it from the cookie or a bearer token into `revoked_sessions`, `readSession` refuses a revoked one, and the cleanup forgets rows whose token expired.
 
 Discovery is lazy with caching. A provider that is unreachable at startup must not stop the server from booting - keep that property when touching `src/routes/auth.ts`.
 
@@ -105,7 +110,7 @@ Adding a variable means five edits: `config.ts`, `.env.example`, `.env.dev.examp
 
 ## Database
 
-Drizzle over better-sqlite3. Tables: `uploads`, `notes`, `quota_usage`, `quota_state`, `file_requests`, `request_uploads` (`src/db/schema.ts`).
+Drizzle over better-sqlite3. Tables: `uploads`, `notes`, `quota_usage`, `quota_state`, `file_requests`, `request_uploads`, `revoked_sessions` (`src/db/schema.ts`).
 
 Files uploaded into a request live in `request_uploads`, never in `uploads`, so no route of a normal upload can serve one. `file_requests` keeps two pairs of counters: `reserved_*` counts running and finished uploads and is set back to `finished_*` at startup, because no session survives a restart. The first part of a submission of files and a note reserves two slots, and `lib/slot-holds.ts` keeps the second one in memory for 30 minutes under a token its finalize returns, so the note always finds its slot. `finished_*` never goes down, so a deleted upload keeps its slot. Deleting a request goes through `deleteFileRequest` in `lib/cleanup.ts`, which removes the rows before the blobs so a finishing upload cannot leave one behind.
 
@@ -123,7 +128,9 @@ Use the Drizzle query builder. Raw SQL needs a comment explaining why.
 
 ## Storage
 
-`StorageBackend` in `src/storage/types.ts` is the contract: `init`, `save` (with the declared size when there is one), `createEmpty`, `appendChunk`, `finalizeChunkedUpload`, `createReadStream`, `delete`, `exists`, `size`, `clear`, `supportsPresignedUrls`, `getPresignedDownloadUrl`, `abortChunkedUpload`.
+`StorageBackend` in `src/storage/types.ts` is the contract: `init`, `save` (with the declared size when there is one), `createEmpty`, `appendChunk`, `finalizeChunkedUpload`, `createReadStream`, `delete`, `exists`, `size`, `clear`, `supportsPresignedUrls`, `getPresignedDownloadUrl`, `abortChunkedUpload`, `removeOrphans`.
+
+Deleting goes blob first, row second, and a row whose blob delete failed stays for a retry (`deleteBlobs` in `lib/cleanup.ts`, the owner delete route). `removeOrphanBlobs` runs at startup and hourly and removes blobs no row names that nobody wrote to for `ORPHAN_MIN_AGE_MS`, on S3 only multipart uploads, since a finished object is written together with its row. That makes `UPLOADS_DIR` and the bucket belong to one instance (GHSA-q6pj-x27g-57qg). A route or job that deletes rows calls `checkpointDatabase()` after it, or the log keeps the deleted rows for weeks.
 
 `createStorage(config)` returns `FileStorage` or, for `STORAGE_BACKEND=s3`, dynamically imports `S3Storage` so the AWS SDK stays out of the filesystem deployment. Keep that dynamic import.
 
@@ -148,7 +155,7 @@ Three transports, one validation path. All of them parse through `uploadHeadersS
 
 Chunk requests are intentionally exempt from the global rate limiter - the reasoning is written out at the exemption in `src/index.ts`. Read it before changing that condition. `skipsRateLimit()` in `middleware/rate-limit.ts` lets only chunks through: every request that opens a session counts, the WebSocket upgrades of both routes included, since an upgrade opens a session like an init (GHSA-rmc2-p8pp-4vmh). Never exempt them again. The limits in `src/routes/upload.ts` are what bound chunk traffic. The quota does not, it reserves the declared size of an upload at its start.
 
-**WebSocket** (`src/routes/upload-ws.ts`): `ws` buffers a whole message before `onMessage` runs, outside `WsBufferMemory`, so `src/index.ts` lowers `maxPayload` to `WS_MAX_PAYLOAD` (320 KiB) and a session that has sent no complete message for `FRAME_STALL_MS` (150 s) is ended, unless the server holds it back. Together they bound what a connection that stops in the middle of a message can hold. The clients send 256 KiB frames, and 150 s is how long a frame takes at the slowest rate the progress rule allows, so an honest slow sender never hits it. All WebSocket sessions of both routes share one `WsBufferMemory` (`FILE_UPLOAD_WS_MEMORY_LIMIT`), created once in `src/index.ts` and passed to both, since a budget per route would let them fill twice the limit. A session that receives while the budget is full pauses its socket, and a write that frees room resumes the waiting ones. Nothing is refused, so many users behind one address are not turned away, which a cap per IP would do. A session the server holds back is not ended by the progress timeout, and a connection that sends no init within 30 s is closed. Every byte a session takes from the budget goes back when it is written or when the session closes, `flushChunks` and `close()` are the two places.
+**WebSocket** (`src/routes/upload-ws.ts`): `ws` buffers a whole message before `onMessage` runs, outside `WsBufferMemory`, so `src/index.ts` lowers `maxPayload` to `WS_MAX_PAYLOAD` (320 KiB) and a session that has sent no complete message for `FRAME_STALL_MS` (150 s) is ended, unless the server holds it back. Together they bound what a connection that stops in the middle of a message can hold. The clients send 256 KiB frames and only the last one shorter, so a frame under `MIN_FRAME_BYTES` (64 KiB) that does not end the upload, and every empty frame, ends the session: the buffer and the budget count bytes, and a stream of empty frames grew the heap until the process died (GHSA-vhxm-g864-hhqr). 150 s is how long a frame takes at the slowest rate the progress rule allows, so an honest slow sender never hits it. All WebSocket sessions of both routes share one `WsBufferMemory` (`FILE_UPLOAD_WS_MEMORY_LIMIT`), created once in `src/index.ts` and passed to both, since a budget per route would let them fill twice the limit. A session that receives while the budget is full pauses its socket, and a write that frees room resumes the waiting ones. Nothing is refused, so many users behind one address are not turned away, which a cap per IP would do. A session the server holds back is not ended by the progress timeout, and a connection that sends no init within 30 s is closed. Every byte a session takes from the budget goes back when it is written or when the session closes, `flushChunks` and `close()` are the two places.
 
 ## Rate limiting, quota, and lockout
 

@@ -804,5 +804,18 @@
     "passwordOff": "Startet ausgeschaltet",
     "sendsHint": "Bei einer Anfrage für Dateien und eine Notiz sind das Einsendungen.",
     "defaultsHint": "Ein neues Teilen oder eine neue Anfrage startet mit diesen Werten, und im Formular lässt sich alles noch ändern. Bietet der Server einen Wert nicht mehr an, gilt sein Standard, und ein Passwort, das der Server verlangt, ist immer an."
+  },
+  "cliLogin": {
+    "title": "Kommandozeilen-Client anmelden?",
+    "text": "Ein Kommandozeilen-Client auf diesem Computer möchte sich als {{account}} anmelden. Er wartet auf Port {{port}}.",
+    "warning": "Erlauben Sie das nur, wenn Sie gerade selbst skysend auth login ausgeführt haben.",
+    "allow": "Erlauben",
+    "refuse": "Ablehnen",
+    "allowedTitle": "Angemeldet",
+    "allowedText": "Der Kommandozeilen-Client ist angemeldet. Sie können diesen Tab schliessen.",
+    "refusedTitle": "Anmeldung abgelehnt",
+    "refusedText": "Der Kommandozeilen-Client wurde nicht angemeldet. Sie können diesen Tab schliessen.",
+    "goneTitle": "Anmeldeanfrage abgelaufen",
+    "goneText": "Sie wurde schon verwendet oder hat zu lange gewartet. Führen Sie skysend auth login erneut aus."
   }
 }

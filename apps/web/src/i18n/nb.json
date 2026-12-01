@@ -809,5 +809,18 @@
     "passwordOff": "Starter slått av",
     "sendsHint": "I en forespørsel om filer og et notat er dette innsendinger.",
     "defaultsHint": "En ny deling eller forespørsel starter med disse verdiene, og skjemaet kan fortsatt endre dem. En verdi serveren ikke lenger tilbyr, faller tilbake til serverens standard, og et passord serveren krever, er alltid på."
+  },
+  "cliLogin": {
+    "title": "Logge inn kommandolinjeklienten?",
+    "text": "En kommandolinjeklient på denne datamaskinen vil logge inn som {{account}}. Den venter på port {{port}}.",
+    "warning": "Tillat dette bare hvis du selv nettopp kjørte skysend auth login.",
+    "allow": "Tillat",
+    "refuse": "Avvis",
+    "allowedTitle": "Logget inn",
+    "allowedText": "Kommandolinjeklienten er logget inn. Du kan lukke denne fanen.",
+    "refusedTitle": "Innlogging avvist",
+    "refusedText": "Kommandolinjeklienten ble ikke logget inn. Du kan lukke denne fanen.",
+    "goneTitle": "Innloggingsforespørselen er utløpt",
+    "goneText": "Den er allerede brukt eller ventet for lenge. Kjør skysend auth login på nytt."
   }
 }

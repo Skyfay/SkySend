@@ -809,5 +809,18 @@
     "passwordOff": "Empieza desactivada",
     "sendsHint": "En una solicitud de archivos y una nota, son envíos.",
     "defaultsHint": "Cada nuevo envío o solicitud empieza con estos valores, y el formulario todavía puede cambiarlos. Un valor que el servidor ya no ofrece vuelve a su valor predeterminado, y una contraseña que exige el servidor siempre está activada."
+  },
+  "cliLogin": {
+    "title": "¿Iniciar sesión en el cliente de línea de comandos?",
+    "text": "Un cliente de línea de comandos en este equipo quiere iniciar sesión como {{account}}. Espera en el puerto {{port}}.",
+    "warning": "Permítelo solo si acabas de ejecutar skysend auth login tú mismo.",
+    "allow": "Permitir",
+    "refuse": "Rechazar",
+    "allowedTitle": "Sesión iniciada",
+    "allowedText": "El cliente de línea de comandos ha iniciado sesión. Puedes cerrar esta pestaña.",
+    "refusedTitle": "Inicio de sesión rechazado",
+    "refusedText": "El cliente de línea de comandos no ha iniciado sesión. Puedes cerrar esta pestaña.",
+    "goneTitle": "La solicitud de inicio de sesión ha caducado",
+    "goneText": "Ya se usó o esperó demasiado. Vuelve a ejecutar skysend auth login."
   }
 }

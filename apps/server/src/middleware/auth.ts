@@ -2,7 +2,8 @@ import { createMiddleware } from "hono/factory";
 import { eq } from "drizzle-orm";
 import { getDb } from "../db/index.js";
 import { uploads } from "../db/schema.js";
-import { constantTimeEqual, fromBase64url } from "@skysend/crypto";
+import { fromBase64url } from "@skysend/crypto";
+import { storedTokenMatches } from "../lib/request-validation.js";
 
 /**
  * Middleware that validates the X-Owner-Token header for upload management operations.
@@ -37,8 +38,7 @@ export const ownerMiddleware = createMiddleware<{
     return c.json({ error: "Invalid owner token format" }, 401);
   }
 
-  const storedToken = fromBase64url(upload.ownerToken);
-  if (!constantTimeEqual(providedToken, storedToken)) {
+  if (!storedTokenMatches(providedToken, upload.ownerToken)) {
     return c.json({ error: "Invalid owner token" }, 401);
   }
 

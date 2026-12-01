@@ -809,5 +809,18 @@
     "passwordOff": "Parte disattivata",
     "sendsHint": "In una richiesta di file e di una nota, sono invii.",
     "defaultsHint": "Una nuova condivisione o richiesta parte con questi valori, e nel modulo puoi ancora cambiarli. Un valore che il server non offre più torna al suo predefinito, e una password richiesta dal server è sempre attiva."
+  },
+  "cliLogin": {
+    "title": "Accedere con il client a riga di comando?",
+    "text": "Un client a riga di comando su questo computer vuole accedere come {{account}}. È in attesa sulla porta {{port}}.",
+    "warning": "Consentilo solo se hai appena eseguito tu stesso skysend auth login.",
+    "allow": "Consenti",
+    "refuse": "Rifiuta",
+    "allowedTitle": "Accesso effettuato",
+    "allowedText": "Il client a riga di comando ha effettuato l'accesso. Puoi chiudere questa scheda.",
+    "refusedTitle": "Accesso rifiutato",
+    "refusedText": "Il client a riga di comando non ha effettuato l'accesso. Puoi chiudere questa scheda.",
+    "goneTitle": "Richiesta di accesso scaduta",
+    "goneText": "È già stata usata o ha atteso troppo. Esegui di nuovo skysend auth login."
   }
 }

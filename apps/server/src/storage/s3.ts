@@ -10,6 +10,7 @@ import {
   UploadPartCommand,
   CompleteMultipartUploadCommand,
   AbortMultipartUploadCommand,
+  ListMultipartUploadsCommand,
   PutObjectCommand,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
@@ -746,6 +747,42 @@ export class S3Storage implements StorageBackend {
   }
 
   /** Abort a multipart upload in progress. */
+  async removeOrphans(isKnown: (id: string) => boolean, minAgeMs: number): Promise<number> {
+    const before = Date.now() - minAgeMs;
+    let removed = 0;
+    let keyMarker: string | undefined;
+    let uploadIdMarker: string | undefined;
+    do {
+      const list = await this.client.send(
+        new ListMultipartUploadsCommand({
+          Bucket: this.bucket,
+          KeyMarker: keyMarker,
+          UploadIdMarker: uploadIdMarker,
+        }),
+      );
+      for (const upload of list.Uploads ?? []) {
+        const id = upload.Key?.match(/^([a-f0-9-]{36})\.bin$/)?.[1];
+        if (!id || !upload.UploadId || isKnown(id) || this.multipartSessions.has(id)) continue;
+        if (!upload.Initiated || upload.Initiated.getTime() > before) continue;
+        try {
+          await this.client.send(
+            new AbortMultipartUploadCommand({
+              Bucket: this.bucket,
+              Key: upload.Key,
+              UploadId: upload.UploadId,
+            }),
+          );
+          removed++;
+        } catch (err) {
+          console.warn("[storage] Could not abort a left multipart upload:", describeError(err));
+        }
+      }
+      keyMarker = list.IsTruncated ? list.NextKeyMarker : undefined;
+      uploadIdMarker = list.IsTruncated ? list.NextUploadIdMarker : undefined;
+    } while (keyMarker);
+    return removed;
+  }
+
   async abortChunkedUpload(id: string): Promise<void> {
     const session = this.multipartSessions.get(id);
     if (session) await this.abortSession(id, session);

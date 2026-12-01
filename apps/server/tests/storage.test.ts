@@ -1,15 +1,18 @@
 import { describe, expect, it, beforeEach, afterEach } from "vitest";
+import { chmodSync, statSync } from "node:fs";
 import { createTestStorage, TEST_UUID } from "./helpers.js";
 import type { FileStorage } from "../src/storage/filesystem.js";
 
 describe("FileStorage", () => {
   let storage: FileStorage;
   let cleanup: () => void;
+  let dir: string;
 
   beforeEach(async () => {
     const ctx = await createTestStorage();
     storage = ctx.storage;
     cleanup = ctx.cleanup;
+    dir = ctx.tempDir;
   });
 
   afterEach(() => {
@@ -24,6 +27,20 @@ describe("FileStorage", () => {
       },
     });
   }
+
+  describe("file modes", () => {
+    it("keeps blobs and their directory readable by the server's user only", async () => {
+      chmodSync(dir, 0o755);
+      await storage.init();
+      expect(statSync(dir).mode & 0o777).toBe(0o700);
+      await storage.save(TEST_UUID, createStream(new Uint8Array([1])));
+      expect(statSync(storage.getPath(TEST_UUID)).mode & 0o777).toBe(0o600);
+      const other = "650e8400-e29b-41d4-a716-446655440000";
+      await storage.createEmpty(other);
+      await storage.appendChunk(other, createStream(new Uint8Array([2])));
+      expect(statSync(storage.getPath(other)).mode & 0o777).toBe(0o600);
+    });
+  });
 
   describe("save", () => {
     it("should save a stream to disk and return bytes written", async () => {

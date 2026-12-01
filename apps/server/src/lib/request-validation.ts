@@ -57,6 +57,16 @@ export function hashToken(token: Uint8Array): string {
   return toBase64url(new Uint8Array(createHash("sha256").update(token).digest()));
 }
 
+/** The hash stored for a token that arrived as base64url and passed validation. */
+export function hashEncodedToken(token: string): string {
+  return hashToken(fromBase64url(token));
+}
+
+/** Whether a decoded token matches a stored token hash, compared in constant time. */
+export function storedTokenMatches(provided: Uint8Array, storedHash: string): boolean {
+  return constantTimeEqual(fromBase64url(hashToken(provided)), fromBase64url(storedHash));
+}
+
 /** Whether a token header matches a stored token hash, compared in constant time. */
 export function tokenMatches(value: string | undefined, storedHash: string): boolean {
   const provided = tokenHeader(value);

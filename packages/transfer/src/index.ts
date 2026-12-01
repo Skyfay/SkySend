@@ -83,6 +83,7 @@ export type {
   InboxUpload,
   NoteInfo,
   NoteViewResponse,
+  CliLogin,
   OidcUser,
   QuotaStatus,
   RequestLimit,
