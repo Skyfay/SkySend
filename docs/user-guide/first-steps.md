@@ -71,6 +71,8 @@ SkySend also shares encrypted notes, no file needed. A note is made of blocks, s
 6. Click **Encrypt and share**
 7. Copy the share link
 
+A Markdown block also takes the HTML that GitHub allows in Markdown, like `<details>`, `<kbd>`, `<sub>`, `<br>` or `<h4>`. Everything else is removed before the note is shown: scripts, styles, forms, iframes, SVG, event handlers and links that are not `http`, `https` or `mailto`. Images, in Markdown or HTML, show only their alt text and never load.
+
 Empty blocks are left out of the note. The size limit applies to the whole note, and the counter in the **Add a block** row shows how much of it is used.
 
 ### View a Note
@@ -89,7 +91,7 @@ When burn after reading is enabled, the note content is deleted from the server 
 
 ## Manage Your Uploads
 
-SkySend stores your upload and note history locally in your browser (IndexedDB). No account is needed.
+SkySend stores your upload and note history locally in your browser (IndexedDB). No account is needed. The history holds the full links, keys included, so anyone who can use this browser profile can open them. See [Links kept in this browser](/user-guide/security/threat-model#links-kept-in-this-browser).
 
 Navigate to **My Links** to:
 

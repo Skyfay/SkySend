@@ -491,7 +491,8 @@
     "fileTooLarge": "文件超过最大限制 {{size}}",
     "tooManyFiles": "每次上传最多允许 {{count}} 个文件",
     "fileListTooLong": "这些文件的名称合计过长，无法在一次上传中发送。请选择更少的文件或更短的名称。",
-    "fileNotReadable": "无法读取所选文件。请重新选择并重试。"
+    "fileNotReadable": "无法读取所选文件。请重新选择并重试。",
+    "storageLow": "此服务器的存储空间不足。目前即使小于 {{size}}，较大的上传也可能被拒绝。"
   },
   "download": {
     "title": "下载文件",
@@ -703,6 +704,7 @@
     "insecureContext": "需要 HTTPS",
     "originNotAllowed": "服务器阻止了此来源",
     "s3CorsError": "S3 CORS 未配置",
+    "storageFull": "此服务器当前没有足够的可用存储空间来完成此上传。请稍后再试。",
     "linkRewritten": "链接在传输过程中被修改",
     "linkRewrittenDesc": "邮件安全过滤器重写了此链接，因此解密密钥曾对服务器可见。如果内容涉及机密，请在取得后请发送者将其删除。",
     "linkRewrittenInboxDesc": "邮件安全过滤器改写了此链接，因此服务器能看到此收件箱的密钥。请先下载所需文件，然后删除此请求。",
@@ -1199,5 +1201,18 @@
     "passwordOff": "默认关闭",
     "sendsHint": "在同时请求文件和笔记的请求中，这些是提交次数。",
     "defaultsHint": "新的分享或请求会以这些值开始，表单里仍可修改。服务器不再提供的值会回到它的默认值，服务器要求的密码始终开启。"
+  },
+  "cliLogin": {
+    "title": "要登录命令行客户端吗？",
+    "text": "此计算机上的命令行客户端想以 {{account}}身份登录。它在端口 {{port}} 上等待。",
+    "warning": "仅当你刚刚亲自运行了 skysend auth login 时才允许。",
+    "allow": "允许",
+    "refuse": "拒绝",
+    "allowedTitle": "已登录",
+    "allowedText": "命令行客户端已登录。你可以关闭此标签页。",
+    "refusedTitle": "已拒绝登录",
+    "refusedText": "命令行客户端未登录。你可以关闭此标签页。",
+    "goneTitle": "登录请求已过期",
+    "goneText": "它已被使用或等待时间过长。请重新运行 skysend auth login。"
   }
 }

@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { z } from "zod";
 import { getCookie } from "hono/cookie";
 import {
   discovery,
@@ -11,6 +12,7 @@ import type { Config } from "../lib/config.js";
 import type { OidcAdapterProfile } from "../auth/types.js";
 import {
   createSessionJwt,
+  readSession,
   verifySessionJwt,
   createPkceState,
   createPkceJwt,
@@ -22,6 +24,15 @@ import {
   clearCookieOptions,
 } from "../auth/session.js";
 import { describeError } from "../lib/log-error.js";
+import { requireJson } from "../middleware/require-json.js";
+import { describeCliLogin, holdCliLogin, settleCliLogin } from "../lib/cli-login.js";
+import { revokeSession } from "../lib/session-revocation.js";
+
+/** The body of the two requests of the page that allows a CLI login. */
+const cliLoginBodySchema = z.object({
+  code: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+  allow: z.boolean().optional(),
+});
 
 /**
  * Create the OIDC auth route group (/auth/*).
@@ -35,7 +46,8 @@ import { describeError } from "../lib/log-error.js";
  * Routes:
  *   GET /auth/login     - Redirect to OIDC provider (PKCE flow)
  *   GET /auth/callback  - Handle provider callback, set session cookie
- *   GET /auth/logout    - Clear session cookie, redirect home
+ *   GET /auth/logout    - Revoke the session, clear its cookie, redirect home
+ *   POST /auth/cli/describe, /auth/cli/confirm - The page that allows a CLI login
  *   GET /auth/session   - Return current user or 401
  */
 export function createAuthRoute(config: Config, adapter: OidcAdapterProfile): Hono {
@@ -195,12 +207,13 @@ export function createAuthRoute(config: Config, adapter: OidcAdapterProfile): Ho
 
     c.header("Set-Cookie", `${PKCE_COOKIE}=; ${clearCookieOptions()}`, { append: true });
 
-    // If this is a CLI-initiated login, deliver the token via redirect to the
-    // local callback server instead of setting a browser cookie.
+    // A CLI login waits for the user to allow it on a page of the instance, which then sends
+    // the token to the client's loopback listener. Any web page can start a login, so sending
+    // it on without asking handed a session to whatever listened on the port it named
+    // (GHSA-8m5x-35mm-7jmw). The code goes in the fragment, which no log and no server sees.
     if (pkce.cliCallback) {
-      const callbackUrl = new URL(pkce.cliCallback);
-      callbackUrl.searchParams.set("token", sessionJwt);
-      return c.redirect(callbackUrl.href, 302);
+      const code = holdCliLogin(sessionJwt, pkce.cliCallback, user);
+      return c.redirect(`/cli-login#${code}`, 302);
     }
 
     const sessionOpts = sessionCookieOptions(config.BASE_URL, config.OIDC_SESSION_DURATION);
@@ -211,8 +224,17 @@ export function createAuthRoute(config: Config, adapter: OidcAdapterProfile): Ho
 
   // ── Logout ───────────────────────────────────────────
 
-  app.get("/logout", (c) => {
+  app.get("/logout", async (c) => {
     c.header("Set-Cookie", `${SESSION_COOKIE}=; ${clearCookieOptions()}`);
+
+    // The session ends for good, a copy of the token included. The CLI signs out with its
+    // bearer token the same way.
+    const bearer = c.req.header("Authorization");
+    const token =
+      getCookie(c, SESSION_COOKIE) ??
+      (bearer?.startsWith("Bearer ") ? bearer.slice(7) : undefined);
+    const session = token ? await readSession(token, config.OIDC_SESSION_SECRET!) : null;
+    if (session?.id) revokeSession(session.id, session.expiresAt);
 
     // Use cached config for end-session redirect if available
     if (cachedOidcConfig) {
@@ -226,6 +248,27 @@ export function createAuthRoute(config: Config, adapter: OidcAdapterProfile): Ho
       }
     }
     return c.redirect("/", 302);
+  });
+
+  // ── CLI login, allowed on a page of the instance ─────
+
+  app.post("/cli/describe", requireJson, async (c) => {
+    const body = cliLoginBodySchema.safeParse(await c.req.json().catch(() => null));
+    const login = body.success ? describeCliLogin(body.data.code) : null;
+    if (!login) return c.json({ error: "Login request expired or already used" }, 404);
+    return c.json(login, 200);
+  });
+
+  app.post("/cli/confirm", requireJson, async (c) => {
+    const body = cliLoginBodySchema.safeParse(await c.req.json().catch(() => null));
+    if (!body.success || body.data.allow === undefined) {
+      return c.json({ error: "Invalid request" }, 400);
+    }
+    const redirect = settleCliLogin(body.data.code, body.data.allow);
+    if (redirect === undefined) {
+      return c.json({ error: "Login request expired or already used" }, 404);
+    }
+    return c.json(redirect === null ? { ok: true } : { ok: true, redirect }, 200);
   });
 
   // ── Session ──────────────────────────────────────────

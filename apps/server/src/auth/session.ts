@@ -6,6 +6,7 @@ import {
   randomNonce,
 } from "openid-client";
 import type { OidcUser } from "./types.js";
+import { isSessionRevoked } from "../lib/session-revocation.js";
 
 // ── JWT session ────────────────────────────────────────
 
@@ -24,36 +25,56 @@ export async function createSessionJwt(
   const key = await importSecret(secret);
   return new SignJWT({ sub: user.sub, name: user.name, email: user.email })
     .setProtectedHeader({ alg: "HS256" })
+    // A random ID that logout can revoke, see lib/session-revocation.ts.
+    .setJti(crypto.randomUUID())
     .setIssuedAt()
     .setExpirationTime(`${durationSec}s`)
     .sign(key);
 }
 
+/** A valid session: its user, and the ID and expiry logout revokes it by. */
+export interface Session {
+  user: OidcUser;
+  id: string | null;
+  expiresAt: Date;
+}
+
 /**
- * Verify a session JWT. Returns the user payload or null if invalid / expired.
+ * Verify a session JWT. Returns the session or null if invalid, expired or signed out. A token
+ * from before 3.4 carries no ID and cannot be revoked, it expires within a day.
+ */
+export async function readSession(token: string, secret: string): Promise<Session | null> {
+  try {
+    const key = await importSecret(secret);
+    const { payload } = await jwtVerify(token, key, { algorithms: ["HS256"] });
+    if (
+      typeof payload["sub"] !== "string" ||
+      typeof payload["name"] !== "string" ||
+      typeof payload["email"] !== "string" ||
+      typeof payload.exp !== "number"
+    ) {
+      return null;
+    }
+    const id = typeof payload.jti === "string" ? payload.jti : null;
+    if (id !== null && isSessionRevoked(id)) return null;
+    return {
+      user: { sub: payload["sub"], name: payload["name"], email: payload["email"] },
+      id,
+      expiresAt: new Date(payload.exp * 1000),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Verify a session JWT. Returns the user payload or null if invalid, expired or signed out.
  */
 export async function verifySessionJwt(
   token: string,
   secret: string,
 ): Promise<OidcUser | null> {
-  try {
-    const key = await importSecret(secret);
-    const { payload } = await jwtVerify(token, key, { algorithms: ["HS256"] });
-    if (
-      typeof payload["sub"] === "string" &&
-      typeof payload["name"] === "string" &&
-      typeof payload["email"] === "string"
-    ) {
-      return {
-        sub: payload["sub"],
-        name: payload["name"],
-        email: payload["email"],
-      };
-    }
-    return null;
-  } catch {
-    return null;
-  }
+  return (await readSession(token, secret))?.user ?? null;
 }
 
 // ── PKCE helpers ───────────────────────────────────────

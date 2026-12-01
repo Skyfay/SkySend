@@ -99,7 +99,8 @@
     "fileTooLarge": "Il file supera la dimensione massima di {{size}}",
     "tooManyFiles": "Massimo {{count}} file per caricamento",
     "fileListTooLong": "I nomi di questi file sono troppo lunghi nel complesso per un solo caricamento. Scegli meno file o nomi più brevi.",
-    "fileNotReadable": "Il file selezionato non può essere letto. Selezionalo di nuovo e riprova."
+    "fileNotReadable": "Il file selezionato non può essere letto. Selezionalo di nuovo e riprova.",
+    "storageLow": "Lo spazio di archiviazione di questo server si sta esaurendo. Un caricamento grande potrebbe essere rifiutato in questo momento, anche sotto {{size}}."
   },
   "download": {
     "title": "Scarica file",
@@ -311,6 +312,7 @@
     "insecureContext": "HTTPS richiesto",
     "originNotAllowed": "Il server ha bloccato questa origine",
     "s3CorsError": "CORS S3 non configurato",
+    "storageFull": "Questo server non ha al momento abbastanza spazio di archiviazione libero per questo caricamento. Riprova più tardi.",
     "linkRewritten": "Il link è stato modificato durante il transito",
     "linkRewrittenDesc": "Un filtro di sicurezza email ha riscritto questo link, quindi la chiave di decifratura è stata visibile al server. Se il contenuto è riservato, chiedi al mittente di eliminarlo una volta che lo hai ricevuto.",
     "linkRewrittenInboxDesc": "Un filtro di sicurezza della posta ha riscritto questo link, quindi la chiave di questa casella era visibile al server. Scarica ciò che ti serve, poi elimina la richiesta.",
@@ -807,5 +809,18 @@
     "passwordOff": "Parte disattivata",
     "sendsHint": "In una richiesta di file e di una nota, sono invii.",
     "defaultsHint": "Una nuova condivisione o richiesta parte con questi valori, e nel modulo puoi ancora cambiarli. Un valore che il server non offre più torna al suo predefinito, e una password richiesta dal server è sempre attiva."
+  },
+  "cliLogin": {
+    "title": "Accedere con il client a riga di comando?",
+    "text": "Un client a riga di comando su questo computer vuole accedere come {{account}}. È in attesa sulla porta {{port}}.",
+    "warning": "Consentilo solo se hai appena eseguito tu stesso skysend auth login.",
+    "allow": "Consenti",
+    "refuse": "Rifiuta",
+    "allowedTitle": "Accesso effettuato",
+    "allowedText": "Il client a riga di comando ha effettuato l'accesso. Puoi chiudere questa scheda.",
+    "refusedTitle": "Accesso rifiutato",
+    "refusedText": "Il client a riga di comando non ha effettuato l'accesso. Puoi chiudere questa scheda.",
+    "goneTitle": "Richiesta di accesso scaduta",
+    "goneText": "È già stata usata o ha atteso troppo. Esegui di nuovo skysend auth login."
   }
 }

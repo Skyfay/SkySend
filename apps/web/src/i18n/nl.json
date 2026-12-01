@@ -99,7 +99,8 @@
     "fileTooLarge": "Bestand overschrijdt de maximale grootte van {{size}}",
     "tooManyFiles": "Maximaal {{count}} bestanden per upload",
     "fileListTooLong": "De namen van deze bestanden zijn samen te lang voor één upload. Kies minder bestanden of kortere namen.",
-    "fileNotReadable": "Het geselecteerde bestand kon niet worden gelezen. Selecteer het opnieuw en probeer het nogmaals."
+    "fileNotReadable": "Het geselecteerde bestand kon niet worden gelezen. Selecteer het opnieuw en probeer het nogmaals.",
+    "storageLow": "Deze server heeft bijna geen opslagruimte meer. Een grote upload kan nu worden geweigerd, ook onder {{size}}."
   },
   "download": {
     "title": "Bestand downloaden",
@@ -311,6 +312,7 @@
     "insecureContext": "HTTPS vereist",
     "originNotAllowed": "Server heeft deze oorsprong geblokkeerd",
     "s3CorsError": "S3 CORS niet geconfigureerd",
+    "storageFull": "Deze server heeft op dit moment niet genoeg vrije opslagruimte voor deze upload. Probeer het later opnieuw.",
     "linkRewritten": "De link is onderweg gewijzigd",
     "linkRewrittenDesc": "Een e-mailbeveiligingsfilter heeft deze link herschreven, waardoor de ontsleutelsleutel zichtbaar was voor de server. Vraag de afzender om het te verwijderen zodra je het hebt, als de inhoud vertrouwelijk is.",
     "linkRewrittenInboxDesc": "Een beveiligingsfilter voor e-mail heeft deze link herschreven, dus de sleutel van deze inbox was zichtbaar voor de server. Download wat je nodig hebt en verwijder daarna het verzoek.",
@@ -807,5 +809,18 @@
     "passwordOff": "Begint uitgeschakeld",
     "sendsHint": "In een verzoek om bestanden en een notitie zijn dit inzendingen.",
     "defaultsHint": "Een nieuwe deling of een nieuw verzoek begint met deze waarden, en het formulier kan ze nog wijzigen. Een waarde die de server niet meer aanbiedt, valt terug op zijn standaard, en een wachtwoord dat de server vraagt, staat altijd aan."
+  },
+  "cliLogin": {
+    "title": "Command-line client aanmelden?",
+    "text": "Een command-line client op deze computer wil zich aanmelden als {{account}}. Hij wacht op poort {{port}}.",
+    "warning": "Sta dit alleen toe als je zelf net skysend auth login hebt uitgevoerd.",
+    "allow": "Toestaan",
+    "refuse": "Weigeren",
+    "allowedTitle": "Aangemeld",
+    "allowedText": "De command-line client is aangemeld. Je kunt dit tabblad sluiten.",
+    "refusedTitle": "Aanmelding geweigerd",
+    "refusedText": "De command-line client is niet aangemeld. Je kunt dit tabblad sluiten.",
+    "goneTitle": "Aanmeldverzoek verlopen",
+    "goneText": "Het is al gebruikt of wachtte te lang. Voer skysend auth login opnieuw uit."
   }
 }

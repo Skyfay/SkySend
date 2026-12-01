@@ -3,6 +3,7 @@ import {
   AbortMultipartUploadCommand,
   CompleteMultipartUploadCommand,
   CreateMultipartUploadCommand,
+  ListMultipartUploadsCommand,
   PutObjectCommand,
   S3Client,
   UploadPartCommand,
@@ -491,6 +492,49 @@ describe("S3Storage multipart uploads", () => {
     writeFileSync(join(partDir, "left-over.part"), "x");
     storage();
     expect(readdirSync(partDir)).toEqual([]);
+  });
+});
+
+describe("S3Storage orphan sweep", () => {
+  beforeEach(() => {
+    partDir = join(mkdtempSync(join(tmpdir(), "skysend-s3-")), "parts");
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    rmSync(join(partDir, ".."), { recursive: true, force: true });
+  });
+
+  it("aborts old multipart uploads that no row names, across pages (GHSA-q6pj-x27g-57qg)", async () => {
+    const old = new Date(Date.now() - 2 * 3600_000);
+    const known = "1f8fad5b-d9cb-469f-a165-70867728950e";
+    const fresh = "2f8fad5b-d9cb-469f-a165-70867728950e";
+    const aborted: string[] = [];
+    vi.spyOn(S3Client.prototype, "send").mockImplementation((async (command: unknown) => {
+      if (command instanceof ListMultipartUploadsCommand) {
+        return command.input.KeyMarker
+          ? { Uploads: [{ Key: `${fresh}.bin`, UploadId: "u3", Initiated: new Date() }] }
+          : {
+              Uploads: [
+                { Key: `${ID}.bin`, UploadId: "u1", Initiated: old },
+                { Key: `${known}.bin`, UploadId: "u2", Initiated: old },
+                { Key: "other/file.txt", UploadId: "u4", Initiated: old },
+              ],
+              IsTruncated: true,
+              NextKeyMarker: `${known}.bin`,
+              NextUploadIdMarker: "u2",
+            };
+      }
+      if (command instanceof AbortMultipartUploadCommand) {
+        aborted.push(command.input.UploadId!);
+        return {};
+      }
+      throw new Error("unexpected command");
+    }) as never);
+
+    const removed = await storage().removeOrphans((id) => id === known, 3600_000);
+    expect(removed).toBe(1);
+    expect(aborted).toEqual(["u1"]);
   });
 });
 

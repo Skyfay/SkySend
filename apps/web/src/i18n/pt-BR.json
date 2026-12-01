@@ -491,7 +491,8 @@
     "fileTooLarge": "O arquivo excede o tamanho máximo de {{size}}",
     "tooManyFiles": "Máximo de {{count}} arquivos por envio",
     "fileListTooLong": "Os nomes destes arquivos são longos demais juntos para um único envio. Escolha menos arquivos ou nomes mais curtos.",
-    "fileNotReadable": "Não foi possível ler o arquivo selecionado. Selecione-o novamente e tente."
+    "fileNotReadable": "Não foi possível ler o arquivo selecionado. Selecione-o novamente e tente.",
+    "storageLow": "Este servidor está ficando sem armazenamento. Um envio grande pode ser recusado agora, mesmo abaixo de {{size}}."
   },
   "download": {
     "title": "Baixar Arquivo",
@@ -703,6 +704,7 @@
     "insecureContext": "HTTPS obrigatório",
     "originNotAllowed": "O servidor bloqueou esta origem",
     "s3CorsError": "CORS S3 não configurado",
+    "storageFull": "Este servidor não tem armazenamento livre suficiente para este envio no momento. Tente novamente mais tarde.",
     "linkRewritten": "O link foi modificado em trânsito",
     "linkRewrittenDesc": "Um filtro de segurança de e-mail reescreveu este link, então a chave de descriptografia ficou visível para o servidor. Se o conteúdo for confidencial, peça ao remetente que o exclua assim que você o tiver.",
     "linkRewrittenInboxDesc": "Um filtro de segurança de e-mail reescreveu este link, então a chave desta caixa ficou visível para o servidor. Baixe o que precisar e depois exclua a solicitação.",
@@ -1199,5 +1201,18 @@
     "passwordOff": "Começa desativada",
     "sendsHint": "Em uma solicitação de arquivos e uma nota, são envios conjuntos.",
     "defaultsHint": "Um novo compartilhamento ou solicitação começa com estes valores, e o formulário ainda pode alterá-los. Um valor que o servidor não oferece mais volta ao padrão dele, e uma senha exigida pelo servidor fica sempre ativada."
+  },
+  "cliLogin": {
+    "title": "Conectar o cliente de linha de comando?",
+    "text": "Um cliente de linha de comando neste computador quer entrar como {{account}}. Ele aguarda na porta {{port}}.",
+    "warning": "Só permita se você mesmo acabou de executar skysend auth login.",
+    "allow": "Permitir",
+    "refuse": "Recusar",
+    "allowedTitle": "Conectado",
+    "allowedText": "O cliente de linha de comando está conectado. Você pode fechar esta aba.",
+    "refusedTitle": "Login recusado",
+    "refusedText": "O cliente de linha de comando não foi conectado. Você pode fechar esta aba.",
+    "goneTitle": "Solicitação de login expirada",
+    "goneText": "Ela já foi usada ou esperou demais. Execute skysend auth login novamente."
   }
 }

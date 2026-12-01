@@ -6,8 +6,11 @@
  * finished file is handed to the browser as a download from there. Safari copies it to the
  * Downloads folder without reading it into the page, 2.5 GB tested on Safari 27.
  *
- * The file holds plaintext, so it is removed once the download manager had time to copy it,
- * and a download in any tab removes the ones older than an hour that a closed tab left behind.
+ * The file holds plaintext, so it is removed once the download manager had time to copy it.
+ * The tab that writes a file holds a Web Lock of the same name until then, and every start of
+ * the app and every download removes the files whose lock nobody holds, which is what a closed,
+ * reloaded or crashed tab left behind. Before, those stayed until the next download, often for
+ * good (GHSA-jmxh-4vpm-vwfc).
  */
 
 import { formatBytes, isBrave } from "@/lib/utils";
@@ -17,7 +20,10 @@ const PREFIX = "skysend-download-";
 const BATCH = 8 * 1024 * 1024;
 /** What the quota has to leave free beyond the file. */
 const MARGIN = 64 * 1024 * 1024;
-/** A file older than this belongs to no tab that is still handing it over. */
+/**
+ * Without Web Locks, a file older than this belongs to no tab that is still handing it over.
+ * Every browser with OPFS has them, this is a fallback.
+ */
 const STALE_MS = 60 * 60 * 1000;
 /** How long the download manager gets at the least to copy a file, and how fast it copies. */
 const KEEP_MIN_MS = 2 * 60 * 1000;
@@ -61,31 +67,65 @@ function timeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   ]);
 }
 
+/** Releases of the Web Locks this tab holds, by file name. */
+const held = new Map<string, () => void>();
+
 /**
- * Removes a file, once more a second later if it was still locked: a terminated worker lets go
- * of its handle a moment after.
+ * Takes the Web Lock named after a file, which tells every tab that this one still uses it. The
+ * browser lets go of it when the tab goes, however it goes. Resolves once the lock is held.
  */
-function remove(name: string): void {
-  const attempt = () => navigator.storage.getDirectory().then((root) => root.removeEntry(name));
-  attempt().catch(() => setTimeout(() => attempt().catch(() => {}), 1000));
+function hold(name: string): Promise<void> {
+  if (!navigator.locks) return Promise.resolve();
+  return new Promise((granted) => {
+    void navigator.locks
+      .request(name, () => {
+        granted();
+        return new Promise<void>((release) => held.set(name, release));
+      })
+      .catch(() => granted());
+  });
 }
 
-/** Removes the files of downloads older than STALE_MS, left by a tab that was closed. */
-async function sweep(): Promise<void> {
+/**
+ * Removes a file, once more a second later if it was still locked: a terminated worker lets go
+ * of its handle a moment after. Its Web Lock goes once the file is gone.
+ */
+function remove(name: string): void {
+  const release = () => {
+    held.get(name)?.();
+    held.delete(name);
+  };
+  const attempt = () => navigator.storage.getDirectory().then((root) => root.removeEntry(name));
+  attempt()
+    .then(release)
+    .catch(() =>
+      setTimeout(() => attempt().catch(() => {}).finally(release), 1000),
+    );
+}
+
+/**
+ * Removes the download files that no tab holds a Web Lock for, left by a tab that was closed,
+ * reloaded or crashed in the middle of a download or before its timer removed the file.
+ */
+export async function sweepOpfsDownloads(): Promise<void> {
   try {
+    if (!navigator.storage?.getDirectory) return;
     const root = await navigator.storage.getDirectory();
     const names: string[] = [];
     for await (const name of (root as unknown as { keys(): AsyncIterable<string> }).keys()) {
-      names.push(name);
+      if (name.startsWith(PREFIX)) names.push(name);
     }
+    if (names.length === 0) return;
+    const locks = navigator.locks ? await navigator.locks.query() : null;
+    const inUse = new Set([...(locks?.held ?? []), ...(locks?.pending ?? [])].map((l) => l.name));
     const now = Date.now();
     for (const name of names) {
-      if (!name.startsWith(PREFIX)) continue;
       const at = Number(name.slice(PREFIX.length).split("-")[0]);
-      if (!(now - at < STALE_MS)) await root.removeEntry(name).catch(() => {});
+      const abandoned = locks ? !inUse.has(name) : !(now - at < STALE_MS);
+      if (abandoned) await root.removeEntry(name).catch(() => {});
     }
   } catch {
-    // The next download sweeps again.
+    // The next start or download sweeps again.
   }
 }
 
@@ -100,6 +140,7 @@ function opfsWorks(): Promise<boolean> {
   works ??= (async () => {
     if (typeof Worker === "undefined" || !navigator.storage?.getDirectory) return false;
     const name = `${PREFIX}${Date.now()}-probe-${crypto.randomUUID()}`;
+    await hold(name);
     const worker = openWorker();
     try {
       await timeout(worker.call({ type: "open", name }), 5000);
@@ -168,8 +209,10 @@ export async function createOpfsFile(
     onUnavailable?.(problem);
     return null;
   }
-  void sweep();
+  void sweepOpfsDownloads();
   const name = `${PREFIX}${Date.now()}-${crypto.randomUUID()}`;
+  // Held before the file exists, so a sweep in another tab never takes it for a leftover.
+  await hold(name);
   const worker = openWorker();
   try {
     await timeout(worker.call({ type: "open", name }), 5000);

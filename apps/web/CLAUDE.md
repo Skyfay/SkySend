@@ -23,6 +23,8 @@ https://host/inbox/<id>#<inboxSecret>      inbox link of a file request, for the
 - And the request templates of this browser under `template:`, `{ id, name, asks, title?, note?, limits?, createdAt, usedAt? }`. Every read goes through `readStoredTemplate` in `lib/request-templates.ts`, the same check an import gets, so a template never holds a value.
 - The public key of a request only ever comes from the upload link. Never take it from the server, which could swap in its own.
 - Filenames and MIME types are encrypted client-side into `encryptedMeta` before the `POST /api/meta/:id` call.
+- The download Service Worker gets its config through `sw.postMessage` only, and the config holds the non-extractable file key, never the secret. The `skysend-download` BroadcastChannel reaches every tab, frame and worker of the origin, so it carries only ids, progress and cancels (GHSA-jmxh-4vpm-vwfc).
+- A tab that writes a download into OPFS holds a Web Lock named after the file until the file is removed, and `sweepOpfsDownloads` (run from `main.tsx` and before every OPFS download) removes every file whose lock nobody holds.
 
 ## Layout
 
@@ -82,7 +84,7 @@ Name and type of a download are the sender's word. `useDownload` and `useInbox` 
 
 `docs/developer-guide/download-modes.md` is the long-form version and has to be updated whenever the tier logic changes.
 
-**Notes** (`components/NoteComposer.tsx` + `hooks/useNoteUpload.ts`, `hooks/useNoteView.ts`): a note is a list of blocks. The composer edits them, `useNoteUpload` turns them into one document with `serializeNote` from `@skysend/note-format` and hands it to `createEncryptedNote` of `@skysend/transfer`, which the CLI runs too. `useNoteView` opens a note through `openNote`, which checks a password before the view is used up. The server only ever gets `contentType: "blocks"`, so never send a block type, a block count or anything else about the content alongside it. Reading goes through `readNote` inside `openNote`, which also opens notes from before v3. Every block comes from someone else's note, so the renderers in `components/NoteBlocks.tsx` show text as text, Markdown through `rehype-sanitize` and code through the sanitized highlighter in `lib/highlight.ts`. The kinds of a note are kept in IndexedDB for "My Links" only.
+**Notes** (`components/NoteComposer.tsx` + `hooks/useNoteUpload.ts`, `hooks/useNoteView.ts`): a note is a list of blocks. The composer edits them, `useNoteUpload` turns them into one document with `serializeNote` from `@skysend/note-format` and hands it to `createEncryptedNote` of `@skysend/transfer`, which the CLI runs too. `useNoteView` opens a note through `openNote`, which checks a password before the view is used up. The server only ever gets `contentType: "blocks"`, so never send a block type, a block count or anything else about the content alongside it. Reading goes through `readNote` inside `openNote`, which also opens notes from before v3. Every block comes from someone else's note, so the renderers in `components/NoteBlocks.tsx` show text as text, Markdown with its raw HTML through `rehype-raw` and then `rehype-sanitize` with GitHub's allowlist (never the other order, never without the sanitizer), and code through the sanitized highlighter in `lib/highlight.ts`. The kinds of a note are kept in IndexedDB for "My Links" only.
 
 **Passwords**: Argon2id via `hash-wasm`, wired up in `lib/argon2.ts` and passed into the crypto package as an `Argon2idHashFn`. This is why the CSP allows `wasm-unsafe-eval`.
 
@@ -119,7 +121,7 @@ import { showKnownErrorToast } from "@/lib/toast";
 showKnownErrorToast(hook.error);   // string, not an Error object
 ```
 
-It matches the message against the known patterns and enriches those with a docs link and a copy button, falling back to `toast.error()` otherwise. Currently recognised: insecure context (`crypto.subtle` missing over HTTP), `Origin not allowed` from the WebSocket upload, and S3 CORS failures.
+It matches the message against the known patterns and enriches those with a docs link and a copy button, falling back to `toast.error()` otherwise. Currently recognised: insecure context (`crypto.subtle` missing over HTTP), `Origin not allowed` from the WebSocket upload, S3 CORS failures, and the refusal of `STORAGE_MAX_SIZE` (a translated sentence without a docs link, since only the operator can make room).
 
 Adding a pattern means five edits, in this order: a troubleshooting section in `docs/user-guide/troubleshooting.md`, an `errors.*` key in `en.json` and `de.json` plus the 13 AI locales, a detector and a branch in `showKnownErrorToast()`, a row in the table in `docs/developer-guide/toast-system.md`, and a changelog entry. The `/add-known-error-toast` skill walks through it.
 

@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import type { CodeBlock, PasswordBlock, ReadBlock, SshKeyBlock, TextBlock } from "@skysend/note-format";
 import "highlight.js/styles/github.min.css";
@@ -30,6 +31,12 @@ import { cn } from "@/lib/utils";
 // Every block comes from a decrypted note, which anyone with a link can craft. Text is only
 // ever rendered as text, Markdown through rehype-sanitize, code through the sanitized
 // highlighter. Nothing here hands note content to the DOM unescaped.
+
+// Raw HTML in Markdown is parsed by rehype-raw and then filtered like everything else. The
+// default schema is GitHub's allowlist: no script, style, iframe, form, SVG or event handler,
+// links only to http, https, mailto and the like, and ids and names prefixed with
+// "user-content-" so a note cannot clobber the page's own. Images stay alt text, see below.
+// rehype-raw has to run before rehype-sanitize, never after it.
 
 // The default schema plus the checkbox inputs react-markdown sets for GFM task lists.
 const sanitizeSchema = {
@@ -54,7 +61,11 @@ const markdownComponents: Components = {
   ...plainMarkdownComponents,
   code({ className, children }) {
     const language = /language-(\w+)/.exec(className ?? "")?.[1];
-    const html = language ? highlightAs(String(children).replace(/\n$/, ""), language) : null;
+    // Raw HTML can put markup inside a <code class="language-..">, which stays as it is.
+    const html =
+      language && typeof children === "string"
+        ? highlightAs(children.replace(/\n$/, ""), language)
+        : null;
     if (html === null) return <code className={className}>{children}</code>;
     return <code className={className} dangerouslySetInnerHTML={{ __html: html }} />;
   },
@@ -125,7 +136,7 @@ export const MarkdownView = memo(function MarkdownView({
     <div className={cn("prose prose-sm max-w-none overflow-auto scrollbar-thin dark:prose-invert", className)}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[[rehypeSanitize, sanitizeSchema]]}
+        rehypePlugins={[rehypeRaw, [rehypeSanitize, sanitizeSchema]]}
         components={highlight ? markdownComponents : plainMarkdownComponents}
       >
         {text}

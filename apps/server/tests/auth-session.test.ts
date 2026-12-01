@@ -11,6 +11,14 @@ import {
   clearCookieOptions,
 } from "../src/auth/session.js";
 import type { OidcUser } from "../src/auth/types.js";
+import { isSessionRevoked } from "../src/lib/session-revocation.js";
+
+// Sessions are checked against the revocations in the database, which these tests leave out.
+vi.mock("../src/lib/session-revocation.js", () => ({
+  isSessionRevoked: vi.fn(() => false),
+  revokeSession: vi.fn(),
+  forgetExpiredRevocations: vi.fn(),
+}));
 
 const SECRET = "test-secret-that-is-at-least-32-chars-long!";
 
@@ -245,5 +253,20 @@ describe("clearCookieOptions", () => {
     const opts = clearCookieOptions();
     expect(opts).toContain("Path=/");
     expect(opts).toContain("HttpOnly");
+  });
+});
+
+describe("session revocation (GHSA-8m5x-35mm-7jmw)", () => {
+  it("gives every session an ID and refuses one that was signed out", async () => {
+    const user: OidcUser = { sub: "u", name: "n", email: "e@example.com" };
+    const token = await createSessionJwt(user, SECRET, 3600);
+    const [, payload] = token.split(".");
+    const { jti } = JSON.parse(Buffer.from(payload!, "base64url").toString()) as { jti?: string };
+    expect(jti).toMatch(/^[0-9a-f-]{36}$/);
+
+    vi.mocked(isSessionRevoked).mockImplementation((id) => id === jti);
+    expect(await verifySessionJwt(token, SECRET)).toBeNull();
+    vi.mocked(isSessionRevoked).mockImplementation(() => false);
+    expect(await verifySessionJwt(token, SECRET)).toEqual(user);
   });
 });

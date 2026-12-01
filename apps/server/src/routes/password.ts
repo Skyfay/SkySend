@@ -3,7 +3,8 @@ import { bodyLimit } from "hono/body-limit";
 import { eq } from "drizzle-orm";
 import { getDb } from "../db/index.js";
 import { uploads } from "../db/schema.js";
-import { constantTimeEqual, fromBase64url } from "@skysend/crypto";
+import { fromBase64url } from "@skysend/crypto";
+import { storedTokenMatches } from "../lib/request-validation.js";
 import { getClientIp } from "../middleware/rate-limit.js";
 import { requireJson } from "../middleware/require-json.js";
 import { lockedResponse, type PasswordLockout } from "../lib/password-lockout.js";
@@ -81,8 +82,7 @@ export function createPasswordRoute(lockout: PasswordLockout) {
       return c.json({ error: "Invalid auth token format" }, 401);
     }
 
-    const storedToken = fromBase64url(upload.authToken);
-    if (!constantTimeEqual(providedToken, storedToken)) {
+    if (!storedTokenMatches(providedToken, upload.authToken)) {
       lockout.recordFailure(resourceKey, ip);
       return c.json({ error: "Invalid password" }, 401);
     }

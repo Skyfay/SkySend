@@ -11,6 +11,7 @@ import type { FileStorage } from "../src/storage/filesystem.js";
 // Mocks - order matters (hoisted before the route import).
 vi.mock("../src/db/index.js", () => ({
   getDb: vi.fn(),
+  checkpointDatabase: vi.fn(),
   initDatabase: vi.fn(),
 }));
 vi.mock("../src/lib/config.js", () => ({
@@ -21,8 +22,15 @@ vi.mock("../src/lib/config.js", () => ({
 import { getDb } from "../src/db/index.js";
 import { getConfig } from "../src/lib/config.js";
 import { createUploadWsRoute, type UploadWsRouteDeps } from "../src/routes/upload-ws.js";
-import { FRAME_STALL_MS, WS_MAX_PAYLOAD, WsBufferMemory } from "../src/lib/ws-upload.js";
+import {
+  FRAME_STALL_MS,
+  MIN_FRAME_BYTES,
+  WS_MAX_PAYLOAD,
+  WsBufferMemory,
+} from "../src/lib/ws-upload.js";
 import { PROGRESS_WINDOW_MS } from "../src/lib/chunked-upload.js";
+import { hashEncodedToken } from "../src/lib/request-validation.js";
+import { createUploadQuota, STORAGE_FULL_MESSAGE } from "../src/middleware/quota.js";
 
 const DEFAULT_CONFIG = {
   PORT: 3000,
@@ -155,6 +163,10 @@ describe("upload-ws route", () => {
     const row = dbCtx.db.select().from(uploads).where(eq(uploads.id, uploadId)).get();
     expect(row).toBeTruthy();
     expect(row!.size).toBe(64);
+    // Only hashes, so a copy of the database grants nothing (GHSA-mw3x-r52w-m8fm).
+    expect(row!.authToken).toBe(hashEncodedToken(String(headers.authToken)));
+    expect(row!.ownerToken).toBe(hashEncodedToken(String(headers.ownerToken)));
+    expect(row!.tokensHashed).toBe(true);
 
     // File content matches
     const written = await readFile(storageCtx.tempDir + "/" + uploadId + ".bin");
@@ -254,14 +266,46 @@ describe("upload-ws route", () => {
     expect(String((err as { message: string }).message)).toMatch(/more bytes/i);
   });
 
-  it("rejects when finalize sees fewer bytes than declared", async () => {
+  it("refuses an empty frame, which costs heap but counts no bytes (GHSA-vhxm-g864-hhqr)", async () => {
     const { events } = await bootstrap();
     const fake = createFakeWs();
     await events.onMessage!(
       msgEvent(JSON.stringify({ type: "init", headers: buildHeaders({ contentLength: "64" }) })),
       fake.ws,
     );
-    await events.onMessage!(msgEvent(new Uint8Array(32).buffer), fake.ws);
+    await events.onMessage!(msgEvent(new Uint8Array(0).buffer), fake.ws);
+    expect(fake.lastJson()).toMatchObject({ type: "error", message: "Frame too small" });
+    expect(fake.closed?.code).toBe(1008);
+    await vi.waitFor(() =>
+      expect(readdirSync(storageCtx.tempDir).filter((f) => f.endsWith(".bin"))).toHaveLength(0),
+    );
+  });
+
+  it("refuses a short frame that does not end the upload", async () => {
+    const { events } = await bootstrap();
+    const fake = createFakeWs();
+    await events.onMessage!(
+      msgEvent(JSON.stringify({ type: "init", headers: buildHeaders({ contentLength: "1024" }) })),
+      fake.ws,
+    );
+    await events.onMessage!(msgEvent(new Uint8Array(1).buffer), fake.ws);
+    expect(fake.lastJson()).toMatchObject({ type: "error", message: "Frame too small" });
+    expect(fake.closed?.code).toBe(1008);
+  });
+
+  it("rejects when finalize sees fewer bytes than declared", async () => {
+    const { events } = await bootstrap();
+    const fake = createFakeWs();
+    await events.onMessage!(
+      msgEvent(
+        JSON.stringify({
+          type: "init",
+          headers: buildHeaders({ contentLength: String(2 * MIN_FRAME_BYTES) }),
+        }),
+      ),
+      fake.ws,
+    );
+    await events.onMessage!(msgEvent(new Uint8Array(MIN_FRAME_BYTES).buffer), fake.ws);
     await events.onMessage!(
       msgEvent(JSON.stringify({ type: "finalize" })),
       fake.ws,
@@ -341,13 +385,18 @@ describe("upload-ws route", () => {
       const fake = createFakeWs();
       const append = vi.spyOn(storage, "appendChunk");
       await events.onMessage!(
-        msgEvent(JSON.stringify({ type: "init", headers: buildHeaders({ contentLength: "64" }) })),
+        msgEvent(
+          JSON.stringify({
+            type: "init",
+            headers: buildHeaders({ contentLength: String(2 * MIN_FRAME_BYTES + 44) }),
+          }),
+        ),
         fake.ws,
       );
-      await events.onMessage!(msgEvent(new Uint8Array(10).buffer), fake.ws);
+      await events.onMessage!(msgEvent(new Uint8Array(MIN_FRAME_BYTES).buffer), fake.ws);
       // A later frame does not push the deadline back.
       await vi.advanceTimersByTimeAsync(600);
-      await events.onMessage!(msgEvent(new Uint8Array(10).buffer), fake.ws);
+      await events.onMessage!(msgEvent(new Uint8Array(MIN_FRAME_BYTES).buffer), fake.ws);
       expect(append).not.toHaveBeenCalled();
       await vi.advanceTimersByTimeAsync(400);
       expect(append).toHaveBeenCalledTimes(1);
@@ -448,6 +497,53 @@ describe("upload-ws route", () => {
   });
 
   // ── Init frame checks ───────────────────────────────
+
+  it("refuses an init the storage limit has no room for and frees the space of a closed socket", async () => {
+    const config = {
+      ...DEFAULT_CONFIG,
+      UPLOADS_DIR: storageCtx.tempDir,
+      STORAGE_MAX_SIZE: 20,
+    } as unknown as ReturnType<typeof getConfig>;
+    vi.mocked(getConfig).mockReturnValue(config);
+    const mock = createMockUpgrade();
+    const route = createUploadWsRoute({
+      storage,
+      upgradeWebSocket: mock.upgrade,
+      memory: new WsBufferMemory(DEFAULT_CONFIG.FILE_UPLOAD_WS_MEMORY_LIMIT),
+      quota: createUploadQuota(config),
+    });
+    await route.request("/", { method: "GET" });
+    const events = mock.getEvents();
+    const init = async (size: number) => {
+      const fake = createFakeWs();
+      const headers = buildHeaders({ contentLength: String(size) });
+      await events.onMessage!(msgEvent(JSON.stringify({ type: "init", headers })), fake.ws);
+      return fake;
+    };
+    const frame = (fake: ReturnType<typeof createFakeWs>, type: string) =>
+      fake.allJson().find((m) => m.type === type);
+
+    const running = await init(16);
+    expect(frame(running, "ready")).toBeTruthy();
+    const refused = await init(16);
+    expect(frame(refused, "error")).toEqual({
+      type: "error",
+      message: STORAGE_FULL_MESSAGE,
+      status: 507,
+    });
+    expect(frame(refused, "ready")).toBeUndefined();
+
+    await events.onClose!(new CloseEvent("close"), running.ws);
+    const stored = await init(16);
+    expect(frame(stored, "ready")).toBeTruthy();
+    await events.onMessage!(msgEvent(new Uint8Array(16).buffer), stored.ws);
+    await events.onMessage!(msgEvent(JSON.stringify({ type: "finalize" })), stored.ws);
+    expect(stored.lastJson()).toMatchObject({ type: "done" });
+
+    // The stored upload takes 16 of the 20 bytes.
+    expect(frame(await init(5), "error")).toMatchObject({ status: 507 });
+    expect(frame(await init(4), "ready")).toBeTruthy();
+  });
 
   /** The route with a quota whose reservations the test can count. */
   async function bootstrapCountingReserve() {
@@ -617,7 +713,7 @@ describe("upload-ws route", () => {
     // A second upload with only a small frame pauses at once, because the budget is full.
     const b = createFakeWs();
     await init(events, b.ws, 16 * 1024 * 1024);
-    await events.onMessage!(msgEvent(new Uint8Array(1024).buffer), b.ws);
+    await events.onMessage!(msgEvent(new Uint8Array(MIN_FRAME_BYTES).buffer), b.ws);
     expect(b.raw.paused).toBe(true);
 
     // The first upload's write lands, frees the budget and resumes both. The second one wrote

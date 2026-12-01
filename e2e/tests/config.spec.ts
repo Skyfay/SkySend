@@ -122,6 +122,49 @@ test.describe("[slow-uploads]", () => {
   });
 });
 
+test.describe("[storage-limit]", () => {
+  // The server's refusal is English and differs from the sentence of en.json, so seeing the
+  // latter proves the whole way from the server to the translated toast.
+  const notice = "This server is running low on storage";
+  const toast = "This server does not have enough free storage for this upload right now.";
+  const raw = "This instance does not have enough free storage";
+
+  test("a full instance shows a notice and refuses uploads with its own toast", async ({
+    page,
+    guard,
+  }) => {
+    const first = randomFile(1_600_000);
+    const second = randomFile(1_600_000);
+    const third = randomFile(1_600_000);
+    for (const file of [first, second, third]) guard.text(file.name);
+
+    await page.goto("/");
+    await expect(page.locator('input[type="file"]:not([webkitdirectory])')).toBeAttached();
+    await expect(page.getByText(notice)).toHaveCount(0);
+    guard.secretOf(await shareFiles(page, [first]));
+
+    // The page reads storageLow when it loads, so it shows the notice after a reload.
+    await page.reload();
+    await expect(page.getByText(notice)).toBeVisible();
+    await page.locator('input[type="file"]:not([webkitdirectory])').setInputFiles(second);
+    await page.getByRole("button", { name: "Encrypt and upload" }).click();
+    await expect(page.getByText(toast)).toBeVisible();
+    await expect(page.getByText(raw)).toHaveCount(0);
+    await expect(page.getByLabel("Share this link")).toHaveCount(0);
+
+    // An upload into a request takes another way to the toast, through the request worker.
+    const { uploadLink, inboxLink } = await createRequest(page);
+    await guard.requestLinks(uploadLink, inboxLink);
+    await page.goto(uploadLink);
+    await expect(page.getByText(notice)).toBeVisible();
+    await page.locator('input[type="file"]:not([webkitdirectory])').setInputFiles(third);
+    await page.getByRole("button", { name: "Encrypt and send" }).click();
+    await expect(page.getByText(toast)).toBeVisible();
+    await expect(page.getByText(raw)).toHaveCount(0);
+    await expect(page.getByText("Delivered", { exact: true })).toHaveCount(0);
+  });
+});
+
 test.describe("[oidc]", () => {
   test("sharing waits for a login, reading does not", async ({ page, openRecipient, guard }) => {
     const file = randomFile(30_000);
@@ -163,8 +206,9 @@ test.describe("[oidc]", () => {
     const path = testInfo.outputPath(file.name);
     await writeFile(path, file.buffer);
 
-    // The CLI prints the login address, the page logs in there, the server sends the session
-    // back to the CLI on 127.0.0.1, and the CLI sends it with the WebSocket handshake.
+    // The CLI prints the login address, the page logs in there and allows the CLI, the server
+    // sends the session back to the CLI on 127.0.0.1, and the CLI sends it with the WebSocket
+    // handshake.
     const home = testInfo.outputPath("home");
     const sent = await cliWithLogin(["upload", path, "--server", baseURL!], home, async (url) => {
       await page.goto(url);
@@ -172,6 +216,9 @@ test.describe("[oidc]", () => {
       await page.locator('input[name="password"]').fill("any-password");
       await page.getByRole("button", { name: "Sign-in" }).click();
       await page.getByRole("button", { name: "Continue" }).click();
+      // The instance asks before the session goes to the CLI (GHSA-8m5x-35mm-7jmw).
+      await expect(page.getByText(/wants to sign in as e2e-cli-user/)).toBeVisible();
+      await page.getByRole("button", { name: "Allow" }).click();
       await expect(page.getByText("Login successful")).toBeVisible();
     });
     const link = String(sent.url);

@@ -39,8 +39,7 @@ export interface DownloadSource {
 
 export interface SaveDownloadOptions {
   source: DownloadSource;
-  secret: Uint8Array;
-  salt: Uint8Array;
+  /** The only key of the link that reaches a tier. The Service Worker gets it, not the secret. */
   fileKey: CryptoKey;
   filename: string;
   mimeType: string;
@@ -89,8 +88,6 @@ function ownBuffer(bytes: Uint8Array): ArrayBuffer {
 export async function saveDecryptedDownload(options: SaveDownloadOptions): Promise<void> {
   const {
     source,
-    secret,
-    salt,
     fileKey,
     filename,
     mimeType,
@@ -143,8 +140,7 @@ export async function saveDecryptedDownload(options: SaveDownloadOptions): Promi
       await streamDownloadViaSw(
         `${apiBase}${source.path}`,
         source.token,
-        ownBuffer(secret),
-        ownBuffer(salt),
+        fileKey,
         filename,
         mimeType,
         size,

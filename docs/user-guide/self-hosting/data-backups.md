@@ -41,19 +41,25 @@ When using `STORAGE_BACKEND=s3`, encrypted files are stored in your S3 bucket in
 :::
 
 ::: info Zero Knowledge
-The database contains only encrypted metadata and hashed tokens. No plaintext file content or file names are stored on the server. Even with full access to the data directory, an attacker cannot read the uploaded files without the share link.
+The database contains only encrypted metadata and SHA-256 hashes of the access tokens. No plaintext file content or file names are stored on the server. Even with full access to the data directory, an attacker cannot read the uploaded files without the share link, and cannot download, burn or delete a share or note either. Releases up to 3.3 stored the tokens of shares and notes themselves, and the first start of 3.4 replaces them with their hashes.
+
+SkySend creates the database and the blobs readable by its own user only. Keep backups the same way, since a backup holds the same ciphertext.
 :::
 
 ## Backup Strategy
 
 ### Simple Copy
 
-Copy both directories. SQLite with WAL mode supports safe concurrent reads, so you can copy the database while SkySend is running:
+Take the database with SQLite's own backup command, which gives a consistent copy while SkySend is running, and copy the uploads directory. `umask 077` keeps the copies readable by you only:
 
 ```bash
-cp -r ./data ./data-backup-$(date +%Y%m%d)
-cp -r ./uploads ./uploads-backup-$(date +%Y%m%d)
+umask 077
+mkdir -p ./backup-$(date +%Y%m%d)
+sqlite3 ./data/db/skysend.db ".backup ./backup-$(date +%Y%m%d)/skysend.db"
+cp -rp ./uploads ./backup-$(date +%Y%m%d)/uploads
 ```
+
+A plain `cp -r ./data` of a running instance can catch the database and its `-wal` log at different moments. Stop SkySend first if you copy the files.
 
 ### Docker Volume
 
@@ -78,8 +84,9 @@ To restore from a backup:
 ```bash
 docker compose down
 rm -rf ./data ./uploads
-cp -r ./data-backup-20250101 ./data
-cp -r ./uploads-backup-20250101 ./uploads
+mkdir -p ./data/db
+cp -p ./backup-20250101/skysend.db ./data/db/skysend.db
+cp -rp ./backup-20250101/uploads ./uploads
 docker compose up -d
 ```
 
@@ -91,7 +98,11 @@ Uploads are deleted when:
 - The expiry time has passed (`expiresAt <= now`)
 - The download limit has been reached (`downloadCount >= maxDownloads`)
 
-Both the database record and the file on disk are removed.
+Both the database record and the file on disk are removed. When a file cannot be deleted, its record stays and the next run tries again.
+
+Deleted records are also moved out of the SQLite log right away, so a backup taken later does not hold a burned note or a deleted share in old log pages.
+
+On start and then once an hour, SkySend also removes the files that no record names and that nobody wrote to for over an hour, for example what an upload left that a restart or a crash cut off. With S3 storage it aborts such multipart uploads instead. The uploads directory and the bucket therefore belong to one SkySend instance.
 
 You can also trigger cleanup manually via the [Admin CLI](/user-guide/admin-cli/commands):
 

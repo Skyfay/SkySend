@@ -10,7 +10,7 @@ Complete reference of all environment variables supported by SkySend.
 | `HOST` | ❌ | `0.0.0.0` | Server bind address. |
 | `BASE_URL` | ✅ | - | Public URL of the instance (used for CORS and generated links). |
 | `DATA_DIR` | ❌ | `./data` | Directory for the database (`DATA_DIR/db/skysend.db`). |
-| `UPLOADS_DIR` | ❌ | `{DATA_DIR}/uploads` | Directory for encrypted upload files. In Docker, defaults to `/uploads`. |
+| `UPLOADS_DIR` | ❌ | `{DATA_DIR}/uploads` | Directory for encrypted upload files. In Docker, defaults to `/uploads`. It belongs to one instance: SkySend removes every blob in it that its own database does not name and that nobody wrote to for over an hour. |
 | `BRANDING_DIR` | ❌ | `{DATA_DIR}/branding` | Directory for your own branding assets. Its contents are served under `/branding/`. Created automatically on startup. |
 | `TRUST_PROXY` | ❌ | `false` | Trust `X-Forwarded-For` and `X-Real-IP` headers. Enable when behind a reverse proxy. |
 | `TRUSTED_PROXIES` | ❌ | _(private networks)_ | Addresses and networks your reverse proxy connects from, comma-separated, like `203.0.113.7,2001:db8::/32`. The headers of `TRUST_PROXY` count only on a connection from one of them. Unset, these are loopback, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10`, link-local and `fc00::/7`, which covers a proxy on the same host, in Docker, in Kubernetes or in a private network. Set it only when your proxy connects from a public address. A list replaces the default. |
@@ -20,7 +20,7 @@ Complete reference of all environment variables supported by SkySend.
 
 | Variable | Required | Default | Description |
 | :--- | :---: | :--- | :--- |
-| `FILE_MAX_SIZE` | ❌ | `2GB` | Maximum file upload size. Supports units: `B`, `KB`, `MB`, `GB`. |
+| `FILE_MAX_SIZE` | ❌ | `2GB` | Maximum size of one upload. When several files are sent at once, the client packs them into one encrypted archive, so the limit applies to all files of an upload together, not to each file. Supports units: `B`, `KB`, `MB`, `GB`. |
 | `FILE_MAX_FILES_PER_UPLOAD` | ❌ | `200` | Maximum number of files per multi-file upload. |
 | `FILE_EXPIRE_OPTIONS_SEC` | ❌ | `300,3600,86400,604800` | Comma-separated list of selectable expiry times in seconds. |
 | `FILE_DEFAULT_EXPIRE_SEC` | ❌ | `86400` | Default expiry time (must be one of `FILE_EXPIRE_OPTIONS_SEC`). |
@@ -101,6 +101,7 @@ A file request is a link you send to someone so they can upload files to you, en
 | Variable | Required | Default | Description |
 | :--- | :---: | :--- | :--- |
 | `STORAGE_BACKEND` | ❌ | `filesystem` | Storage backend to use. `filesystem` stores files locally, `s3` uses S3-compatible object storage. |
+| `STORAGE_MAX_SIZE` | ❌ | `0` (unlimited) | Most space all stored files may take together, for both backends. Counts the encrypted size of shared files and of uploads into file requests, not notes, which live in the database. An upload that does not fit is refused before any data is sent, with a message of its own that the instance does not have enough free storage right now, and running uploads hold their size so parallel ones cannot overshoot together. While less than `FILE_MAX_SIZE` is left, the upload page and the page for sending files into a file request show a notice that a large upload may be refused. Space comes back when an upload is deleted or the cleanup removes it. `0` disables the limit. Supports units: `B`, `KB`, `MB`, `GB`. |
 | `S3_BUCKET` | ⚠️ | - | S3 bucket name. Required when `STORAGE_BACKEND=s3`. |
 | `S3_REGION` | ⚠️ | - | S3 region (e.g. `eu-central-1`). Required when `STORAGE_BACKEND=s3`. |
 | `S3_ENDPOINT` | ❌ | _(none)_ | Custom S3 endpoint URL. Required for non-AWS providers (R2, Hetzner, MinIO, etc.). Leave empty for AWS S3. |
@@ -113,6 +114,14 @@ A file request is a link you send to someone so they can upload files to you, en
 | `S3_MEMORY_LIMIT` | ❌ | a quarter of the memory, at most `256MB` | Most memory all uploads to S3 together hold in parts on their way to the bucket. When it is reached, the next part waits and the senders slow down, instead of the server running out of memory. Parts that are still filling up may hold half of it again, beyond that they wait on disk in `DATA_DIR`. For many uploads at once on a server with one core, see [Many Simultaneous Uploads](/user-guide/configuration/s3#many-simultaneous-uploads). The default is a quarter of the memory the server may use, the limit of its container if it runs in one, and at most `256MB`. Minimum is `5MB`. |
 
 → See [S3 Storage](/user-guide/configuration/s3) for provider examples and CORS configuration.
+
+::: tip STORAGE_MAX_SIZE caps SkySend, it reserves nothing
+The limit only keeps SkySend from taking more than its share. When another service fills the same disk, uploads can still fail. On the filesystem backend a dedicated volume, or a dataset with a quota or reservation, protects the host best. On S3 the limit is the way to cap a bucket that has no size limit of its own.
+:::
+
+::: warning Set an upload quota together with STORAGE_MAX_SIZE
+The storage limit is one for everyone who uploads. Without `FILE_UPLOAD_QUOTA_BYTES` a single sender can fill it, and every other upload is refused until space is freed. The server warns about this at startup. It also warns when `STORAGE_MAX_SIZE` is below `FILE_MAX_SIZE`, since an upload of the largest allowed size could then never fit and the upload pages always show that storage is low.
+:::
 
 ## Branding & Customization
 
@@ -290,7 +299,7 @@ SkySend validates all environment variables on startup using Zod:
 - `CUSTOM_LINK_NAME` must be at most 50 characters
 - `CUSTOM_REPORT_URL` must be a valid URL
 - When any OIDC variable is set, `OIDC_ISSUER`, `OIDC_CLIENT_ID`, and `OIDC_CLIENT_SECRET` must all be present
-- If `OIDC_SESSION_SECRET` is set, it must be at least 32 characters
+- If `OIDC_SESSION_SECRET` is set, it must be at least 32 characters and must not be the placeholder of `.env.example`
 - `OIDC_ISSUER` and `OIDC_REDIRECT_URI` must be valid URLs when set
 
 If any variable is invalid, the server will fail to start with a descriptive error message.

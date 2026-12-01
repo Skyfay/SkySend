@@ -53,27 +53,9 @@ function nonceXorCounter(baseNonce, counter) {
   return nonce;
 }
 
-async function deriveFileKey(secret, salt) {
-  const baseKey = await crypto.subtle.importKey(
-    "raw", secret, "HKDF", false, ["deriveKey"]
-  );
-  return crypto.subtle.deriveKey(
-    {
-      name: "HKDF",
-      hash: "SHA-256",
-      salt: salt,
-      info: new TextEncoder().encode("skysend-file-encryption"),
-    },
-    baseKey,
-    { name: "AES-GCM", length: 256 },
-    false,
-    ["decrypt"],
-  );
-}
-
 // ── Pending Downloads ──────────────────────────────────
 
-/** @type {Map<string, {url:string, authToken:string, tokenHeader:string, secret:ArrayBuffer, salt:ArrayBuffer, filename:string, mimeType:string, size:number, plaintextSize:number|null, baseNonce:Uint8Array|null}>} */
+/** @type {Map<string, {url:string, authToken:string, tokenHeader:string, fileKey:CryptoKey, filename:string, mimeType:string, size:number, plaintextSize:number|null, baseNonce:Uint8Array|null}>} */
 const pending = new Map();
 /** @type {Map<string, () => void>} Maps downloadId to a cancel function that aborts the in-progress download. */
 const pendingCancels = new Map();
@@ -97,13 +79,14 @@ const arrived = new Set();
 /** Keeps a config until its download arrives, and answers that it has it. */
 function takeConfig(msg) {
   if (pending.has(msg.id) || arrived.has(msg.id)) return;
+  // The page derives the non-extractable file key itself and sends nothing else of the link.
+  if (!msg.fileKey || typeof msg.fileKey !== "object") return;
   pending.set(msg.id, {
     url: msg.url,
     authToken: msg.authToken,
     // Only the two headers the API knows. A file in a request inbox uses its own.
     tokenHeader: msg.tokenHeader === "X-Inbox-Token" ? "X-Inbox-Token" : "X-Auth-Token",
-    secret: msg.secret,
-    salt: msg.salt,
+    fileKey: msg.fileKey,
     filename: msg.filename,
     mimeType: msg.mimeType,
     size: msg.size || 0,
@@ -123,6 +106,8 @@ function takeConfig(msg) {
 // The page sends a config as a message to this worker, which starts it when the browser
 // stopped it after half a minute without work. A BroadcastChannel message does not, so a
 // download that began after the page sat open for a while used to fall back to a slower tier.
+// The config only ever comes this way. Over the BroadcastChannel every tab, frame and worker of
+// the origin received it, the secret of the link included (GHSA-jmxh-4vpm-vwfc).
 // The worker stays up until the download it was given arrives, a minute at the most.
 self.addEventListener("message", (event) => {
   const msg = event.data || {};
@@ -137,11 +122,9 @@ self.addEventListener("message", (event) => {
   );
 });
 
-// The same config comes over the BroadcastChannel too, for a worker of an older release that
-// is still active, and so does the cancel of a download that is running.
+// The cancel of a download that is running comes over the BroadcastChannel.
 bc.onmessage = (event) => {
   const msg = event.data || {};
-  if (msg.type === "config" && msg.id) takeConfig(msg);
   if (msg.type === "cancel" && msg.id) {
     pendingCancels.get(msg.id)?.();
   }
@@ -184,14 +167,12 @@ self.addEventListener("fetch", (event) => {
  * - Report progress and completion back to main thread
  */
 async function handleDownload(config, downloadId, streamDone) {
-  const { url, authToken, tokenHeader, secret, salt, filename, mimeType, size, plaintextSize } = config;
+  const { url, authToken, tokenHeader, fileKey, filename, mimeType, size, plaintextSize } = config;
   const expectedNonce = config.baseNonce;
   const cleanup = () => {
     pendingCancels.delete(downloadId);
     streamDone();
   };
-
-  const fileKey = await deriveFileKey(secret, salt);
 
   // Step 1: Fetch from SkySend API (handles auth + download counting)
   const apiResponse = await fetch(url, {

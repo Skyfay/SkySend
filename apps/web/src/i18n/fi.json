@@ -99,7 +99,8 @@
     "fileTooLarge": "Tiedosto ylittää enimmäiskoon {{size}}",
     "tooManyFiles": "Enintään {{count}} tiedostoa per lähetys",
     "fileListTooLong": "Näiden tiedostojen nimet ovat yhdessä liian pitkiä yhteen lähetykseen. Valitse vähemmän tiedostoja tai lyhyempiä nimiä.",
-    "fileNotReadable": "Valittua tiedostoa ei voitu lukea. Valitse se uudelleen ja yritä uudelleen."
+    "fileNotReadable": "Valittua tiedostoa ei voitu lukea. Valitse se uudelleen ja yritä uudelleen.",
+    "storageLow": "Tämän palvelimen tallennustila on vähissä. Suuri lataus voidaan nyt hylätä, vaikka se olisi alle {{size}}."
   },
   "download": {
     "title": "Lataa tiedosto",
@@ -311,6 +312,7 @@
     "insecureContext": "HTTPS vaaditaan",
     "originNotAllowed": "Palvelin esti tämän alkuperän",
     "s3CorsError": "S3 CORS ei ole määritetty",
+    "storageFull": "Tällä palvelimella ei ole juuri nyt tarpeeksi vapaata tallennustilaa tälle lataukselle. Yritä myöhemmin uudelleen.",
     "linkRewritten": "Linkkiä muutettiin siirron aikana",
     "linkRewrittenDesc": "Sähköpostin suojaussuodatin kirjoitti tämän linkin uudelleen, joten salauksen purkuavain näkyi palvelimelle. Jos sisältö on luottamuksellista, pyydä lähettäjää poistamaan se heti kun olet saanut sen.",
     "linkRewrittenInboxDesc": "Sähköpostin tietoturvasuodatin muutti tätä linkkiä, joten näiden saapuneiden avain näkyi palvelimelle. Lataa tarvitsemasi ja poista sitten pyyntö.",
@@ -807,5 +809,18 @@
     "passwordOff": "Alkaa pois päältä",
     "sendsHint": "Tiedostoja ja muistiinpanoa koskevassa pyynnössä nämä ovat lähetyskertoja.",
     "defaultsHint": "Uusi jako tai pyyntö alkaa näillä arvoilla, ja lomakkeessa niitä voi yhä muuttaa. Jos palvelin ei enää tarjoa arvoa, käytetään sen oletusta, ja palvelimen vaatima salasana on aina päällä."
+  },
+  "cliLogin": {
+    "title": "Kirjataanko komentoriviasiakas sisään?",
+    "text": "Tämän tietokoneen komentoriviasiakas haluaa kirjautua käyttäjänä {{account}}. Se odottaa portissa {{port}}.",
+    "warning": "Salli tämä vain, jos ajoit juuri itse komennon skysend auth login.",
+    "allow": "Salli",
+    "refuse": "Hylkää",
+    "allowedTitle": "Kirjauduttu sisään",
+    "allowedText": "Komentoriviasiakas on kirjautunut sisään. Voit sulkea tämän välilehden.",
+    "refusedTitle": "Kirjautuminen hylätty",
+    "refusedText": "Komentoriviasiakasta ei kirjattu sisään. Voit sulkea tämän välilehden.",
+    "goneTitle": "Kirjautumispyyntö vanheni",
+    "goneText": "Se on jo käytetty tai odotti liian kauan. Aja skysend auth login uudelleen."
   }
 }

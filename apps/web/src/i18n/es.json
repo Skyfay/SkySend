@@ -99,7 +99,8 @@
     "fileTooLarge": "El archivo supera el tamaño máximo de {{size}}",
     "tooManyFiles": "Máximo {{count}} archivos por subida",
     "fileListTooLong": "Los nombres de estos archivos son demasiado largos en conjunto para una sola subida. Elija menos archivos o nombres más cortos.",
-    "fileNotReadable": "No se pudo leer el archivo seleccionado. Selecciónelo de nuevo e inténtelo otra vez."
+    "fileNotReadable": "No se pudo leer el archivo seleccionado. Selecciónelo de nuevo e inténtelo otra vez.",
+    "storageLow": "Este servidor se está quedando sin almacenamiento. Ahora mismo se puede rechazar una subida grande, incluso por debajo de {{size}}."
   },
   "download": {
     "title": "Descargar archivo",
@@ -311,6 +312,7 @@
     "insecureContext": "Se requiere HTTPS",
     "originNotAllowed": "El servidor bloqueó este origen",
     "s3CorsError": "CORS S3 no configurado",
+    "storageFull": "Este servidor no tiene ahora mismo suficiente almacenamiento libre para esta subida. Inténtelo de nuevo más tarde.",
     "linkRewritten": "El enlace se modificó en tránsito",
     "linkRewrittenDesc": "Un filtro de seguridad de correo reescribió este enlace, por lo que la clave de descifrado fue visible para el servidor. Si el contenido es confidencial, pide al remitente que lo elimine en cuanto lo tengas.",
     "linkRewrittenInboxDesc": "Un filtro de seguridad del correo reescribió este enlace, así que el servidor vio la llave de esta bandeja. Descarga lo que necesites y luego elimina la solicitud.",
@@ -807,5 +809,18 @@
     "passwordOff": "Empieza desactivada",
     "sendsHint": "En una solicitud de archivos y una nota, son envíos.",
     "defaultsHint": "Cada nuevo envío o solicitud empieza con estos valores, y el formulario todavía puede cambiarlos. Un valor que el servidor ya no ofrece vuelve a su valor predeterminado, y una contraseña que exige el servidor siempre está activada."
+  },
+  "cliLogin": {
+    "title": "¿Iniciar sesión en el cliente de línea de comandos?",
+    "text": "Un cliente de línea de comandos en este equipo quiere iniciar sesión como {{account}}. Espera en el puerto {{port}}.",
+    "warning": "Permítelo solo si acabas de ejecutar skysend auth login tú mismo.",
+    "allow": "Permitir",
+    "refuse": "Rechazar",
+    "allowedTitle": "Sesión iniciada",
+    "allowedText": "El cliente de línea de comandos ha iniciado sesión. Puedes cerrar esta pestaña.",
+    "refusedTitle": "Inicio de sesión rechazado",
+    "refusedText": "El cliente de línea de comandos no ha iniciado sesión. Puedes cerrar esta pestaña.",
+    "goneTitle": "La solicitud de inicio de sesión ha caducado",
+    "goneText": "Ya se usó o esperó demasiado. Vuelve a ejecutar skysend auth login."
   }
 }

@@ -1,9 +1,24 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { Hono } from "hono";
 import { createAuthRoute } from "../src/routes/auth.js";
 import { createSessionJwt, createPkceJwt, createPkceState } from "../src/auth/session.js";
 import { genericAdapter } from "../src/auth/adapters/generic.js";
 import type { Config } from "../src/lib/config.js";
+import { getDb } from "../src/db/index.js";
+import { clearCliLogins } from "../src/lib/cli-login.js";
+import { createTestDb } from "./helpers.js";
+
+vi.mock("../src/db/index.js", () => ({ getDb: vi.fn(), checkpointDatabase: vi.fn() }));
+
+let dbCtx: ReturnType<typeof createTestDb>;
+beforeEach(() => {
+  dbCtx = createTestDb();
+  vi.mocked(getDb).mockReturnValue(dbCtx.db);
+});
+afterEach(() => {
+  dbCtx.cleanup();
+  clearCliLogins();
+});
 
 // ── Mock openid-client ────────────────────────────────────────────────────────
 // We mock the openid-client module so tests don't need a real OIDC provider.
@@ -110,6 +125,17 @@ describe("Cache-Control on /auth", () => {
 // ── GET /auth/logout ──────────────────────────────────────────────────────────
 
 describe("GET /auth/logout", () => {
+  it("signs the session out for good, a copy held by a CLI included (GHSA-8m5x-35mm-7jmw)", async () => {
+    const app = buildApp();
+    const token = await createSessionJwt(TEST_USER, SECRET, 3600);
+    const session = () =>
+      app.request("/auth/session", { headers: { Cookie: `skysend-auth=${token}` } });
+    expect((await session()).status).toBe(200);
+
+    await app.request("/auth/logout", { headers: { Authorization: `Bearer ${token}` } });
+    expect((await session()).status).toBe(401);
+  });
+
   it("clears the session cookie and redirects", async () => {
     const app = buildApp();
     const res = await app.request("/auth/logout");
@@ -302,7 +328,7 @@ describe("GET /auth/callback", () => {
     expect(sessionCookie).toBeTruthy();
   });
 
-  it("redirects token to CLI callback when cliCallback is present in PKCE", async () => {
+  it("hands a CLI login to the token only after the user allowed it on the instance (GHSA-8m5x-35mm-7jmw)", async () => {
     const { authorizationCodeGrant } = await import("openid-client");
     vi.mocked(authorizationCodeGrant).mockResolvedValueOnce({
       claims: () => ({
@@ -322,10 +348,62 @@ describe("GET /auth/callback", () => {
       headers: { Cookie: `skysend-pkce=${pkceToken}` },
     });
 
+    // No token in the redirect: the page of the instance asks first.
     expect(res.status).toBe(302);
     const location = res.headers.get("Location") ?? "";
-    expect(location).toContain("127.0.0.1:9876");
-    expect(location).toContain("token=");
+    expect(location).toMatch(/^\/cli-login#[A-Za-z0-9_-]{43}$/);
+    expect(location).not.toContain("token");
+    const code = location.split("#")[1]!;
+
+    const post = (path: string, body: object, type = "application/json") =>
+      app.request(`/auth/cli/${path}`, {
+        method: "POST",
+        headers: { "Content-Type": type },
+        body: JSON.stringify(body),
+      });
+
+    // A page on another site can only send a simple request, which is refused.
+    expect((await post("confirm", { code, allow: true }, "text/plain")).status).toBe(415);
+
+    const described = await post("describe", { code });
+    expect(await described.json()).toEqual({
+      name: TEST_USER.name,
+      email: TEST_USER.email,
+      port: "9876",
+    });
+
+    const confirmed = (await (await post("confirm", { code, allow: true })).json()) as {
+      redirect: string;
+    };
+    const redirect = new URL(confirmed.redirect);
+    expect(redirect.origin).toBe("http://127.0.0.1:9876");
+    expect(redirect.pathname).toBe("/callback");
+    expect(redirect.searchParams.get("token")).toMatch(/^ey/);
+
+    // Once only.
+    expect((await post("confirm", { code, allow: true })).status).toBe(404);
+  });
+
+  it("drops a CLI login the user refused", async () => {
+    const { authorizationCodeGrant } = await import("openid-client");
+    vi.mocked(authorizationCodeGrant).mockResolvedValueOnce({
+      claims: () => ({ sub: TEST_USER.sub, name: TEST_USER.name, email: TEST_USER.email }),
+    } as ReturnType<typeof authorizationCodeGrant> extends Promise<infer T> ? T : never);
+    const app = buildApp();
+    const pkce = await createPkceState();
+    const pkceToken = await createPkceJwt({ ...pkce, cliCallback: "http://127.0.0.1:9876/x" }, SECRET);
+    const res = await app.request(`/auth/callback?code=c&state=${pkce.state}`, {
+      headers: { Cookie: `skysend-pkce=${pkceToken}` },
+    });
+    const code = (res.headers.get("Location") ?? "").split("#")[1]!;
+    const post = (path: string, body: object) =>
+      app.request(`/auth/cli/${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    expect(await (await post("confirm", { code, allow: false })).json()).toEqual({ ok: true });
+    expect((await post("describe", { code })).status).toBe(404);
   });
 
   it("returns 400 when token exchange throws", async () => {
