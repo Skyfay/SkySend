@@ -99,7 +99,8 @@
     "fileTooLarge": "Plik przekracza maksymalny rozmiar {{size}}",
     "tooManyFiles": "Maksymalnie {{count}} plików na przesyłkę",
     "fileListTooLong": "Nazwy tych plików są łącznie zbyt długie na jedno przesłanie. Wybierz mniej plików lub krótsze nazwy.",
-    "fileNotReadable": "Wybrany plik nie mógł zostać odczytany. Wybierz go ponownie i spróbuj jeszcze raz."
+    "fileNotReadable": "Wybrany plik nie mógł zostać odczytany. Wybierz go ponownie i spróbuj jeszcze raz.",
+    "storageLow": "Na tym serwerze kończy się miejsce. Duży plik może zostać teraz odrzucony, nawet poniżej {{size}}."
   },
   "download": {
     "title": "Pobierz plik",
@@ -323,6 +324,7 @@
     "insecureContext": "Wymagane HTTPS",
     "originNotAllowed": "Serwer zablokował to źródło",
     "s3CorsError": "CORS S3 nie jest skonfigurowany",
+    "storageFull": "Na tym serwerze brakuje teraz wolnego miejsca na ten plik. Spróbuj ponownie później.",
     "linkRewritten": "Link został zmieniony w trakcie przesyłania",
     "linkRewrittenDesc": "Filtr bezpieczeństwa poczty przepisał ten link, przez co klucz deszyfrujący był widoczny dla serwera. Jeśli treść jest poufna, poproś nadawcę o jej usunięcie, gdy tylko ją pobierzesz.",
     "linkRewrittenInboxDesc": "Filtr bezpieczeństwa poczty przepisał ten link, więc klucz do tej skrzynki był widoczny dla serwera. Pobierz to, czego potrzebujesz, a potem usuń prośbę.",

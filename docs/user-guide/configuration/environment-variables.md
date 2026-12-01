@@ -20,7 +20,7 @@ Complete reference of all environment variables supported by SkySend.
 
 | Variable | Required | Default | Description |
 | :--- | :---: | :--- | :--- |
-| `FILE_MAX_SIZE` | ❌ | `2GB` | Maximum file upload size. Supports units: `B`, `KB`, `MB`, `GB`. |
+| `FILE_MAX_SIZE` | ❌ | `2GB` | Maximum size of one upload. When several files are sent at once, the client packs them into one encrypted archive, so the limit applies to all files of an upload together, not to each file. Supports units: `B`, `KB`, `MB`, `GB`. |
 | `FILE_MAX_FILES_PER_UPLOAD` | ❌ | `200` | Maximum number of files per multi-file upload. |
 | `FILE_EXPIRE_OPTIONS_SEC` | ❌ | `300,3600,86400,604800` | Comma-separated list of selectable expiry times in seconds. |
 | `FILE_DEFAULT_EXPIRE_SEC` | ❌ | `86400` | Default expiry time (must be one of `FILE_EXPIRE_OPTIONS_SEC`). |

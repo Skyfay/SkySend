@@ -99,7 +99,8 @@
     "fileTooLarge": "Filen overskrider maksimalstørrelsen på {{size}}",
     "tooManyFiles": "Maksimalt {{count}} filer per opplasting",
     "fileListTooLong": "Navnene på disse filene er til sammen for lange for én opplasting. Velg færre filer eller kortere navn.",
-    "fileNotReadable": "Den valgte filen kunne ikke leses. Velg den på nytt og prøv igjen."
+    "fileNotReadable": "Den valgte filen kunne ikke leses. Velg den på nytt og prøv igjen.",
+    "storageLow": "Denne serveren har lite lagringsplass igjen. En stor opplasting kan bli avvist akkurat nå, selv under {{size}}."
   },
   "download": {
     "title": "Last ned fil",
@@ -311,6 +312,7 @@
     "insecureContext": "HTTPS kreves",
     "originNotAllowed": "Serveren blokkerte dette opphavet",
     "s3CorsError": "S3 CORS ikke konfigurert",
+    "storageFull": "Denne serveren har ikke nok ledig lagringsplass til denne opplastingen akkurat nå. Prøv igjen senere.",
     "linkRewritten": "Lenken ble endret underveis",
     "linkRewrittenDesc": "Et e-postsikkerhetsfilter skrev om denne lenken, så dekrypteringsnøkkelen var synlig for serveren. Hvis innholdet er fortrolig, be avsenderen slette det så snart du har det.",
     "linkRewrittenInboxDesc": "Et sikkerhetsfilter for e-post skrev om lenken, så nøkkelen til denne innboksen var synlig for serveren. Last ned det du trenger, og slett deretter forespørselen.",
