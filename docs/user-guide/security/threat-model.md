@@ -69,7 +69,7 @@ An attacker who gains access to the server's filesystem or database.
 If the uploader's or recipient's device is compromised (malware, keylogger), the attacker can access plaintext files. SkySend cannot protect against endpoint compromise.
 
 ### A Malicious Instance Serving Modified Code
-The web app, its scripts and its Service Worker come from the instance you open. An operator who changes that code, or anyone who takes over the server or its reverse proxy, can make the browser hand over what it decrypts: the key in a link, a password you type, the files and notes you open and an inbox you open. Everything stored before stays encrypted, and nothing is at risk while the instance serves the published code. Every end-to-end encrypted web app shares this limit, because a browser runs whatever code the site sends.
+The web app, its scripts and its Service Worker come from the instance you open. An operator who changes that code, or anyone who takes over the server or its reverse proxy, can make the browser hand over what it decrypts: the key in a link, a password you type, the files and notes you open and an inbox you open. Shares and notes you do not open stay encrypted, with one exception: **My Links** keeps the link of every share, note and file request made in this browser, and modified code can read those links. Nothing is at risk while the instance serves the published code. Every end-to-end encrypted web app shares this limit, because a browser runs whatever code the site sends.
 
 What to do about it:
 
@@ -122,8 +122,11 @@ The server knows the encrypted file size, which reveals the approximate original
 ### Server Availability
 SkySend does not provide redundancy or high availability. If the server goes down, files are unavailable until it recovers.
 
+### Links Kept in This Browser
+**My Links** works without an account because the browser keeps the full links in its own storage (IndexedDB): the key of every share and note, the inbox key of every file request without a password, and the file names and request titles in plain text. Anyone who can read the browser profile, or who uses the same browser profile after you, can open and delete them. Signing out of an instance with login does not remove them. Use a private window for shares you do not want to keep, or remove an entry from **My Links**. A link with a password is kept only in its protected form, so it opens nothing without the password.
+
 ### Long-Term Secret Storage
-Share links contain the encryption key. If a share link is stored long-term (e.g., in chat logs, bookmark managers), anyone who later accesses it can download the file (until it expires).
+Share links contain the encryption key. If a share link is stored long-term (e.g., in chat logs, bookmark managers, browser history), anyone who later accesses it can download the file (until it expires).
 
 ## Recommendations
 

@@ -80,3 +80,35 @@ describe("opfsFits", () => {
     expect(await opfsFits(1000)).toBe(false);
   });
 });
+
+describe("sweepOpfsDownloads", () => {
+  it("removes every download file no tab holds a lock for, whatever its age (GHSA-jmxh-4vpm-vwfc)", async () => {
+    const now = Date.now();
+    const names = [
+      `skysend-download-${now}-left`,
+      `skysend-download-${now}-in-use`,
+      `skysend-download-${now - 2 * 3600_000}-old`,
+      "something-else",
+    ];
+    const removed: string[] = [];
+    vi.stubGlobal("navigator", {
+      storage: {
+        getDirectory: async () => ({
+          async *keys() {
+            yield* names;
+          },
+          removeEntry: async (name: string) => void removed.push(name),
+        }),
+      },
+      locks: {
+        query: async () => ({ held: [{ name: `skysend-download-${now}-in-use` }], pending: [] }),
+      },
+    });
+    const { sweepOpfsDownloads } = await import("../../src/lib/opfs-file.js");
+
+    await sweepOpfsDownloads();
+    expect(removed.sort()).toEqual(
+      [`skysend-download-${now}-left`, `skysend-download-${now - 2 * 3600_000}-old`].sort(),
+    );
+  });
+});

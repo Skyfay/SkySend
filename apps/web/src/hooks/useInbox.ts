@@ -227,8 +227,6 @@ export function useInbox(
             tokenHeader: "X-Inbox-Token",
             fetchCiphertext: () => api.downloadInboxFile(id, uploadId, access.inboxToken),
           },
-          secret: entry.file.secret,
-          salt: entry.file.salt,
           fileKey: entry.file.keys.fileKey,
           filename,
           mimeType,

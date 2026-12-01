@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { createContext, runInContext } from "node:vm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   createEncryptStream,
   deriveKeys,
@@ -49,8 +49,7 @@ describe("download-sw.js", () => {
         url: "/api/download/x",
         authToken: "t",
         tokenHeader: "X-Auth-Token",
-        secret: new ArrayBuffer(32),
-        salt: new ArrayBuffer(16),
+        fileKey: (await deriveKeys(randomBytes(32), randomBytes(32))).fileKey,
         filename: "page.html",
         mimeType: "text/html",
         size: 100,
@@ -94,8 +93,7 @@ describe("download-sw.js", () => {
         url: "/api/download/x",
         authToken: "t",
         tokenHeader: "X-Auth-Token",
-        secret: secret.slice().buffer,
-        salt: salt.slice().buffer,
+        fileKey: (await deriveKeys(secret, salt)).fileKey,
         filename: "file.bin",
         mimeType: "application/octet-stream",
         size: body.length,
@@ -119,5 +117,61 @@ describe("download-sw.js", () => {
     // An upload of a client that put no base nonce into the metadata still opens, as before.
     const legacy = await download(reorderWithHeader(encrypted), secret, salt, null);
     expect(legacy.subarray(0, RECORD_SIZE)).toEqual(plaintext.subarray(RECORD_SIZE));
+  });
+
+  it("takes a config only from a message to the worker, never from the BroadcastChannel (GHSA-jmxh-4vpm-vwfc)", async () => {
+    const listeners: Record<string, (event: unknown) => void> = {};
+    const channels: Array<{ onmessage: ((event: { data: unknown }) => void) | null }> = [];
+    const context = createContext({
+      self: { addEventListener: (type: string, fn: (event: unknown) => void) => (listeners[type] = fn) },
+      BroadcastChannel: class {
+        onmessage = null;
+        constructor() {
+          channels.push(this);
+        }
+        postMessage() {}
+      },
+      fetch: async () => new Response(new Uint8Array(0)),
+      crypto: globalThis.crypto,
+      Response,
+      Headers,
+      ReadableStream,
+      TextEncoder,
+      URL,
+      DOMException,
+      console: { debug() {}, warn() {}, error() {} },
+      setTimeout,
+    });
+    runInContext(SOURCE, context);
+    const { fileKey } = await deriveKeys(randomBytes(32), randomBytes(32));
+    const config = (id: string, extra: object) => ({
+      type: "config",
+      id,
+      url: "/api/download/x",
+      authToken: "t",
+      filename: "f",
+      mimeType: "application/octet-stream",
+      size: 0,
+      ...extra,
+    });
+    const answered = (id: string) => {
+      const respondWith = vi.fn();
+      listeners.fetch!({
+        request: { url: `https://host/__skysend_download__/${id}` },
+        respondWith,
+        waitUntil: () => {},
+      });
+      return respondWith.mock.calls.length > 0;
+    };
+
+    channels[0]!.onmessage!({ data: config("over-channel", { fileKey }) });
+    expect(answered("over-channel")).toBe(false);
+
+    // The secret of the link is no config either.
+    listeners.message!({ data: config("with-secret", { secret: new ArrayBuffer(32) }), waitUntil() {} });
+    expect(answered("with-secret")).toBe(false);
+
+    listeners.message!({ data: config("to-worker", { fileKey }), waitUntil() {} });
+    expect(answered("to-worker")).toBe(true);
   });
 });

@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { registerDownloadSw } from "./lib/sw-download";
+import { sweepOpfsDownloads } from "./lib/opfs-file";
 import { applyRewrittenShareLinkFix } from "./lib/rewritten-link";
 import "./i18n";
 import "@fontsource-variable/geist";
@@ -19,6 +20,9 @@ applyRewrittenShareLinkFix();
 if ("serviceWorker" in navigator) {
   registerDownloadSw().catch(() => {});
 }
+
+// Remove the plaintext of downloads that a closed or reloaded tab left in OPFS, see opfs-file.ts.
+void sweepOpfsDownloads();
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Root element not found");

@@ -34,8 +34,6 @@ function options(overrides: Partial<SaveDownloadOptions> = {}): SaveDownloadOpti
       tokenHeader: "X-Inbox-Token",
       fetchCiphertext: vi.fn(),
     },
-    secret: new Uint8Array(32),
-    salt: new Uint8Array(32),
     fileKey: {} as CryptoKey,
     filename: "a.pdf",
     mimeType: "application/pdf",
@@ -60,8 +58,8 @@ describe("saveDecryptedDownload", () => {
     const call = vi.mocked(opfs.streamDownloadViaSw).mock.calls[0]!;
     expect(call[0]).toBe(`${window.location.origin}/api/inbox/req/file/up`);
     expect(call[1]).toBe("inbox-token");
-    expect(call[11]).toBe(3);
-    expect(call[12]).toBe("X-Inbox-Token");
+    expect(call[10]).toBe(3);
+    expect(call[11]).toBe("X-Inbox-Token");
     expect(opts.source.fetchCiphertext).not.toHaveBeenCalled();
   });
 

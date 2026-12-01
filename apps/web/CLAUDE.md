@@ -23,6 +23,8 @@ https://host/inbox/<id>#<inboxSecret>      inbox link of a file request, for the
 - And the request templates of this browser under `template:`, `{ id, name, asks, title?, note?, limits?, createdAt, usedAt? }`. Every read goes through `readStoredTemplate` in `lib/request-templates.ts`, the same check an import gets, so a template never holds a value.
 - The public key of a request only ever comes from the upload link. Never take it from the server, which could swap in its own.
 - Filenames and MIME types are encrypted client-side into `encryptedMeta` before the `POST /api/meta/:id` call.
+- The download Service Worker gets its config through `sw.postMessage` only, and the config holds the non-extractable file key, never the secret. The `skysend-download` BroadcastChannel reaches every tab, frame and worker of the origin, so it carries only ids, progress and cancels (GHSA-jmxh-4vpm-vwfc).
+- A tab that writes a download into OPFS holds a Web Lock named after the file until the file is removed, and `sweepOpfsDownloads` (run from `main.tsx` and before every OPFS download) removes every file whose lock nobody holds.
 
 ## Layout
 
