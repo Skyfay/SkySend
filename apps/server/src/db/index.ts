@@ -2,9 +2,10 @@ import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { join, dirname } from "node:path";
-import { mkdirSync } from "node:fs";
+import { chmodSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import * as schema from "./schema.js";
+import { hashLegacyTokens } from "./hash-legacy-tokens.js";
 
 let _db: ReturnType<typeof drizzle<typeof schema>> | undefined;
 let _sqlite: Database.Database | undefined;
@@ -18,10 +19,23 @@ export function initDatabase(dataDir: string): ReturnType<typeof drizzle<typeof 
   if (_db) return _db;
 
   const dbDir = join(dataDir, "db");
-  mkdirSync(dbDir, { recursive: true });
+  mkdirSync(dbDir, { recursive: true, mode: 0o700 });
 
   const dbPath = join(dbDir, "skysend.db");
   const sqlite = new Database(dbPath);
+  // Readable by the server's user only. Releases before 3.4 left the directory and the database
+  // readable by every local account, so the modes are tightened on every start. SQLite gives
+  // the -wal and -shm files the mode of the database. A mount that refuses chmod keeps its own.
+  for (const [path, mode] of [
+    [dbDir, 0o700],
+    [dbPath, 0o600],
+  ] as const) {
+    try {
+      chmodSync(path, mode);
+    } catch {
+      // See above.
+    }
+  }
 
   // Apply SQLite performance and safety pragmas
   sqlite.pragma("journal_mode = WAL");
@@ -44,6 +58,10 @@ export function initDatabase(dataDir: string): ReturnType<typeof drizzle<typeof 
   const currentDir = dirname(fileURLToPath(import.meta.url));
   const migrationsFolder = join(currentDir, "migrations");
   migrate(_db, { migrationsFolder });
+  if (hashLegacyTokens(_db) > 0) {
+    // The tokens the update replaced would stay readable in the log until it wraps around.
+    sqlite.pragma("wal_checkpoint(TRUNCATE)");
+  }
 
   return _db;
 }

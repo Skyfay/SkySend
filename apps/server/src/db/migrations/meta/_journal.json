@@ -43,6 +43,13 @@
       "when": 1791375297509,
       "tag": "0005_request_downloads",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796137259825,
+      "tag": "0006_token_hashes",
+      "breakpoints": true
     }
   ]
 }

@@ -9,6 +9,7 @@ import type { QuotaVariables } from "../types.js";
 import type { createUploadQuota, QuotaReservation } from "../middleware/quota.js";
 import { uploadHeadersSchema, validateUploadHeaders, type UploadHeaders } from "../lib/upload-validation.js";
 import { createChunkedUploads } from "../lib/chunked-upload.js";
+import { hashEncodedToken } from "../lib/request-validation.js";
 
 /** What a chunked upload keeps until finalize: its headers and the bytes its init reserved. */
 type UploadSession = UploadHeaders & { quotaReservation?: QuotaReservation };
@@ -164,8 +165,9 @@ export function createUploadRoute(
       try {
         db.insert(uploads).values({
           id,
-          ownerToken: headers.ownerToken,
-          authToken: headers.authToken,
+          ownerToken: hashEncodedToken(headers.ownerToken),
+          authToken: hashEncodedToken(headers.authToken),
+          tokensHashed: true,
           salt: Buffer.from(fromBase64url(headers.salt)),
           size: session.bytesWritten,
           fileCount: headers.fileCount,
@@ -271,8 +273,9 @@ export function createUploadRoute(
     try {
       db.insert(uploads).values({
         id,
-        ownerToken: headers.ownerToken,
-        authToken: headers.authToken,
+        ownerToken: hashEncodedToken(headers.ownerToken),
+        authToken: hashEncodedToken(headers.authToken),
+        tokensHashed: true,
         salt: Buffer.from(fromBase64url(headers.salt)),
         size: bytesWritten,
         fileCount: headers.fileCount,

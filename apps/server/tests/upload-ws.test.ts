@@ -28,6 +28,7 @@ import {
   WsBufferMemory,
 } from "../src/lib/ws-upload.js";
 import { PROGRESS_WINDOW_MS } from "../src/lib/chunked-upload.js";
+import { hashEncodedToken } from "../src/lib/request-validation.js";
 
 const DEFAULT_CONFIG = {
   PORT: 3000,
@@ -160,6 +161,10 @@ describe("upload-ws route", () => {
     const row = dbCtx.db.select().from(uploads).where(eq(uploads.id, uploadId)).get();
     expect(row).toBeTruthy();
     expect(row!.size).toBe(64);
+    // Only hashes, so a copy of the database grants nothing (GHSA-mw3x-r52w-m8fm).
+    expect(row!.authToken).toBe(hashEncodedToken(String(headers.authToken)));
+    expect(row!.ownerToken).toBe(hashEncodedToken(String(headers.ownerToken)));
+    expect(row!.tokensHashed).toBe(true);
 
     // File content matches
     const written = await readFile(storageCtx.tempDir + "/" + uploadId + ".bin");

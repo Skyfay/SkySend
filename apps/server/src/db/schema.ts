@@ -22,6 +22,8 @@ export const uploads = sqliteTable(
       .default(sql`(unixepoch())`)
       .notNull(),
     storagePath: text("storage_path").notNull(),
+    // Rows from before 3.4 held the tokens themselves until the first start hashed them.
+    tokensHashed: integer("tokens_hashed", { mode: "boolean" }).default(false).notNull(),
   },
   (table) => [index("idx_uploads_expires_at").on(table.expiresAt)],
 );
@@ -48,6 +50,8 @@ export const notes = sqliteTable(
     createdAt: integer("created_at", { mode: "timestamp" })
       .default(sql`(unixepoch())`)
       .notNull(),
+    // Rows from before 3.4 held the tokens themselves until the first start hashed them.
+    tokensHashed: integer("tokens_hashed", { mode: "boolean" }).default(false).notNull(),
   },
   (table) => [index("idx_notes_expires_at").on(table.expiresAt)],
 );

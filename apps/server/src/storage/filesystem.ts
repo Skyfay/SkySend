@@ -1,9 +1,12 @@
 import { createReadStream, createWriteStream } from "node:fs";
-import { mkdir, unlink, stat, access, rm } from "node:fs/promises";
+import { chmod, mkdir, unlink, stat, access, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { StorageBackend } from "./types.js";
+
+/** Blobs are readable by the server's user only. */
+const FILE_MODE = 0o600;
 
 /**
  * Filesystem-based storage layer for encrypted upload blobs.
@@ -18,9 +21,14 @@ export class FileStorage implements StorageBackend {
     this.uploadsDir = uploadsDir;
   }
 
-  /** Ensure the uploads directory exists. Call once at startup. */
+  /**
+   * Ensures the uploads directory exists, readable by the server's user only. Call once at
+   * startup. A directory created by a release before 3.4 was readable by every local account,
+   * so its mode is tightened too. A mount that refuses chmod keeps what it has.
+   */
   async init(): Promise<void> {
-    await mkdir(this.uploadsDir, { recursive: true });
+    await mkdir(this.uploadsDir, { recursive: true, mode: 0o700 });
+    await chmod(this.uploadsDir, 0o700).catch(() => {});
   }
 
   /** Get the absolute file path for an upload ID. */
@@ -39,7 +47,7 @@ export class FileStorage implements StorageBackend {
   async save(id: string, stream: ReadableStream<Uint8Array>): Promise<number> {
     const filePath = this.getPath(id);
     const nodeStream = Readable.fromWeb(stream as ReadableStream);
-    const writeStream = createWriteStream(filePath);
+    const writeStream = createWriteStream(filePath, { mode: FILE_MODE });
 
     let bytesWritten = 0;
     nodeStream.on("data", (chunk: Buffer) => {
@@ -53,7 +61,7 @@ export class FileStorage implements StorageBackend {
   /** Create an empty file for chunked uploads. */
   async createEmpty(id: string): Promise<void> {
     const filePath = this.getPath(id);
-    const ws = createWriteStream(filePath);
+    const ws = createWriteStream(filePath, { mode: FILE_MODE });
     ws.end();
     await new Promise<void>((resolve, reject) => {
       ws.on("finish", resolve);
@@ -68,7 +76,7 @@ export class FileStorage implements StorageBackend {
   async appendChunk(id: string, stream: ReadableStream<Uint8Array>): Promise<number> {
     const filePath = this.getPath(id);
     const nodeStream = Readable.fromWeb(stream as ReadableStream);
-    const writeStream = createWriteStream(filePath, { flags: "a" });
+    const writeStream = createWriteStream(filePath, { flags: "a", mode: FILE_MODE });
 
     let bytesWritten = 0;
     nodeStream.on("data", (chunk: Buffer) => {

@@ -12,6 +12,7 @@ import {
 } from "../lib/upload-validation.js";
 import { createWsUploadHandler, type WsBufferMemory } from "../lib/ws-upload.js";
 import type { createUploadQuota } from "../middleware/quota.js";
+import { hashEncodedToken } from "../lib/request-validation.js";
 
 /**
  * WebSocket upload transport for normal uploads, on top of lib/ws-upload.ts.
@@ -87,8 +88,9 @@ export function createUploadWsRoute(deps: UploadWsRouteDeps) {
           .insert(uploads)
           .values({
             id,
-            ownerToken: headers.ownerToken,
-            authToken: headers.authToken,
+            ownerToken: hashEncodedToken(headers.ownerToken),
+            authToken: hashEncodedToken(headers.authToken),
+            tokensHashed: true,
             salt: Buffer.from(fromBase64url(headers.salt)),
             size: bytesReceived,
             fileCount: headers.fileCount,

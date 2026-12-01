@@ -4,7 +4,8 @@ import { eq, sql } from "drizzle-orm";
 import { Readable } from "node:stream";
 import { getDb } from "../db/index.js";
 import { uploads } from "../db/schema.js";
-import { constantTimeEqual, fromBase64url } from "@skysend/crypto";
+import { fromBase64url } from "@skysend/crypto";
+import { storedTokenMatches } from "../lib/request-validation.js";
 import type { Upload } from "../db/schema.js";
 import type { StorageBackend } from "../storage/types.js";
 import { lockedResponse, type PasswordLockout } from "../lib/password-lockout.js";
@@ -52,7 +53,7 @@ export function createDownloadRoute(storage: StorageBackend, lockout: PasswordLo
       lockout.recordFailure(resourceKey, ip);
       return c.json({ error: "Invalid auth token format" }, 401);
     }
-    if (!constantTimeEqual(providedToken, fromBase64url(upload.authToken))) {
+    if (!storedTokenMatches(providedToken, upload.authToken)) {
       lockout.recordFailure(resourceKey, ip);
       return c.json({ error: "Invalid auth token" }, 401);
     }

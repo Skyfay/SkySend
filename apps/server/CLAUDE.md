@@ -87,6 +87,8 @@ Two token types, both compared in constant time via `constantTimeEqual` from `@s
 
 Both middlewares load the row, verify the token, and put the record in `c.var.upload`. Never compare tokens with `===`, never look a row up by token, and never return either token in a response body.
 
+Every table stores only the SHA-256 hash of a token: `hashEncodedToken` on insert, `storedTokenMatches` or `tokenMatches` to compare (`lib/request-validation.ts`). Up to 3.3 shares and notes stored the tokens themselves, so a copy of the database could download, burn and delete every live share (GHSA-mw3x-r52w-m8fm). `tokens_hashed` marks the converted rows, and `hashLegacyTokens` (`src/db/hash-legacy-tokens.ts`) converts the old ones at startup. The database directory and the uploads directory are `0700`, the files `0600`, and the entrypoint sets `umask 077`.
+
 OIDC is optional and orthogonal: it gates *who may create* uploads, notes and file requests (`OIDC_PROTECT_FILES`, `OIDC_PROTECT_NOTES`, `OIDC_PROTECT_REQUESTS`), not who may read a link. Unset, `OIDC_PROTECT_REQUESTS` follows the other two and is on while either one is. `createOidcGuard` accepts the `skysend-auth` cookie or an `Authorization: Bearer` token so the CLI works too. Sessions are HS256 JWTs signed with `OIDC_SESSION_SECRET` (`src/auth/session.ts`), and login uses PKCE. Provider presets live in `src/auth/adapters/`: `generic`, `pocketid`, `authentik`, `keycloak`.
 
 Every `/auth` response is `no-store`, since `/auth/session` returns the user and the CLI callback carries a session token in its redirect.

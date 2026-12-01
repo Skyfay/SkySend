@@ -34,4 +34,9 @@ else
   chown -h skysend:skysend "${UPLOADS_DIR}" 2>/dev/null || true
 fi
 
+# Everything the server creates, the database, its log and the blobs, is readable by its own
+# user only. With the default umask they were readable by every account on the host that could
+# reach the bind mount.
+umask 077
+
 exec su-exec skysend "$@"

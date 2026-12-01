@@ -6,7 +6,6 @@ import { getDb } from "../db/index.js";
 import { notes, type Note } from "../db/schema.js";
 import { getConfig } from "../lib/config.js";
 import {
-  constantTimeEqual,
   fromBase64url,
   toBase64url,
   SALT_LENGTH,
@@ -16,6 +15,7 @@ import {
 import { getClientIp } from "../middleware/rate-limit.js";
 import { requireJson } from "../middleware/require-json.js";
 import { lockedResponse, type PasswordLockout } from "../lib/password-lockout.js";
+import { hashEncodedToken, storedTokenMatches } from "../lib/request-validation.js";
 
 export function createNoteRoute(lockout: PasswordLockout) {
 const noteRoute = new Hono();
@@ -184,8 +184,9 @@ noteRoute.post(
     db.insert(notes)
       .values({
         id,
-        ownerToken: data.ownerToken,
-        authToken: data.authToken,
+        ownerToken: hashEncodedToken(data.ownerToken),
+        authToken: hashEncodedToken(data.authToken),
+        tokensHashed: true,
         salt: saltBytes as Buffer,
         encryptedContent: contentBytes,
         nonce: nonceBytes,
@@ -297,8 +298,7 @@ noteRoute.post(
       return c.json({ error: "Invalid auth token format" }, 401);
     }
 
-    const storedToken = fromBase64url(note.authToken);
-    if (!constantTimeEqual(providedToken, storedToken)) {
+    if (!storedTokenMatches(providedToken, note.authToken)) {
       lockout.recordFailure(resourceKey, ip);
       return c.json({ error: "Invalid auth token" }, 401);
     }
@@ -390,8 +390,7 @@ noteRoute.post(
       return c.json({ error: "Invalid auth token format" }, 401);
     }
 
-    const storedToken = fromBase64url(note.authToken);
-    if (!constantTimeEqual(providedToken, storedToken)) {
+    if (!storedTokenMatches(providedToken, note.authToken)) {
       lockout.recordFailure(resourceKey, ip);
       return c.json({ error: "Invalid password" }, 401);
     }
@@ -427,8 +426,7 @@ noteRoute.delete("/:id", async (c) => {
     return c.json({ error: "Invalid owner token format" }, 401);
   }
 
-  const storedToken = fromBase64url(note.ownerToken);
-  if (!constantTimeEqual(providedToken, storedToken)) {
+  if (!storedTokenMatches(providedToken, note.ownerToken)) {
     return c.json({ error: "Invalid owner token" }, 401);
   }
 
