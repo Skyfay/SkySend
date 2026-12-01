@@ -810,7 +810,7 @@
   },
   "cliLogin": {
     "title": "Connecter le client en ligne de commande ?",
-    "text": "Un client en ligne de commande sur cet ordinateur veut se connecter en tant que {{name}} ({{email}}). Il attend sur le port {{port}}.",
+    "text": "Un client en ligne de commande sur cet ordinateur veut se connecter en tant que {{account}}. Il attend sur le port {{port}}.",
     "warning": "N'autorisez ceci que si vous venez de lancer skysend auth login vous-même.",
     "allow": "Autoriser",
     "refuse": "Refuser",

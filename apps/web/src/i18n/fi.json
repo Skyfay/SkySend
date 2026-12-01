@@ -810,7 +810,7 @@
   },
   "cliLogin": {
     "title": "Kirjataanko komentoriviasiakas sisään?",
-    "text": "Tämän tietokoneen komentoriviasiakas haluaa kirjautua käyttäjänä {{name}} ({{email}}). Se odottaa portissa {{port}}.",
+    "text": "Tämän tietokoneen komentoriviasiakas haluaa kirjautua käyttäjänä {{account}}. Se odottaa portissa {{port}}.",
     "warning": "Salli tämä vain, jos ajoit juuri itse komennon skysend auth login.",
     "allow": "Salli",
     "refuse": "Hylkää",

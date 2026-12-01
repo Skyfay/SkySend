@@ -810,7 +810,7 @@
   },
   "cliLogin": {
     "title": "Logga in kommandoradsklienten?",
-    "text": "En kommandoradsklient på den här datorn vill logga in som {{name}} ({{email}}). Den väntar på port {{port}}.",
+    "text": "En kommandoradsklient på den här datorn vill logga in som {{account}}. Den väntar på port {{port}}.",
     "warning": "Tillåt detta bara om du själv just körde skysend auth login.",
     "allow": "Tillåt",
     "refuse": "Avvisa",

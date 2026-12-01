@@ -1202,7 +1202,7 @@
   },
   "cliLogin": {
     "title": "Conectar o cliente de linha de comando?",
-    "text": "Um cliente de linha de comando neste computador quer entrar como {{name}} ({{email}}). Ele aguarda na porta {{port}}.",
+    "text": "Um cliente de linha de comando neste computador quer entrar como {{account}}. Ele aguarda na porta {{port}}.",
     "warning": "Só permita se você mesmo acabou de executar skysend auth login.",
     "allow": "Permitir",
     "refuse": "Recusar",

@@ -81,8 +81,7 @@ export function CliLoginPage() {
         <h1 className="text-2xl font-semibold tracking-tight">{t("cliLogin.title")}</h1>
         <p className="text-[15px] leading-relaxed text-muted-foreground">
           {t("cliLogin.text", {
-            name: login?.name ?? "",
-            email: login?.email ?? "",
+            account: login?.email ? `${login.name} (${login.email})` : (login?.name ?? ""),
             port: login?.port ?? "",
           })}
         </p>

@@ -805,7 +805,7 @@
   },
   "cliLogin": {
     "title": "Kommandozeilen-Client anmelden?",
-    "text": "Ein Kommandozeilen-Client auf diesem Computer möchte sich als {{name}} ({{email}}) anmelden. Er wartet auf Port {{port}}.",
+    "text": "Ein Kommandozeilen-Client auf diesem Computer möchte sich als {{account}} anmelden. Er wartet auf Port {{port}}.",
     "warning": "Erlauben Sie das nur, wenn Sie gerade selbst skysend auth login ausgeführt haben.",
     "allow": "Erlauben",
     "refuse": "Ablehnen",

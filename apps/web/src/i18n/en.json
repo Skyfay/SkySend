@@ -805,7 +805,7 @@
   },
   "cliLogin": {
     "title": "Sign in the command line client?",
-    "text": "A command line client on this computer wants to sign in as {{name}} ({{email}}). It waits on port {{port}}.",
+    "text": "A command line client on this computer wants to sign in as {{account}}. It waits on port {{port}}.",
     "warning": "Only allow this if you just ran skysend auth login yourself.",
     "allow": "Allow",
     "refuse": "Refuse",

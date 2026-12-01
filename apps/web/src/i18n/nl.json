@@ -810,7 +810,7 @@
   },
   "cliLogin": {
     "title": "Command-line client aanmelden?",
-    "text": "Een command-line client op deze computer wil zich aanmelden als {{name}} ({{email}}). Hij wacht op poort {{port}}.",
+    "text": "Een command-line client op deze computer wil zich aanmelden als {{account}}. Hij wacht op poort {{port}}.",
     "warning": "Sta dit alleen toe als je zelf net skysend auth login hebt uitgevoerd.",
     "allow": "Toestaan",
     "refuse": "Weigeren",

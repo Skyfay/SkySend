@@ -1202,7 +1202,7 @@
   },
   "cliLogin": {
     "title": "要登录命令行客户端吗？",
-    "text": "此计算机上的命令行客户端想以 {{name}}（{{email}}）身份登录。它在端口 {{port}} 上等待。",
+    "text": "此计算机上的命令行客户端想以 {{account}}身份登录。它在端口 {{port}} 上等待。",
     "warning": "仅当你刚刚亲自运行了 skysend auth login 时才允许。",
     "allow": "允许",
     "refuse": "拒绝",

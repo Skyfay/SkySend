@@ -810,7 +810,7 @@
   },
   "cliLogin": {
     "title": "Accedere con il client a riga di comando?",
-    "text": "Un client a riga di comando su questo computer vuole accedere come {{name}} ({{email}}). È in attesa sulla porta {{port}}.",
+    "text": "Un client a riga di comando su questo computer vuole accedere come {{account}}. È in attesa sulla porta {{port}}.",
     "warning": "Consentilo solo se hai appena eseguito tu stesso skysend auth login.",
     "allow": "Consenti",
     "refuse": "Rifiuta",

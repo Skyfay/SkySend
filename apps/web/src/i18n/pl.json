@@ -874,7 +874,7 @@
   },
   "cliLogin": {
     "title": "Zalogować klienta wiersza poleceń?",
-    "text": "Klient wiersza poleceń na tym komputerze chce się zalogować jako {{name}} ({{email}}). Czeka na porcie {{port}}.",
+    "text": "Klient wiersza poleceń na tym komputerze chce się zalogować jako {{account}}. Czeka na porcie {{port}}.",
     "warning": "Zezwól na to tylko wtedy, gdy przed chwilą samodzielnie uruchomiłeś skysend auth login.",
     "allow": "Zezwól",
     "refuse": "Odrzuć",

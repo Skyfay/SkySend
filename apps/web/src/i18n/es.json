@@ -810,7 +810,7 @@
   },
   "cliLogin": {
     "title": "¿Iniciar sesión en el cliente de línea de comandos?",
-    "text": "Un cliente de línea de comandos en este equipo quiere iniciar sesión como {{name}} ({{email}}). Espera en el puerto {{port}}.",
+    "text": "Un cliente de línea de comandos en este equipo quiere iniciar sesión como {{account}}. Espera en el puerto {{port}}.",
     "warning": "Permítelo solo si acabas de ejecutar skysend auth login tú mismo.",
     "allow": "Permitir",
     "refuse": "Rechazar",
