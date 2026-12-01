@@ -807,5 +807,18 @@
     "passwordOff": "Alkaa pois päältä",
     "sendsHint": "Tiedostoja ja muistiinpanoa koskevassa pyynnössä nämä ovat lähetyskertoja.",
     "defaultsHint": "Uusi jako tai pyyntö alkaa näillä arvoilla, ja lomakkeessa niitä voi yhä muuttaa. Jos palvelin ei enää tarjoa arvoa, käytetään sen oletusta, ja palvelimen vaatima salasana on aina päällä."
+  },
+  "cliLogin": {
+    "title": "Kirjataanko komentoriviasiakas sisään?",
+    "text": "Tämän tietokoneen komentoriviasiakas haluaa kirjautua käyttäjänä {{name}} ({{email}}). Se odottaa portissa {{port}}.",
+    "warning": "Salli tämä vain, jos ajoit juuri itse komennon skysend auth login.",
+    "allow": "Salli",
+    "refuse": "Hylkää",
+    "allowedTitle": "Kirjauduttu sisään",
+    "allowedText": "Komentoriviasiakas on kirjautunut sisään. Voit sulkea tämän välilehden.",
+    "refusedTitle": "Kirjautuminen hylätty",
+    "refusedText": "Komentoriviasiakasta ei kirjattu sisään. Voit sulkea tämän välilehden.",
+    "goneTitle": "Kirjautumispyyntö vanheni",
+    "goneText": "Se on jo käytetty tai odotti liian kauan. Aja skysend auth login uudelleen."
   }
 }

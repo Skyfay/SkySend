@@ -540,6 +540,14 @@ describe("config", () => {
       await expect(loadFreshConfig()).rejects.toThrow("OIDC_SESSION_SECRET must be at least 32 characters");
     });
 
+    it("refuses the placeholder of .env.example as OIDC_SESSION_SECRET (GHSA-8m5x-35mm-7jmw)", async () => {
+      process.env.OIDC_ISSUER = "https://provider.example";
+      process.env.OIDC_CLIENT_ID = "client-id";
+      process.env.OIDC_CLIENT_SECRET = "client-secret";
+      process.env.OIDC_SESSION_SECRET = "change-me-generate-with-openssl-rand-hex-32";
+      await expect(loadFreshConfig()).rejects.toThrow("placeholder");
+    });
+
     it("should throw when OIDC_ISSUER uses HTTP", async () => {
       process.env.OIDC_ISSUER = "http://provider.example";
       process.env.OIDC_CLIENT_ID = "client-id";

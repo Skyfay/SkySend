@@ -273,6 +273,20 @@ const okResponseSchema = z.object({ ok: z.literal(true) });
 
 const oidcUserSchema = z.object({ sub: z.string(), name: z.string(), email: z.string() });
 
+/** A CLI login that waits for the user to allow it on the instance. */
+const cliLoginSchema = z.object({ name: z.string(), email: z.string(), port: z.string() });
+
+export type CliLogin = z.infer<typeof cliLoginSchema>;
+
+/** Where the browser goes to hand an allowed login to the CLI, a loopback URL only. */
+const cliLoginRedirectSchema = z.object({
+  redirect: z
+    .string()
+    .url()
+    .refine((value) => /^http:\/\/(localhost|127\.0\.0\.1):\d+\//.test(value))
+    .optional(),
+});
+
 export type OidcUser = z.infer<typeof oidcUserSchema>;
 
 // ── Errors ─────────────────────────────────────────────
@@ -606,6 +620,27 @@ export function createApiClient(options: ApiClientOptions) {
     },
 
     // ── OIDC ──
+
+    /** Who a waiting CLI login signs in, or null when it expired or was used. */
+    async describeCliLogin(code: string): Promise<CliLogin | null> {
+      const res = await call("/auth/cli/describe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      if (res.status === 404) return null;
+      return handleResponse(res, cliLoginSchema);
+    },
+
+    /** Allows or refuses a waiting CLI login. Allowed, it returns where the token goes. */
+    async confirmCliLogin(code: string, allow: boolean): Promise<string | null> {
+      const res = await call("/auth/cli/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, allow }),
+      });
+      return (await handleResponse(res, cliLoginRedirectSchema)).redirect ?? null;
+    },
 
     /** The logged-in user, or null when nobody is or OIDC is off. */
     async fetchAuthSession(): Promise<OidcUser | null> {

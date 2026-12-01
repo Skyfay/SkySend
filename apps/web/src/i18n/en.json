@@ -802,5 +802,18 @@
     "passwordOff": "Starts switched off",
     "sendsHint": "In a request for files and a note, these are submissions.",
     "defaultsHint": "A new share or request starts with these values, and the form can still change them. A value the server no longer offers falls back to its default, and a password the server asks for is always on."
+  },
+  "cliLogin": {
+    "title": "Sign in the command line client?",
+    "text": "A command line client on this computer wants to sign in as {{name}} ({{email}}). It waits on port {{port}}.",
+    "warning": "Only allow this if you just ran skysend auth login yourself.",
+    "allow": "Allow",
+    "refuse": "Refuse",
+    "allowedTitle": "Signed in",
+    "allowedText": "The command line client is signed in. You can close this tab.",
+    "refusedTitle": "Sign-in refused",
+    "refusedText": "The command line client was not signed in. You can close this tab.",
+    "goneTitle": "Sign-in request expired",
+    "goneText": "It was already used or waited too long. Run skysend auth login again."
   }
 }

@@ -65,6 +65,7 @@ src/auth/             OIDC adapters, discovery, PKCE, JWT sessions
 | `GET /api/inbox/:id`, `GET /api/inbox/:id/file/:uid` | `X-Inbox-Token` | Vault and uploads, download one file |
 | `DELETE /api/inbox/:id/file/:uid`, `POST /api/inbox/:id/close`, `DELETE /api/inbox/:id` | `X-Inbox-Owner-Token` | Manage a request |
 | `GET /auth/login\|callback\|logout\|session` | - | OIDC, mounted outside `/api` so redirects avoid CORS |
+| `POST /auth/cli/describe`, `/auth/cli/confirm` | code from the fragment of `/cli-login` | The page that allows a CLI login |
 
 Service gating: `/info`, `/exists`, `/password`, `/meta`, `/download`, `/upload`, `/quota` are behind a `file` guard and `/note/*` behind a `note` guard, both driven by `ENABLED_SERVICES`. A new route in either family needs the matching guard registered in `src/index.ts`. The two file request routes are the exception: `createRequestRoute` and `createInboxRoute` register the `request` guard themselves and take the OIDC guard and the quota as options, so the tests mount exactly what production runs. Keep it that way for routes added to that family.
 
@@ -93,6 +94,8 @@ OIDC is optional and orthogonal: it gates *who may create* uploads, notes and fi
 
 Every `/auth` response is `no-store`, since `/auth/session` returns the user and the CLI callback carries a session token in its redirect.
 
+A CLI login (`cli_callback`) never sends the token straight on: the callback keeps it in memory (`lib/cli-login.ts`, five minutes, once) and redirects to the SPA page `/cli-login#<code>`, which shows the account and the port and posts the user's choice as JSON. Any web page can start a login in a signed-in browser, so going straight to the loopback URL handed a session to whatever listened on the port it named (GHSA-8m5x-35mm-7jmw). Every session JWT carries a `jti`, `/auth/logout` revokes it from the cookie or a bearer token into `revoked_sessions`, `readSession` refuses a revoked one, and the cleanup forgets rows whose token expired.
+
 Discovery is lazy with caching. A provider that is unreachable at startup must not stop the server from booting - keep that property when touching `src/routes/auth.ts`.
 
 ## Configuration
@@ -107,7 +110,7 @@ Adding a variable means five edits: `config.ts`, `.env.example`, `.env.dev.examp
 
 ## Database
 
-Drizzle over better-sqlite3. Tables: `uploads`, `notes`, `quota_usage`, `quota_state`, `file_requests`, `request_uploads` (`src/db/schema.ts`).
+Drizzle over better-sqlite3. Tables: `uploads`, `notes`, `quota_usage`, `quota_state`, `file_requests`, `request_uploads`, `revoked_sessions` (`src/db/schema.ts`).
 
 Files uploaded into a request live in `request_uploads`, never in `uploads`, so no route of a normal upload can serve one. `file_requests` keeps two pairs of counters: `reserved_*` counts running and finished uploads and is set back to `finished_*` at startup, because no session survives a restart. The first part of a submission of files and a note reserves two slots, and `lib/slot-holds.ts` keeps the second one in memory for 30 minutes under a token its finalize returns, so the note always finds its slot. `finished_*` never goes down, so a deleted upload keeps its slot. Deleting a request goes through `deleteFileRequest` in `lib/cleanup.ts`, which removes the rows before the blobs so a finishing upload cannot leave one behind.
 

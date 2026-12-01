@@ -1199,5 +1199,18 @@
     "passwordOff": "默认关闭",
     "sendsHint": "在同时请求文件和笔记的请求中，这些是提交次数。",
     "defaultsHint": "新的分享或请求会以这些值开始，表单里仍可修改。服务器不再提供的值会回到它的默认值，服务器要求的密码始终开启。"
+  },
+  "cliLogin": {
+    "title": "要登录命令行客户端吗？",
+    "text": "此计算机上的命令行客户端想以 {{name}}（{{email}}）身份登录。它在端口 {{port}} 上等待。",
+    "warning": "仅当你刚刚亲自运行了 skysend auth login 时才允许。",
+    "allow": "允许",
+    "refuse": "拒绝",
+    "allowedTitle": "已登录",
+    "allowedText": "命令行客户端已登录。你可以关闭此标签页。",
+    "refusedTitle": "已拒绝登录",
+    "refusedText": "命令行客户端未登录。你可以关闭此标签页。",
+    "goneTitle": "登录请求已过期",
+    "goneText": "它已被使用或等待时间过长。请重新运行 skysend auth login。"
   }
 }

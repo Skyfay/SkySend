@@ -153,3 +153,17 @@ export const quotaState = sqliteTable("quota_state", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
 });
+
+/**
+ * Sessions signed out before they expired. A session is a signed token the server keeps no
+ * record of, so without this a copy kept working after logout until it expired. The row holds
+ * the random ID of the token and nothing about the user, and goes once the token expires.
+ */
+export const revokedSessions = sqliteTable(
+  "revoked_sessions",
+  {
+    id: text("id").primaryKey(),
+    expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [index("idx_revoked_sessions_expires_at").on(table.expiresAt)],
+);

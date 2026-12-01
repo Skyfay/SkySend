@@ -50,6 +50,13 @@
       "when": 1796137259825,
       "tag": "0006_token_hashes",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1796138001725,
+      "tag": "0007_revoked_sessions",
+      "breakpoints": true
     }
   ]
 }

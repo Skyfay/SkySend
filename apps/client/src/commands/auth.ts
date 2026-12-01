@@ -13,6 +13,23 @@ function formatDate(unixSec: number): string {
   return new Date(unixSec * 1000).toLocaleString();
 }
 
+/**
+ * Asks the server to end the session for good, so a copy of the token stops working too. A
+ * server before 3.4 only clears a cookie, and an unreachable one keeps the session until it
+ * expires, which the local logout cannot help.
+ */
+async function revokeSession(server: string, token: string): Promise<void> {
+  try {
+    await fetch(new URL("/auth/logout", server), {
+      headers: { Authorization: `Bearer ${token}` },
+      redirect: "manual",
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch {
+    writeLine("The server could not be reached, the session stays valid there until it expires.");
+  }
+}
+
 export function registerAuthCommand(program: Command): void {
   const auth = program
     .command("auth")
@@ -50,11 +67,13 @@ export function registerAuthCommand(program: Command): void {
 
   auth
     .command("logout")
-    .description("Remove stored OIDC session for a server")
+    .description("Sign out of a server and remove the stored OIDC session")
     .option("-s, --server <url>", "Server URL")
-    .action((options: AuthOptions) => {
+    .action(async (options: AuthOptions) => {
       try {
         const server = resolveServer(options.server);
+        const token = getStoredToken(server);
+        if (token) await revokeSession(server, token);
         clearStoredToken(server);
         writeLine(`Logged out from ${server}.`);
       } catch (err) {

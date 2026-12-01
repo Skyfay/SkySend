@@ -807,5 +807,18 @@
     "passwordOff": "Désactivé au départ",
     "sendsHint": "Dans une demande de fichiers et d'une note, ce sont des dépôts.",
     "defaultsHint": "Un nouveau partage ou une nouvelle demande commence avec ces valeurs, et le formulaire peut encore les changer. Une valeur que le serveur ne propose plus revient à sa valeur par défaut, et un mot de passe exigé par le serveur est toujours activé."
+  },
+  "cliLogin": {
+    "title": "Connecter le client en ligne de commande ?",
+    "text": "Un client en ligne de commande sur cet ordinateur veut se connecter en tant que {{name}} ({{email}}). Il attend sur le port {{port}}.",
+    "warning": "N'autorisez ceci que si vous venez de lancer skysend auth login vous-même.",
+    "allow": "Autoriser",
+    "refuse": "Refuser",
+    "allowedTitle": "Connecté",
+    "allowedText": "Le client en ligne de commande est connecté. Vous pouvez fermer cet onglet.",
+    "refusedTitle": "Connexion refusée",
+    "refusedText": "Le client en ligne de commande n'a pas été connecté. Vous pouvez fermer cet onglet.",
+    "goneTitle": "Demande de connexion expirée",
+    "goneText": "Elle a déjà été utilisée ou a attendu trop longtemps. Relancez skysend auth login."
   }
 }

@@ -1,8 +1,15 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { Hono } from "hono";
 import { createOidcGuard } from "../src/middleware/oidc-guard.js";
 import { createSessionJwt } from "../src/auth/session.js";
 import type { Config } from "../src/lib/config.js";
+
+// Sessions are checked against the revocations in the database, which these tests leave out.
+vi.mock("../src/lib/session-revocation.js", () => ({
+  isSessionRevoked: vi.fn(() => false),
+  revokeSession: vi.fn(),
+  forgetExpiredRevocations: vi.fn(),
+}));
 
 // Minimal config stub - only fields used by the guard are needed
 const SECRET = "test-guard-secret-at-least-32-chars-ok!";

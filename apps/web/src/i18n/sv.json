@@ -807,5 +807,18 @@
     "passwordOff": "Börjar avslaget",
     "sendsHint": "I en förfrågan om filer och en anteckning är detta inskick.",
     "defaultsHint": "En ny delning eller förfrågan börjar med de här värdena, och formuläret kan fortfarande ändra dem. Ett värde som servern inte längre erbjuder faller tillbaka på dess standard, och ett lösenord som servern kräver är alltid på."
+  },
+  "cliLogin": {
+    "title": "Logga in kommandoradsklienten?",
+    "text": "En kommandoradsklient på den här datorn vill logga in som {{name}} ({{email}}). Den väntar på port {{port}}.",
+    "warning": "Tillåt detta bara om du själv just körde skysend auth login.",
+    "allow": "Tillåt",
+    "refuse": "Avvisa",
+    "allowedTitle": "Inloggad",
+    "allowedText": "Kommandoradsklienten är inloggad. Du kan stänga den här fliken.",
+    "refusedTitle": "Inloggning avvisad",
+    "refusedText": "Kommandoradsklienten loggades inte in. Du kan stänga den här fliken.",
+    "goneTitle": "Inloggningsbegäran har gått ut",
+    "goneText": "Den har redan använts eller väntade för länge. Kör skysend auth login igen."
   }
 }

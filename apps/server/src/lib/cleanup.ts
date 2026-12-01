@@ -4,6 +4,7 @@ import { fileRequests, notes, requestUploads, uploads } from "../db/schema.js";
 import { SESSION_MAX_LIFETIME_MS } from "./chunked-upload.js";
 import type { StorageBackend } from "../storage/types.js";
 import { describeError } from "./log-error.js";
+import { forgetExpiredRevocations } from "./session-revocation.js";
 
 /**
  * An upload into a request can still finish as long as its session lives, because the
@@ -167,6 +168,9 @@ export async function runCleanup(storage: StorageBackend): Promise<number> {
       ),
     )
     .run().changes;
+
+  // Signed out sessions whose tokens expired anyway. Not counted, they hold nothing of a user.
+  forgetExpiredRevocations(now);
 
   // A deleted row stays readable in the log until it wraps around, which on a quiet instance
   // takes weeks, so a burned note was still in a backup (GHSA-q6pj-x27g-57qg).

@@ -676,6 +676,12 @@ export function loadConfig(): Config {
       );
     } else if (_config.OIDC_SESSION_SECRET.length < 32) {
       throw new Error("OIDC_SESSION_SECRET must be at least 32 characters long");
+    } else if (/change-?me/i.test(_config.OIDC_SESSION_SECRET)) {
+      // The placeholder of .env.example is long enough, and anyone who read it could sign a
+      // session for this instance (GHSA-8m5x-35mm-7jmw).
+      throw new Error(
+        "OIDC_SESSION_SECRET still holds the placeholder - generate one with: openssl rand -hex 32",
+      );
     }
     if (!_config.OIDC_ISSUER!.startsWith("https://")) {
       if (_config.OIDC_ALLOW_INSECURE_ISSUER) {

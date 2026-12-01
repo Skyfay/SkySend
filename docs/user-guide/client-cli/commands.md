@@ -459,7 +459,7 @@ Manage OIDC authentication sessions for a server. When a server has OIDC enabled
 skysend auth login [options]
 ```
 
-Starts a browser-based OIDC login for the configured server. A temporary local server is started to receive the callback on `127.0.0.1` under a random path that nothing else knows, so no other program and no web page can hand in a session of its own, and your default browser is opened automatically. After completing the login, the session token is saved to `~/.config/skysend/tokens.json` and reused for future commands until it expires.
+Starts a browser-based OIDC login for the configured server. A temporary local server is started to receive the callback on `127.0.0.1` under a random path that nothing else knows, so no other program and no web page can hand in a session of its own, and your default browser is opened automatically. After the login at your provider, the instance asks you to allow the command line client on this computer, with the account and the port it waits on. Only allow it when you just ran `skysend auth login` yourself, since any web page can start such a login. After you allowed it, the session token is saved to `~/.config/skysend/tokens.json` and reused for future commands until it expires.
 
 #### Options
 
@@ -480,7 +480,7 @@ skysend auth login --server https://send.company.com
 skysend auth logout [options]
 ```
 
-Removes the stored session token for a server. The next upload or note command will require a fresh login.
+Signs out of the server, which ends the session for good, and removes the stored session token. The next upload or note command will require a fresh login. Servers before 3.4 cannot end a session, there the token stays valid until it expires.
 
 #### Options
 

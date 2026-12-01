@@ -290,7 +290,7 @@ SkySend validates all environment variables on startup using Zod:
 - `CUSTOM_LINK_NAME` must be at most 50 characters
 - `CUSTOM_REPORT_URL` must be a valid URL
 - When any OIDC variable is set, `OIDC_ISSUER`, `OIDC_CLIENT_ID`, and `OIDC_CLIENT_SECRET` must all be present
-- If `OIDC_SESSION_SECRET` is set, it must be at least 32 characters
+- If `OIDC_SESSION_SECRET` is set, it must be at least 32 characters and must not be the placeholder of `.env.example`
 - `OIDC_ISSUER` and `OIDC_REDIRECT_URI` must be valid URLs when set
 
 If any variable is invalid, the server will fail to start with a descriptive error message.
