@@ -180,7 +180,7 @@ Client                                          Server
 | Block | Viewer |
 | --- | --- |
 | Text (plain) | Whitespace-preserving display |
-| Text (Markdown) | Rendered GFM via react-markdown and rehype-sanitize |
+| Text (Markdown) | Rendered GFM via react-markdown, raw HTML parsed by rehype-raw and filtered by rehype-sanitize with GitHub's allowlist |
 | Password | Per-password masked display with reveal and copy |
 | Code | Syntax highlighting with line numbers, foldable |
 | SSH key | Public key, private key and passphrase sections |
