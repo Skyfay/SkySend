@@ -99,7 +99,8 @@
     "fileTooLarge": "Il file supera la dimensione massima di {{size}}",
     "tooManyFiles": "Massimo {{count}} file per caricamento",
     "fileListTooLong": "I nomi di questi file sono troppo lunghi nel complesso per un solo caricamento. Scegli meno file o nomi più brevi.",
-    "fileNotReadable": "Il file selezionato non può essere letto. Selezionalo di nuovo e riprova."
+    "fileNotReadable": "Il file selezionato non può essere letto. Selezionalo di nuovo e riprova.",
+    "storageLow": "Lo spazio di archiviazione di questo server si sta esaurendo. Un caricamento grande potrebbe essere rifiutato in questo momento, anche sotto {{size}}."
   },
   "download": {
     "title": "Scarica file",
@@ -311,6 +312,7 @@
     "insecureContext": "HTTPS richiesto",
     "originNotAllowed": "Il server ha bloccato questa origine",
     "s3CorsError": "CORS S3 non configurato",
+    "storageFull": "Questo server non ha al momento abbastanza spazio di archiviazione libero per questo caricamento. Riprova più tardi.",
     "linkRewritten": "Il link è stato modificato durante il transito",
     "linkRewrittenDesc": "Un filtro di sicurezza email ha riscritto questo link, quindi la chiave di decifratura è stata visibile al server. Se il contenuto è riservato, chiedi al mittente di eliminarlo una volta che lo hai ricevuto.",
     "linkRewrittenInboxDesc": "Un filtro di sicurezza della posta ha riscritto questo link, quindi la chiave di questa casella era visibile al server. Scarica ciò che ti serve, poi elimina la richiesta.",

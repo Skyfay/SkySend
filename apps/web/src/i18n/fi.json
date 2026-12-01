@@ -99,7 +99,8 @@
     "fileTooLarge": "Tiedosto ylittää enimmäiskoon {{size}}",
     "tooManyFiles": "Enintään {{count}} tiedostoa per lähetys",
     "fileListTooLong": "Näiden tiedostojen nimet ovat yhdessä liian pitkiä yhteen lähetykseen. Valitse vähemmän tiedostoja tai lyhyempiä nimiä.",
-    "fileNotReadable": "Valittua tiedostoa ei voitu lukea. Valitse se uudelleen ja yritä uudelleen."
+    "fileNotReadable": "Valittua tiedostoa ei voitu lukea. Valitse se uudelleen ja yritä uudelleen.",
+    "storageLow": "Tämän palvelimen tallennustila on vähissä. Suuri lataus voidaan nyt hylätä, vaikka se olisi alle {{size}}."
   },
   "download": {
     "title": "Lataa tiedosto",
@@ -311,6 +312,7 @@
     "insecureContext": "HTTPS vaaditaan",
     "originNotAllowed": "Palvelin esti tämän alkuperän",
     "s3CorsError": "S3 CORS ei ole määritetty",
+    "storageFull": "Tällä palvelimella ei ole juuri nyt tarpeeksi vapaata tallennustilaa tälle lataukselle. Yritä myöhemmin uudelleen.",
     "linkRewritten": "Linkkiä muutettiin siirron aikana",
     "linkRewrittenDesc": "Sähköpostin suojaussuodatin kirjoitti tämän linkin uudelleen, joten salauksen purkuavain näkyi palvelimelle. Jos sisältö on luottamuksellista, pyydä lähettäjää poistamaan se heti kun olet saanut sen.",
     "linkRewrittenInboxDesc": "Sähköpostin tietoturvasuodatin muutti tätä linkkiä, joten näiden saapuneiden avain näkyi palvelimelle. Lataa tarvitsemasi ja poista sitten pyyntö.",

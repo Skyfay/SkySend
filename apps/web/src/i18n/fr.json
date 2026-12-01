@@ -99,7 +99,8 @@
     "fileTooLarge": "Le fichier dépasse la taille maximale de {{size}}",
     "tooManyFiles": "Maximum {{count}} fichiers par envoi",
     "fileListTooLong": "Les noms de ces fichiers sont trop longs ensemble pour un seul envoi. Veuillez choisir moins de fichiers ou des noms plus courts.",
-    "fileNotReadable": "Le fichier sélectionné n'a pas pu être lu. Veuillez le sélectionner à nouveau et réessayer."
+    "fileNotReadable": "Le fichier sélectionné n'a pas pu être lu. Veuillez le sélectionner à nouveau et réessayer.",
+    "storageLow": "Ce serveur manque d'espace de stockage. Un envoi volumineux peut être refusé en ce moment, même en dessous de {{size}}."
   },
   "download": {
     "title": "Télécharger le fichier",
@@ -311,6 +312,7 @@
     "insecureContext": "HTTPS requis",
     "originNotAllowed": "Le serveur a bloqué cette origine",
     "s3CorsError": "CORS S3 non configuré",
+    "storageFull": "Ce serveur n'a pas assez d'espace de stockage libre pour cet envoi en ce moment. Réessayez plus tard.",
     "linkRewritten": "Le lien a été modifié en transit",
     "linkRewrittenDesc": "Un filtre de sécurité de messagerie a réécrit ce lien, la clé de déchiffrement a donc été visible par le serveur. Si le contenu est confidentiel, demandez à l'expéditeur de le supprimer une fois que vous l'avez.",
     "linkRewrittenInboxDesc": "Un filtre de sécurité de la messagerie a réécrit ce lien, la clé de cette boîte était donc visible pour le serveur. Téléchargez ce dont vous avez besoin, puis supprimez la demande.",

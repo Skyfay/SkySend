@@ -673,7 +673,7 @@ export function loadConfig(): Config {
     }
     if (_config.STORAGE_MAX_SIZE < _config.FILE_MAX_SIZE) {
       console.warn(
-        "[config] STORAGE_MAX_SIZE is below FILE_MAX_SIZE, so an upload of the largest allowed size never fits and the upload pages always show that storage is low",
+        "[config] STORAGE_MAX_SIZE is below FILE_MAX_SIZE, so an upload of the largest allowed size never fits and the upload pages always show that storage is low.",
       );
     }
   }
