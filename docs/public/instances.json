@@ -10,7 +10,7 @@
       "abuse": "abuse@skysend.app"
     }
   },
-    {
+  {
     "name": "send.demonet.pro",
     "url": "https://send.demonet.pro",
     "country": "Switzerland",
@@ -18,7 +18,7 @@
     "contact": {
       "label": "Contact",
       "url": "https://github.com/R0btr0n",
-      "abuse": "https://github.com/R0btr0n"
+      "abuse": "abuse_demonet_pro@tmails.pro"
     }
   },
   {
