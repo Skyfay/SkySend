@@ -11,17 +11,6 @@
     }
   },
   {
-    "name": "send.demonet.pro",
-    "url": "https://send.demonet.pro",
-    "country": "Switzerland",
-    "flag": "🇨🇭",
-    "contact": {
-      "label": "Contact",
-      "url": "https://github.com/R0btr0n",
-      "abuse": "abuse_demonet_pro@tmails.pro"
-    }
-  },
-  {
     "name": "share.adminforge.de",
     "url": "https://share.adminforge.de",
     "country": "Germany",
@@ -41,6 +30,17 @@
       "label": "Contact",
       "url": "https://cyberjake.xyz",
       "abuse": "skysend@cyberjake.xyz"
+    }
+  },
+  {
+    "name": "send.demonet.pro",
+    "url": "https://send.demonet.pro",
+    "country": "Switzerland",
+    "flag": "🇨🇭",
+    "contact": {
+      "label": "Contact",
+      "url": "https://github.com/R0btr0n",
+      "abuse": "abuse_demonet_pro@tmails.pro"
     }
   }
 ]
