@@ -21,7 +21,7 @@
   "send_email": [
     {
       "name": "REPORT_EMAIL",
-      "allowed_sender_addresses": ["report@mail.skysend.app"]
+      "allowed_sender_addresses": ["no-reply@mail.skysend.app"]
     }
   ]
 }

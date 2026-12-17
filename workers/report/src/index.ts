@@ -27,7 +27,7 @@ interface RegistryInstance {
 
 const ALLOWED_ORIGINS = ["https://skysend.app", "https://www.skysend.app"];
 
-const FROM_ADDRESS = "report@mail.skysend.app";
+const FROM_ADDRESS = "no-reply@mail.skysend.app";
 const FROM_NAME = "SkySend Report";
 const INSTANCES_API = "https://docs.skysend.app/instances.json";
 
