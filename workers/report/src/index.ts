@@ -53,8 +53,19 @@ const MAILTO_UNSAFE = /[?#&%/]/;
  * reasons of `website/src/lib/report.ts` and a comment of a few paragraphs.
  */
 const MAX_BODY_BYTES = 16 * 1024;
-const MAX_REASONS = 7;
-const MAX_REASON_LENGTH = 100;
+/**
+ * The reasons of `website/src/lib/report.ts`, word for word. Only these reach the email, so
+ * the comment is the one free text field a caller controls.
+ */
+const REPORT_REASONS = new Set([
+  "Spam, phishing or malware",
+  "Violence or hate speech",
+  "Harassment, intimidation or threats",
+  "Human rights violation",
+  "Copyright or intellectual property",
+  "Illegal activities",
+  "Other",
+]);
 const MAX_COMMENT_LENGTH = 5000;
 const MAX_URL_LENGTH = 2048;
 /**
@@ -154,8 +165,9 @@ export default {
     if (
       !Array.isArray(reason) ||
       reason.length === 0 ||
-      reason.length > MAX_REASONS ||
-      !reason.every((r) => typeof r === "string" && r.length > 0 && r.length <= MAX_REASON_LENGTH)
+      reason.length > REPORT_REASONS.size ||
+      new Set(reason).size !== reason.length ||
+      !reason.every((r) => typeof r === "string" && REPORT_REASONS.has(r))
     ) {
       return corsResponse({ error: "At least one reason required" }, 400, allowedOrigin);
     }
