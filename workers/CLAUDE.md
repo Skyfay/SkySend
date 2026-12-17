@@ -31,7 +31,7 @@ An instance that is unreachable must degrade to a marked-offline entry, never ta
 Handles the abuse report form on skysend.app.
 
 - `GET /instances` proxies the registry with CORS headers and a 300-second edge cache, which is where the website gets its instance list.
-- `POST /` validates the body, verifies the Cloudflare Turnstile token against `TURNSTILE_SECRET`, looks up the reported instance's abuse contact in the registry, and sends the report through Cloudflare Email Routing using the `REPORT_EMAIL` binding.
+- `POST /` validates the body, verifies the Cloudflare Turnstile token against `TURNSTILE_SECRET`, looks up the reported instance's abuse contact in the registry, and sends the report through Cloudflare Email Sending using the `REPORT_EMAIL` binding (`send()` with a message object, not raw MIME). The sender `no-reply@mail.skysend.app` is the only one the binding allows, and `mail.skysend.app` is onboarded under Email Service > Email Sending, which signs with DKIM. The binding needs no secret or token.
 
 Rules specific to this Worker:
 
