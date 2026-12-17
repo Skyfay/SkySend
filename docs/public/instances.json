@@ -22,6 +22,17 @@
     }
   },
   {
+    "name": "skysend.ictwebsolution.nl",
+    "url": "https://skysend.ictwebsolution.nl",
+    "country": "Netherlands",
+    "flag": "🇳🇱",
+    "contact": {
+      "label": "Contact",
+      "url": "https://ictwebsolution.nl/contact",
+      "abuse": "help@ictwebsolution.nl"
+    }
+  },
+  {
     "name": "skysend.cyberjake.xyz",
     "url": "https://skysend.cyberjake.xyz",
     "country": "United States",
