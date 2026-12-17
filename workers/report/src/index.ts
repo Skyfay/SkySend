@@ -3,10 +3,9 @@
  *
  * Handles abuse reports for files/notes shared through any SkySend instance.
  * Looks up the reporting instance's abuse contact email from the public
- * instances registry and forwards the report via Cloudflare Email Routing.
+ * instances registry and sends the report through Cloudflare Email Sending, from the
+ * onboarded subdomain mail.skysend.app, which signs it with DKIM.
  */
-
-import { EmailMessage } from "cloudflare:email";
 
 interface Env {
   REPORT_EMAIL: SendEmail;
@@ -28,7 +27,8 @@ interface RegistryInstance {
 
 const ALLOWED_ORIGINS = ["https://skysend.app", "https://www.skysend.app"];
 
-const FROM_ADDRESS = "report@mail.skysend.app";
+const FROM_ADDRESS = "no-reply@mail.skysend.app";
+const FROM_NAME = "SkySend Report";
 const INSTANCES_API = "https://docs.skysend.app/instances.json";
 
 /**
@@ -53,8 +53,19 @@ const MAILTO_UNSAFE = /[?#&%/]/;
  * reasons of `website/src/lib/report.ts` and a comment of a few paragraphs.
  */
 const MAX_BODY_BYTES = 16 * 1024;
-const MAX_REASONS = 7;
-const MAX_REASON_LENGTH = 100;
+/**
+ * The reasons of `website/src/lib/report.ts`, word for word. Only these reach the email, so
+ * the comment is the one free text field a caller controls.
+ */
+const REPORT_REASONS = new Set([
+  "Spam, phishing or malware",
+  "Violence or hate speech",
+  "Harassment, intimidation or threats",
+  "Human rights violation",
+  "Copyright or intellectual property",
+  "Illegal activities",
+  "Other",
+]);
 const MAX_COMMENT_LENGTH = 5000;
 const MAX_URL_LENGTH = 2048;
 /**
@@ -154,8 +165,9 @@ export default {
     if (
       !Array.isArray(reason) ||
       reason.length === 0 ||
-      reason.length > MAX_REASONS ||
-      !reason.every((r) => typeof r === "string" && r.length > 0 && r.length <= MAX_REASON_LENGTH)
+      reason.length > REPORT_REASONS.size ||
+      new Set(reason).size !== reason.length ||
+      !reason.every((r) => typeof r === "string" && REPORT_REASONS.has(r))
     ) {
       return corsResponse({ error: "At least one reason required" }, 400, allowedOrigin);
     }
@@ -200,18 +212,26 @@ export default {
       replyEmail: (replyEmail as string) || null,
     });
 
-    const rawEmail = buildRawEmail({
-      from: FROM_ADDRESS,
-      to: adminEmail,
-      subject,
-      htmlBody,
-    });
-
     try {
-      const message = new EmailMessage(FROM_ADDRESS, adminEmail, rawEmail);
-      await env.REPORT_EMAIL.send(message);
+      await env.REPORT_EMAIL.send({
+        from: { email: FROM_ADDRESS, name: FROM_NAME },
+        to: adminEmail,
+        subject,
+        html: htmlBody,
+        text: buildTextEmail({
+          instanceHost,
+          url,
+          reasons: reason as string[],
+          comment: comment.trim(),
+          replyEmail: (replyEmail as string) || null,
+        }),
+        // The operator answers the reporter directly, the reply never goes back to the Worker.
+        ...(replyEmail ? { replyTo: replyEmail as string } : {}),
+      });
     } catch (err) {
-      console.error("Email send failed:", err);
+      // Only the error code: the message can carry the recipient's address.
+      const code = (err as { code?: unknown }).code;
+      console.error("Email send failed:", typeof code === "string" ? code : "unknown");
       return corsResponse({ error: "Failed to send report" }, 500, allowedOrigin);
     }
 
@@ -262,6 +282,37 @@ function escapeHtml(str: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#x27;");
+}
+
+/** Plain text part of the report, for clients that do not render HTML and for spam filters. */
+function buildTextEmail({
+  instanceHost,
+  url,
+  reasons,
+  comment,
+  replyEmail,
+}: {
+  instanceHost: string;
+  url: string;
+  reasons: string[];
+  comment: string;
+  replyEmail: string | null;
+}): string {
+  return [
+    "Abuse Report - SkySend",
+    "",
+    `Instance: ${instanceHost}`,
+    `Reported URL: ${url}`,
+    "",
+    "Reasons:",
+    ...reasons.map((r) => `- ${r}`),
+    "",
+    "Details:",
+    comment,
+    ...(replyEmail ? ["", `Reply-To (Reporter): ${replyEmail}`] : []),
+    "",
+    "Sent via SkySend Report System - https://skysend.app/report/",
+  ].join("\n");
 }
 
 function buildHtmlEmail({
@@ -331,40 +382,6 @@ function buildHtmlEmail({
 </div>
 </body>
 </html>`;
-}
-
-function buildRawEmail({
-  from,
-  to,
-  subject,
-  htmlBody,
-}: {
-  from: string;
-  to: string;
-  subject: string;
-  htmlBody: string;
-}): ReadableStream<Uint8Array> {
-  const date = new Date().toUTCString();
-  const msgId = `<${Date.now()}.${Math.random().toString(36).slice(2)}@mail.skysend.app>`;
-
-  const raw = [
-    `From: SkySend Report <${from}>`,
-    `To: ${to}`,
-    `Subject: ${subject}`,
-    `Date: ${date}`,
-    `Message-ID: ${msgId}`,
-    `MIME-Version: 1.0`,
-    `Content-Type: text/html; charset=utf-8`,
-    ``,
-    htmlBody,
-  ].join("\r\n");
-
-  return new ReadableStream({
-    start(controller) {
-      controller.enqueue(new TextEncoder().encode(raw));
-      controller.close();
-    },
-  });
 }
 
 function corsResponse(body: unknown, status: number, origin: string): Response {
