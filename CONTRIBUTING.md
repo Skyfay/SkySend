@@ -3,10 +3,12 @@
 Contributions are welcome! Before submitting a pull request, please:
 
 1. Check existing issues and discussions to avoid duplicates
-2. For significant changes, open an issue first to discuss the approach
-3. More information can be found in the [Developer Guide](https://docs.skysend.app/developer-guide/) for setup instructions
+2. Send a bug fix straight as a pull request, without an issue. Describe the bug, how you reproduced it and how you tested the fix in the pull request itself
+3. Open an issue first for a new feature, a larger change or anything that needs a discussion before code is written, and wait for an answer there before you start the pull request
+4. Never open an issue and a pull request for the same change
+5. More information can be found in the [Developer Guide](https://docs.skysend.app/developer-guide/) for setup instructions
 
-Small fixes (language translations, typos, documentation improvements) can be submitted directly as PRs.
+Small fixes (bug fixes, language translations, typos, documentation improvements) can be submitted directly as PRs.
 
 ## Branches
 
@@ -93,7 +95,7 @@ pnpm test:e2e     # Run end-to-end tests in Chromium, Firefox and WebKit (pnpm t
 - One feature/fix per PR
 - Include tests for new functionality
 - Update documentation if relevant
-- Write the changelog entry into a file of its own under `changelog/unreleased/`, named after your branch, never into `docs/changelog.md`. An entry for a change that resolves an issue ends with the link to that issue. The release collects those files, see [changelog/unreleased/README.md](changelog/unreleased/README.md)
+- Write the changelog entry into a file of its own under `changelog/unreleased/`, named after your branch, never into `docs/changelog.md`. An entry for a change that resolves an issue ends with the link to that issue, if there is one. Do not open an issue only to link it. The release collects those files, see [changelog/unreleased/README.md](changelog/unreleased/README.md)
 - Ensure all CI checks pass. Every pull request into `dev` or `main` runs lint, type check, unit tests and the builds of the docs and the website
 
 ## AI-assisted contributions
