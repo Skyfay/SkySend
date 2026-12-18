@@ -68,6 +68,8 @@ export function pairFailureText(reason: PairFailure, expectedOrigin?: string): s
       return "The sending device said no. Nothing was received.";
     case "expired":
       return "The code expired. Ask for a new one.";
+    case "timeout":
+      return "The sending device did not answer in time. The code still works, keep its page open and try again.";
     case "origin_mismatch":
       return `The sending device uses another address of this instance${expectedOrigin ? ` (${expectedOrigin})` : ""}. Use --server with that address.`;
     case "suite_mismatch":

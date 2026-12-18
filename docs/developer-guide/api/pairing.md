@@ -68,7 +68,7 @@ Body: `{ "channel" }`, with the token header. A long poll that answers with the 
 | Event | For | Meaning |
 | --- | --- | --- |
 | `msg1`, `msg2`, `msg3`, `sealed` | the other side | The next message, in `data`. A `msg1` also carries `attempt`, which counts the joins of the channel |
-| `reset` | host | The attempt ran out of time or was dropped, the code stays. A `msg1` still waiting for the host is discarded with it |
+| `reset` | both | The attempt ran out of time, the code stays. For the host a `msg1` still waiting is discarded with it, the guest may join again with the same code. A join the host dropped as no valid share ends with `failed` for the guest |
 | `failed` | guest | The code was wrong |
 | `rejected` | guest | The sender said no, or did not answer in time |
 | `expired` | both | A deadline passed |

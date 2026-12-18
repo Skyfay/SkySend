@@ -262,7 +262,8 @@ test("a sender frozen past the 60 seconds for its answer keeps its code", async 
   await openPairPage(recipient);
   await enterCode(recipient, code);
   // The relay gives up on the frozen sender and ends this attempt, without spending one.
-  await expect(recipient.getByText("Expired.")).toBeVisible({ timeout: 80_000 });
+  await expect(recipient.getByText("No answer.")).toBeVisible({ timeout: 80_000 });
+  await expect(recipient.getByText("The code still works")).toBeVisible();
 
   // Back from the freeze, the sender reads the stale first message and the reset. Its answer
   // comes too late, which must neither end its session nor reach anyone, so the code stays.

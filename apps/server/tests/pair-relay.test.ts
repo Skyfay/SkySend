@@ -246,7 +246,7 @@ describe("pair relay deadlines", () => {
     expect(s.relay.peek("10.0.0.3", channel)).toMatchObject({ value: { busy: false } });
     expect(s.relay.status(channel)?.failures).toBe(0);
     // The guest gets its last word once, then its token is void.
-    expect(await s.next(channel, joined.value.guestToken)).toEqual({ type: "expired" });
+    expect(await s.next(channel, joined.value.guestToken)).toEqual({ type: "reset" });
     expect(await s.next(channel, joined.value.guestToken)).toEqual({ type: "closed" });
     expect(s.relay.send(channel, joined.value.guestToken, "msg3", "x")).toBe("wrong_state");
     // The host was away: the msg1 of a guest who is gone is not handed to it any more.

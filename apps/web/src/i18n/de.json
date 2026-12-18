@@ -923,6 +923,10 @@
         "title": "Abgelaufen.",
         "text": "Der Code gilt nicht mehr. Erzeugen Sie auf dem anderen Gerät einen neuen."
       },
+      "timeout": {
+        "title": "Keine Antwort.",
+        "text": "Das andere Gerät hat nicht rechtzeitig geantwortet. Der Code gilt weiterhin, lass die Seite dort offen und gib ihn erneut ein."
+      },
       "origin_mismatch": {
         "title": "Andere Adresse.",
         "text": "Das andere Gerät nutzt {{host}}. Öffnen Sie dort die Seite zum Empfangen und geben Sie den Code erneut ein."

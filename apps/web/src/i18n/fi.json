@@ -928,6 +928,10 @@
         "title": "Vanhentunut.",
         "text": "Koodi ei ole enää voimassa. Luo uusi toisella laitteella."
       },
+      "timeout": {
+        "title": "Ei vastausta.",
+        "text": "Toinen laite ei vastannut ajoissa. Koodi on yhä voimassa, pidä sen sivu auki ja syötä koodi uudelleen."
+      },
       "origin_mismatch": {
         "title": "Eri osoite.",
         "text": "Toinen laite käyttää osoitetta {{host}}. Avaa siellä vastaanottosivu ja syötä koodi uudelleen."

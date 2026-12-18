@@ -928,6 +928,10 @@
         "title": "Utløpt.",
         "text": "Koden er ikke lenger gyldig. Lag en ny på den andre enheten."
       },
+      "timeout": {
+        "title": "Ikke noe svar.",
+        "text": "Den andre enheten svarte ikke i tide. Koden virker fortsatt, hold siden der åpen og skriv den inn på nytt."
+      },
       "origin_mismatch": {
         "title": "Annen adresse.",
         "text": "Den andre enheten bruker {{host}}. Åpne mottakssiden der og skriv inn koden på nytt."

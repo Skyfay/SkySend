@@ -928,6 +928,10 @@
         "title": "Verlopen.",
         "text": "De code is niet meer geldig. Maak op het andere apparaat een nieuwe."
       },
+      "timeout": {
+        "title": "Geen antwoord.",
+        "text": "Het andere apparaat antwoordde niet op tijd. De code werkt nog, houd de pagina daar open en voer hem opnieuw in."
+      },
       "origin_mismatch": {
         "title": "Ander adres.",
         "text": "Het andere apparaat gebruikt {{host}}. Open daar de ontvangstpagina en voer de code opnieuw in."

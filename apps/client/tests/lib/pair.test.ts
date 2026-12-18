@@ -60,6 +60,7 @@ describe("messages", () => {
       "wrong_code",
       "rejected",
       "expired",
+      "timeout",
       "suite_mismatch",
       "rate_limited",
       "invalid_link",

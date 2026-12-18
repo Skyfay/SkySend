@@ -928,6 +928,10 @@
         "title": "Expiré.",
         "text": "Le code n'est plus valide. Créez-en un nouveau sur l'autre appareil."
       },
+      "timeout": {
+        "title": "Pas de réponse.",
+        "text": "L'autre appareil n'a pas répondu à temps. Le code reste valable, gardez sa page ouverte et saisissez-le à nouveau."
+      },
       "origin_mismatch": {
         "title": "Autre adresse.",
         "text": "L'autre appareil utilise {{host}}. Ouvrez-y la page de réception et saisissez à nouveau le code."

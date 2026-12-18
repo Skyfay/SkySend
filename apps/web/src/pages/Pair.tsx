@@ -17,6 +17,7 @@ const WARNINGS = new Set<PairReceiveProblem>([
   "checksum",
   "invalid",
   "expired",
+  "timeout",
   "rejected",
   "busy",
   "new_code",

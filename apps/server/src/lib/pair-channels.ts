@@ -217,7 +217,7 @@ export function createPairRelay(options: PairRelayOptions = {}) {
    * the guest's join was void. A msg1 still queued for a host that was away goes with it, so
    * the host does not answer a guest who is gone.
    */
-  function resetHandshake(ch: Channel, last: PairEvent = { type: "expired" }): void {
+  function resetHandshake(ch: Channel, last: PairEvent = { type: "reset" }): void {
     retireGuest(ch, last);
     ch.queues.host = ch.queues.host.filter((event) => event.type !== "msg1");
     deliver(ch, "host", { type: "reset" });

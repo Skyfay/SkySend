@@ -928,6 +928,10 @@
         "title": "Caducado.",
         "text": "El código ya no es válido. Crea uno nuevo en el otro dispositivo."
       },
+      "timeout": {
+        "title": "Sin respuesta.",
+        "text": "El otro dispositivo no respondió a tiempo. El código sigue siendo válido, mantén su página abierta e introdúcelo de nuevo."
+      },
       "origin_mismatch": {
         "title": "Otra dirección.",
         "text": "El otro dispositivo usa {{host}}. Abre allí la página para recibir e introduce el código de nuevo."

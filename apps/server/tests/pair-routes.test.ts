@@ -413,7 +413,7 @@ describe("pairing routes", () => {
     const code = await a.code();
     tab.freeze();
     const err = (await receive(code).catch((e: unknown) => e)) as PairingError;
-    expect(err.reason).toBe("expired");
+    expect(err.reason).toBe("timeout");
     tab.thaw();
     // Whatever the tab held when it froze is stale now, and the same code pairs.
     await vi.waitFor(async () =>

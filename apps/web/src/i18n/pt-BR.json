@@ -1409,6 +1409,10 @@
         "title": "Expirado.",
         "text": "O código não vale mais. Crie um novo no outro dispositivo."
       },
+      "timeout": {
+        "title": "Sem resposta.",
+        "text": "O outro dispositivo não respondeu a tempo. O código ainda vale, mantenha a página dele aberta e digite-o novamente."
+      },
       "origin_mismatch": {
         "title": "Outro endereço.",
         "text": "O outro dispositivo usa {{host}}. Abra lá a página de recebimento e digite o código de novo."

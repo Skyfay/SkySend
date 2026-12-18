@@ -42,6 +42,8 @@ export type PairFailure =
   | "rejected"
   /** A deadline passed. */
   | "expired"
+  /** The other device did not answer in time, the code still works. */
+  | "timeout"
   /** The sending device opened another address of the instance (`expectedOrigin`). */
   | "origin_mismatch"
   /** The other device runs another version of the app. */
@@ -208,6 +210,8 @@ export async function receivePairedLink(options: ReceiveOptions): Promise<string
       if (event.type === "failed") throw new PairingError("wrong_code");
       if (event.type === "rejected") throw new PairingError("rejected");
       if (event.type === "expired") throw new PairingError("expired");
+      // The relay gave up on this attempt (the sending page may have been frozen), not on the code.
+      if (event.type === "reset") throw new PairingError("timeout");
       // closed, or a message out of order: the attempt is over.
       throw new PairingError(event.type === "closed" ? "expired" : "unavailable");
     }

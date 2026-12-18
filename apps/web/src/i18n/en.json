@@ -923,6 +923,10 @@
         "title": "Expired.",
         "text": "The code is no longer valid. Have the other device make a new one."
       },
+      "timeout": {
+        "title": "No answer.",
+        "text": "The other device did not answer in time. The code still works, keep its page open and enter it again."
+      },
       "origin_mismatch": {
         "title": "Other address.",
         "text": "The other device uses {{host}}. Open the receive page there and enter the code again."

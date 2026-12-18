@@ -992,6 +992,10 @@
         "title": "Wygasł.",
         "text": "Kod jest nieważny. Wygeneruj nowy na drugim urządzeniu."
       },
+      "timeout": {
+        "title": "Brak odpowiedzi.",
+        "text": "Drugie urządzenie nie odpowiedziało na czas. Kod nadal działa, pozostaw tam otwartą stronę i wpisz go ponownie."
+      },
       "origin_mismatch": {
         "title": "Inny adres.",
         "text": "Drugie urządzenie używa {{host}}. Otwórz tam stronę odbioru i wpisz kod ponownie."
