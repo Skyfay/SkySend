@@ -31,7 +31,8 @@
     "menu": "Menu",
     "requests": "Richiedi",
     "requestsUnseen": "Nuovi caricamenti nelle richieste",
-    "settings": "Impostazioni"
+    "settings": "Impostazioni",
+    "receive": "Ricevi"
   },
   "tab": {
     "file": "File",
@@ -822,5 +823,131 @@
     "refusedText": "Il client a riga di comando non ha effettuato l'accesso. Puoi chiudere questa scheda.",
     "goneTitle": "Richiesta di accesso scaduta",
     "goneText": "È già stata usata o ha atteso troppo. Esegui di nuovo skysend auth login."
+  },
+  "pair": {
+    "send": "Invia a un altro dispositivo",
+    "starting": "Preparazione del codice…",
+    "enterOnOther": "Inserisci sull'altro dispositivo",
+    "timeLeft": "Restano",
+    "codeAria": "Codice di abbinamento",
+    "wrongAttempt": "Qualcuno ha inserito un codice errato. Per sicurezza ora vale un nuovo codice.",
+    "attemptCount": "Tentativo fallito {{n}} di {{max}}.",
+    "connecting": "Un dispositivo si sta collegando…",
+    "codeHint": "Sull'altro dispositivo apri {{address}} o Ricevi e digita il codice.",
+    "keepOpen": "Tieni aperta questa pagina, qui confermi prima che venga inviato qualcosa.",
+    "passwordHint": "La password di questa condivisione non viene inviata. Comunicala separatamente.",
+    "newCode": "Nuovo codice",
+    "secureHint": "Le cifre segrete nascono qui e non lasciano mai questo dispositivo. Il link viaggia cifrato end-to-end e a prova di computer quantistici.",
+    "confirmTitle": "Un dispositivo vuole ricevere il link",
+    "claimsToBe": "Si presenta come",
+    "confirmText": "Ha inserito il codice giusto. Invia solo se sei tu o una persona di fiducia.",
+    "sendLink": "Invia link",
+    "reject": "Rifiuta",
+    "autoReject": "Rifiutato tra {{time}}",
+    "deviceOn": "{{browser}} su {{system}}",
+    "browsers": {
+      "other": "un browser",
+      "firefox": "Firefox",
+      "chrome": "Chrome",
+      "safari": "Safari",
+      "edge": "Edge",
+      "cli": "la CLI di SkySend"
+    },
+    "systems": {
+      "other": "un sistema sconosciuto",
+      "windows": "Windows",
+      "macos": "macOS",
+      "linux": "Linux",
+      "android": "Android",
+      "ios": "iOS"
+    },
+    "end": {
+      "sentTitle": "Link inviato",
+      "sentText": "Il codice non è più valido. È stato inviato solo il link, cifrato con una chiave nota solo ai due dispositivi.",
+      "rejectedTitle": "Rifiutato",
+      "rejectedText": "L'altro dispositivo non ha ricevuto nulla. Il codice non è più valido.",
+      "expiredTitle": "Codice scaduto",
+      "expiredText": "Nessuno ha inserito il codice in tempo. Non è più valido.",
+      "closedTitle": "Troppi tentativi falliti",
+      "closedText": "Il codice è stato inserito male dieci volte, l'abbinamento è chiuso. Ricomincia se eri tu.",
+      "cancelledTitle": "Abbinamento annullato",
+      "unavailableTitle": "Abbinamento non disponibile",
+      "unavailableText": "Il server non è raggiungibile, l'abbinamento è disattivato o questo browser non lo supporta."
+    },
+    "startAgain": "Ricomincia",
+    "done": "Fatto",
+    "offTitle": "Abbinamento disattivato",
+    "offText": "Questo server non offre l'invio di link tra dispositivi.",
+    "receiveTitle": "Inserisci il codice",
+    "receiveText": "L'altro dispositivo mostra il codice appena qualcuno sceglie Invia a un altro dispositivo.",
+    "receivedTitle": "Link ricevuto",
+    "codeLabel": "Codice dall'altro dispositivo",
+    "codeHelp": "Prima il numero del canale, poi 8 cifre, l'ultima intercetta gli errori di battitura. Spazi e trattini non contano.",
+    "connect": "Collega",
+    "connectingTitle": "Connessione sicura in corso",
+    "connectingText": "Il codice viene verificato senza lasciare questo dispositivo.",
+    "waitTitle": "Conferma sull'altro dispositivo",
+    "waitText": "Il codice è giusto. L'altro dispositivo chiede se inviare il link a questo dispositivo.",
+    "receivedFrom": "Da questo server, {{host}}",
+    "open": "Apri",
+    "receiveHint": "Il link arriva cifrato end-to-end. Il server fa solo da tramite e non vede né il codice né il link.",
+    "problems": {
+      "incomplete": {
+        "title": "Incompleto.",
+        "text": "Dopo il numero del canale vengono esattamente 8 cifre. Non è stato inviato nulla."
+      },
+      "checksum": {
+        "title": "Errore di battitura?",
+        "text": "La cifra di controllo non corrisponde. Ricontrolla il codice, non è stato inviato nulla."
+      },
+      "invalid": {
+        "title": "Non è un codice.",
+        "text": "Un codice ha solo cifre, come 7-8173-5091. Non è stato inviato nulla."
+      },
+      "code_invalid": {
+        "title": "Nessun codice attivo.",
+        "text": "Nulla è in corso con questo numero. Controlla il primo numero o fai creare un nuovo codice."
+      },
+      "busy": {
+        "title": "Occupato.",
+        "text": "Un altro dispositivo si sta collegando con questo codice. Riprova tra poco."
+      },
+      "new_code": {
+        "title": "Nuovo codice.",
+        "text": "L'altro dispositivo mostra ora un nuovo codice. Inserisci quello."
+      },
+      "wrong_code": {
+        "title": "Codice errato.",
+        "text": "L'altro dispositivo mostra ora un nuovo codice. Inserisci quello."
+      },
+      "rejected": {
+        "title": "Rifiutato.",
+        "text": "L'altro dispositivo ha rifiutato di inviare il link."
+      },
+      "expired": {
+        "title": "Scaduto.",
+        "text": "Il codice non è più valido. Creane uno nuovo sull'altro dispositivo."
+      },
+      "origin_mismatch": {
+        "title": "Altro indirizzo.",
+        "text": "L'altro dispositivo usa {{host}}. Apri lì la pagina per ricevere e inserisci di nuovo il codice."
+      },
+      "suite_mismatch": {
+        "title": "Altra versione.",
+        "text": "I due dispositivi usano versioni diverse di SkySend. Ricarica entrambe le pagine."
+      },
+      "rate_limited": {
+        "title": "Troppi tentativi.",
+        "text": "Troppi tentativi da questa rete. Attendi qualche minuto."
+      },
+      "invalid_link": {
+        "title": "Non è un link.",
+        "text": "Ciò che è arrivato non è un link di questo server, quindi non viene mostrato."
+      },
+      "unavailable": {
+        "title": "Non disponibile.",
+        "text": "Il server non è raggiungibile o questo browser non supporta l'abbinamento."
+      }
+    }
   }
 }

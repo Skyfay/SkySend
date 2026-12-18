@@ -26,7 +26,8 @@
     "menu": "Menu",
     "requests": "Request",
     "requestsUnseen": "New uploads in requests",
-    "settings": "Settings"
+    "settings": "Settings",
+    "receive": "Receive"
   },
   "tab": {
     "file": "File",
@@ -817,5 +818,131 @@
     "refusedText": "The command line client was not signed in. You can close this tab.",
     "goneTitle": "Sign-in request expired",
     "goneText": "It was already used or waited too long. Run skysend auth login again."
+  },
+  "pair": {
+    "send": "Send to another device",
+    "starting": "Preparing a code…",
+    "enterOnOther": "Enter on the other device",
+    "timeLeft": "Time left",
+    "codeAria": "Pairing code",
+    "wrongAttempt": "Someone entered a wrong code. For your safety a new code applies now.",
+    "attemptCount": "Failed attempt {{n}} of {{max}}.",
+    "connecting": "A device is connecting…",
+    "codeHint": "On the other device, open {{address}} or Receive and type in the code.",
+    "keepOpen": "Keep this page open, you confirm here before anything is sent.",
+    "passwordHint": "The password of this share is not sent along. Tell it to the other device separately.",
+    "newCode": "New code",
+    "secureHint": "The secret digits are made on this device and never leave it. The link goes to the other device end-to-end encrypted and quantum safe.",
+    "confirmTitle": "A device wants to receive the link",
+    "claimsToBe": "Claims to be",
+    "confirmText": "It entered the right code. Only send if that is you or someone you trust.",
+    "sendLink": "Send link",
+    "reject": "Reject",
+    "autoReject": "Rejected in {{time}}",
+    "deviceOn": "{{browser}} on {{system}}",
+    "browsers": {
+      "other": "a browser",
+      "firefox": "Firefox",
+      "chrome": "Chrome",
+      "safari": "Safari",
+      "edge": "Edge",
+      "cli": "the SkySend CLI"
+    },
+    "systems": {
+      "other": "an unknown system",
+      "windows": "Windows",
+      "macos": "macOS",
+      "linux": "Linux",
+      "android": "Android",
+      "ios": "iOS"
+    },
+    "end": {
+      "sentTitle": "Link sent",
+      "sentText": "The code is no longer valid. Only the link was sent, encrypted with a key only the two devices know.",
+      "rejectedTitle": "Rejected",
+      "rejectedText": "The other device received nothing. The code is no longer valid.",
+      "expiredTitle": "Code expired",
+      "expiredText": "Nobody entered the code in time. It is no longer valid.",
+      "closedTitle": "Too many failed attempts",
+      "closedText": "The code was entered wrong ten times, so the pairing was closed. Start again if it was you.",
+      "cancelledTitle": "Pairing cancelled",
+      "unavailableTitle": "Pairing is not available",
+      "unavailableText": "The server could not be reached, pairing is turned off, or this browser lacks what pairing needs."
+    },
+    "startAgain": "Start again",
+    "done": "Done",
+    "offTitle": "Pairing is turned off",
+    "offText": "This server does not offer sending links between devices.",
+    "receiveTitle": "Enter code",
+    "receiveText": "The other device shows the code as soon as someone there picks Send to another device.",
+    "receivedTitle": "Link received",
+    "codeLabel": "Code from the other device",
+    "codeHelp": "First the channel number, then 8 digits, the last one catches typos. Spaces and dashes do not matter.",
+    "connect": "Connect",
+    "connectingTitle": "Setting up a secure connection",
+    "connectingText": "The code is checked without leaving this device.",
+    "waitTitle": "Please confirm on the other device",
+    "waitText": "The code is right. The other device now asks whether to send the link to this device.",
+    "receivedFrom": "From this server, {{host}}",
+    "open": "Open",
+    "receiveHint": "The link arrives end-to-end encrypted. The server only relays and sees neither the code nor the link.",
+    "problems": {
+      "incomplete": {
+        "title": "Incomplete.",
+        "text": "After the channel number come exactly 8 digits. Nothing was sent."
+      },
+      "checksum": {
+        "title": "Typo?",
+        "text": "The check digit does not match. Please check the code again, nothing was sent."
+      },
+      "invalid": {
+        "title": "Not a code.",
+        "text": "A code has only digits, like 7-8173-5091. Nothing was sent."
+      },
+      "code_invalid": {
+        "title": "No active code.",
+        "text": "Nothing is running under this number. Check the first number or have a new code made."
+      },
+      "busy": {
+        "title": "Busy.",
+        "text": "Another device is connecting with this code right now. Try again in a moment."
+      },
+      "new_code": {
+        "title": "New code.",
+        "text": "The other device now shows a new code. Please enter that one."
+      },
+      "wrong_code": {
+        "title": "Wrong code.",
+        "text": "The other device now shows a new code. Please enter that one."
+      },
+      "rejected": {
+        "title": "Rejected.",
+        "text": "The other device declined to send the link."
+      },
+      "expired": {
+        "title": "Expired.",
+        "text": "The code is no longer valid. Have the other device make a new one."
+      },
+      "origin_mismatch": {
+        "title": "Other address.",
+        "text": "The other device uses {{host}}. Open the receive page there and enter the code again."
+      },
+      "suite_mismatch": {
+        "title": "Different version.",
+        "text": "The two devices run different versions of SkySend. Reload both pages."
+      },
+      "rate_limited": {
+        "title": "Too many tries.",
+        "text": "Too many attempts from this network. Wait a few minutes."
+      },
+      "invalid_link": {
+        "title": "Not a share link.",
+        "text": "What arrived is not a link of this server, so it is not shown."
+      },
+      "unavailable": {
+        "title": "Not available.",
+        "text": "The server could not be reached or this browser lacks what pairing needs."
+      }
+    }
   }
 }

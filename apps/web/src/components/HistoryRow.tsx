@@ -1,6 +1,15 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Copy, MoreHorizontal, Pencil, QrCode, Trash2, type LucideIcon } from "lucide-react";
+import {
+  Check,
+  Copy,
+  MonitorSmartphone,
+  MoreHorizontal,
+  Pencil,
+  QrCode,
+  Trash2,
+  type LucideIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -24,6 +33,8 @@ interface HistoryRowProps {
   openLabel: string;
   onRename?: () => void;
   onQr: () => void;
+  /** Send the link to another device, when the server offers pairing. */
+  onPair?: () => void;
   onDelete: () => void;
 }
 
@@ -43,6 +54,7 @@ export function HistoryRow({
   openLabel,
   onRename,
   onQr,
+  onPair,
   onDelete,
 }: HistoryRowProps) {
   const { t } = useTranslation();
@@ -100,6 +112,12 @@ export function HistoryRow({
               <QrCode />
               {t("share.qrCode")}
             </DropdownMenuItem>
+            {onPair && (
+              <DropdownMenuItem onSelect={onPair}>
+                <MonitorSmartphone />
+                {t("pair.send")}
+              </DropdownMenuItem>
+            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onSelect={onDelete}

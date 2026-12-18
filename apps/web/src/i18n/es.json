@@ -31,7 +31,8 @@
     "menu": "Menú",
     "requests": "Solicitar",
     "requestsUnseen": "Nuevas subidas en solicitudes",
-    "settings": "Ajustes"
+    "settings": "Ajustes",
+    "receive": "Recibir"
   },
   "tab": {
     "file": "Archivo",
@@ -822,5 +823,131 @@
     "refusedText": "El cliente de línea de comandos no ha iniciado sesión. Puedes cerrar esta pestaña.",
     "goneTitle": "La solicitud de inicio de sesión ha caducado",
     "goneText": "Ya se usó o esperó demasiado. Vuelve a ejecutar skysend auth login."
+  },
+  "pair": {
+    "send": "Enviar a otro dispositivo",
+    "starting": "Preparando un código…",
+    "enterOnOther": "Introdúcelo en el otro dispositivo",
+    "timeLeft": "Quedan",
+    "codeAria": "Código de emparejamiento",
+    "wrongAttempt": "Alguien introdujo un código erróneo. Por seguridad ahora vale uno nuevo.",
+    "attemptCount": "Intento fallido {{n}} de {{max}}.",
+    "connecting": "Un dispositivo se está conectando…",
+    "codeHint": "En el otro dispositivo abre {{address}} o Recibir e introduce el código.",
+    "keepOpen": "Deja esta página abierta, aquí confirmas antes de que se envíe nada.",
+    "passwordHint": "La contraseña de este enlace no se envía. Compártela por separado.",
+    "newCode": "Nuevo código",
+    "secureHint": "Los dígitos secretos se crean aquí y nunca salen de este dispositivo. El enlace viaja cifrado de extremo a extremo y resistente a la computación cuántica.",
+    "confirmTitle": "Un dispositivo quiere recibir el enlace",
+    "claimsToBe": "Dice ser",
+    "confirmText": "Introdujo el código correcto. Envía solo si eres tú o alguien de confianza.",
+    "sendLink": "Enviar enlace",
+    "reject": "Rechazar",
+    "autoReject": "Se rechaza en {{time}}",
+    "deviceOn": "{{browser}} en {{system}}",
+    "browsers": {
+      "other": "un navegador",
+      "firefox": "Firefox",
+      "chrome": "Chrome",
+      "safari": "Safari",
+      "edge": "Edge",
+      "cli": "la CLI de SkySend"
+    },
+    "systems": {
+      "other": "un sistema desconocido",
+      "windows": "Windows",
+      "macos": "macOS",
+      "linux": "Linux",
+      "android": "Android",
+      "ios": "iOS"
+    },
+    "end": {
+      "sentTitle": "Enlace enviado",
+      "sentText": "El código ya no es válido. Solo se envió el enlace, cifrado con una clave que solo conocen los dos dispositivos.",
+      "rejectedTitle": "Rechazado",
+      "rejectedText": "El otro dispositivo no recibió nada. El código ya no es válido.",
+      "expiredTitle": "Código caducado",
+      "expiredText": "Nadie introdujo el código a tiempo. Ya no es válido.",
+      "closedTitle": "Demasiados intentos fallidos",
+      "closedText": "El código se introdujo mal diez veces y el emparejamiento se cerró. Vuelve a empezar si fuiste tú.",
+      "cancelledTitle": "Emparejamiento cancelado",
+      "unavailableTitle": "Emparejamiento no disponible",
+      "unavailableText": "No se pudo contactar con el servidor, el emparejamiento está desactivado o este navegador no lo admite."
+    },
+    "startAgain": "Empezar de nuevo",
+    "done": "Listo",
+    "offTitle": "Emparejamiento desactivado",
+    "offText": "Este servidor no ofrece enviar enlaces entre dispositivos.",
+    "receiveTitle": "Introducir código",
+    "receiveText": "El otro dispositivo muestra el código en cuanto alguien elige allí Enviar a otro dispositivo.",
+    "receivedTitle": "Enlace recibido",
+    "codeLabel": "Código del otro dispositivo",
+    "codeHelp": "Primero el número de canal, luego 8 dígitos, el último detecta erratas. Espacios y guiones dan igual.",
+    "connect": "Conectar",
+    "connectingTitle": "Estableciendo conexión segura",
+    "connectingText": "El código se comprueba sin salir de este dispositivo.",
+    "waitTitle": "Confirma en el otro dispositivo",
+    "waitText": "El código es correcto. El otro dispositivo pregunta si debe enviar el enlace a este.",
+    "receivedFrom": "De este servidor, {{host}}",
+    "open": "Abrir",
+    "receiveHint": "El enlace llega cifrado de extremo a extremo. El servidor solo retransmite y no ve ni el código ni el enlace.",
+    "problems": {
+      "incomplete": {
+        "title": "Incompleto.",
+        "text": "Tras el número de canal van exactamente 8 dígitos. No se envió nada."
+      },
+      "checksum": {
+        "title": "¿Errata?",
+        "text": "El dígito de control no coincide. Revisa el código, no se envió nada."
+      },
+      "invalid": {
+        "title": "No es un código.",
+        "text": "Un código solo tiene dígitos, como 7-8173-5091. No se envió nada."
+      },
+      "code_invalid": {
+        "title": "Ningún código activo.",
+        "text": "No hay nada en curso con este número. Revisa el primer número o crea un código nuevo."
+      },
+      "busy": {
+        "title": "Ocupado.",
+        "text": "Otro dispositivo se está conectando con este código. Inténtalo de nuevo en un momento."
+      },
+      "new_code": {
+        "title": "Código nuevo.",
+        "text": "El otro dispositivo muestra ahora un código nuevo. Introdúcelo."
+      },
+      "wrong_code": {
+        "title": "Código erróneo.",
+        "text": "El otro dispositivo muestra ahora un código nuevo. Introdúcelo."
+      },
+      "rejected": {
+        "title": "Rechazado.",
+        "text": "El otro dispositivo rechazó enviar el enlace."
+      },
+      "expired": {
+        "title": "Caducado.",
+        "text": "El código ya no es válido. Crea uno nuevo en el otro dispositivo."
+      },
+      "origin_mismatch": {
+        "title": "Otra dirección.",
+        "text": "El otro dispositivo usa {{host}}. Abre allí la página para recibir e introduce el código de nuevo."
+      },
+      "suite_mismatch": {
+        "title": "Otra versión.",
+        "text": "Los dos dispositivos usan versiones distintas de SkySend. Recarga ambas páginas."
+      },
+      "rate_limited": {
+        "title": "Demasiados intentos.",
+        "text": "Demasiados intentos desde esta red. Espera unos minutos."
+      },
+      "invalid_link": {
+        "title": "No es un enlace.",
+        "text": "Lo recibido no es un enlace de este servidor, así que no se muestra."
+      },
+      "unavailable": {
+        "title": "No disponible.",
+        "text": "No se pudo contactar con el servidor o este navegador no admite el emparejamiento."
+      }
+    }
   }
 }

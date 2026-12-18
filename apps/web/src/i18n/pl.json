@@ -31,7 +31,8 @@
     "menu": "Menu",
     "requests": "Poproś",
     "requestsUnseen": "Nowe przesyłki w prośbach",
-    "settings": "Ustawienia"
+    "settings": "Ustawienia",
+    "receive": "Odbierz"
   },
   "tab": {
     "file": "Plik",
@@ -886,5 +887,131 @@
     "refusedText": "Klient wiersza poleceń nie został zalogowany. Możesz zamknąć tę kartę.",
     "goneTitle": "Żądanie logowania wygasło",
     "goneText": "Zostało już użyte lub czekało zbyt długo. Uruchom ponownie skysend auth login."
+  },
+  "pair": {
+    "send": "Wyślij na inne urządzenie",
+    "starting": "Przygotowywanie kodu…",
+    "enterOnOther": "Wpisz na drugim urządzeniu",
+    "timeLeft": "Zostało",
+    "codeAria": "Kod parowania",
+    "wrongAttempt": "Ktoś wpisał błędny kod. Dla bezpieczeństwa obowiązuje teraz nowy.",
+    "attemptCount": "Nieudana próba {{n}} z {{max}}.",
+    "connecting": "Urządzenie się łączy…",
+    "codeHint": "Na drugim urządzeniu otwórz {{address}} lub Odbierz i wpisz kod.",
+    "keepOpen": "Nie zamykaj tej strony, tu potwierdzisz, zanim cokolwiek zostanie wysłane.",
+    "passwordHint": "Hasło tego udostępnienia nie jest wysyłane. Przekaż je osobno.",
+    "newCode": "Nowy kod",
+    "secureHint": "Tajne cyfry powstają tutaj i nigdy nie opuszczają tego urządzenia. Link trafia na drugie urządzenie szyfrowany end-to-end i odporny na komputery kwantowe.",
+    "confirmTitle": "Urządzenie chce odebrać link",
+    "claimsToBe": "Podaje się za",
+    "confirmText": "Wpisało poprawny kod. Wysyłaj tylko, jeśli to Ty lub ktoś zaufany.",
+    "sendLink": "Wyślij link",
+    "reject": "Odrzuć",
+    "autoReject": "Odrzucenie za {{time}}",
+    "deviceOn": "{{browser}} na {{system}}",
+    "browsers": {
+      "other": "przeglądarka",
+      "firefox": "Firefox",
+      "chrome": "Chrome",
+      "safari": "Safari",
+      "edge": "Edge",
+      "cli": "CLI SkySend"
+    },
+    "systems": {
+      "other": "nieznanym systemie",
+      "windows": "Windows",
+      "macos": "macOS",
+      "linux": "Linux",
+      "android": "Android",
+      "ios": "iOS"
+    },
+    "end": {
+      "sentTitle": "Link wysłany",
+      "sentText": "Kod jest już nieważny. Wysłano tylko link, zaszyfrowany kluczem znanym wyłącznie obu urządzeniom.",
+      "rejectedTitle": "Odrzucono",
+      "rejectedText": "Drugie urządzenie nic nie otrzymało. Kod jest nieważny.",
+      "expiredTitle": "Kod wygasł",
+      "expiredText": "Nikt nie wpisał kodu na czas. Jest już nieważny.",
+      "closedTitle": "Za dużo nieudanych prób",
+      "closedText": "Kod wpisano błędnie dziesięć razy, parowanie zamknięto. Zacznij od nowa, jeśli to Ty.",
+      "cancelledTitle": "Parowanie anulowane",
+      "unavailableTitle": "Parowanie niedostępne",
+      "unavailableText": "Serwer jest nieosiągalny, parowanie jest wyłączone albo ta przeglądarka go nie obsługuje."
+    },
+    "startAgain": "Zacznij od nowa",
+    "done": "Gotowe",
+    "offTitle": "Parowanie wyłączone",
+    "offText": "Ten serwer nie oferuje przesyłania linków między urządzeniami.",
+    "receiveTitle": "Wpisz kod",
+    "receiveText": "Drugie urządzenie pokaże kod, gdy ktoś wybierze tam Wyślij na inne urządzenie.",
+    "receivedTitle": "Link odebrany",
+    "codeLabel": "Kod z drugiego urządzenia",
+    "codeHelp": "Najpierw numer kanału, potem 8 cyfr, ostatnia wyłapuje literówki. Spacje i myślniki nie mają znaczenia.",
+    "connect": "Połącz",
+    "connectingTitle": "Nawiązywanie bezpiecznego połączenia",
+    "connectingText": "Kod jest sprawdzany bez opuszczania tego urządzenia.",
+    "waitTitle": "Potwierdź na drugim urządzeniu",
+    "waitText": "Kod jest poprawny. Drugie urządzenie pyta, czy wysłać link na to urządzenie.",
+    "receivedFrom": "Z tego serwera, {{host}}",
+    "open": "Otwórz",
+    "receiveHint": "Link przychodzi szyfrowany end-to-end. Serwer tylko przekazuje i nie widzi ani kodu, ani linku.",
+    "problems": {
+      "incomplete": {
+        "title": "Niepełny.",
+        "text": "Po numerze kanału następuje dokładnie 8 cyfr. Nic nie wysłano."
+      },
+      "checksum": {
+        "title": "Literówka?",
+        "text": "Cyfra kontrolna się nie zgadza. Sprawdź kod, nic nie wysłano."
+      },
+      "invalid": {
+        "title": "To nie kod.",
+        "text": "Kod składa się tylko z cyfr, np. 7-8173-5091. Nic nie wysłano."
+      },
+      "code_invalid": {
+        "title": "Brak aktywnego kodu.",
+        "text": "Pod tym numerem nic nie trwa. Sprawdź pierwszą liczbę lub wygeneruj nowy kod."
+      },
+      "busy": {
+        "title": "Zajęte.",
+        "text": "Inne urządzenie właśnie łączy się tym kodem. Spróbuj za chwilę."
+      },
+      "new_code": {
+        "title": "Nowy kod.",
+        "text": "Drugie urządzenie pokazuje teraz nowy kod. Wpisz go."
+      },
+      "wrong_code": {
+        "title": "Błędny kod.",
+        "text": "Drugie urządzenie pokazuje teraz nowy kod. Wpisz go."
+      },
+      "rejected": {
+        "title": "Odrzucono.",
+        "text": "Drugie urządzenie odmówiło wysłania linku."
+      },
+      "expired": {
+        "title": "Wygasł.",
+        "text": "Kod jest nieważny. Wygeneruj nowy na drugim urządzeniu."
+      },
+      "origin_mismatch": {
+        "title": "Inny adres.",
+        "text": "Drugie urządzenie używa {{host}}. Otwórz tam stronę odbioru i wpisz kod ponownie."
+      },
+      "suite_mismatch": {
+        "title": "Inna wersja.",
+        "text": "Urządzenia mają różne wersje SkySend. Odśwież obie strony."
+      },
+      "rate_limited": {
+        "title": "Za dużo prób.",
+        "text": "Za dużo prób z tej sieci. Odczekaj kilka minut."
+      },
+      "invalid_link": {
+        "title": "To nie link.",
+        "text": "To, co przyszło, nie jest linkiem tego serwera, więc nie jest pokazywane."
+      },
+      "unavailable": {
+        "title": "Niedostępne.",
+        "text": "Serwer jest nieosiągalny albo ta przeglądarka nie obsługuje parowania."
+      }
+    }
   }
 }

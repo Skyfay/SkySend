@@ -31,7 +31,8 @@
     "menu": "Menu",
     "requests": "Aanvragen",
     "requestsUnseen": "Nieuwe uploads in verzoeken",
-    "settings": "Instellingen"
+    "settings": "Instellingen",
+    "receive": "Ontvangen"
   },
   "tab": {
     "file": "Bestand",
@@ -822,5 +823,131 @@
     "refusedText": "De command-line client is niet aangemeld. Je kunt dit tabblad sluiten.",
     "goneTitle": "Aanmeldverzoek verlopen",
     "goneText": "Het is al gebruikt of wachtte te lang. Voer skysend auth login opnieuw uit."
+  },
+  "pair": {
+    "send": "Naar ander apparaat sturen",
+    "starting": "Code wordt voorbereid…",
+    "enterOnOther": "Invoeren op het andere apparaat",
+    "timeLeft": "Nog",
+    "codeAria": "Koppelcode",
+    "wrongAttempt": "Iemand heeft een verkeerde code ingevoerd. Voor de veiligheid geldt nu een nieuwe.",
+    "attemptCount": "Mislukte poging {{n}} van {{max}}.",
+    "connecting": "Een apparaat maakt verbinding…",
+    "codeHint": "Open op het andere apparaat {{address}} of Ontvangen en typ de code in.",
+    "keepOpen": "Laat deze pagina open, je bevestigt hier voordat er iets wordt verzonden.",
+    "passwordHint": "Het wachtwoord van deze share gaat niet mee. Deel het apart.",
+    "newCode": "Nieuwe code",
+    "secureHint": "De geheime cijfers ontstaan hier en verlaten dit apparaat nooit. De link gaat end-to-end versleuteld en kwantumveilig naar het andere apparaat.",
+    "confirmTitle": "Een apparaat wil de link ontvangen",
+    "claimsToBe": "Geeft zich uit als",
+    "confirmText": "Het heeft de juiste code ingevoerd. Stuur alleen als jij het bent of je de persoon vertrouwt.",
+    "sendLink": "Link sturen",
+    "reject": "Weigeren",
+    "autoReject": "Geweigerd over {{time}}",
+    "deviceOn": "{{browser}} op {{system}}",
+    "browsers": {
+      "other": "een browser",
+      "firefox": "Firefox",
+      "chrome": "Chrome",
+      "safari": "Safari",
+      "edge": "Edge",
+      "cli": "de SkySend CLI"
+    },
+    "systems": {
+      "other": "een onbekend systeem",
+      "windows": "Windows",
+      "macos": "macOS",
+      "linux": "Linux",
+      "android": "Android",
+      "ios": "iOS"
+    },
+    "end": {
+      "sentTitle": "Link verzonden",
+      "sentText": "De code is niet meer geldig. Alleen de link is verzonden, versleuteld met een sleutel die alleen de twee apparaten kennen.",
+      "rejectedTitle": "Geweigerd",
+      "rejectedText": "Het andere apparaat heeft niets ontvangen. De code is niet meer geldig.",
+      "expiredTitle": "Code verlopen",
+      "expiredText": "Niemand heeft de code op tijd ingevoerd. Hij is niet meer geldig.",
+      "closedTitle": "Te veel mislukte pogingen",
+      "closedText": "De code is tien keer verkeerd ingevoerd, het koppelen is gesloten. Begin opnieuw als jij het was.",
+      "cancelledTitle": "Koppelen geannuleerd",
+      "unavailableTitle": "Koppelen niet beschikbaar",
+      "unavailableText": "De server is niet bereikbaar, koppelen staat uit of deze browser ondersteunt het niet."
+    },
+    "startAgain": "Opnieuw beginnen",
+    "done": "Klaar",
+    "offTitle": "Koppelen staat uit",
+    "offText": "Deze server biedt geen links tussen apparaten aan.",
+    "receiveTitle": "Code invoeren",
+    "receiveText": "Het andere apparaat toont de code zodra iemand daar Naar ander apparaat sturen kiest.",
+    "receivedTitle": "Link ontvangen",
+    "codeLabel": "Code van het andere apparaat",
+    "codeHelp": "Eerst het kanaalnummer, dan 8 cijfers, het laatste vangt typfouten op. Spaties en streepjes maken niet uit.",
+    "connect": "Verbinden",
+    "connectingTitle": "Beveiligde verbinding wordt opgezet",
+    "connectingText": "De code wordt gecontroleerd zonder dit apparaat te verlaten.",
+    "waitTitle": "Bevestig op het andere apparaat",
+    "waitText": "De code klopt. Het andere apparaat vraagt nu of het de link naar dit apparaat moet sturen.",
+    "receivedFrom": "Van deze server, {{host}}",
+    "open": "Openen",
+    "receiveHint": "De link komt end-to-end versleuteld aan. De server geeft alleen door en ziet code noch link.",
+    "problems": {
+      "incomplete": {
+        "title": "Onvolledig.",
+        "text": "Na het kanaalnummer komen precies 8 cijfers. Er is niets verzonden."
+      },
+      "checksum": {
+        "title": "Typfout?",
+        "text": "Het controlecijfer klopt niet. Controleer de code nog eens, er is niets verzonden."
+      },
+      "invalid": {
+        "title": "Geen code.",
+        "text": "Een code bestaat alleen uit cijfers, zoals 7-8173-5091. Er is niets verzonden."
+      },
+      "code_invalid": {
+        "title": "Geen actieve code.",
+        "text": "Onder dit nummer loopt niets. Controleer het eerste getal of laat een nieuwe code maken."
+      },
+      "busy": {
+        "title": "Bezet.",
+        "text": "Een ander apparaat maakt nu verbinding met deze code. Probeer het zo opnieuw."
+      },
+      "new_code": {
+        "title": "Nieuwe code.",
+        "text": "Het andere apparaat toont nu een nieuwe code. Voer die in."
+      },
+      "wrong_code": {
+        "title": "Verkeerde code.",
+        "text": "Het andere apparaat toont nu een nieuwe code. Voer die in."
+      },
+      "rejected": {
+        "title": "Geweigerd.",
+        "text": "Het andere apparaat heeft het sturen geweigerd."
+      },
+      "expired": {
+        "title": "Verlopen.",
+        "text": "De code is niet meer geldig. Maak op het andere apparaat een nieuwe."
+      },
+      "origin_mismatch": {
+        "title": "Ander adres.",
+        "text": "Het andere apparaat gebruikt {{host}}. Open daar de ontvangstpagina en voer de code opnieuw in."
+      },
+      "suite_mismatch": {
+        "title": "Andere versie.",
+        "text": "De twee apparaten draaien verschillende versies van SkySend. Herlaad beide pagina's."
+      },
+      "rate_limited": {
+        "title": "Te veel pogingen.",
+        "text": "Te veel pogingen vanaf dit netwerk. Wacht een paar minuten."
+      },
+      "invalid_link": {
+        "title": "Geen sharelink.",
+        "text": "Wat binnenkwam is geen link van deze server en wordt daarom niet getoond."
+      },
+      "unavailable": {
+        "title": "Niet beschikbaar.",
+        "text": "De server is niet bereikbaar of deze browser ondersteunt koppelen niet."
+      }
+    }
   }
 }
