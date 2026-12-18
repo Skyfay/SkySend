@@ -129,13 +129,45 @@ export type {
 } from "./request.js";
 
 // Note encryption/decryption
+export { encryptNoteContent, decryptNoteContent, NOTE_NONCE_LENGTH } from "./note.js";
+export type { NoteContentType, NoteMetadata, EncryptedNoteContent } from "./note.js";
+
+// Device pairing: a short code moves a share link to another device (CPaceOQUAKE, hybrid PQ)
 export {
-  encryptNoteContent,
-  decryptNoteContent,
-  NOTE_NONCE_LENGTH,
-} from "./note.js";
+  generatePairSecret,
+  formatPairCode,
+  parsePairCode,
+  dammCheckDigit,
+  dammValid,
+  PAIR_SECRET_DIGITS,
+  PAIR_CHANNEL_MAX,
+} from "./pairing/code.js";
+export type { ParsedPairCode, PairCodeError } from "./pairing/code.js";
+export {
+  PAIR_SUITE,
+  PAIR_SID_LENGTH,
+  PAIR_MSG1_LENGTH,
+  PAIR_MSG2_LENGTH,
+  PAIR_MSG3_LENGTH,
+  PAIR_SEALED_LENGTH,
+  PAIR_BROWSERS,
+  PAIR_SYSTEMS,
+  generatePairSid,
+  receiverStart,
+  receiverFinish,
+  openPairedLink,
+  senderRespond,
+  senderVerify,
+  sealPairedLink,
+} from "./pairing/session.js";
 export type {
-  NoteContentType,
-  NoteMetadata,
-  EncryptedNoteContent,
-} from "./note.js";
+  PairParams,
+  PairDevice,
+  PairBrowser,
+  PairSystem,
+  PairKeys,
+  ReceiverState,
+  SenderState,
+  SenderVerdict,
+} from "./pairing/session.js";
+export type { MlKem1024 } from "./pairing/kemeleon.js";
