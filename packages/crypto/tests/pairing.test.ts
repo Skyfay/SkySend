@@ -24,6 +24,7 @@ import { pairContext } from "../src/pairing/session.js";
 import vector from "./fixtures/pairing/pairing-v1.json" with { type: "json" };
 import cpacePoints from "./fixtures/pairing/cpace-x25519.json" with { type: "json" };
 import { flipped, fromHex, toHex } from "./helpers.js";
+import { asBytes } from "../src/util.js";
 import { nobleKem, replayRandom } from "./pairing-helpers.js";
 
 const ORIGIN = "https://send.example";
@@ -171,6 +172,16 @@ describe("pairing with a wrong code", () => {
   it("should refuse invalid secrets and session ids", async () => {
     await expect(receiverStart(params({ secret: "817350" }))).rejects.toThrow();
     await expect(receiverStart(params({ secret: "81735a9" }))).rejects.toThrow();
+    // Seven digits at the start or at the end are not enough.
+    await expect(receiverStart(params({ secret: "81735091" }))).rejects.toThrow(
+      "Invalid pairing secret",
+    );
+    await expect(receiverStart(params({ secret: "x8173509" }))).rejects.toThrow(
+      "Invalid pairing secret",
+    );
+    await expect(receiverStart(params({ sid: new Uint8Array(17) }))).rejects.toThrow(
+      "Invalid pairing session id",
+    );
     await expect(receiverStart(params({ sid: new Uint8Array(15) }))).rejects.toThrow();
   });
 });
@@ -196,11 +207,14 @@ describe("pairing with tampered messages", () => {
 
   it("should refuse messages of the wrong length", async () => {
     const r = await receiverStart(params());
-    await expect(senderRespond(params(), r.msg1.subarray(0, 33))).rejects.toThrow();
-    await expect(senderRespond(params(), new Uint8Array([...r.msg1, 0]))).rejects.toThrow();
+    const invalid = "Invalid pairing message";
+    await expect(senderRespond(params(), r.msg1.subarray(0, 33))).rejects.toThrow(invalid);
+    await expect(senderRespond(params(), new Uint8Array([...r.msg1, 0]))).rejects.toThrow(invalid);
     const s = await senderRespond(params(), r.msg1);
-    await expect(receiverFinish(r.state, s.msg2.subarray(1), DEVICE)).rejects.toThrow();
-    await expect(receiverFinish(r.state, new Uint8Array([...s.msg2, 0]), DEVICE)).rejects.toThrow();
+    await expect(receiverFinish(r.state, s.msg2.subarray(1), DEVICE)).rejects.toThrow(invalid);
+    await expect(receiverFinish(r.state, new Uint8Array([...s.msg2, 0]), DEVICE)).rejects.toThrow(
+      invalid,
+    );
     const f = await receiverFinish(r.state, s.msg2, DEVICE);
     expect((await senderVerify(s.state, f.message.subarray(1))).ok).toBe(false);
     expect((await senderVerify(s.state, new Uint8Array([...f.message, 0]))).ok).toBe(false);
@@ -232,7 +246,49 @@ describe("pairing with tampered messages", () => {
     for (const index of [0, 11, 12, 13, 500, 1035, 1036, 1051]) {
       await expect(openPairedLink(receiverKeys, flipped(sealed, index))).rejects.toThrow();
     }
-    await expect(openPairedLink(receiverKeys, sealed.subarray(1))).rejects.toThrow();
+    await expect(openPairedLink(receiverKeys, sealed.subarray(1))).rejects.toThrow(
+      "Invalid sealed link",
+    );
+  });
+
+  it("should refuse a sealed link whose length or padding the sender got wrong", async () => {
+    const { receiverKeys } = await run(params(), params());
+    // Sealed with the right key, so only the checks of the padded plaintext can refuse it.
+    const seal = async (padded: Uint8Array) => {
+      const nonce = new Uint8Array(12).fill(3);
+      const ct = await crypto.subtle.encrypt(
+        {
+          name: "AES-GCM",
+          iv: nonce,
+          additionalData: new TextEncoder().encode("skysend-pair-v1 link"),
+        },
+        receiverKeys.seal,
+        asBytes(padded),
+      );
+      return new Uint8Array([...nonce, ...new Uint8Array(ct)]);
+    };
+    const padded = (length: number) => {
+      const out = new Uint8Array(1024).fill(0x78);
+      out[0] = length >>> 8;
+      out[1] = length & 0xff;
+      out.fill(0, 2 + Math.min(length, 1022));
+      return out;
+    };
+    expect(await openPairedLink(receiverKeys, await seal(padded(1022)))).toBe("x".repeat(1022));
+    expect(await openPairedLink(receiverKeys, await seal(padded(3)))).toBe("xxx");
+    await expect(openPairedLink(receiverKeys, await seal(padded(1023)))).rejects.toThrow(
+      "Invalid sealed link",
+    );
+    const dirty = padded(3);
+    dirty[1023] = 1;
+    await expect(openPairedLink(receiverKeys, await seal(dirty))).rejects.toThrow(
+      "Invalid sealed link",
+    );
+    const early = padded(3);
+    early[5] = 1;
+    await expect(openPairedLink(receiverKeys, await seal(early))).rejects.toThrow(
+      "Invalid sealed link",
+    );
   });
 });
 
