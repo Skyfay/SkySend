@@ -75,6 +75,7 @@ A file request is a link you send to someone so they can upload files to you, en
 | Variable | Required | Default | Description |
 | :--- | :---: | :--- | :--- |
 | `ENABLED_SERVICES` | ❌ | `file,note,request` | Comma-separated list of enabled services: `file` for file sharing, `note` for notes, `request` for file requests. Leave one out to turn it off. Disabled services return HTTP 403 and their UI is hidden. An instance that sets this variable explicitly has to add `request` to offer file requests. |
+| `PAIRING_ENABLED` | ❌ | `true` | Device pairing: a share link goes to another device of the same instance through a short code, end-to-end encrypted. Set to `false` to remove the button, the receive page and the `/api/pair` routes. The relay keeps everything in memory and stores nothing. See [Device pairing](../device-pairing.md). |
 
 ## Cleanup
 

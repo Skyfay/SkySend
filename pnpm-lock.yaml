@@ -172,6 +172,9 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@noble/post-quantum':
+        specifier: 0.8.0
+        version: 0.8.0
       '@skysend/transfer':
         specifier: workspace:*
         version: link:../../packages/transfer

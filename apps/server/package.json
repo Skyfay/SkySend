@@ -51,6 +51,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@noble/post-quantum": "0.8.0",
     "@skysend/transfer": "workspace:*",
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^26.6.6",

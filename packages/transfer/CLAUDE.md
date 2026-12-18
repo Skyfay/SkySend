@@ -12,6 +12,7 @@ src/note.ts     createEncryptedNote and openNote: the caller makes the plaintext
 src/links.ts    buildShareLink, parseShareLink (the caller names the types it opens), trimTrailingSlashes
 src/request.ts  prepareRequest, briefFits, openRequestLink (a sender's view), newSubmission
 src/inbox.ts    openInboxLink, openInbox, groupBySubmission, readInboxNote, noteTooLarge
+src/pair.ts     Device pairing: receivePairedLink (B), startPairSender (A), isPairableLink, deviceFromUserAgent
 src/names.ts    sanitizeFilename and sanitizeTitle, the web app's rules, the CLI adds the disk's
 src/zip.ts      The zip of several files, written while the upload reads it (stored, ZIP64)
 src/archive.ts  The metadata of an upload of several files, whether the server takes it, uniqueNames

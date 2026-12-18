@@ -1,0 +1,412 @@
+/**
+ * Device pairing (issue #132), the flow on top of the PAKE in @skysend/crypto and the relay
+ * routes of the server: the sending device shows a code like 7-8173-5091 and the receiving one
+ * types it, then gets the share link, end-to-end encrypted. Shared by the web app and the CLI.
+ *
+ * ML-KEM-1024 is handed in (`kem`), like the fetch of the API client, so this package keeps to
+ * standard APIs. The secret digits of the code never leave the two devices.
+ */
+
+import {
+  formatPairCode,
+  fromBase64url,
+  generatePairSecret,
+  generatePairSid,
+  openPairedLink,
+  PAIR_SUITE,
+  receiverFinish,
+  receiverStart,
+  sealPairedLink,
+  senderRespond,
+  senderVerify,
+  toBase64url,
+  type MlKem1024,
+  type PairDevice,
+  type PairKeys,
+  type PairParams,
+  type SenderState,
+} from "@skysend/crypto";
+import { ApiError, type ApiClient } from "./api.js";
+
+/** Why a pairing ended on the receiving device, for the message a person reads. */
+export type PairFailure =
+  /** No open channel with this number (expired, closed or mistyped). */
+  | "code_invalid"
+  /** Someone else is connecting to this channel right now. */
+  | "busy"
+  /** The sender showed a new code before this one was used. */
+  | "new_code"
+  /** The code did not match. */
+  | "wrong_code"
+  /** The person on the sending device said no. */
+  | "rejected"
+  /** A deadline passed. */
+  | "expired"
+  /** The sending device opened another address of the instance (`expectedOrigin`). */
+  | "origin_mismatch"
+  /** The other device runs another version of the app. */
+  | "suite_mismatch"
+  /** Too many tries from this network. */
+  | "rate_limited"
+  /** What arrived is not a share link of this instance. */
+  | "invalid_link"
+  /** The instance has pairing off, or the connection failed. */
+  | "unavailable";
+
+export class PairingError extends Error {
+  constructor(
+    public readonly reason: PairFailure,
+    /** For `origin_mismatch`: the origin the sending device uses. */
+    public readonly expectedOrigin?: string,
+  ) {
+    super(`Pairing failed: ${reason}`);
+    this.name = "PairingError";
+  }
+}
+
+const b64 = (bytes: Uint8Array) => toBase64url(bytes);
+const bytes = (text: string | undefined) => fromBase64url(text ?? "");
+
+/**
+ * Whether a link is something pairing may hand over: a file or note link of the same instance,
+ * with a key in the fragment. The receiving device checks every link it gets.
+ */
+export function isPairableLink(link: string, origin: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(link);
+  } catch {
+    return false;
+  }
+  return (
+    url.origin === origin &&
+    /^\/(file|note)\/[A-Za-z0-9-]{1,64}$/.test(url.pathname) &&
+    url.search === "" &&
+    url.hash.length > 1 &&
+    !url.username &&
+    !url.password
+  );
+}
+
+/** The browser and system a user agent claims, for the label the sending device shows. */
+export function deviceFromUserAgent(ua: string): PairDevice {
+  const browser: PairDevice["browser"] = /Edg(e|A|iOS)?\//.test(ua)
+    ? "edge"
+    : /Firefox\/|FxiOS\//.test(ua)
+      ? "firefox"
+      : /Chrome\/|CriOS\/|Chromium\//.test(ua)
+        ? "chrome"
+        : /Safari\//.test(ua)
+          ? "safari"
+          : "other";
+  const system: PairDevice["system"] = /iPhone|iPad|iPod/.test(ua)
+    ? "ios"
+    : /Android/.test(ua)
+      ? "android"
+      : /Windows/.test(ua)
+        ? "windows"
+        : /Mac OS X|Macintosh/.test(ua)
+          ? "macos"
+          : /Linux|X11|CrOS/.test(ua)
+            ? "linux"
+            : "other";
+  return { browser, system };
+}
+
+function failureOf(error: unknown): PairFailure {
+  if (error instanceof PairingError) return error.reason;
+  if (error instanceof ApiError) {
+    switch (error.message) {
+      case "code_invalid":
+        return "code_invalid";
+      case "busy":
+        return "busy";
+      case "stale":
+        return "new_code";
+      case "suite_mismatch":
+        return "suite_mismatch";
+      case "origin_mismatch":
+        return "origin_mismatch";
+      case "rate_limited":
+        return "rate_limited";
+    }
+    if (error.status === 429) return "rate_limited";
+    if (error.status === 404) return "unavailable";
+  }
+  return "unavailable";
+}
+
+// ── Receiving device (B) ───────────────────────────────────────────────────
+
+export interface ReceiveOptions {
+  api: ApiClient;
+  kem: MlKem1024;
+  /** The origin of the instance as this device sees it. */
+  origin: string;
+  /** From `parsePairCode`, which already caught typos. */
+  code: { channel: number; secret: string };
+  /** What this device says it is. */
+  device: PairDevice;
+  signal?: AbortSignal;
+  /** Progress for the screen: connecting, then waiting for the person on the other device. */
+  onStatus?: (status: "connecting" | "confirming") => void;
+}
+
+/**
+ * Receives a share link. Resolves with a link that `isPairableLink` accepted, never opens it.
+ * Throws `PairingError`. One call is one attempt: it never retries a code on its own.
+ */
+export async function receivePairedLink(options: ReceiveOptions): Promise<string> {
+  const { api, code, signal } = options;
+  try {
+    options.onStatus?.("connecting");
+    const peek = await api.pairPeek(code.channel);
+    // The suite is checked, never taken from the server (downgrade, design 4.7).
+    if (peek.suite !== PAIR_SUITE) throw new PairingError("suite_mismatch");
+    if (peek.origin !== options.origin) {
+      throw new PairingError("origin_mismatch", peek.origin);
+    }
+    if (peek.busy) throw new PairingError("busy");
+
+    const params: PairParams = {
+      kem: options.kem,
+      secret: code.secret,
+      origin: options.origin,
+      channel: code.channel,
+      sid: bytes(peek.sid),
+    };
+    const start = await receiverStart(params);
+    const token = await api.pairJoin({
+      channel: code.channel,
+      sid: peek.sid,
+      suite: PAIR_SUITE,
+      origin: options.origin,
+      msg1: b64(start.msg1),
+    });
+
+    let keys: PairKeys | null = null;
+    for (;;) {
+      signal?.throwIfAborted();
+      const event = await api.pairWait(code.channel, token, signal);
+      if (event.type === "none") continue;
+      if (event.type === "msg2" && !keys) {
+        const done = await receiverFinish(start.state, bytes(event.data), options.device);
+        keys = done.keys;
+        await api.pairSend(code.channel, token, { type: "msg3", data: b64(done.message) });
+        options.onStatus?.("confirming");
+        continue;
+      }
+      if (event.type === "sealed" && keys) {
+        const link = await openPairedLink(keys, bytes(event.data)).catch(() => {
+          throw new PairingError("invalid_link");
+        });
+        if (!isPairableLink(link, options.origin)) throw new PairingError("invalid_link");
+        return link;
+      }
+      if (event.type === "failed") throw new PairingError("wrong_code");
+      if (event.type === "rejected") throw new PairingError("rejected");
+      if (event.type === "expired") throw new PairingError("expired");
+      // closed, or a message out of order: the attempt is over.
+      throw new PairingError(event.type === "closed" ? "expired" : "unavailable");
+    }
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new PairingError(failureOf(error), (error as PairingError).expectedOrigin);
+  }
+}
+
+// ── Sending device (A) ─────────────────────────────────────────────────────
+
+export type PairSenderEnd =
+  "sent" | "rejected" | "expired" | "too_many_failures" | "cancelled" | "unavailable";
+
+export interface PairSenderEvents {
+  /** A code to show, at the start and after every new code. */
+  onCode(code: string, expiresAt: number): void;
+  /** Someone joined and the handshake runs. */
+  onConnecting?(): void;
+  /** The handshake ended without a result (a deadline), the code stays. */
+  onIdle?(): void;
+  /** Somebody typed a wrong code. A new code follows through `onCode`. */
+  onFailedAttempt(failures: number, maxFailures: number): void;
+  /** The code was right: ask the person whether this device may have the link. */
+  onConfirm(device: PairDevice, confirmBy: number): void;
+  /** The end, whatever it was. Nothing is called after it. */
+  onEnd(end: PairSenderEnd): void;
+}
+
+export interface SendOptions {
+  api: ApiClient;
+  kem: MlKem1024;
+  origin: string;
+  /** The share link to hand over. */
+  link: string;
+  events: PairSenderEvents;
+  now?: () => number;
+}
+
+/** How long the person on the sending device has to decide. Matches the server. */
+export const PAIR_CONFIRM_MS = 2 * 60_000;
+
+export interface PairSender {
+  /** The person allowed it: seal the link and send it. */
+  confirm(): Promise<void>;
+  /** The person said no. */
+  reject(): Promise<void>;
+  /** A fresh code while nobody is connecting. */
+  newCode(): Promise<void>;
+  /** Ends the pairing. Safe on `pagehide`: the cancel is sent with `keepalive`. */
+  cancel(): void;
+}
+
+/**
+ * Opens a channel and shows codes until a device with the right code gets the link, the person
+ * says no, the code expires or `cancel` is called. A wrong code rotates the secret, so every try
+ * meets a fresh one. Trusts its own clock for the deadlines, not the server's.
+ */
+export function startPairSender(options: SendOptions): PairSender {
+  const { api, events } = options;
+  const now = options.now ?? Date.now;
+  const controller = new AbortController();
+  let channel = 0;
+  let token = "";
+  let secret = "";
+  let sid: Uint8Array = new Uint8Array(0);
+  let expiresAt = 0;
+  let pake: SenderState | null = null;
+  let confirmed: { keys: PairKeys; until: number } | null = null;
+  let ended = false;
+
+  const params = (): PairParams => ({
+    kem: options.kem,
+    secret,
+    origin: options.origin,
+    channel,
+    sid,
+  });
+
+  function end(result: PairSenderEnd): void {
+    if (ended) return;
+    ended = true;
+    controller.abort();
+    events.onEnd(result);
+  }
+
+  function showCode(): void {
+    events.onCode(formatPairCode(channel, secret), expiresAt);
+  }
+
+  async function wrongCode(): Promise<void> {
+    pake = null;
+    const nextSecret = generatePairSecret();
+    const nextSid = generatePairSid();
+    const answer = await api.pairFail(channel, token, b64(nextSid));
+    events.onFailedAttempt(answer.failures, answer.maxFailures);
+    if (answer.closed) return end("too_many_failures");
+    secret = nextSecret;
+    sid = nextSid;
+    expiresAt = answer.expiresAt;
+    showCode();
+  }
+
+  async function onEvent(type: string, data: string | undefined): Promise<void> {
+    if (type === "msg1") {
+      events.onConnecting?.();
+      try {
+        const out = await senderRespond(params(), bytes(data));
+        pake = out.state;
+        await api.pairSend(channel, token, { type: "msg2", data: b64(out.msg2) });
+      } catch (error) {
+        if (error instanceof ApiError) throw error;
+        // A malformed first message tests no password, but the attempt is spoiled: rotate.
+        await wrongCode();
+      }
+    } else if (type === "msg3" && pake) {
+      const verdict = await senderVerify(pake, bytes(data));
+      pake = null;
+      if (!verdict.ok) return wrongCode();
+      confirmed = { keys: verdict.keys, until: now() + PAIR_CONFIRM_MS };
+      events.onConfirm(verdict.device, confirmed.until);
+    } else if (type === "reset") {
+      pake = null;
+      events.onIdle?.();
+    } else if (type === "expired" || type === "closed") {
+      end(confirmed ? "rejected" : "expired");
+    }
+  }
+
+  async function loop(): Promise<void> {
+    while (!ended) {
+      // Its own countdown decides, whatever the server says.
+      if (!confirmed && !pake && now() >= expiresAt) return end("expired");
+      if (confirmed && now() >= confirmed.until) {
+        await api.pairSend(channel, token, { type: "reject" }).catch(() => undefined);
+        return end("rejected");
+      }
+      const event = await api.pairWait(channel, token, controller.signal);
+      if (ended) return;
+      if (event.type !== "none") await onEvent(event.type, event.data);
+    }
+  }
+
+  void (async () => {
+    try {
+      secret = generatePairSecret();
+      sid = generatePairSid();
+      const created = await api.pairCreate({
+        suite: PAIR_SUITE,
+        sid: b64(sid),
+        origin: options.origin,
+      });
+      channel = created.channel;
+      token = created.hostToken;
+      expiresAt = created.expiresAt;
+      if (ended) {
+        await api.pairSend(channel, token, { type: "cancel" }).catch(() => undefined);
+        return;
+      }
+      showCode();
+      await loop();
+    } catch {
+      end(ended ? "cancelled" : "unavailable");
+    }
+  })();
+
+  return {
+    async confirm() {
+      if (!confirmed || ended) return;
+      if (now() >= confirmed.until) {
+        await api.pairSend(channel, token, { type: "reject" }).catch(() => undefined);
+        return end("rejected");
+      }
+      const sealed = await sealPairedLink(confirmed.keys, options.link);
+      await api.pairSend(channel, token, { type: "sealed", data: b64(sealed) });
+      end("sent");
+    },
+    async reject() {
+      if (!confirmed || ended) return;
+      await api.pairSend(channel, token, { type: "reject" }).catch(() => undefined);
+      end("rejected");
+    },
+    async newCode() {
+      if (ended || !channel || pake || confirmed) return;
+      // Switched before the server hears of it, so a join with the new sid finds the new secret.
+      const previous = { secret, sid };
+      secret = generatePairSecret();
+      sid = generatePairSid();
+      try {
+        expiresAt = await api.pairRotate(channel, token, b64(sid));
+      } catch {
+        // Someone is connecting with the old code right now. It stays until that ends.
+        ({ secret, sid } = previous);
+        return;
+      }
+      showCode();
+    },
+    cancel() {
+      if (ended) return;
+      if (channel) void api.pairSend(channel, token, { type: "cancel" }).catch(() => undefined);
+      end("cancelled");
+    },
+  };
+}

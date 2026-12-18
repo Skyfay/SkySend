@@ -38,6 +38,8 @@ import { createNoteRoute } from "./routes/note.js";
 import { createAuthRoute } from "./routes/auth.js";
 import { createRequestRoute } from "./routes/request.js";
 import { createInboxRoute } from "./routes/inbox.js";
+import { createPairRoute } from "./routes/pair.js";
+import { createPairRelay } from "./lib/pair-channels.js";
 
 // OIDC
 import { createOidcAdapter } from "./auth/index.js";
@@ -329,6 +331,12 @@ api.route(
   }),
 );
 api.route("/inbox", createInboxRoute({ storage, lockout: passwordLockout }));
+
+// Device pairing relay. The route carries its PAIRING_ENABLED guard itself. Channels live in
+// memory only, the sweep applies their deadlines and frees numbers after the cooldown.
+const pairRelay = createPairRelay();
+setInterval(() => pairRelay.sweep(), 1000).unref();
+api.route("/pair", createPairRoute(pairRelay));
 
 // Note routes (E2EE encrypted notes) - guarded by ENABLED_SERVICES
 api.use("/note/*", async (c: Context, next: Next) => {

@@ -1,0 +1,345 @@
+import { describe, expect, it, beforeEach, afterEach, vi } from "vitest";
+import { Hono } from "hono";
+import { z } from "zod";
+import { ml_kem1024 } from "@noble/post-quantum/ml-kem.js";
+import { parsePairCode, type MlKem1024, type PairDevice } from "@skysend/crypto";
+import {
+  createApiClient,
+  receivePairedLink,
+  startPairSender,
+  PairingError,
+  type ApiClient,
+  type PairSenderEnd,
+} from "@skysend/transfer";
+import { createTestStorage } from "./helpers.js";
+import type { Config } from "../src/lib/config.js";
+
+// The pairing routes with the relay behind them, driven by the shared client and the pairing
+// flow of @skysend/transfer, the code the web app and the CLI run.
+
+vi.mock("../src/lib/config.js", async (importActual) => ({
+  ...(await importActual<typeof import("../src/lib/config.js")>()),
+  getConfig: vi.fn(),
+}));
+
+import { getConfig, loadConfig } from "../src/lib/config.js";
+import { createPairRelay, type PairLimits } from "../src/lib/pair-channels.js";
+import { createPairRoute } from "../src/routes/pair.js";
+import { createConfigRoute } from "../src/routes/config.js";
+
+const kem: MlKem1024 = {
+  keygen(seed) {
+    const { publicKey, secretKey } = ml_kem1024.keygen(seed);
+    return { ek: publicKey, dk: secretKey };
+  },
+  encapsulate(ek, m) {
+    const { cipherText, sharedSecret } = ml_kem1024.encapsulate(ek, m);
+    return { ct: cipherText, ss: sharedSecret };
+  },
+  decapsulate: (ct, dk) => ml_kem1024.decapsulate(ct, dk),
+};
+
+const ORIGIN = "https://send.example";
+const LINK = `${ORIGIN}/file/0f8c3a9e-1d2b-4c5d-8e7f-a1b2c3d4e5f6#AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`;
+const PHONE: PairDevice = { browser: "firefox", system: "android" };
+
+let storageCtx: Awaited<ReturnType<typeof createTestStorage>>;
+let api: ApiClient;
+let app: Hono;
+
+function mount(limits: Partial<PairLimits> = {}) {
+  const relay = createPairRelay({ limits: { waitMs: 100, ...limits } });
+  app = new Hono();
+  app.route("/api/pair", createPairRoute(relay));
+  app.route("/api/config", createConfigRoute());
+  api = createApiClient({
+    baseUrl: "http://localhost",
+    fetch: (input, init) => Promise.resolve(app.request(input as string, init)),
+  });
+  return relay;
+}
+
+let base: Config | null = null;
+
+/** The configuration a server starts with when nothing is set, with some fields changed. */
+function useConfig(changes: Partial<Config> = {}) {
+  if (!base) {
+    vi.stubEnv("DATA_DIR", storageCtx.tempDir);
+    vi.stubEnv("BASE_URL", ORIGIN);
+    base = loadConfig();
+  }
+  vi.mocked(getConfig).mockReturnValue({ ...base, ...changes });
+}
+
+const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
+  app.request(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...headers },
+    body: typeof body === "string" ? body : JSON.stringify(body),
+  });
+
+const b64 = (length: number, fill = 1) => Buffer.alloc(length, fill).toString("base64url");
+
+/** Starts a sender and resolves its first code. */
+function sender(options: { link?: string; onConfirm?: "confirm" | "reject" | "ignore" } = {}) {
+  const codes: string[] = [];
+  const failures: number[] = [];
+  let resolveEnd: (end: PairSenderEnd) => void = () => {};
+  const ended = new Promise<PairSenderEnd>((r) => (resolveEnd = r));
+  let nextCode: (code: string) => void = () => {};
+  let codeWaiter = new Promise<string>((r) => (nextCode = r));
+  const s = startPairSender({
+    api,
+    kem,
+    origin: ORIGIN,
+    link: options.link ?? LINK,
+    events: {
+      onCode(code) {
+        codes.push(code);
+        nextCode(code);
+      },
+      onFailedAttempt(n) {
+        failures.push(n);
+      },
+      onConfirm() {
+        if (options.onConfirm === "reject") void s.reject();
+        else if (options.onConfirm !== "ignore") void s.confirm();
+      },
+      onEnd: resolveEnd,
+    },
+  });
+  return {
+    s,
+    codes,
+    failures,
+    ended,
+    /** The next code shown from now on. */
+    code: () => codeWaiter,
+    waitNewCode: () => (codeWaiter = new Promise<string>((r) => (nextCode = r))),
+  };
+}
+
+function receive(code: string, origin = ORIGIN) {
+  const parsed = parsePairCode(code);
+  if (!parsed.ok) throw new Error(`bad code ${code}`);
+  return receivePairedLink({ api, kem, origin, code: parsed, device: PHONE });
+}
+
+/** The same code with another secret, keeping the check digit valid. */
+function wrongDigits(code: string): string {
+  const parsed = parsePairCode(code);
+  if (!parsed.ok) throw new Error();
+  for (let i = 0; i < 10; i++) {
+    const secret = `${(Number(parsed.secret[0]) + 1 + i) % 10}${parsed.secret.slice(1)}`;
+    // Brute force the check digit, the code module owns the algorithm.
+    for (let k = 0; k < 10; k++) {
+      const candidate = `${parsed.channel}-${secret.slice(0, 4)}-${secret.slice(4)}${k}`;
+      const p = parsePairCode(candidate);
+      if (p.ok && p.secret !== parsed.secret) return candidate;
+    }
+  }
+  throw new Error("no wrong code");
+}
+
+beforeEach(async () => {
+  storageCtx = await createTestStorage();
+  useConfig();
+});
+
+afterEach(() => {
+  storageCtx.cleanup();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+describe("pairing end to end through the routes", () => {
+  it("hands the link to the device with the right code", async () => {
+    mount();
+    const a = sender();
+    const code = await a.code();
+    expect(code).toMatch(/^1-\d{4}-\d{4}$/);
+    await expect(receive(code)).resolves.toBe(LINK);
+    await expect(a.ended).resolves.toBe("sent");
+  });
+
+  it("rotates the code after a wrong one and still pairs with the new code", async () => {
+    mount();
+    const a = sender();
+    const first = await a.code();
+    a.waitNewCode();
+    const err = await receive(wrongDigits(first)).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(PairingError);
+    expect((err as PairingError).reason).toBe("wrong_code");
+    const second = await a.code();
+    expect(second).not.toBe(first);
+    expect(a.failures).toEqual([1]);
+    // The old code is dead: its digits no longer match, which costs another attempt.
+    a.waitNewCode();
+    expect(((await receive(first).catch((e: unknown) => e)) as PairingError).reason).toBe(
+      "wrong_code",
+    );
+    const third = await a.code();
+    expect(a.failures).toEqual([1, 2]);
+    await expect(receive(third)).resolves.toBe(LINK);
+    await expect(a.ended).resolves.toBe("sent");
+  });
+
+  it("tells the device when the person says no", async () => {
+    mount();
+    const a = sender({ onConfirm: "reject" });
+    const err = (await receive(await a.code()).catch((e: unknown) => e)) as PairingError;
+    expect(err.reason).toBe("rejected");
+    await expect(a.ended).resolves.toBe("rejected");
+  });
+
+  it("refuses a code of another origin and names the one it belongs to", async () => {
+    mount();
+    const a = sender();
+    const err = (await receive(await a.code(), "https://other.example").catch(
+      (e: unknown) => e,
+    )) as PairingError;
+    expect(err.reason).toBe("origin_mismatch");
+    expect(err.expectedOrigin).toBe(ORIGIN);
+    a.s.cancel();
+    await expect(a.ended).resolves.toBe("cancelled");
+  });
+
+  it("answers code_invalid for a channel nobody opened, and after cancel", async () => {
+    mount();
+    const err = (await receive("7-8173-5091").catch((e: unknown) => e)) as PairingError;
+    expect(err.reason).toBe("code_invalid");
+    const a = sender();
+    const code = await a.code();
+    a.s.cancel();
+    await a.ended;
+    await vi.waitFor(async () =>
+      expect(((await receive(code).catch((e: unknown) => e)) as PairingError).reason).toBe(
+        "code_invalid",
+      ),
+    );
+  });
+
+  it("closes the channel after ten wrong codes", async () => {
+    mount({ failedJoinsPerIp: { max: 100, windowMs: 3_600_000, blockMs: 600_000 } });
+    const a = sender();
+    let code = await a.code();
+    for (let i = 0; i < 10; i++) {
+      a.waitNewCode();
+      const err = (await receive(wrongDigits(code)).catch((e: unknown) => e)) as PairingError;
+      expect(err.reason).toBe("wrong_code");
+      if (i < 9) code = await a.code();
+    }
+    await expect(a.ended).resolves.toBe("too_many_failures");
+    expect(a.failures).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(((await receive(code).catch((e: unknown) => e)) as PairingError).reason).toBe(
+      "code_invalid",
+    );
+  }, 30_000);
+});
+
+describe("pairing routes", () => {
+  it("are gone when PAIRING_ENABLED is false, and /api/config says so", async () => {
+    useConfig({ PAIRING_ENABLED: false });
+    mount();
+    const res = await post("/api/pair", { suite: 1, sid: b64(16), origin: ORIGIN });
+    expect(res.status).toBe(404);
+    expect((await api.fetchConfig()).pairEnabled).toBe(false);
+  });
+
+  it("report pairEnabled by default", async () => {
+    mount();
+    expect((await api.fetchConfig()).pairEnabled).toBe(true);
+  });
+
+  it("take JSON only", async () => {
+    mount();
+    const res = await app.request("/api/pair", {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({ suite: 1, sid: b64(16), origin: ORIGIN }),
+    });
+    expect(res.status).toBe(415);
+  });
+
+  it("refuse another suite, a bad sid, an origin with a path and a big body", async () => {
+    mount();
+    expect((await post("/api/pair", { suite: 2, sid: b64(16), origin: ORIGIN })).status).toBe(409);
+    expect((await post("/api/pair", { suite: 1, sid: b64(15), origin: ORIGIN })).status).toBe(400);
+    expect(
+      (await post("/api/pair", { suite: 1, sid: b64(16), origin: `${ORIGIN}/x` })).status,
+    ).toBe(400);
+    expect((await post("/api/pair", "x".repeat(5000))).status).toBe(413);
+  });
+
+  it("check the exact length of every message and the token", async () => {
+    mount();
+    const created = await api.pairCreate({ suite: 1, sid: b64(16), origin: ORIGIN });
+    const join = (msg1: string) =>
+      post("/api/pair/join", {
+        channel: created.channel,
+        sid: b64(16),
+        suite: 1,
+        origin: ORIGIN,
+        msg1,
+      });
+    expect((await join(b64(33))).status).toBe(400);
+    expect((await join(b64(35))).status).toBe(400);
+    const joined = await join(b64(34));
+    expect(joined.status).toBe(200);
+    const host = { "X-Pair-Token": created.hostToken };
+    const msg2 = (len: number, headers = host) =>
+      post("/api/pair/msg", { channel: created.channel, type: "msg2", data: b64(len) }, headers);
+    expect((await msg2(1693)).status).toBe(400);
+    expect((await msg2(1694, {} as typeof host)).status).toBe(403);
+    expect((await msg2(1694, { "X-Pair-Token": b64(32, 9) })).status).toBe(403);
+    expect((await msg2(1694)).status).toBe(204);
+    expect((await msg2(1694)).status).toBe(409);
+  });
+
+  it("answer a long poll with none when nothing happens", async () => {
+    mount();
+    const created = await api.pairCreate({ suite: 1, sid: b64(16), origin: ORIGIN });
+    await expect(api.pairWait(created.channel, created.hostToken)).resolves.toEqual({
+      type: "none",
+    });
+  });
+
+  it("send a cancel with keepalive, so it outlives a closing page", async () => {
+    const seen: RequestInit[] = [];
+    mount();
+    const client = createApiClient({
+      baseUrl: "http://localhost",
+      fetch: (input, init) => {
+        if (init) seen.push(init);
+        return Promise.resolve(app.request(input as string, init));
+      },
+    });
+    const created = await client.pairCreate({ suite: 1, sid: b64(16), origin: ORIGIN });
+    await client.pairSend(created.channel, created.hostToken, { type: "cancel" });
+    expect(seen.at(-1)?.keepalive).toBe(true);
+    expect((await post("/api/pair/peek", { channel: created.channel })).status).toBe(404);
+  });
+
+  it("count every combination of services in /api/config the way released CLIs read it", async () => {
+    // Released clients parse enabledServices as z.enum(["file", "note"]), so pairing must never
+    // show up there.
+    const released = z.object({ enabledServices: z.array(z.enum(["file", "note"])) });
+    const combos: Config["ENABLED_SERVICES"][] = [
+      ["file"],
+      ["note"],
+      ["request"],
+      ["file", "note"],
+      ["file", "note", "request"],
+    ];
+    for (const services of combos) {
+      for (const pairing of [true, false]) {
+        useConfig({ ENABLED_SERVICES: services, PAIRING_ENABLED: pairing });
+        mount();
+        const res = await app.request("/api/config");
+        const body = (await res.json()) as { pairEnabled: boolean };
+        expect(released.safeParse(body).success).toBe(true);
+        expect(body.pairEnabled).toBe(pairing);
+      }
+    }
+  });
+});

@@ -1,0 +1,483 @@
+/**
+ * The relay of device pairing (issue #132): numbered channels that carry a handful of small,
+ * end-to-end encrypted messages between the device that has a share link (host, "A") and the
+ * device that wants it (guest, "B").
+ *
+ * The server only checks form: the order of message types per state, the sender's role by its
+ * token, and the exact length of every message. It cannot tell whether a code was right and
+ * never sees the secret digits of the code. Everything lives in memory, nothing goes to disk or
+ * into SQLite, and the server is single-instance, like the rate limiter.
+ *
+ * States:
+ *
+ *   waiting --join (with msg1)--> handshake --msg2--> handshake2 --msg3--> confirming --sealed--> done
+ *      ^                             |                    |                    |
+ *      +--- deadline without msg2 ---+-- or msg3 ---------+                    +--reject------> closed
+ *      +--- fail (from A, rotates the sid) ------------------------------------+   (10th fail: closed)
+ *   any --cancel (A), code deadline, lifetime, confirmation deadline--> closed
+ *
+ * A closed or done channel stays readable for a short drain time, so a queued last message
+ * still reaches a device that was not polling, and its number stays blocked for a cooldown
+ * before anyone else gets it.
+ */
+
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+
+export const PAIR_LIMITS = {
+  /** How long a code is valid while it waits for a guest. */
+  codeMs: 5 * 60_000,
+  /** From join (msg1) to msg2 from A, which may be a background tab for a moment. */
+  msg2Ms: 60_000,
+  /** From msg2 to msg3 from B, which computes it right away. */
+  msg3Ms: 10_000,
+  /** The person on A confirms or rejects within this time. */
+  confirmMs: 2 * 60_000,
+  /** Hard lifetime of a channel. */
+  lifetimeMs: 15 * 60_000,
+  /** A freed number is not handed out again before this. */
+  cooldownMs: 120_000,
+  /** A finished channel keeps its last messages for this long. */
+  drainMs: 30_000,
+  /** Failed attempts (wrong code) per channel, then it closes. */
+  maxFailures: 10,
+  maxChannel: 999_999,
+  maxOpenGlobal: 1000,
+  maxOpenPerIp: 3,
+  createPerIp: { max: 10, windowMs: 10 * 60_000 },
+  peekPerIp: { max: 60, windowMs: 10 * 60_000 },
+  joinPerIp: { max: 20, windowMs: 10 * 60_000 },
+  failedJoinsPerIp: { max: 10, windowMs: 60 * 60_000, blockMs: 10 * 60_000 },
+  /** One long poll waits at most this long. */
+  waitMs: 25_000,
+};
+
+export type PairLimits = typeof PAIR_LIMITS;
+
+type State = "waiting" | "handshake" | "handshake2" | "confirming" | "done" | "closed";
+export type Role = "host" | "guest";
+
+/** What a device receives through `wait`. `data` is base64url. */
+export interface PairEvent {
+  type:
+    | "msg1"
+    | "msg2"
+    | "msg3"
+    | "sealed"
+    | "failed"
+    | "rejected"
+    | "reset"
+    | "expired"
+    | "closed"
+    | "none";
+  data?: string;
+  /** For the host after a failed attempt: how many of the allowed ones are used. */
+  failures?: number;
+}
+
+interface Channel {
+  number: number;
+  suite: number;
+  sid: string;
+  origin: string;
+  hostHash: Buffer;
+  hostIp: string;
+  guestHash: Buffer | null;
+  guestIp: string | null;
+  /**
+   * The guest whose attempt just ended (wrong code, handshake deadline). It may be between two
+   * polls, so its last event waits here for one more poll instead of being dropped.
+   */
+  retired: { hash: Buffer; events: PairEvent[] } | null;
+  state: State;
+  failures: number;
+  createdAt: number;
+  codeDeadline: number;
+  stepDeadline: number;
+  closedAt: number;
+  queues: Record<Role, PairEvent[]>;
+  waiters: Record<Role, ((event: PairEvent) => void) | null>;
+}
+
+export type PairError =
+  | "code_invalid"
+  | "busy"
+  | "stale"
+  | "suite_mismatch"
+  | "origin_mismatch"
+  | "wrong_state"
+  | "forbidden"
+  | "rate_limited"
+  | "full";
+
+export type Result<T> = { ok: true; value: T } | { ok: false; error: PairError };
+
+interface Counter {
+  hits: number[];
+  blockedUntil: number;
+}
+
+function hashToken(token: Buffer): Buffer {
+  return createHash("sha256").update(token).digest();
+}
+
+export interface PairRelayOptions {
+  limits?: Partial<PairLimits>;
+  now?: () => number;
+}
+
+export function createPairRelay(options: PairRelayOptions = {}) {
+  const limits: PairLimits = { ...PAIR_LIMITS, ...options.limits };
+  const now = options.now ?? Date.now;
+  const channels = new Map<number, Channel>();
+  /** Numbers that left the map but are still cooling down. */
+  const cooldown = new Map<number, number>();
+  const counters = new Map<string, Counter>();
+  // IPs are counted only as HMACs with a key that lives in memory, like the request limit.
+  const ipKey = randomBytes(32);
+
+  const ipHash = (kind: string, ip: string) =>
+    `${kind}:${createHmac("sha256", ipKey).update(ip).digest("base64url")}`;
+
+  function hits(kind: string, ip: string, windowMs: number): Counter {
+    const key = ipHash(kind, ip);
+    let c = counters.get(key);
+    if (!c) {
+      c = { hits: [], blockedUntil: 0 };
+      counters.set(key, c);
+    }
+    const t = now();
+    c.hits = c.hits.filter((h) => t - h < windowMs);
+    return c;
+  }
+
+  /** Counts one action, false when the limit is used up. */
+  function take(kind: string, ip: string, limit: { max: number; windowMs: number }): boolean {
+    const c = hits(kind, ip, limit.windowMs);
+    if (c.hits.length >= limit.max) return false;
+    c.hits.push(now());
+    return true;
+  }
+
+  function joinBlocked(ip: string): boolean {
+    return hits("failed", ip, limits.failedJoinsPerIp.windowMs).blockedUntil > now();
+  }
+
+  function failedJoin(ip: string | null): void {
+    if (!ip) return;
+    const c = hits("failed", ip, limits.failedJoinsPerIp.windowMs);
+    c.hits.push(now());
+    if (c.hits.length >= limits.failedJoinsPerIp.max) {
+      c.blockedUntil = now() + limits.failedJoinsPerIp.blockMs;
+      c.hits = [];
+    }
+  }
+
+  function deliver(ch: Channel, role: Role, event: PairEvent): void {
+    const waiter = ch.waiters[role];
+    if (waiter) {
+      ch.waiters[role] = null;
+      waiter(event);
+    } else {
+      ch.queues[role].push(event);
+    }
+  }
+
+  function close(ch: Channel, state: "done" | "closed", toHost?: PairEvent, toGuest?: PairEvent) {
+    ch.state = state;
+    ch.closedAt = now();
+    if (toHost) deliver(ch, "host", toHost);
+    if (toGuest && ch.guestHash) deliver(ch, "guest", toGuest);
+  }
+
+  /** Ends the guest's attempt with a last event it can still pick up with its token. */
+  function retireGuest(ch: Channel, last: PairEvent): void {
+    deliver(ch, "guest", last);
+    failedJoin(ch.guestIp);
+    ch.retired = ch.guestHash ? { hash: ch.guestHash, events: ch.queues.guest } : null;
+    ch.guestHash = null;
+    ch.guestIp = null;
+    ch.queues.guest = [];
+  }
+
+  /** Back to waiting after a handshake deadline: no attempt spent, the guest's join was void. */
+  function resetHandshake(ch: Channel): void {
+    retireGuest(ch, { type: "expired" });
+    deliver(ch, "host", { type: "reset" });
+    ch.state = "waiting";
+  }
+
+  /** Applies every deadline that has passed. Runs on access and from the sweep. */
+  function tick(ch: Channel): void {
+    const t = now();
+    if (ch.state === "done" || ch.state === "closed") return;
+    if (t >= ch.createdAt + limits.lifetimeMs) {
+      close(ch, "closed", { type: "expired" }, { type: "expired" });
+      return;
+    }
+    if (ch.state === "waiting" && t >= ch.codeDeadline) {
+      close(ch, "closed", { type: "expired" });
+    } else if ((ch.state === "handshake" || ch.state === "handshake2") && t >= ch.stepDeadline) {
+      resetHandshake(ch);
+    } else if (ch.state === "confirming" && t >= ch.stepDeadline) {
+      close(ch, "closed", { type: "expired" }, { type: "rejected" });
+    }
+  }
+
+  function sweep(): void {
+    const t = now();
+    for (const ch of channels.values()) {
+      tick(ch);
+      if ((ch.state === "done" || ch.state === "closed") && t >= ch.closedAt + limits.drainMs) {
+        channels.delete(ch.number);
+        cooldown.set(ch.number, ch.closedAt + limits.cooldownMs);
+        for (const role of ["host", "guest"] as const) {
+          ch.waiters[role]?.({ type: "closed" });
+          ch.waiters[role] = null;
+        }
+      }
+    }
+    for (const [n, until] of cooldown) if (t >= until) cooldown.delete(n);
+    for (const [k, c] of counters) {
+      if (c.blockedUntil <= t && c.hits.every((h) => t - h >= limits.failedJoinsPerIp.windowMs)) {
+        counters.delete(k);
+      }
+    }
+  }
+
+  function isOpen(ch: Channel): boolean {
+    return ch.state !== "done" && ch.state !== "closed";
+  }
+
+  function freeNumber(): number | null {
+    for (let n = 1; n <= limits.maxChannel; n++) {
+      if (channels.has(n)) continue;
+      const until = cooldown.get(n);
+      if (until !== undefined && until > now()) continue;
+      return n;
+    }
+    return null;
+  }
+
+  function lookup(number: number): Channel | null {
+    const ch = channels.get(number);
+    if (!ch) return null;
+    tick(ch);
+    return ch;
+  }
+
+  function roleOf(ch: Channel, token: Buffer): Role | "retired" | null {
+    const h = hashToken(token);
+    if (timingSafeEqual(h, ch.hostHash)) return "host";
+    if (ch.guestHash && timingSafeEqual(h, ch.guestHash)) return "guest";
+    if (ch.retired && timingSafeEqual(h, ch.retired.hash)) return "retired";
+    return null;
+  }
+
+  const newToken = () => randomBytes(32);
+
+  return {
+    limits,
+    sweep,
+
+    /** Number of open channels, for tests and the global cap. */
+    openCount(): number {
+      let n = 0;
+      for (const ch of channels.values()) if (isOpen(ch)) n++;
+      return n;
+    },
+
+    create(
+      ip: string,
+      input: { suite: number; sid: string; origin: string },
+    ): Result<{ channel: number; hostToken: Buffer; expiresAt: number }> {
+      let open = 0;
+      let mine = 0;
+      const ipTag = ipHash("host", ip);
+      for (const ch of channels.values()) {
+        tick(ch);
+        if (!isOpen(ch)) continue;
+        open++;
+        if (ch.hostIp === ipTag) mine++;
+      }
+      if (open >= limits.maxOpenGlobal) return { ok: false, error: "full" };
+      if (mine >= limits.maxOpenPerIp) return { ok: false, error: "rate_limited" };
+      if (!take("create", ip, limits.createPerIp)) return { ok: false, error: "rate_limited" };
+      const number = freeNumber();
+      if (number === null) return { ok: false, error: "full" };
+      const token = newToken();
+      const t = now();
+      channels.set(number, {
+        number,
+        suite: input.suite,
+        sid: input.sid,
+        origin: input.origin,
+        hostHash: hashToken(token),
+        hostIp: ipTag,
+        guestHash: null,
+        guestIp: null,
+        retired: null,
+        state: "waiting",
+        failures: 0,
+        createdAt: t,
+        codeDeadline: t + limits.codeMs,
+        stepDeadline: 0,
+        closedAt: 0,
+        queues: { host: [], guest: [] },
+        waiters: { host: null, guest: null },
+      });
+      return {
+        ok: true,
+        value: { channel: number, hostToken: token, expiresAt: t + limits.codeMs },
+      };
+    },
+
+    peek(
+      ip: string,
+      number: number,
+    ): Result<{ suite: number; sid: string; origin: string; busy: boolean }> {
+      if (!take("peek", ip, limits.peekPerIp)) return { ok: false, error: "rate_limited" };
+      const ch = lookup(number);
+      if (!ch || !isOpen(ch)) return { ok: false, error: "code_invalid" };
+      return {
+        ok: true,
+        value: { suite: ch.suite, sid: ch.sid, origin: ch.origin, busy: ch.state !== "waiting" },
+      };
+    },
+
+    join(
+      ip: string,
+      input: { channel: number; sid: string; suite: number; origin: string; msg1: string },
+    ): Result<{ guestToken: Buffer }> {
+      if (joinBlocked(ip) || !take("join", ip, limits.joinPerIp)) {
+        return { ok: false, error: "rate_limited" };
+      }
+      const ch = lookup(input.channel);
+      if (!ch || !isOpen(ch)) {
+        failedJoin(ip);
+        return { ok: false, error: "code_invalid" };
+      }
+      if (ch.state !== "waiting") return { ok: false, error: "busy" };
+      if (input.suite !== ch.suite) return { ok: false, error: "suite_mismatch" };
+      if (input.origin !== ch.origin) return { ok: false, error: "origin_mismatch" };
+      if (input.sid !== ch.sid) return { ok: false, error: "stale" };
+      const token = newToken();
+      ch.guestHash = hashToken(token);
+      ch.guestIp = ip;
+      ch.queues.guest = [];
+      ch.state = "handshake";
+      ch.stepDeadline = now() + limits.msg2Ms;
+      deliver(ch, "host", { type: "msg1", data: input.msg1 });
+      return { ok: true, value: { guestToken: token } };
+    },
+
+    /**
+     * A message from a device. `data` is already checked for its exact length by the route.
+     * Returns the error, or null when it was accepted.
+     */
+    send(
+      number: number,
+      token: Buffer,
+      type: "msg2" | "msg3" | "sealed" | "fail" | "rotate" | "reject" | "cancel",
+      data?: string,
+    ): PairError | null {
+      const ch = lookup(number);
+      if (!ch) return "forbidden";
+      const role = roleOf(ch, token);
+      if (!role) return "forbidden";
+      if (!isOpen(ch) || role === "retired") return "wrong_state";
+      const t = now();
+
+      if (role === "guest") {
+        if (type !== "msg3" || ch.state !== "handshake2") return "wrong_state";
+        ch.state = "confirming";
+        ch.stepDeadline = t + limits.confirmMs;
+        deliver(ch, "host", { type: "msg3", data });
+        return null;
+      }
+
+      switch (type) {
+        case "msg2":
+          if (ch.state !== "handshake") return "wrong_state";
+          ch.state = "handshake2";
+          ch.stepDeadline = t + limits.msg3Ms;
+          deliver(ch, "guest", { type: "msg2", data });
+          return null;
+        case "sealed":
+          if (ch.state !== "confirming") return "wrong_state";
+          close(ch, "done", undefined, { type: "sealed", data });
+          return null;
+        case "reject":
+          if (ch.state !== "confirming") return "wrong_state";
+          close(ch, "closed", undefined, { type: "rejected" });
+          return null;
+        case "fail":
+          // A wrong code. `data` is the sid of the new code A shows from now on.
+          if (ch.state !== "confirming") return "wrong_state";
+          ch.failures++;
+          retireGuest(ch, { type: "failed" });
+          if (ch.failures >= limits.maxFailures) {
+            close(ch, "closed");
+            return null;
+          }
+          ch.state = "waiting";
+          ch.sid = data!;
+          ch.codeDeadline = t + limits.codeMs;
+          return null;
+        case "rotate":
+          // "New code" on A while nobody is joined: a new sid and a fresh code deadline.
+          if (ch.state !== "waiting") return "wrong_state";
+          ch.sid = data!;
+          ch.codeDeadline = t + limits.codeMs;
+          return null;
+        case "cancel":
+          close(ch, "closed", undefined, { type: "closed" });
+          return null;
+        default:
+          return "wrong_state";
+      }
+    },
+
+    /** The state the host needs after a failure or a rotation. */
+    status(number: number): { failures: number; codeDeadline: number } | null {
+      const ch = channels.get(number);
+      return ch ? { failures: ch.failures, codeDeadline: ch.codeDeadline } : null;
+    },
+
+    /**
+     * Long poll: the next event for this device, or `none` after `waitMs`. A second poll of the
+     * same device replaces the first, which gets `none`.
+     */
+    wait(number: number, token: Buffer, signal?: AbortSignal): Promise<PairEvent> | PairError {
+      const ch = lookup(number);
+      if (!ch) return "forbidden";
+      const role = roleOf(ch, token);
+      if (!role) return "forbidden";
+      if (role === "retired") {
+        return Promise.resolve(ch.retired!.events.shift() ?? { type: "closed" });
+      }
+      const queued = ch.queues[role].shift();
+      if (queued) return Promise.resolve(queued);
+      if (!isOpen(ch)) return Promise.resolve({ type: "closed" });
+      ch.waiters[role]?.({ type: "none" });
+      return new Promise<PairEvent>((resolve) => {
+        const timer = setTimeout(() => finish({ type: "none" }), limits.waitMs);
+        const finish = (event: PairEvent) => {
+          clearTimeout(timer);
+          signal?.removeEventListener("abort", onAbort);
+          if (ch.waiters[role] === finish) ch.waiters[role] = null;
+          resolve(event);
+        };
+        const onAbort = () => {
+          // The device went away mid-poll: nothing is consumed, the event stays for the next.
+          if (ch.waiters[role] === finish) ch.waiters[role] = null;
+          clearTimeout(timer);
+          resolve({ type: "none" });
+        };
+        signal?.addEventListener("abort", onAbort);
+        ch.waiters[role] = finish;
+      });
+    },
+  };
+}
+
+export type PairRelay = ReturnType<typeof createPairRelay>;

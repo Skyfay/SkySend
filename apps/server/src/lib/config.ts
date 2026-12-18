@@ -288,6 +288,16 @@ const configSchema = z.object({
         .min(1, "ENABLED_SERVICES must contain at least one of: file, note, request"),
     ),
 
+  /**
+   * Device pairing: send a share link to another device by typing a short code (issue #132).
+   * On unless set to false. Its own variable and its own config field, never a value of
+   * ENABLED_SERVICES, which released CLI clients refuse when it holds anything new.
+   */
+  PAIRING_ENABLED: z
+    .string()
+    .default("true")
+    .transform((v) => v.toLowerCase() !== "false"),
+
   CLEANUP_INTERVAL: z
     .string()
     .default("60")

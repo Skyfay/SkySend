@@ -1,0 +1,303 @@
+import { describe, expect, it, vi, afterEach } from "vitest";
+import { createPairRelay, PAIR_LIMITS } from "../src/lib/pair-channels.js";
+
+// The in-memory state machine of the pairing relay, driven with a fake clock.
+
+const SID = "AAAAAAAAAAAAAAAAAAAAAA";
+const SID2 = "BBBBBBBBBBBBBBBBBBBBBB";
+const ORIGIN = "https://send.example";
+
+function setup(limits: Partial<typeof PAIR_LIMITS> = {}) {
+  let t = 1_000_000;
+  const relay = createPairRelay({ now: () => t, limits: { waitMs: 50, ...limits } });
+  const advance = (ms: number) => {
+    t += ms;
+    relay.sweep();
+  };
+  const open = (ip = "10.0.0.1") => {
+    const r = relay.create(ip, { suite: 1, sid: SID, origin: ORIGIN });
+    if (!r.ok) throw new Error(r.error);
+    return r.value;
+  };
+  const join = (channel: number, ip = "10.0.0.2", over: Record<string, unknown> = {}) =>
+    relay.join(ip, { channel, sid: SID, suite: 1, origin: ORIGIN, msg1: "m1", ...over });
+  const next = async (channel: number, token: Buffer) => {
+    const r = relay.wait(channel, token);
+    if (typeof r === "string") return r;
+    return r;
+  };
+  return { relay, advance, open, join, next };
+}
+
+/** Runs one handshake up to confirming. */
+async function toConfirming(s: ReturnType<typeof setup>, channel: number, host: Buffer) {
+  const joined = s.join(channel);
+  if (!joined.ok) throw new Error(joined.error);
+  const guest = joined.value.guestToken;
+  expect(await s.next(channel, host)).toMatchObject({ type: "msg1" });
+  expect(s.relay.send(channel, host, "msg2", "m2")).toBeNull();
+  expect(await s.next(channel, guest)).toMatchObject({ type: "msg2" });
+  expect(s.relay.send(channel, guest, "msg3", "m3")).toBeNull();
+  expect(await s.next(channel, host)).toMatchObject({ type: "msg3" });
+  return guest;
+}
+
+afterEach(() => vi.useRealTimers());
+
+describe("pair relay numbers", () => {
+  it("hands out the smallest free number and blocks a freed one for the cooldown", () => {
+    const s = setup();
+    const a = s.open();
+    const b = s.open("10.0.0.3");
+    expect([a.channel, b.channel]).toEqual([1, 2]);
+    expect(s.relay.send(1, a.hostToken, "cancel")).toBeNull();
+    s.advance(PAIR_LIMITS.drainMs);
+    expect(s.open("10.0.0.4").channel).toBe(3);
+    s.advance(PAIR_LIMITS.cooldownMs);
+    expect(s.open("10.0.0.5").channel).toBe(1);
+  });
+
+  it("refuses more than three open channels per IP and the global cap", () => {
+    const s = setup({ maxOpenGlobal: 4 });
+    for (let i = 0; i < 3; i++) s.open();
+    expect(s.relay.create("10.0.0.1", { suite: 1, sid: SID, origin: ORIGIN })).toEqual({
+      ok: false,
+      error: "rate_limited",
+    });
+    s.open("10.0.0.9");
+    expect(s.relay.create("10.0.0.8", { suite: 1, sid: SID, origin: ORIGIN })).toEqual({
+      ok: false,
+      error: "full",
+    });
+  });
+
+  it("allows ten new channels per IP in ten minutes", () => {
+    const s = setup();
+    for (let i = 0; i < 10; i++) {
+      const c = s.open();
+      s.relay.send(c.channel, c.hostToken, "cancel");
+    }
+    expect(s.relay.create("10.0.0.1", { suite: 1, sid: SID, origin: ORIGIN }).ok).toBe(false);
+    s.advance(10 * 60_000);
+    expect(s.relay.create("10.0.0.1", { suite: 1, sid: SID, origin: ORIGIN }).ok).toBe(true);
+  });
+});
+
+describe("pair relay peek and join", () => {
+  it("peeks without locking and joins only with the current sid, suite and origin", () => {
+    const s = setup();
+    const { channel } = s.open();
+    expect(s.relay.peek("10.0.0.2", channel)).toEqual({
+      ok: true,
+      value: { suite: 1, sid: SID, origin: ORIGIN, busy: false },
+    });
+    expect(s.join(channel, "10.0.0.2", { sid: SID2 })).toEqual({ ok: false, error: "stale" });
+    expect(s.join(channel, "10.0.0.2", { suite: 2 })).toEqual({
+      ok: false,
+      error: "suite_mismatch",
+    });
+    expect(s.join(channel, "10.0.0.2", { origin: "https://www.send.example" })).toEqual({
+      ok: false,
+      error: "origin_mismatch",
+    });
+    expect(s.join(channel).ok).toBe(true);
+    expect(s.join(channel, "10.0.0.3")).toEqual({ ok: false, error: "busy" });
+    expect(s.relay.peek("10.0.0.3", channel)).toMatchObject({ ok: true, value: { busy: true } });
+  });
+
+  it("answers code_invalid for an unknown channel and counts it as a failed join", () => {
+    const s = setup();
+    expect(s.relay.peek("10.0.0.2", 42)).toEqual({ ok: false, error: "code_invalid" });
+    for (let i = 0; i < 10; i++) expect(s.join(42).ok).toBe(false);
+    const { channel } = s.open();
+    // Ten failed joins block the IP for ten minutes, others still get in.
+    expect(s.join(channel)).toEqual({ ok: false, error: "rate_limited" });
+    expect(s.join(channel, "10.0.0.7").ok).toBe(true);
+  });
+
+  it("lifts the failed join block after ten minutes", () => {
+    const s = setup();
+    for (let i = 0; i < 10; i++) s.join(42);
+    s.advance(10 * 60_000);
+    const { channel } = s.open();
+    expect(s.join(channel).ok).toBe(true);
+  });
+
+  it("limits peeks and joins per IP", () => {
+    const s = setup();
+    for (let i = 0; i < 60; i++) s.relay.peek("10.0.0.2", 1);
+    expect(s.relay.peek("10.0.0.2", 1)).toEqual({ ok: false, error: "rate_limited" });
+    const t = setup({ failedJoinsPerIp: { max: 100, windowMs: 3_600_000, blockMs: 600_000 } });
+    for (let i = 0; i < 20; i++) t.join(99);
+    const { channel } = t.open();
+    expect(t.join(channel)).toEqual({ ok: false, error: "rate_limited" });
+  });
+});
+
+describe("pair relay messages", () => {
+  it("relays a full pairing in order and refuses messages out of order", async () => {
+    const s = setup();
+    const { channel, hostToken } = s.open();
+    expect(s.relay.send(channel, hostToken, "msg2", "x")).toBe("wrong_state");
+    const joined = s.join(channel);
+    if (!joined.ok) throw new Error();
+    const guest = joined.value.guestToken;
+    expect(await s.next(channel, hostToken)).toEqual({ type: "msg1", data: "m1" });
+    expect(s.relay.send(channel, guest, "msg3", "x")).toBe("wrong_state");
+    expect(s.relay.send(channel, guest, "msg2", "x")).toBe("wrong_state");
+    expect(s.relay.send(channel, hostToken, "msg2", "m2")).toBeNull();
+    expect(await s.next(channel, guest)).toEqual({ type: "msg2", data: "m2" });
+    expect(s.relay.send(channel, hostToken, "sealed", "x")).toBe("wrong_state");
+    expect(s.relay.send(channel, guest, "msg3", "m3")).toBeNull();
+    expect(await s.next(channel, hostToken)).toEqual({ type: "msg3", data: "m3" });
+    expect(s.relay.send(channel, guest, "sealed", "x")).toBe("wrong_state");
+    expect(s.relay.send(channel, hostToken, "sealed", "s")).toBeNull();
+    expect(await s.next(channel, guest)).toEqual({ type: "sealed", data: "s" });
+    // Done: the channel is gone for new devices, and the number stays blocked.
+    expect(s.relay.peek("10.0.0.3", channel)).toEqual({ ok: false, error: "code_invalid" });
+    s.advance(PAIR_LIMITS.drainMs);
+    expect(s.relay.send(channel, hostToken, "cancel")).toBe("forbidden");
+    expect(s.open("10.0.0.4").channel).not.toBe(channel);
+  });
+
+  it("refuses an unknown token", () => {
+    const s = setup();
+    const { channel } = s.open();
+    expect(s.relay.send(channel, Buffer.alloc(32, 7), "cancel")).toBe("forbidden");
+    expect(s.relay.wait(channel, Buffer.alloc(32, 7))).toBe("forbidden");
+    expect(s.relay.send(999, Buffer.alloc(32, 7), "cancel")).toBe("forbidden");
+  });
+
+  it("rotates the sid on a failure and closes after ten", async () => {
+    const s = setup();
+    const { channel, hostToken } = s.open();
+    for (let i = 1; i <= 10; i++) {
+      const guest = await toConfirming(s, channel, hostToken);
+      expect(s.relay.send(channel, hostToken, "fail", `sid-${i}`)).toBeNull();
+      expect(s.relay.status(channel)?.failures).toBe(i);
+      // The guest hears about it, and its token is void from now on.
+      expect(await s.next(channel, guest)).toEqual({ type: "failed" });
+      if (i < 10) {
+        expect(s.relay.peek(`10.1.0.${i}`, channel)).toMatchObject({
+          ok: true,
+          value: { sid: `sid-${i}`, busy: false },
+        });
+        // Join with the rotated sid next round.
+        s.relay.send(channel, hostToken, "rotate", SID);
+      }
+    }
+    expect(s.relay.peek("10.0.0.9", channel)).toEqual({ ok: false, error: "code_invalid" });
+  });
+
+  it("lets the host reject, and the guest hears it", async () => {
+    const s = setup();
+    const { channel, hostToken } = s.open();
+    const guest = await toConfirming(s, channel, hostToken);
+    expect(s.relay.send(channel, hostToken, "reject")).toBeNull();
+    expect(await s.next(channel, guest)).toEqual({ type: "rejected" });
+  });
+
+  it("rotates only while waiting", () => {
+    const s = setup();
+    const { channel, hostToken } = s.open();
+    expect(s.relay.send(channel, hostToken, "rotate", SID2)).toBeNull();
+    expect(s.join(channel)).toEqual({ ok: false, error: "stale" });
+    expect(s.join(channel, "10.0.0.2", { sid: SID2 }).ok).toBe(true);
+    expect(s.relay.send(channel, hostToken, "rotate", SID)).toBe("wrong_state");
+  });
+
+  it("closes on cancel and tells a waiting guest", async () => {
+    const s = setup();
+    const { channel, hostToken } = s.open();
+    const joined = s.join(channel);
+    if (!joined.ok) throw new Error();
+    const pending = s.relay.wait(channel, joined.value.guestToken);
+    expect(s.relay.send(channel, hostToken, "cancel")).toBeNull();
+    expect(await pending).toEqual({ type: "closed" });
+  });
+});
+
+describe("pair relay deadlines", () => {
+  it("expires a code after five minutes and a new code gets five more", async () => {
+    const s = setup();
+    const { channel, hostToken } = s.open();
+    s.advance(4 * 60_000);
+    s.relay.send(channel, hostToken, "rotate", SID2);
+    s.advance(4 * 60_000);
+    expect(s.relay.peek("10.0.0.2", channel).ok).toBe(true);
+    s.advance(60_000);
+    expect(s.relay.peek("10.0.0.2", channel)).toEqual({ ok: false, error: "code_invalid" });
+    expect(await s.next(channel, hostToken)).toEqual({ type: "expired" });
+  });
+
+  it("goes back to waiting when msg2 does not come within 60 s, without a failure", async () => {
+    const s = setup();
+    const { channel, hostToken } = s.open();
+    const joined = s.join(channel);
+    if (!joined.ok) throw new Error();
+    s.advance(59_000);
+    expect(s.relay.peek("10.0.0.3", channel)).toMatchObject({ value: { busy: true } });
+    s.advance(1_000);
+    expect(s.relay.peek("10.0.0.3", channel)).toMatchObject({ value: { busy: false } });
+    expect(s.relay.status(channel)?.failures).toBe(0);
+    // The guest gets its last word once, then its token is void.
+    expect(await s.next(channel, joined.value.guestToken)).toEqual({ type: "expired" });
+    expect(await s.next(channel, joined.value.guestToken)).toEqual({ type: "closed" });
+    expect(s.relay.send(channel, joined.value.guestToken, "msg3", "x")).toBe("wrong_state");
+    expect(await s.next(channel, hostToken)).toEqual({ type: "msg1", data: "m1" });
+    expect(await s.next(channel, hostToken)).toEqual({ type: "reset" });
+  });
+
+  it("goes back to waiting when msg3 does not come within 10 s, and books a failed join", () => {
+    const s = setup({ failedJoinsPerIp: { max: 2, windowMs: 3_600_000, blockMs: 600_000 } });
+    const { channel, hostToken } = s.open();
+    for (let i = 0; i < 2; i++) {
+      expect(s.join(channel).ok).toBe(true);
+      expect(s.relay.send(channel, hostToken, "msg2", "m2")).toBeNull();
+      s.advance(10_000);
+    }
+    // Two expired handshakes from the same IP block it.
+    expect(s.join(channel)).toEqual({ ok: false, error: "rate_limited" });
+    expect(s.join(channel, "10.0.0.5").ok).toBe(true);
+  });
+
+  it("closes when the person does not confirm within two minutes", async () => {
+    const s = setup();
+    const { channel, hostToken } = s.open();
+    const guest = await toConfirming(s, channel, hostToken);
+    s.advance(2 * 60_000);
+    expect(s.relay.send(channel, hostToken, "sealed", "s")).toBe("wrong_state");
+    expect(await s.next(channel, guest)).toEqual({ type: "rejected" });
+  });
+
+  it("closes every channel after fifteen minutes", () => {
+    const s = setup();
+    const { channel, hostToken } = s.open();
+    for (let i = 0; i < 3; i++) {
+      s.advance(4 * 60_000);
+      s.relay.send(channel, hostToken, "rotate", SID2);
+    }
+    s.advance(3 * 60_000);
+    expect(s.relay.peek("10.0.0.2", channel)).toEqual({ ok: false, error: "code_invalid" });
+  });
+
+  it("answers a long poll with none when nothing happens, and a second poll replaces the first", async () => {
+    const s = setup();
+    const { channel, hostToken } = s.open();
+    const first = s.relay.wait(channel, hostToken);
+    const second = s.relay.wait(channel, hostToken);
+    expect(await first).toEqual({ type: "none" });
+    expect(await second).toEqual({ type: "none" });
+  });
+
+  it("keeps an event for the next poll when the device went away mid-poll", async () => {
+    const s = setup({ waitMs: 10_000 });
+    const { channel, hostToken } = s.open();
+    const abort = new AbortController();
+    const pending = s.relay.wait(channel, hostToken, abort.signal);
+    abort.abort();
+    expect(await pending).toEqual({ type: "none" });
+    s.join(channel);
+    expect(await s.relay.wait(channel, hostToken)).toEqual({ type: "msg1", data: "m1" });
+  });
+});
