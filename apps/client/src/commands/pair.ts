@@ -96,7 +96,8 @@ export function registerReceiveCommand(program: Command): void {
           console.log(JSON.stringify({ link, type }));
           return;
         }
-        console.log(link);
+        // Text from the sending device: disarmed like every other party's text.
+        console.log(forTerminal(link));
         writeLine(
           type === "note"
             ? "Received a note link. Open it with: skysend note:view <link>"

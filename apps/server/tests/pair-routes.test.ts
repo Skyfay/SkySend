@@ -81,7 +81,13 @@ const post = (path: string, body: unknown, headers: Record<string, string> = {})
 const b64 = (length: number, fill = 1) => Buffer.alloc(length, fill).toString("base64url");
 
 /** Starts a sender and resolves its first code. */
-function sender(options: { link?: string; onConfirm?: "confirm" | "reject" | "ignore" } = {}) {
+function sender(
+  options: {
+    link?: string;
+    onConfirm?: "confirm" | "reject" | "ignore";
+    api?: ApiClient;
+  } = {},
+) {
   const codes: string[] = [];
   const failures: number[] = [];
   let resolveEnd: (end: PairSenderEnd) => void = () => {};
@@ -89,7 +95,7 @@ function sender(options: { link?: string; onConfirm?: "confirm" | "reject" | "ig
   let nextCode: (code: string) => void = () => {};
   let codeWaiter = new Promise<string>((r) => (nextCode = r));
   const s = startPairSender({
-    api,
+    api: options.api ?? api,
     kem,
     origin: ORIGIN,
     link: options.link ?? LINK,
@@ -123,6 +129,31 @@ function receive(code: string, origin = ORIGIN) {
   const parsed = parsePairCode(code);
   if (!parsed.ok) throw new Error(`bad code ${code}`);
   return receivePairedLink({ api, kem, origin, code: parsed, device: PHONE });
+}
+
+/** The shared client of a tab that can be frozen: while frozen, no call goes out or comes back. */
+function freezable(inner: ApiClient) {
+  let thaw: () => void = () => {};
+  let gate: Promise<void> | null = null;
+  const held = async <T>(call: () => Promise<T>): Promise<T> => {
+    while (gate) await gate;
+    const result = await call();
+    while (gate) await gate;
+    return result;
+  };
+  const client: ApiClient = {
+    ...inner,
+    pairWait: (...args) => held(() => inner.pairWait(...args)),
+    pairSend: (...args) => held(() => inner.pairSend(...args)),
+  };
+  return {
+    client,
+    freeze: () => (gate = new Promise<void>((r) => (thaw = r))),
+    thaw: () => {
+      gate = null;
+      thaw();
+    },
+  };
 }
 
 /** The same code with another secret, keeping the check digit valid. */
@@ -287,9 +318,16 @@ describe("pairing routes", () => {
     const joined = await join(b64(34));
     expect(joined.status).toBe(200);
     const host = { "X-Pair-Token": created.hostToken };
-    const msg2 = (len: number, headers = host) =>
-      post("/api/pair/msg", { channel: created.channel, type: "msg2", data: b64(len) }, headers);
+    const msg2 = (len: number, headers = host, attempt: unknown = 1) =>
+      post(
+        "/api/pair/msg",
+        { channel: created.channel, type: "msg2", data: b64(len), attempt },
+        headers,
+      );
     expect((await msg2(1693)).status).toBe(400);
+    expect((await msg2(1694, host, 0)).status).toBe(400);
+    expect((await msg2(1694, host, "1")).status).toBe(400);
+    expect((await msg2(1694, host, 2)).status).toBe(409);
     expect((await msg2(1694, {} as typeof host)).status).toBe(403);
     expect((await msg2(1694, { "X-Pair-Token": b64(32, 9) })).status).toBe(403);
     expect((await msg2(1694)).status).toBe(204);
@@ -341,5 +379,58 @@ describe("pairing routes", () => {
         expect(body.pairEnabled).toBe(pairing);
       }
     }
+  });
+
+  it("keeps the code when a guest sends a msg1 that is no valid share", async () => {
+    mount({ failedJoinsPerIp: { max: 2, windowMs: 3_600_000, blockMs: 600_000 } });
+    const a = sender();
+    const code = await a.code();
+    const parsed = parsePairCode(code);
+    if (!parsed.ok) throw new Error();
+    // A length-prefixed all-zero X25519 point: the right length, but no share to answer.
+    const zero = Buffer.concat([Buffer.from([0x00, 0x20]), Buffer.alloc(32)]).toString("base64url");
+    const peek = await api.pairPeek(parsed.channel);
+    const guest = await api.pairJoin({
+      channel: parsed.channel,
+      sid: peek.sid,
+      suite: 1,
+      origin: ORIGIN,
+      msg1: zero,
+    });
+    let event = await api.pairWait(parsed.channel, guest);
+    while (event.type === "none") event = await api.pairWait(parsed.channel, guest);
+    expect(event).toEqual({ type: "failed" });
+    // The code still works, no attempt was spent, and the bad join counts against its IP.
+    await expect(receive(code)).resolves.toBe(LINK);
+    await expect(a.ended).resolves.toBe("sent");
+    expect(a.failures).toEqual([]);
+  });
+
+  it("keeps the code of a tab that was frozen past the msg2 deadline", async () => {
+    mount({ msg2Ms: 300 });
+    const tab = freezable(api);
+    const a = sender({ api: tab.client });
+    const code = await a.code();
+    tab.freeze();
+    const err = (await receive(code).catch((e: unknown) => e)) as PairingError;
+    expect(err.reason).toBe("expired");
+    tab.thaw();
+    // Whatever the tab held when it froze is stale now, and the same code pairs.
+    await vi.waitFor(async () =>
+      expect((await api.pairPeek(Number(code.split("-")[0]))).busy).toBe(false),
+    );
+    await expect(receive(code)).resolves.toBe(LINK);
+    await expect(a.ended).resolves.toBe("sent");
+    expect(a.failures).toEqual([]);
+  });
+
+  it("hands over a link with control characters in its normalized form", async () => {
+    mount();
+    const raw = `${ORIGIN}/file/0f8c3a9e-1d2b-4c5d-8e7f-a1b2c3d4e5f6#AAEC\u001b]52;c;eA\u0007`;
+    const a = sender({ link: raw });
+    const code = await a.code();
+    // An escape sequence in the fragment would reach a terminal that prints the link.
+    const link = await receive(code);
+    expect(link).toBe(`${ORIGIN}/file/0f8c3a9e-1d2b-4c5d-8e7f-a1b2c3d4e5f6#AAEC%1B]52;c;eA`);
   });
 });

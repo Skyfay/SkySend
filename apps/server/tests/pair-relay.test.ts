@@ -34,8 +34,11 @@ async function toConfirming(s: ReturnType<typeof setup>, channel: number, host: 
   const joined = s.join(channel);
   if (!joined.ok) throw new Error(joined.error);
   const guest = joined.value.guestToken;
-  expect(await s.next(channel, host)).toMatchObject({ type: "msg1" });
-  expect(s.relay.send(channel, host, "msg2", "m2")).toBeNull();
+  const msg1 = await s.next(channel, host);
+  expect(msg1).toMatchObject({ type: "msg1" });
+  expect(
+    s.relay.send(channel, host, "msg2", "m2", (msg1 as { attempt: number }).attempt),
+  ).toBeNull();
   expect(await s.next(channel, guest)).toMatchObject({ type: "msg2" });
   expect(s.relay.send(channel, guest, "msg3", "m3")).toBeNull();
   expect(await s.next(channel, host)).toMatchObject({ type: "msg3" });
@@ -138,14 +141,16 @@ describe("pair relay messages", () => {
   it("relays a full pairing in order and refuses messages out of order", async () => {
     const s = setup();
     const { channel, hostToken } = s.open();
-    expect(s.relay.send(channel, hostToken, "msg2", "x")).toBe("wrong_state");
+    expect(s.relay.send(channel, hostToken, "msg2", "x", 1)).toBe("wrong_state");
     const joined = s.join(channel);
     if (!joined.ok) throw new Error();
     const guest = joined.value.guestToken;
-    expect(await s.next(channel, hostToken)).toEqual({ type: "msg1", data: "m1" });
+    expect(await s.next(channel, hostToken)).toEqual({ type: "msg1", data: "m1", attempt: 1 });
     expect(s.relay.send(channel, guest, "msg3", "x")).toBe("wrong_state");
-    expect(s.relay.send(channel, guest, "msg2", "x")).toBe("wrong_state");
-    expect(s.relay.send(channel, hostToken, "msg2", "m2")).toBeNull();
+    expect(s.relay.send(channel, guest, "msg2", "x", 1)).toBe("wrong_state");
+    expect(s.relay.send(channel, hostToken, "msg2", "m2")).toBe("wrong_state");
+    expect(s.relay.send(channel, hostToken, "msg2", "m2", 2)).toBe("wrong_state");
+    expect(s.relay.send(channel, hostToken, "msg2", "m2", 1)).toBeNull();
     expect(await s.next(channel, guest)).toEqual({ type: "msg2", data: "m2" });
     expect(s.relay.send(channel, hostToken, "sealed", "x")).toBe("wrong_state");
     expect(s.relay.send(channel, guest, "msg3", "m3")).toBeNull();
@@ -244,8 +249,48 @@ describe("pair relay deadlines", () => {
     expect(await s.next(channel, joined.value.guestToken)).toEqual({ type: "expired" });
     expect(await s.next(channel, joined.value.guestToken)).toEqual({ type: "closed" });
     expect(s.relay.send(channel, joined.value.guestToken, "msg3", "x")).toBe("wrong_state");
-    expect(await s.next(channel, hostToken)).toEqual({ type: "msg1", data: "m1" });
+    // The host was away: the msg1 of a guest who is gone is not handed to it any more.
     expect(await s.next(channel, hostToken)).toEqual({ type: "reset" });
+    expect(s.relay.send(channel, hostToken, "msg2", "m2", 1)).toBe("wrong_state");
+  });
+
+  it("keeps the late msg2 of a frozen host from the next guest", async () => {
+    const s = setup();
+    const { channel, hostToken } = s.open();
+    expect(s.join(channel).ok).toBe(true);
+    // The host read msg1 and froze before it could answer.
+    expect(await s.next(channel, hostToken)).toEqual({ type: "msg1", data: "m1", attempt: 1 });
+    s.advance(PAIR_LIMITS.msg2Ms);
+    expect(await s.next(channel, hostToken)).toEqual({ type: "reset" });
+    const second = s.join(channel, "10.0.0.3", { msg1: "n1" });
+    if (!second.ok) throw new Error(second.error);
+    // The answer to the first guest arrives late, the second guest never sees it.
+    expect(s.relay.send(channel, hostToken, "msg2", "old", 1)).toBe("wrong_state");
+    expect(s.relay.send(channel, hostToken, "drop", undefined, 1)).toBe("wrong_state");
+    expect(await s.next(channel, hostToken)).toEqual({ type: "msg1", data: "n1", attempt: 2 });
+    expect(s.relay.send(channel, hostToken, "msg2", "new", 2)).toBeNull();
+    expect(await s.next(channel, second.value.guestToken)).toEqual({ type: "msg2", data: "new" });
+  });
+
+  it("lets the host drop an unusable msg1 without a failure, and books a failed join", async () => {
+    const s = setup({ failedJoinsPerIp: { max: 2, windowMs: 3_600_000, blockMs: 600_000 } });
+    const { channel, hostToken } = s.open();
+    expect(s.relay.send(channel, hostToken, "drop", undefined, 1)).toBe("wrong_state");
+    for (let i = 0; i < 2; i++) {
+      const joined = s.join(channel);
+      if (!joined.ok) throw new Error(joined.error);
+      expect(await s.next(channel, hostToken)).toMatchObject({ type: "msg1", attempt: i + 1 });
+      expect(s.relay.send(channel, hostToken, "drop", undefined, i + 1)).toBeNull();
+      expect(await s.next(channel, joined.value.guestToken)).toEqual({ type: "failed" });
+      expect(await s.next(channel, hostToken)).toEqual({ type: "reset" });
+      expect(s.relay.peek("10.0.0.3", channel)).toMatchObject({ value: { busy: false } });
+    }
+    expect(s.relay.status(channel)?.failures).toBe(0);
+    // Two dropped joins from the same IP block it, another IP still joins.
+    expect(s.join(channel)).toEqual({ ok: false, error: "rate_limited" });
+    expect(s.join(channel, "10.0.0.5").ok).toBe(true);
+    expect(s.relay.send(channel, hostToken, "msg2", "m2", 3)).toBeNull();
+    expect(s.relay.send(channel, hostToken, "drop", undefined, 3)).toBe("wrong_state");
   });
 
   it("goes back to waiting when msg3 does not come within 10 s, and books a failed join", () => {
@@ -253,7 +298,7 @@ describe("pair relay deadlines", () => {
     const { channel, hostToken } = s.open();
     for (let i = 0; i < 2; i++) {
       expect(s.join(channel).ok).toBe(true);
-      expect(s.relay.send(channel, hostToken, "msg2", "m2")).toBeNull();
+      expect(s.relay.send(channel, hostToken, "msg2", "m2", i + 1)).toBeNull();
       s.advance(10_000);
     }
     // Two expired handshakes from the same IP block it.
@@ -298,6 +343,10 @@ describe("pair relay deadlines", () => {
     abort.abort();
     expect(await pending).toEqual({ type: "none" });
     s.join(channel);
-    expect(await s.relay.wait(channel, hostToken)).toEqual({ type: "msg1", data: "m1" });
+    expect(await s.relay.wait(channel, hostToken)).toEqual({
+      type: "msg1",
+      data: "m1",
+      attempt: 1,
+    });
   });
 });

@@ -46,19 +46,20 @@ Body: `{ "channel", "sid", "suite", "origin", "msg1": "<34 bytes>" }`. The `sid`
 
 ## POST /api/pair/msg
 
-Body: `{ "channel", "type", "data"? }`, with the token header.
+Body: `{ "channel", "type", "data"?, "attempt"? }`, with the token header.
 
 | `type` | Sent by | `data` | Answer |
 | --- | --- | --- | --- |
-| `msg2` | host | 1694 bytes | `204` |
+| `msg2` | host | 1694 bytes, and the `attempt` of the msg1 it answers | `204` |
 | `msg3` | guest | 1662 bytes | `204` |
 | `sealed` | host | 1052 bytes, the link | `204`, the channel is done |
 | `reject` | host | | `204`, the channel closes |
 | `fail` | host | the new `sid`, 16 bytes | `{ "failures", "maxFailures", "closed", "expiresAt" }` |
 | `rotate` | host | the new `sid`, 16 bytes | `{ "expiresAt" }`, a new code while nobody connects |
+| `drop` | host | the `attempt` of the msg1 | `204`, msg1 was no valid share: the guest gets `failed`, its join counts as a failed one, the code and the failure count stay |
 | `cancel` | host | | `204`, the channel closes |
 
-A message in the wrong state answers `409 wrong_state`. The cancel is sent with `keepalive`, so it also goes out while a page unloads.
+A message in the wrong state answers `409 wrong_state`, and so does a `msg2` or `drop` whose `attempt` is not the one of the current join. A host page that was frozen past the deadline may answer a msg1 late, after a new guest joined, and that answer must never reach the new guest. The host takes the `409` as the reset it is and keeps its code. The cancel is sent with `keepalive`, so it also goes out while a page unloads.
 
 ## POST /api/pair/wait
 
@@ -66,8 +67,8 @@ Body: `{ "channel" }`, with the token header. A long poll that answers with the 
 
 | Event | For | Meaning |
 | --- | --- | --- |
-| `msg1`, `msg2`, `msg3`, `sealed` | the other side | The next message, in `data` |
-| `reset` | host | The attempt ran out of time, the code stays |
+| `msg1`, `msg2`, `msg3`, `sealed` | the other side | The next message, in `data`. A `msg1` also carries `attempt`, which counts the joins of the channel |
+| `reset` | host | The attempt ran out of time or was dropped, the code stays. A `msg1` still waiting for the host is discarded with it |
 | `failed` | guest | The code was wrong |
 | `rejected` | guest | The sender said no, or did not answer in time |
 | `expired` | both | A deadline passed |

@@ -14,6 +14,7 @@
  *      ^                             |                    |                    |
  *      +--- deadline without msg2 ---+-- or msg3 ---------+                    +--reject------> closed
  *      +--- fail (from A, rotates the sid) ------------------------------------+   (10th fail: closed)
+ *      +--- drop (from A, msg1 unusable: no password was tested, no failure counted)
  *   any --cancel (A), code deadline, lifetime, confirmation deadline--> closed
  *
  * A closed or done channel stays readable for a short drain time, so a queued last message
@@ -72,6 +73,8 @@ export interface PairEvent {
   data?: string;
   /** For the host after a failed attempt: how many of the allowed ones are used. */
   failures?: number;
+  /** With msg1: which join it belongs to. The host's msg2 or drop names it back. */
+  attempt?: number;
 }
 
 interface Channel {
@@ -82,6 +85,7 @@ interface Channel {
   hostHash: Buffer;
   hostIp: string;
   guestHash: Buffer | null;
+  /** The guest's address as an HMAC tag, for its failed joins. Never the address itself. */
   guestIp: string | null;
   /**
    * The guest whose attempt just ended (wrong code, handshake deadline). It may be between two
@@ -90,6 +94,11 @@ interface Channel {
   retired: { hash: Buffer; events: PairEvent[] } | null;
   state: State;
   failures: number;
+  /**
+   * Counts the joins. A host that was frozen may still answer the msg1 of a guest whose attempt
+   * the relay already reset, after a new guest joined: the number tells the two apart.
+   */
+  attempt: number;
   createdAt: number;
   codeDeadline: number;
   stepDeadline: number;
@@ -139,7 +148,10 @@ export function createPairRelay(options: PairRelayOptions = {}) {
     `${kind}:${createHmac("sha256", ipKey).update(ip).digest("base64url")}`;
 
   function hits(kind: string, ip: string, windowMs: number): Counter {
-    const key = ipHash(kind, ip);
+    return hitsOf(ipHash(kind, ip), windowMs);
+  }
+
+  function hitsOf(key: string, windowMs: number): Counter {
     let c = counters.get(key);
     if (!c) {
       c = { hits: [], blockedUntil: 0 };
@@ -162,9 +174,10 @@ export function createPairRelay(options: PairRelayOptions = {}) {
     return hits("failed", ip, limits.failedJoinsPerIp.windowMs).blockedUntil > now();
   }
 
-  function failedJoin(ip: string | null): void {
-    if (!ip) return;
-    const c = hits("failed", ip, limits.failedJoinsPerIp.windowMs);
+  /** Books a failed join for an address, given as its `ipHash("failed", ...)` tag. */
+  function failedJoin(tag: string | null): void {
+    if (!tag) return;
+    const c = hitsOf(tag, limits.failedJoinsPerIp.windowMs);
     c.hits.push(now());
     if (c.hits.length >= limits.failedJoinsPerIp.max) {
       c.blockedUntil = now() + limits.failedJoinsPerIp.blockMs;
@@ -199,9 +212,14 @@ export function createPairRelay(options: PairRelayOptions = {}) {
     ch.queues.guest = [];
   }
 
-  /** Back to waiting after a handshake deadline: no attempt spent, the guest's join was void. */
-  function resetHandshake(ch: Channel): void {
-    retireGuest(ch, { type: "expired" });
+  /**
+   * Back to waiting after a handshake deadline, or a msg1 the host dropped: no attempt spent,
+   * the guest's join was void. A msg1 still queued for a host that was away goes with it, so
+   * the host does not answer a guest who is gone.
+   */
+  function resetHandshake(ch: Channel, last: PairEvent = { type: "expired" }): void {
+    retireGuest(ch, last);
+    ch.queues.host = ch.queues.host.filter((event) => event.type !== "msg1");
     deliver(ch, "host", { type: "reset" });
     ch.state = "waiting";
   }
@@ -318,6 +336,7 @@ export function createPairRelay(options: PairRelayOptions = {}) {
         retired: null,
         state: "waiting",
         failures: 0,
+        attempt: 0,
         createdAt: t,
         codeDeadline: t + limits.codeMs,
         stepDeadline: 0,
@@ -353,7 +372,7 @@ export function createPairRelay(options: PairRelayOptions = {}) {
       }
       const ch = lookup(input.channel);
       if (!ch || !isOpen(ch)) {
-        failedJoin(ip);
+        failedJoin(ipHash("failed", ip));
         return { ok: false, error: "code_invalid" };
       }
       if (ch.state !== "waiting") return { ok: false, error: "busy" };
@@ -362,11 +381,12 @@ export function createPairRelay(options: PairRelayOptions = {}) {
       if (input.sid !== ch.sid) return { ok: false, error: "stale" };
       const token = newToken();
       ch.guestHash = hashToken(token);
-      ch.guestIp = ip;
+      ch.guestIp = ipHash("failed", ip);
       ch.queues.guest = [];
       ch.state = "handshake";
+      ch.attempt++;
       ch.stepDeadline = now() + limits.msg2Ms;
-      deliver(ch, "host", { type: "msg1", data: input.msg1 });
+      deliver(ch, "host", { type: "msg1", data: input.msg1, attempt: ch.attempt });
       return { ok: true, value: { guestToken: token } };
     },
 
@@ -377,8 +397,10 @@ export function createPairRelay(options: PairRelayOptions = {}) {
     send(
       number: number,
       token: Buffer,
-      type: "msg2" | "msg3" | "sealed" | "fail" | "rotate" | "reject" | "cancel",
+      type: "msg2" | "msg3" | "sealed" | "fail" | "drop" | "rotate" | "reject" | "cancel",
       data?: string,
+      /** For msg2 and drop: the attempt of the msg1 they answer. */
+      attempt?: number,
     ): PairError | null {
       const ch = lookup(number);
       if (!ch) return "forbidden";
@@ -397,7 +419,7 @@ export function createPairRelay(options: PairRelayOptions = {}) {
 
       switch (type) {
         case "msg2":
-          if (ch.state !== "handshake") return "wrong_state";
+          if (ch.state !== "handshake" || attempt !== ch.attempt) return "wrong_state";
           ch.state = "handshake2";
           ch.stepDeadline = t + limits.msg3Ms;
           deliver(ch, "guest", { type: "msg2", data });
@@ -422,6 +444,12 @@ export function createPairRelay(options: PairRelayOptions = {}) {
           ch.state = "waiting";
           ch.sid = data!;
           ch.codeDeadline = t + limits.codeMs;
+          return null;
+        case "drop":
+          // A msg1 the host could not use (not a valid share). No password was tested, so the
+          // code and the failure count stay, but the guest's join counts as a failed one.
+          if (ch.state !== "handshake" || attempt !== ch.attempt) return "wrong_state";
+          resetHandshake(ch, { type: "failed" });
           return null;
         case "rotate":
           // "New code" on A while nobody is joined: a new sid and a fresh code deadline.

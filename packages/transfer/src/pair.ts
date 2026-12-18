@@ -201,7 +201,9 @@ export async function receivePairedLink(options: ReceiveOptions): Promise<string
           throw new PairingError("invalid_link");
         });
         if (!isPairableLink(link, options.origin)) throw new PairingError("invalid_link");
-        return link;
+        // The parsed form: the URL parser encodes control characters in the fragment and drops
+        // tabs and line breaks, which the string the sender sealed may still carry.
+        return new URL(link).href;
       }
       if (event.type === "failed") throw new PairingError("wrong_code");
       if (event.type === "rejected") throw new PairingError("rejected");
@@ -299,6 +301,11 @@ export function startPairSender(options: SendOptions): PairSender {
     events.onCode(formatPairCode(channel, secret), expiresAt);
   }
 
+  /** A 409 means the relay moved on (a deadline passed), which its next event tells. */
+  function ignoreStale(error: unknown): void {
+    if (!(error instanceof ApiError && error.status === 409)) throw error;
+  }
+
   async function wrongCode(): Promise<void> {
     pake = null;
     const nextSecret = generatePairSecret();
@@ -312,17 +319,29 @@ export function startPairSender(options: SendOptions): PairSender {
     showCode();
   }
 
-  async function onEvent(type: string, data: string | undefined): Promise<void> {
+  async function onEvent(type: string, data: string | undefined, attempt = 0): Promise<void> {
     if (type === "msg1") {
       events.onConnecting?.();
+      let out: Awaited<ReturnType<typeof senderRespond>>;
       try {
-        const out = await senderRespond(params(), bytes(data));
-        pake = out.state;
-        await api.pairSend(channel, token, { type: "msg2", data: b64(out.msg2) });
+        out = await senderRespond(params(), bytes(data));
+      } catch {
+        // Not a valid share. It tests no password, so the code stays and no attempt is used.
+        // Only the guest's join is void: the relay ends it and books it as a failed join.
+        await api.pairSend(channel, token, { type: "drop", attempt }).catch(ignoreStale);
+        events.onIdle?.();
+        return;
+      }
+      pake = out.state;
+      try {
+        await api.pairSend(channel, token, { type: "msg2", data: b64(out.msg2), attempt });
       } catch (error) {
-        if (error instanceof ApiError) throw error;
-        // A malformed first message tests no password, but the attempt is spoiled: rotate.
-        await wrongCode();
+        // The handshake deadline passed while this page was frozen: the relay went back to
+        // waiting and a "reset" follows, maybe a new guest joined already. The attempt number
+        // keeps this msg2 from reaching that guest. The code is still good, so keep showing it.
+        ignoreStale(error);
+        pake = null;
+        events.onIdle?.();
       }
     } else if (type === "msg3" && pake) {
       const verdict = await senderVerify(pake, bytes(data));
@@ -348,7 +367,7 @@ export function startPairSender(options: SendOptions): PairSender {
       }
       const event = await api.pairWait(channel, token, controller.signal);
       if (ended) return;
-      if (event.type !== "none") await onEvent(event.type, event.data);
+      if (event.type !== "none") await onEvent(event.type, event.data, event.attempt);
     }
   }
 
@@ -371,6 +390,10 @@ export function startPairSender(options: SendOptions): PairSender {
       showCode();
       await loop();
     } catch {
+      if (!ended && channel) {
+        // Free the channel, so it does not hold one of the open slots of this address.
+        await api.pairSend(channel, token, { type: "cancel" }).catch(() => undefined);
+      }
       end(ended ? "cancelled" : "unavailable");
     }
   })();

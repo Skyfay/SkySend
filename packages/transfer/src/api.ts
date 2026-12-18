@@ -342,12 +342,16 @@ const pairEventSchema = z.object({
     "none",
   ]),
   data: z.string().max(4096).optional(),
+  attempt: z.number().int().optional(),
 });
 export type PairEvent = z.infer<typeof pairEventSchema>;
 
 /** The messages a device sends into a channel. `data` is base64url. */
 export type PairMessage =
-  { type: "msg2" | "msg3" | "sealed"; data: string } | { type: "reject" | "cancel" };
+  | { type: "msg2"; data: string; attempt: number }
+  | { type: "drop"; attempt: number }
+  | { type: "msg3" | "sealed"; data: string }
+  | { type: "reject" | "cancel" };
 
 // ── Errors ─────────────────────────────────────────────
 

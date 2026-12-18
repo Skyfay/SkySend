@@ -52,8 +52,14 @@ const joinSchema = z.object({
   origin: originField,
   msg1: exactBytes(PAIR_MSG1_LENGTH),
 });
+const attemptField = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
 const msgSchema = z.discriminatedUnion("type", [
-  z.object({ channel: channelField, type: z.literal("msg2"), data: exactBytes(PAIR_MSG2_LENGTH) }),
+  z.object({
+    channel: channelField,
+    type: z.literal("msg2"),
+    data: exactBytes(PAIR_MSG2_LENGTH),
+    attempt: attemptField,
+  }),
   z.object({ channel: channelField, type: z.literal("msg3"), data: exactBytes(PAIR_MSG3_LENGTH) }),
   z.object({
     channel: channelField,
@@ -66,6 +72,7 @@ const msgSchema = z.discriminatedUnion("type", [
     type: z.literal("rotate"),
     data: exactBytes(PAIR_SID_LENGTH),
   }),
+  z.object({ channel: channelField, type: z.literal("drop"), attempt: attemptField }),
   z.object({ channel: channelField, type: z.literal("reject") }),
   z.object({ channel: channelField, type: z.literal("cancel") }),
 ]);
@@ -160,7 +167,8 @@ export function createPairRoute(relay: PairRelay) {
     const token = tokenSchema.safeParse(c.req.header("X-Pair-Token"));
     if (!token.success) return fail(c, "forbidden");
     const data = "data" in input ? input.data : undefined;
-    const error = relay.send(input.channel, token.data, input.type, data);
+    const attempt = "attempt" in input ? input.attempt : undefined;
+    const error = relay.send(input.channel, token.data, input.type, data, attempt);
     if (error) return fail(c, error);
     if (input.type === "fail") {
       const status = relay.status(input.channel);

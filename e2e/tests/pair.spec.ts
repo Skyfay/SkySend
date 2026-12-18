@@ -237,6 +237,47 @@ test("a sender in a frozen tab still answers when it comes back", async ({
   expect(await readLink(recipient, "Share this link")).toBe(link);
 });
 
+test("a sender frozen past the 60 seconds for its answer keeps its code", async ({
+  page,
+  browserName,
+  openRecipient,
+  guard,
+}) => {
+  test.skip(browserName !== "chromium", "Only Chromium can stop a page's scripts from outside");
+  // The relay waits 60 seconds for the answer to a join, the test waits that out once.
+  test.setTimeout(180_000);
+  await ownAddress(page);
+  const text = randomText("Long frozen tab");
+  guard.text(text);
+  const link = await shareNote(page, [{ type: "Text", text }]);
+  guard.secretOf(link);
+  const code = await startSending(page);
+
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Debugger.enable");
+  const paused = new Promise((resolve) => cdp.once("Debugger.paused", resolve));
+  await cdp.send("Debugger.pause");
+  await paused;
+  const recipient = await openRecipient();
+  await openPairPage(recipient);
+  await enterCode(recipient, code);
+  // The relay gives up on the frozen sender and ends this attempt, without spending one.
+  await expect(recipient.getByText("Expired.")).toBeVisible({ timeout: 80_000 });
+
+  // Back from the freeze, the sender reads the stale first message and the reset. Its answer
+  // comes too late, which must neither end its session nor reach anyone, so the code stays.
+  await cdp.send("Debugger.resume");
+  await cdp.send("Debugger.disable");
+  await page.waitForTimeout(2_000);
+  await expect(page.locator("[data-pair-code]")).toHaveAttribute("data-pair-code", code);
+  await expect(page.getByText("Pairing is not available")).toHaveCount(0);
+
+  await enterCode(recipient, code);
+  await expect(page.getByText("A device wants to receive the link")).toBeVisible();
+  await page.getByRole("button", { name: "Send link" }).click();
+  expect(await readLink(recipient, "Share this link")).toBe(link);
+});
+
 test("a file with a password goes from My Links without its password", async ({
   page,
   browserName,
