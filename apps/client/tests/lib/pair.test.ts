@@ -76,4 +76,13 @@ describe("messages", () => {
     expect(codeProblemText("too_long")).toContain("incomplete");
     expect(codeProblemText("invalid")).toContain("only digits");
   });
+
+  it("disarms an origin the server named", () => {
+    const text = pairFailureText(
+      "origin_mismatch",
+      "https://a.example\u001b]8;;https://evil\u0007",
+    );
+    expect(text).not.toContain("\u001b");
+    expect(text).not.toContain("\u0007");
+  });
 });

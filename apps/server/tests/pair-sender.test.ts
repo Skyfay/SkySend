@@ -1,15 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { ml_kem1024 } from "@noble/post-quantum/ml-kem.js";
 import {
+  formatPairCode,
   fromBase64url,
   parsePairCode,
   receiverFinish,
   receiverStart,
+  senderRespond,
   toBase64url,
   type MlKem1024,
 } from "@skysend/crypto";
 import {
   ApiError,
+  createApiClient,
+  PairingError,
+  receivePairedLink,
   PAIR_CODE_MS,
   PAIR_CONFIRM_MS,
   PAIR_LIFETIME_MS,
@@ -45,12 +50,13 @@ const FAR = Date.now() + 365 * 24 * 3_600_000;
  * A malicious relay: it plays the guest itself with wrong codes, never closes the channel and
  * hands out deadlines a year ahead. After `luckyAfter` tries it guesses right.
  */
-function maliciousRelay(luckyAfter: number) {
+function maliciousRelay(luckyAfter: number, beforeEvent: (event: PairEvent) => void = () => {}) {
   let sid = new Uint8Array(16).fill(1);
   let attempts = 0;
   let code = "";
   let guest: Awaited<ReturnType<typeof receiverStart>> | null = null;
   const pending: PairEvent[] = [];
+  const sent: string[] = [];
   const api = {
     async pairCreate(input: { sid: string }) {
       sid = fromBase64url(input.sid);
@@ -64,9 +70,12 @@ function maliciousRelay(luckyAfter: number) {
         guest = await receiverStart({ kem, secret, origin: ORIGIN, channel: 1, sid });
         pending.push({ type: "msg1", data: toBase64url(guest.msg1), attempt: attempts });
       }
-      return pending.shift()!;
+      const event = pending.shift()!;
+      beforeEvent(event);
+      return event;
     },
     async pairSend(_c: number, _t: string, m: { type: string; data?: string }) {
+      sent.push(m.type);
       if (m.type === "msg2" && guest) {
         const done = await receiverFinish(guest.state, fromBase64url(m.data!), {
           browser: "chrome",
@@ -83,7 +92,7 @@ function maliciousRelay(luckyAfter: number) {
       return FAR;
     },
   };
-  return { api: api as unknown as ApiClient, setCode: (c: string) => (code = c) };
+  return { api: api as unknown as ApiClient, setCode: (c: string) => (code = c), sent };
 }
 
 function run(api: ApiClient, setCode: (c: string) => void = () => {}, now?: () => number) {
@@ -183,4 +192,90 @@ describe("pair sender against a relay it cannot trust", () => {
     await expect(r.ended).resolves.toBe("unavailable");
     expect(calls).toBe(5);
   }, 30_000);
+
+  it("never answers a msg1 that a held poll brings after the code ran out", async () => {
+    let t = Date.now();
+    const relay = maliciousRelay(0, (event) => {
+      // The relay held the poll for six minutes before it hands over the join.
+      if (event.type === "msg1") t += 6 * 60_000;
+    });
+    const r = run(relay.api, relay.setCode, () => t);
+    await expect(r.ended).resolves.toBe("expired");
+    expect(relay.sent).not.toContain("msg2");
+    expect(r.confirmed()).toBe(false);
+  }, 30_000);
+
+  it("ignores a msg3 that comes long after its msg2", async () => {
+    let t = Date.now();
+    let msg3s = 0;
+    const relay = maliciousRelay(0, (event) => {
+      if (event.type === "msg3" && ++msg3s === 1) t += 31_000;
+    });
+    const r = run(relay.api, relay.setCode, () => t);
+    // The late answer is dropped without a failure, the next one in time goes through.
+    await expect(r.ended).resolves.toBe("cancelled");
+    expect(r.failures).toEqual([]);
+    expect(msg3s).toBe(2);
+  }, 30_000);
+});
+
+describe("pair receiver against a relay it cannot trust", () => {
+  it("refuses a peek whose origin is no plain origin", async () => {
+    const origin = "https://send.example\u001b]8;;https://evil.example\u0007";
+    const api = createApiClient({
+      baseUrl: "http://localhost",
+      fetch: () =>
+        Promise.resolve(
+          Response.json({ suite: 1, sid: toBase64url(new Uint8Array(16)), origin, busy: false }),
+        ),
+    });
+    const code = parsePairCode(formatPairCode(7, "8173509"));
+    if (!code.ok) throw new Error("bad code");
+    const err = (await receivePairedLink({
+      api,
+      kem,
+      origin: ORIGIN,
+      code,
+      device: { browser: "firefox", system: "linux" },
+    }).catch((e: unknown) => e)) as PairingError;
+    expect(err).toBeInstanceOf(PairingError);
+    expect(err.reason).toBe("unavailable");
+    expect(err.expectedOrigin).toBeUndefined();
+  });
+
+  it("does not invite another try when the relay resets after msg3", async () => {
+    const code = parsePairCode(formatPairCode(7, "8173509"));
+    if (!code.ok) throw new Error("bad code");
+    const sid = new Uint8Array(16).fill(3);
+    let msg1 = new Uint8Array(0);
+    const events: PairEvent[] = [];
+    const api = {
+      async pairPeek() {
+        return { suite: 1, sid: toBase64url(sid), origin: ORIGIN, busy: false };
+      },
+      async pairJoin(input: { msg1: string }) {
+        msg1 = fromBase64url(input.msg1);
+        const out = await senderRespond(
+          { kem, secret: code.secret, origin: ORIGIN, channel: code.channel, sid },
+          msg1,
+        );
+        events.push({ type: "msg2", data: toBase64url(out.msg2) });
+        return "guest";
+      },
+      async pairWait() {
+        return events.shift() ?? { type: "none" };
+      },
+      async pairSend(_c: number, _t: string, m: { type: string }) {
+        if (m.type === "msg3") events.push({ type: "reset" });
+      },
+    } as unknown as ApiClient;
+    const err = (await receivePairedLink({
+      api,
+      kem,
+      origin: ORIGIN,
+      code,
+      device: { browser: "firefox", system: "linux" },
+    }).catch((e: unknown) => e)) as PairingError;
+    expect(err.reason).toBe("unavailable");
+  });
 });

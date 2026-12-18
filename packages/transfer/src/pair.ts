@@ -211,7 +211,8 @@ export async function receivePairedLink(options: ReceiveOptions): Promise<string
       if (event.type === "rejected") throw new PairingError("rejected");
       if (event.type === "expired") throw new PairingError("expired");
       // The relay gave up on this attempt (the sending page may have been frozen), not on the code.
-      if (event.type === "reset") throw new PairingError("timeout");
+      // After msg3 an honest relay never resets: the code was tested, so never invite a retry.
+      if (event.type === "reset") throw new PairingError(keys ? "unavailable" : "timeout");
       // closed, or a message out of order: the attempt is over.
       throw new PairingError(event.type === "closed" ? "expired" : "unavailable");
     }
@@ -274,6 +275,10 @@ export const PAIR_CODE_MS = 5 * 60_000;
 export const PAIR_MAX_FAILURES = 10;
 /** The longest a pairing runs, whatever happens. Matches the server. */
 export const PAIR_LIFETIME_MS = 15 * 60_000;
+/** From msg2 to msg3, the relay's 10 seconds and room for a slow network. */
+const MSG3_WAIT_MS = 30_000;
+/** A long poll the server holds longer than its 25 seconds is cut and polled again. */
+const POLL_TIMEOUT_MS = 35_000;
 /** Waits between two long polls after a network error, the last one repeats. */
 const RETRY_MS = [1_000, 2_000, 4_000, 8_000];
 
@@ -309,6 +314,8 @@ export function startPairSender(options: SendOptions): PairSender {
   let endsAt = 0;
   let failures = 0;
   let pake: SenderState | null = null;
+  /** Until when msg3 may answer the msg2 this device sent. */
+  let pakeUntil = 0;
   let confirmed: { keys: PairKeys; until: number } | null = null;
   let ended = false;
 
@@ -365,6 +372,11 @@ export function startPairSender(options: SendOptions): PairSender {
 
   async function onEvent(type: string, data: string | undefined, attempt = 0): Promise<void> {
     if (type === "msg1") {
+      // A poll the relay held back may bring msg1 after the code ran out: never answer it.
+      if (now() >= expiresAt || now() >= endsAt) {
+        await api.pairSend(channel, token, { type: "cancel" }).catch(() => undefined);
+        return end("expired");
+      }
       events.onConnecting?.();
       let out: Awaited<ReturnType<typeof senderRespond>>;
       try {
@@ -379,6 +391,7 @@ export function startPairSender(options: SendOptions): PairSender {
         return;
       }
       pake = out.state;
+      pakeUntil = now() + MSG3_WAIT_MS;
       try {
         await api.pairSend(channel, token, { type: "msg2", data: b64(out.msg2), attempt });
       } catch (error) {
@@ -391,8 +404,21 @@ export function startPairSender(options: SendOptions): PairSender {
         events.onIdle?.();
       }
     } else if (type === "msg3" && pake) {
-      const verdict = await senderVerify(pake, bytes(data));
+      const state = pake;
       pake = null;
+      if (now() >= pakeUntil || now() >= endsAt) {
+        // Too late for the relay's deadline: an honest relay reset this attempt long ago.
+        events.onIdle?.();
+        return;
+      }
+      let message: Uint8Array;
+      try {
+        message = bytes(data);
+      } catch {
+        // No base64url: no honest relay passes that on. It counts like a wrong code.
+        return wrongCode();
+      }
+      const verdict = await senderVerify(state, message);
       if (!verdict.ok) return wrongCode();
       confirmed = { keys: verdict.keys, until: now() + PAIR_CONFIRM_MS };
       events.onConfirm(verdict.device, confirmed.until);
@@ -420,9 +446,15 @@ export function startPairSender(options: SendOptions): PairSender {
         await api.pairSend(channel, token, { type: "reject" }).catch(() => undefined);
         return end("rejected");
       }
+      if (pake && now() >= pakeUntil) {
+        pake = null;
+        events.onIdle?.();
+      }
       let event: Awaited<ReturnType<typeof api.pairWait>>;
       try {
-        event = await api.pairWait(channel, token, controller.signal);
+        // Cut a poll held too long, so the own deadlines above run again in time.
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(POLL_TIMEOUT_MS)]);
+        event = await api.pairWait(channel, token, signal);
         retries = 0;
       } catch (error) {
         if (ended) return;

@@ -1,5 +1,6 @@
 import type { PairCodeError, PairDevice } from "@skysend/crypto";
 import type { PairFailure, PairSenderEnd } from "@skysend/transfer";
+import { forTerminal } from "./terminal.js";
 
 /** What this CLI says it is when it receives a link: the CLI, on the system it runs on. */
 export function cliDevice(platform: NodeJS.Platform = process.platform): PairDevice {
@@ -71,7 +72,8 @@ export function pairFailureText(reason: PairFailure, expectedOrigin?: string): s
     case "timeout":
       return "The sending device did not answer in time. The code still works, keep its page open and try again.";
     case "origin_mismatch":
-      return `The sending device uses another address of this instance${expectedOrigin ? ` (${expectedOrigin})` : ""}. Use --server with that address.`;
+      // The origin comes from the server: disarmed like every server text.
+      return `The sending device uses another address of this instance${expectedOrigin ? ` (${forTerminal(expectedOrigin)})` : ""}. Use --server with that address.`;
     case "suite_mismatch":
       return "The other device runs another version of SkySend. Update both.";
     case "rate_limited":

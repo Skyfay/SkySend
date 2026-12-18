@@ -308,10 +308,22 @@ const pairCreateSchema = z.object({
 });
 export type PairChannel = z.infer<typeof pairCreateSchema>;
 
+/** An origin and nothing more, as the server stores it: no path, no credentials, no text. */
+const originSchema = z
+  .string()
+  .max(512)
+  .refine((value) => {
+    try {
+      return new URL(value).origin === value;
+    } catch {
+      return false;
+    }
+  });
+
 const pairPeekSchema = z.object({
   suite: z.number().int(),
   sid: z.string().max(64),
-  origin: z.string().max(512),
+  origin: originSchema,
   busy: z.boolean(),
 });
 export type PairPeek = z.infer<typeof pairPeekSchema>;
