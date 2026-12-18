@@ -61,12 +61,33 @@ export function renderIndexHtml(template: string, config: IndexHtmlConfig): stri
   // An empty image tag makes some crawlers fetch the page URL as an image, so drop the tags.
   const html = ogImage ? template : template.replace(/\s*<meta\b[^>]*__OG_IMAGE__[^>]*>/g, "");
 
-  return html
-    .replace(/__CUSTOM_TITLE__/g, () => escapeHtml(config.CUSTOM_TITLE))
-    // Both are Zod enums. The theme styles the page through <html data-theme>, and
-    // public/theme-init.js reads the color scheme before the first paint.
-    .replace(/__DEFAULT_THEME__/g, () => config.DEFAULT_THEME)
-    .replace(/__DEFAULT_COLOR_SCHEME__/g, () => config.DEFAULT_COLOR_SCHEME)
-    .replace(/__OG_IMAGE__/g, () => escapeHtml(ogImage ?? ""))
-    .replace(/__TWITTER_CARD__/g, () => twitterCard);
+  // The tab shows the custom logo from the start, instead of the built-in one until the app runs.
+  const favicon = config.CUSTOM_LOGO
+    ? html.replace(
+        /<link rel="icon"[^>]*>/,
+        () => `<link rel="icon" href="${escapeHtml(config.CUSTOM_LOGO ?? "")}" />`,
+      )
+    : html;
+
+  return (
+    favicon
+      .replace(/__CUSTOM_TITLE__/g, () => escapeHtml(config.CUSTOM_TITLE))
+      // Both are Zod enums. The theme styles the page through <html data-theme>, and
+      // public/theme-init.js reads the color scheme before the first paint.
+      .replace(/__DEFAULT_THEME__/g, () => config.DEFAULT_THEME)
+      .replace(/__DEFAULT_COLOR_SCHEME__/g, () => config.DEFAULT_COLOR_SCHEME)
+      .replace(/__OG_IMAGE__/g, () => escapeHtml(ogImage ?? ""))
+      .replace(/__TWITTER_CARD__/g, () => twitterCard)
+  );
+}
+
+/**
+ * Writes the public config into the page as a JSON data block, which the SPA reads before its
+ * first render. Without it the app drew the built-in SkySend branding until /api/config answered.
+ * A data block is never executed, so the CSP needs no inline-script exception. "<" is escaped so
+ * no value can close the script element.
+ */
+export function injectServerConfig(html: string, payload: unknown): string {
+  const json = JSON.stringify(payload).replace(/</g, "\\u003c");
+  return html.replace("__SERVER_CONFIG__", () => json);
 }
