@@ -44,6 +44,8 @@ export const PAIR_LIMITS = {
   maxChannel: 999_999,
   maxOpenGlobal: 1000,
   maxOpenPerIp: 3,
+  /** Open channels per IPv4 /24 or IPv6 /48, so a few hundred addresses cannot fill the 1000. */
+  maxOpenPerNet: 30,
   createPerIp: { max: 10, windowMs: 10 * 60_000 },
   peekPerIp: { max: 60, windowMs: 10 * 60_000 },
   joinPerIp: { max: 20, windowMs: 10 * 60_000 },
@@ -53,6 +55,18 @@ export const PAIR_LIMITS = {
 };
 
 export type PairLimits = typeof PAIR_LIMITS;
+
+/**
+ * The network of an address in the form the limits count by (`toLimitKey`): an IPv4 address
+ * gives its /24, an IPv6 /64 key its /48. Anything else stays as it is.
+ */
+export function networkOf(ip: string): string {
+  const v4 = /^(\d{1,3}\.\d{1,3}\.\d{1,3})\.\d{1,3}$/.exec(ip);
+  if (v4) return `${v4[1]}.0/24`;
+  const v6 = /^([0-9a-f]{1,4}:[0-9a-f]{1,4}:[0-9a-f]{1,4}):[0-9a-f]{1,4}::\/64$/i.exec(ip);
+  if (v6) return `${v6[1]!.toLowerCase()}::/48`;
+  return ip;
+}
 
 type State = "waiting" | "handshake" | "handshake2" | "confirming" | "done" | "closed";
 export type Role = "host" | "guest";
@@ -84,6 +98,8 @@ interface Channel {
   origin: string;
   hostHash: Buffer;
   hostIp: string;
+  /** The host's network (IPv4 /24, IPv6 /48) as an HMAC tag. */
+  hostNet: string;
   guestHash: Buffer | null;
   /** The guest's address as an HMAC tag, for its failed joins. Never the address itself. */
   guestIp: string | null;
@@ -310,15 +326,19 @@ export function createPairRelay(options: PairRelayOptions = {}) {
     ): Result<{ channel: number; hostToken: Buffer; expiresAt: number }> {
       let open = 0;
       let mine = 0;
+      let neighbours = 0;
       const ipTag = ipHash("host", ip);
+      const netTag = ipHash("net", networkOf(ip));
       for (const ch of channels.values()) {
         tick(ch);
         if (!isOpen(ch)) continue;
         open++;
         if (ch.hostIp === ipTag) mine++;
+        if (ch.hostNet === netTag) neighbours++;
       }
       if (open >= limits.maxOpenGlobal) return { ok: false, error: "full" };
       if (mine >= limits.maxOpenPerIp) return { ok: false, error: "rate_limited" };
+      if (neighbours >= limits.maxOpenPerNet) return { ok: false, error: "rate_limited" };
       if (!take("create", ip, limits.createPerIp)) return { ok: false, error: "rate_limited" };
       const number = freeNumber();
       if (number === null) return { ok: false, error: "full" };
@@ -331,6 +351,7 @@ export function createPairRelay(options: PairRelayOptions = {}) {
         origin: input.origin,
         hostHash: hashToken(token),
         hostIp: ipTag,
+        hostNet: netTag,
         guestHash: null,
         guestIp: null,
         retired: null,

@@ -122,6 +122,8 @@ export function PairSend({ url, active, onBack }: { url: string; active: boolean
             onExit={() => void sender.current?.reject()}
             upExits={false}
             exitHint="reject"
+            // An enter meant for "New code" must not send the link: like [y/N], no is the default.
+            focus={{ id: "reject", n: 1 }}
           />
         </>
       )}

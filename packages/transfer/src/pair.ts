@@ -223,6 +223,21 @@ export async function receivePairedLink(options: ReceiveOptions): Promise<string
 
 // ── Sending device (A) ─────────────────────────────────────────────────────
 
+/** Waits, or less when the signal aborts. */
+function pause(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    signal.addEventListener(
+      "abort",
+      () => {
+        clearTimeout(timer);
+        resolve();
+      },
+      { once: true },
+    );
+  });
+}
+
 export type PairSenderEnd =
   "sent" | "rejected" | "expired" | "too_many_failures" | "cancelled" | "unavailable";
 
@@ -253,6 +268,14 @@ export interface SendOptions {
 
 /** How long the person on the sending device has to decide. Matches the server. */
 export const PAIR_CONFIRM_MS = 2 * 60_000;
+/** How long a code is valid. Matches the server. */
+export const PAIR_CODE_MS = 5 * 60_000;
+/** Wrong codes per pairing, then it ends. Matches the server. */
+export const PAIR_MAX_FAILURES = 10;
+/** The longest a pairing runs, whatever happens. Matches the server. */
+export const PAIR_LIFETIME_MS = 15 * 60_000;
+/** Waits between two long polls after a network error, the last one repeats. */
+const RETRY_MS = [1_000, 2_000, 4_000, 8_000];
 
 export interface PairSender {
   /** The person allowed it: seal the link and send it. */
@@ -271,7 +294,8 @@ export interface PairSender {
 /**
  * Opens a channel and shows codes until a device with the right code gets the link, the person
  * says no, the code expires or `cancel` is called. A wrong code rotates the secret, so every try
- * meets a fresh one. Trusts its own clock for the deadlines, not the server's.
+ * meets a fresh one. Counts the wrong codes and runs the deadlines itself, on its own clock: a
+ * server that kept the channel open or the code valid for longer would get more guesses.
  */
 export function startPairSender(options: SendOptions): PairSender {
   const { api, events } = options;
@@ -282,6 +306,8 @@ export function startPairSender(options: SendOptions): PairSender {
   let secret = "";
   let sid: Uint8Array = new Uint8Array(0);
   let expiresAt = 0;
+  let endsAt = 0;
+  let failures = 0;
   let pake: SenderState | null = null;
   let confirmed: { keys: PairKeys; until: number } | null = null;
   let ended = false;
@@ -305,9 +331,17 @@ export function startPairSender(options: SendOptions): PairSender {
     events.onCode(formatPairCode(channel, secret), expiresAt);
   }
 
-  /** A 409 means the relay moved on (a deadline passed), which its next event tells. */
-  function ignoreStale(error: unknown): void {
-    if (!(error instanceof ApiError && error.status === 409)) throw error;
+  /** A fresh code deadline from now, never past the end of the whole pairing. */
+  function freshDeadline(): number {
+    return Math.min(now() + PAIR_CODE_MS, endsAt);
+  }
+
+  /**
+   * 403 and 404 mean the channel is gone. Anything else may pass: a 409 when the relay moved on
+   * (a deadline passed, which its next event tells), offline, a proxy, a 429.
+   */
+  function channelGone(error: unknown): boolean {
+    return error instanceof ApiError && (error.status === 403 || error.status === 404);
   }
 
   async function wrongCode(): Promise<void> {
@@ -315,11 +349,17 @@ export function startPairSender(options: SendOptions): PairSender {
     const nextSecret = generatePairSecret();
     const nextSid = generatePairSid();
     const answer = await api.pairFail(channel, token, b64(nextSid));
-    events.onFailedAttempt(answer.failures, answer.maxFailures);
+    // The own count decides. The server's could be lower, and every failure is a guess.
+    failures = Math.max(failures + 1, answer.failures);
+    events.onFailedAttempt(failures, PAIR_MAX_FAILURES);
     if (answer.closed) return end("too_many_failures");
+    if (failures >= PAIR_MAX_FAILURES) {
+      await api.pairSend(channel, token, { type: "cancel" }).catch(() => undefined);
+      return end("too_many_failures");
+    }
     secret = nextSecret;
     sid = nextSid;
-    expiresAt = answer.expiresAt;
+    expiresAt = freshDeadline();
     showCode();
   }
 
@@ -332,7 +372,9 @@ export function startPairSender(options: SendOptions): PairSender {
       } catch {
         // Not a valid share. It tests no password, so the code stays and no attempt is used.
         // Only the guest's join is void: the relay ends it and books it as a failed join.
-        await api.pairSend(channel, token, { type: "drop", attempt }).catch(ignoreStale);
+        await api.pairSend(channel, token, { type: "drop", attempt }).catch((error: unknown) => {
+          if (channelGone(error)) throw error;
+        });
         events.onIdle?.();
         return;
       }
@@ -343,7 +385,8 @@ export function startPairSender(options: SendOptions): PairSender {
         // The handshake deadline passed while this page was frozen: the relay went back to
         // waiting and a "reset" follows, maybe a new guest joined already. The attempt number
         // keeps this msg2 from reaching that guest. The code is still good, so keep showing it.
-        ignoreStale(error);
+        // A network error ends the same way, once the relay's deadline passed.
+        if (channelGone(error)) throw error;
         pake = null;
         events.onIdle?.();
       }
@@ -362,14 +405,32 @@ export function startPairSender(options: SendOptions): PairSender {
   }
 
   async function loop(): Promise<void> {
+    let retries = 0;
     while (!ended) {
       // Its own countdown decides, whatever the server says.
-      if (!confirmed && !pake && now() >= expiresAt) return end("expired");
+      if (now() >= endsAt) {
+        await api.pairSend(channel, token, { type: "cancel" }).catch(() => undefined);
+        return end(confirmed ? "rejected" : "expired");
+      }
+      if (!confirmed && !pake && now() >= expiresAt) {
+        await api.pairSend(channel, token, { type: "cancel" }).catch(() => undefined);
+        return end("expired");
+      }
       if (confirmed && now() >= confirmed.until) {
         await api.pairSend(channel, token, { type: "reject" }).catch(() => undefined);
         return end("rejected");
       }
-      const event = await api.pairWait(channel, token, controller.signal);
+      let event: Awaited<ReturnType<typeof api.pairWait>>;
+      try {
+        event = await api.pairWait(channel, token, controller.signal);
+        retries = 0;
+      } catch (error) {
+        if (ended) return;
+        if (channelGone(error)) throw error;
+        // Offline for a moment, a phone that slept, a proxy timeout: the channel lives on.
+        await pause(RETRY_MS[Math.min(retries++, RETRY_MS.length - 1)]!, controller.signal);
+        continue;
+      }
       if (ended) return;
       if (event.type !== "none") await onEvent(event.type, event.data, event.attempt);
     }
@@ -386,7 +447,10 @@ export function startPairSender(options: SendOptions): PairSender {
       });
       channel = created.channel;
       token = created.hostToken;
-      expiresAt = created.expiresAt;
+      // The own clock, not the server's timestamp: a server could stretch it, a wrong clock
+      // on this device would compare it wrongly.
+      endsAt = now() + PAIR_LIFETIME_MS;
+      expiresAt = freshDeadline();
       if (ended) {
         await api.pairSend(channel, token, { type: "cancel" }).catch(() => undefined);
         return;
@@ -425,7 +489,8 @@ export function startPairSender(options: SendOptions): PairSender {
       secret = generatePairSecret();
       sid = generatePairSid();
       try {
-        expiresAt = await api.pairRotate(channel, token, b64(sid));
+        await api.pairRotate(channel, token, b64(sid));
+        expiresAt = freshDeadline();
       } catch {
         // Someone is connecting with the old code right now. It stays until that ends.
         ({ secret, sid } = previous);

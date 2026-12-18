@@ -84,6 +84,9 @@ Body: `{ "channel" }`, with the token header. A long poll that answers with the 
 | Channel lifetime | 15 minutes |
 | Failed attempts per channel | 10, then the channel closes |
 | Per client address | 3 open channels, 10 new channels, 60 peeks and 20 joins per 10 minutes |
+| Per network (IPv4 /24, IPv6 /48) | 30 open channels |
 | Failed joins per address | 10 per hour block joins for 10 minutes |
 
 Addresses are counted HMAC-hashed and only in memory, with `TRUST_PROXY` deciding whether a forwarded address counts.
+
+The sending device does not rely on the server for the limits that bound guessing. It counts the wrong codes itself and ends after 10, and runs the code, confirmation and channel deadlines on its own clock, using the `expiresAt` of the server for nothing. A server that kept a channel open or a code valid longer would otherwise get more guesses. The long poll of the sending device survives network errors, a `429` and server errors and ends only on `403` or `404`.

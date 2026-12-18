@@ -103,7 +103,10 @@ export type {
 export {
   deviceFromUserAgent,
   isPairableLink,
+  PAIR_CODE_MS,
   PAIR_CONFIRM_MS,
+  PAIR_LIFETIME_MS,
+  PAIR_MAX_FAILURES,
   PairingError,
   receivePairedLink,
   startPairSender,

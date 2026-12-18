@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
-import { createPairRelay, PAIR_LIMITS } from "../src/lib/pair-channels.js";
+import { createPairRelay, networkOf, PAIR_LIMITS } from "../src/lib/pair-channels.js";
 
 // The in-memory state machine of the pairing relay, driven with a fake clock.
 
@@ -72,6 +72,27 @@ describe("pair relay numbers", () => {
       ok: false,
       error: "full",
     });
+  });
+
+  it("refuses more open channels per network than the limit, from any of its addresses", () => {
+    const s = setup({ maxOpenPerNet: 4 });
+    const refused = { ok: false, error: "rate_limited" };
+    const create = (ip: string) => s.relay.create(ip, { suite: 1, sid: SID, origin: ORIGIN });
+    for (let i = 0; i < 3; i++) s.open("10.0.0.1");
+    s.open("10.0.0.2");
+    expect(create("10.0.0.3")).toEqual(refused);
+    expect(create("10.0.1.3").ok).toBe(true);
+    for (let i = 0; i < 2; i++) {
+      for (let k = 0; k < 2; k++) s.open(`2001:db8:1:${i}::/64`);
+    }
+    expect(create("2001:db8:1:ff::/64")).toEqual(refused);
+    expect(create("2001:db8:2:0::/64").ok).toBe(true);
+  });
+
+  it("names the network of an address the way the limits count it", () => {
+    expect(networkOf("203.0.113.77")).toBe("203.0.113.0/24");
+    expect(networkOf("2001:db8:aB:12::/64")).toBe("2001:db8:ab::/48");
+    expect(networkOf("unknown")).toBe("unknown");
   });
 
   it("allows ten new channels per IP in ten minutes", () => {

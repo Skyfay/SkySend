@@ -16,16 +16,25 @@ export type PairReceiveState =
   | { phase: "connecting" | "confirming"; code: string }
   | { phase: "received"; link: string };
 
+const SEPARATOR = /[\s\-‐‑–−]/u;
+
 /**
- * Formats what was typed as `C-PPPP-PPPK` while it is typed, from the digits alone: the last
- * eight are the code, the rest is the channel.
+ * Tidies what was typed while it is typed. The first separator the person typed ends the channel
+ * and stays where it is, the rest is grouped as `PPPP-PPPK`, so a missing digit is caught as
+ * incomplete instead of moving the boundary into another channel. Digits without a separator
+ * stay as typed, for the parser to read the last eight as the code.
  */
 export function formatCodeInput(value: string): string {
-  const digits = value.normalize("NFKC").replace(/\D/g, "").slice(0, 14);
-  if (!digits) return "";
-  const channel = digits.length > 9 ? digits.length - 8 : 1;
-  const rest = digits.slice(channel);
-  return [digits.slice(0, channel), rest.slice(0, 4), rest.slice(4)].filter(Boolean).join("-");
+  const text = value.normalize("NFKC").replace(/[^\d\s\-‐‑–−]/gu, "");
+  const start = text.search(/\d/);
+  if (start < 0) return "";
+  const body = text.slice(start);
+  const cut = body.search(SEPARATOR);
+  if (cut < 0) return body.slice(0, 14);
+  const channel = body.slice(0, cut).slice(0, 6);
+  const rest = body.slice(cut).replace(/\D/g, "").slice(0, 8);
+  if (!rest) return `${channel}-`;
+  return [channel, rest.slice(0, 4), rest.slice(4)].filter(Boolean).join("-");
 }
 
 /**
