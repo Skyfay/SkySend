@@ -99,7 +99,7 @@ export function registerReceiveCommand(program: Command): void {
         console.log(link);
         writeLine(
           type === "note"
-            ? "Received a note link. Open it with: skysend note-view <link>"
+            ? "Received a note link. Open it with: skysend note:view <link>"
             : "Received a file link. Download it with: skysend download <link>",
         );
       } catch (err) {

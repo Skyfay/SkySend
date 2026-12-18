@@ -150,6 +150,55 @@ skysend download https://instance.com/file/abc123#secret --password "my-secret"
 - The file is decrypted while it downloads and checked against the size in the encrypted metadata and against its stream nonce, which every upload from the web app and from this version of the CLI names. A server that cuts or reorders the encrypted data then fails the download.
 - It is written to a hidden `.skysend-<id>.part` file next to the target first and renamed at the end, so a download that breaks off never leaves a file that looks complete.
 
+## pair
+
+Send a file or note link to another device by a short code, see [Device Pairing](/user-guide/device-pairing).
+
+```bash
+skysend pair <url>
+```
+
+### Arguments
+
+| Argument | Description |
+| --- | --- |
+| `<url>` | A file or note link of an instance with pairing on |
+
+### Pair Behavior
+
+- Prints the code alone on a line of its own, like `7-8173-5091`, and keeps running until the code is used, expires or you press `Ctrl+C`, which cancels it.
+- A wrong code from another device prints a new code. After 10 wrong codes the pairing closes.
+- When a device entered the right code, it shows what that device claims to be and asks `Send the link? [y/N]`. Only `y` or `yes` sends the link, anything else, an empty line included, rejects it. There is no option to skip the question, it is what stops someone who saw the code.
+- The password of a share is not sent along.
+- Exits with `0` once the link was sent and `1` for every other end.
+
+## receive
+
+Receive a link that another device sends by a code.
+
+```bash
+skysend receive [code] [options]
+```
+
+### Arguments
+
+| Argument | Description |
+| --- | --- |
+| `[code]` | The code the other device shows. Asked for at a prompt when left out. Dashes and spaces are optional. |
+
+### Options
+
+| Option | Description |
+| --- | --- |
+| `-s, --server <url>` | The instance the other device uses. Defaults to the configured server. |
+| `--json` | Output as JSON: `{ "link", "type" }`, where `type` is `file` or `note` |
+
+### Receive Behavior
+
+- A typo is caught by the check digit before anything goes to the server.
+- Waits until the other device confirms, then prints the link. It is never opened: run `skysend download <link>` or `skysend note:view <link>` next.
+- The CLI tells the other device it is "the SkySend CLI" on its system, like Linux or macOS.
+
 ## inbox
 
 List what arrived in a [file request](/user-guide/file-requests) you made, and save it.
@@ -583,10 +632,10 @@ The tab bar is the top row. `esc`, or `↑` on the first row of a tab, moves the
 
 | Tab | What it does |
 | --- | --- |
-| **Send** | Pick files or folders, or type or paste a path, set when it expires, how many downloads it allows and a password, then press Send. During the upload a bar shows the amount, the time left and a curve of the speed, and "Cancel the upload" stops it after a second enter. Afterwards the link is shown with a QR code, with buttons to copy it, open it and send more. To send into a file request instead, paste its upload link under "Into a request": the options make way for the title of the request and what it still takes, and the files go into its inbox without a link of your own. |
-| **Receive** | Paste a file or a note link and it opens. A file shows its name, size and the files in its zip, asks for the password when it has one, and downloads to the current folder or the place you type under "Save to". A note opens on the screen with buttons to show its passwords, copy it and save it to a file. The inbox link of a file request you made opens its inbox: `enter` downloads an upload or reads a note, `del` twice deletes one, "Download everything" saves all into a folder. An upload link pasted here goes on to the Send tab. |
+| **Send** | Pick files or folders, or type or paste a path, set when it expires, how many downloads it allows and a password, then press Send. During the upload a bar shows the amount, the time left and a curve of the speed, and "Cancel the upload" stops it after a second enter. Afterwards the link is shown with a QR code, with buttons to copy it, open it, send it to another device by a code and send more. To send into a file request instead, paste its upload link under "Into a request": the options make way for the title of the request and what it still takes, and the files go into its inbox without a link of your own. |
+| **Receive** | Paste a file or a note link and it opens. A file shows its name, size and the files in its zip, asks for the password when it has one, and downloads to the current folder or the place you type under "Save to". A note opens on the screen with buttons to show its passwords, copy it and save it to a file. The inbox link of a file request you made opens its inbox: `enter` downloads an upload or reads a note, `del` twice deletes one, "Download everything" saves all into a folder. An upload link pasted here goes on to the Send tab. A [pairing code](/user-guide/device-pairing) from another device typed here receives a link, which shows with buttons to open or copy it. |
 | **Note** | Creates a note: text, passwords, code, markdown or an SSH key. `←` `→` on "Kind of note" picks the kind. Text is written in the editor or loaded from a file, passwords are typed or made with "Make a strong password", an SSH key is made on the spot or read from a file. "+ Add a part" puts more into the same note, like the access to a server with its passwords and a command, each part with a kind of its own. "Remove this part" takes one out again, a part with something in it after a second `enter`. |
-| **My links** | The uploads and notes sent from this computer. `enter` opens one with its link, QR code, its downloads or views and the time left on the server, and buttons to copy, open, delete it from the server or take it off the list. |
+| **My links** | The uploads and notes sent from this computer. `enter` opens one with its link, QR code, its downloads or views and the time left on the server, and buttons to copy, open, send it to another device by a code, delete it from the server or take it off the list. |
 | **Settings** | Switches the server, picks the one to start with, turns fast WebSocket uploads off for this server and forgets saved servers. |
 
 Links on the screen open with a click in terminals that support hyperlinks, also where a link wraps over two lines.
