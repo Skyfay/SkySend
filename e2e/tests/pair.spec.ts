@@ -1,5 +1,7 @@
+import { writeFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
-import { parsePairCode } from "@skysend/crypto";
+import { formatPairCode, parsePairCode } from "@skysend/crypto";
+import { cli, cliError, cliSession } from "./support/cli.js";
 import { expect, test } from "./support/fixtures.js";
 import {
   randomFile,
@@ -265,4 +267,111 @@ test("a file with a password goes from My Links without its password", async ({
   await recipient.getByRole("link", { name: "Open" }).click();
   await unlock(recipient, password);
   await expect(recipient.getByText(file.name)).toBeVisible();
+});
+
+// The CLI pairs with the same relay. It comes from the address of the test runner, so only
+// Chromium runs these, one after the other in its worker.
+
+test("the CLI receives a note link a browser sends", async ({
+  page,
+  browserName,
+  baseURL,
+  guard,
+}, testInfo) => {
+  test.skip(browserName !== "chromium", "The CLI does the receiving, any browser sends alike");
+  await ownAddress(page);
+  const text = randomText("To the CLI");
+  guard.text(text);
+  const link = await shareNote(page, [{ type: "Text", text }]);
+  guard.secretOf(link);
+  const code = await startSending(page);
+
+  const received = cli(["receive", code, "--server", baseURL!], testInfo.outputPath("home"));
+  await expect(page.getByText("A device wants to receive the link")).toBeVisible();
+  await expect(page.locator("[data-pair-device]")).toHaveText(
+    `the SkySend CLI on ${{ linux: "Linux", darwin: "macOS", win32: "Windows" }[process.platform as string] ?? "an unknown system"}`,
+  );
+  await page.getByRole("button", { name: "Send link" }).click();
+  expect(await received).toEqual({ link, type: "note" });
+});
+
+test("the CLI catches a typo before it asks the server", async ({
+  browserName,
+  baseURL,
+}, testInfo) => {
+  test.skip(browserName !== "chromium", "The CLI alone");
+  // The check digit catches every single wrong digit, so this never reaches the relay.
+  const right = formatPairCode(7, "8173509");
+  const wrong = `${right.slice(0, -1)}${(Number(right.at(-1)) + 1) % 10}`;
+  const failed = await cliError(
+    ["receive", wrong, "--server", baseURL!],
+    testInfo.outputPath("home"),
+  );
+  expect(failed.error).toContain("typo");
+  const typo = await cliError(
+    ["receive", "12-34", "--server", baseURL!],
+    testInfo.outputPath("home"),
+  );
+  expect(typo.error).toContain("incomplete");
+});
+
+test("a file the CLI uploads goes to a browser with pair", async ({
+  page,
+  browserName,
+  baseURL,
+  openRecipient,
+  guard,
+}, testInfo) => {
+  test.skip(browserName !== "chromium", "The CLI does the sending, any browser receives alike");
+  const file = randomFile(30_000);
+  guard.text(file.name);
+  guard.content(file.name, file.buffer);
+  const path = testInfo.outputPath(file.name);
+  await writeFile(path, file.buffer);
+  const home = testInfo.outputPath("home");
+  const { url } = (await cli(["upload", path, "--server", baseURL!], home)) as { url: string };
+  guard.secretOf(url);
+
+  const sending = cliSession(["pair", url], home);
+  const [code] = await sending.until(/\d+-\d{4}-\d{4}/);
+  await sending.until(/If this share has a password, it is not sent along/);
+
+  await openPairPage(page);
+  await enterCode(page, code);
+  await sending.until(/It claims to be Chrome on Windows\./);
+  sending.answer("y");
+  expect(await readLink(page, "Share this link")).toBe(url);
+  const { code: exit, output } = await sending.done();
+  expect(exit).toBe(0);
+  expect(output).toContain("Link sent.");
+
+  const recipient = await openRecipient();
+  await recipient.goto(url);
+  await expect(recipient.getByText(file.name)).toBeVisible();
+});
+
+test("the CLI sends nothing without a yes", async ({
+  page,
+  browserName,
+  baseURL,
+  guard,
+}, testInfo) => {
+  test.skip(browserName !== "chromium", "The CLI does the sending, any browser receives alike");
+  const text = randomText("Not for you");
+  guard.text(text);
+  const home = testInfo.outputPath("home");
+  const { url } = (await cli(["note", text, "--server", baseURL!], home)) as { url: string };
+  guard.secretOf(url);
+
+  const sending = cliSession(["pair", url], home);
+  const [code] = await sending.until(/\d+-\d{4}-\d{4}/);
+  await openPairPage(page);
+  await enterCode(page, code);
+  await sending.until(/Send the link\? \[y\/N\]/);
+  // An empty line is a no.
+  sending.answer("");
+  await expect(page.getByText("Rejected.")).toBeVisible();
+  const { code: exit, output } = await sending.done();
+  expect(exit).toBe(1);
+  expect(output).toContain("Rejected. The other device received nothing.");
 });

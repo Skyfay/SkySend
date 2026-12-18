@@ -312,6 +312,7 @@ export function NoteCreateView({ appState }: NoteCreateViewProps): React.ReactEl
       <LinkReady
         url={shareUrl}
         title="Your note is ready"
+        pairable={config.pairEnabled}
         actions={[{ id: "more", label: "Write another note", onPress: startOver }]}
         active={active}
         onExit={toTabs}

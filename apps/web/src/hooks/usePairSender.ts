@@ -50,12 +50,12 @@ export function usePairSender(link: string, active: boolean) {
       });
 
     // The cancel goes out with keepalive, so it reaches the server while the page unloads.
-    const leave = () => current?.cancel();
+    const leave = () => void current?.cancel();
     window.addEventListener("pagehide", leave);
     return () => {
       stopped = true;
       window.removeEventListener("pagehide", leave);
-      current?.cancel();
+      void current?.cancel();
       sender.current = null;
     };
   }, [link, active, run]);

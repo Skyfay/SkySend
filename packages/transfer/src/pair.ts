@@ -255,8 +255,11 @@ export interface PairSender {
   reject(): Promise<void>;
   /** A fresh code while nobody is connecting. */
   newCode(): Promise<void>;
-  /** Ends the pairing. Safe on `pagehide`: the cancel is sent with `keepalive`. */
-  cancel(): void;
+  /**
+   * Ends the pairing. Safe on `pagehide`: the cancel is sent with `keepalive`. Resolves once the
+   * server heard of it, or failed to, for a process that exits right after.
+   */
+  cancel(): Promise<void>;
 }
 
 /**
@@ -403,10 +406,16 @@ export function startPairSender(options: SendOptions): PairSender {
       }
       showCode();
     },
-    cancel() {
+    async cancel() {
       if (ended) return;
-      if (channel) void api.pairSend(channel, token, { type: "cancel" }).catch(() => undefined);
+      const sent = channel
+        ? api.pairSend(channel, token, { type: "cancel" }).then(
+            () => undefined,
+            () => undefined,
+          )
+        : undefined;
       end("cancelled");
+      await sent;
     },
   };
 }

@@ -85,3 +85,50 @@ export async function cliWithLogin(
   if (code !== 0) throw new Error(`The CLI ended with ${code}:\n${stderr}`);
   return JSON.parse(stdout) as Record<string, unknown>;
 }
+
+/**
+ * Starts a command of the CLI that talks to a person, like `pair`, without `--json`. `until`
+ * waits for a pattern in what it printed so far, `answer` types a line, `done` waits for the end.
+ */
+export function cliSession(args: string[], home: string) {
+  const [file, argv] = command(args);
+  const child = spawn(file, argv, { env: envFor(home) });
+  let output = "";
+  const listeners = new Set<() => void>();
+  const take = (chunk: Buffer) => {
+    output += chunk.toString();
+    for (const listener of listeners) listener();
+  };
+  child.stdout.on("data", take);
+  child.stderr.on("data", take);
+  const exited = new Promise<number | null>((resolve) => child.on("close", resolve));
+  return {
+    until(pattern: RegExp, timeout = 30_000) {
+      return new Promise<RegExpExecArray>((resolve, reject) => {
+        const check = () => {
+          const found = pattern.exec(output);
+          if (!found) return;
+          listeners.delete(check);
+          clearTimeout(timer);
+          resolve(found);
+        };
+        const timer = setTimeout(() => {
+          listeners.delete(check);
+          reject(new Error(`No ${pattern} within ${timeout} ms:\n${output}`));
+        }, timeout);
+        listeners.add(check);
+        check();
+      });
+    },
+    answer(line: string) {
+      child.stdin.write(`${line}\n`);
+    },
+    async done() {
+      const code = await exited;
+      return { code, output };
+    },
+    stop() {
+      child.kill("SIGINT");
+    },
+  };
+}

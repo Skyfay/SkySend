@@ -1,7 +1,10 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import * as path from "node:path";
 import { Box, Text, useAnimation } from "ink";
-import { parseShareLink, type ShareLink } from "@skysend/transfer";
+import { parsePairCode } from "@skysend/crypto";
+import { PairingError, parseShareLink, receivePairedLink, type ShareLink } from "@skysend/transfer";
+import { apiFor } from "../../lib/api.js";
+import { cliDevice, codeProblemText, pairFailureText } from "../../lib/pair.js";
 import {
   lookUpShare,
   openShare,
@@ -17,14 +20,15 @@ import { sanitizeFilename } from "../../lib/filename.js";
 import type { UploadInfo } from "../../lib/api.js";
 import type { AppState } from "../types.js";
 import { COLORS, useAccent } from "../theme.js";
-import { useFocus, useRoom, useSendInto } from "../shell.js";
-import { Faint, Gap, Muted, Panel, T } from "../components/Frame.js";
+import { useFocus, useRoom, useSendInto, useToast } from "../shell.js";
+import { Faint, Gap, LinkText, Muted, Panel, T } from "../components/Frame.js";
+import { copyToClipboard } from "../../lib/clipboard.js";
 import { Form } from "../components/Form.js";
 import { SPINNER, TransferProgress, plural, seconds, useRate } from "../components/Progress.js";
 import { NoteViewView } from "./NoteView.js";
 import { InboxView } from "./Inbox.js";
 
-type Phase = "link" | "looking" | "password" | "target" | "downloading" | "done" | "error" | "note" | "inbox";
+type Phase = "link" | "looking" | "pairing" | "received" | "password" | "target" | "downloading" | "done" | "error" | "note" | "inbox";
 
 interface ReceiveViewProps {
   appState: AppState;
@@ -40,6 +44,7 @@ export function ReceiveView({ appState, onBack, onError, initialUrl }: ReceiveVi
   const { width } = useRoom();
   const { active, toTabs } = useFocus();
   const sendInto = useSendInto();
+  const toast = useToast();
   const [phase, setPhase] = useState<Phase>(initialUrl ? "note" : "link");
   const [link, setLink] = useState(initialUrl ?? "");
   const [password, setPassword] = useState("");
@@ -50,11 +55,14 @@ export function ReceiveView({ appState, onBack, onError, initialUrl }: ReceiveVi
   const [progress, setProgress] = useState({ written: 0, total: 0, ticks: 0 });
   const [saved, setSaved] = useState<{ file: string; size: number; seconds: number } | null>(null);
   const [failure, setFailure] = useState("");
+  const [pairStatus, setPairStatus] = useState<"connecting" | "confirming">("connecting");
+  const pairAbort = useRef<AbortController | null>(null);
   const { rate, track, reset } = useRate();
   // No timer while the download runs: a render from a timer between two reads left the socket
   // unread at the wrong moment, and over loopback the kernel then held the window shut and the
   // download stood still for seconds. The spinner turns with the progress instead.
-  const { frame } = useAnimation({ interval: 90, isActive: phase === "looking" });
+  const { frame } = useAnimation({ interval: 90, isActive: phase === "looking" || phase === "pairing" });
+  useEffect(() => () => pairAbort.current?.abort(), []);
 
   const fail = (err: unknown) => {
     setFailure(err instanceof Error ? err.message : String(err));
@@ -77,7 +85,55 @@ export function ReceiveView({ appState, onBack, onError, initialUrl }: ReceiveVi
     setPhase("target");
   }, []);
 
+  /** A code from another device instead of a link: receive the link by pairing, then open it. */
+  const receiveByCode = async (given: string) => {
+    const code = parsePairCode(given);
+    if (!code.ok) {
+      setProblem(codeProblemText(code.error));
+      return;
+    }
+    setProblem(null);
+    pairAbort.current?.abort();
+    const controller = new AbortController();
+    pairAbort.current = controller;
+    setPairStatus("connecting");
+    setPhase("pairing");
+    try {
+      const api = apiFor(appState.server);
+      if (!appState.config.pairEnabled) throw new PairingError("unavailable");
+      const { pairKem } = await import("../../lib/pair-kem.js");
+      const received = await receivePairedLink({
+        api,
+        kem: pairKem,
+        origin: new URL(appState.server).origin,
+        code,
+        device: cliDevice(),
+        signal: controller.signal,
+        onStatus: setPairStatus,
+      });
+      // Shown, not opened: opening a note uses up one of its views.
+      setLink(received);
+      setPhase("received");
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      setPhase("link");
+      setProblem(
+        err instanceof PairingError ? pairFailureText(err.reason, err.expectedOrigin) : pairFailureText("unavailable"),
+      );
+    }
+  };
+
+  const cancelPairing = () => {
+    pairAbort.current?.abort();
+    setPhase("link");
+  };
+
   const submitLink = async (given = link) => {
+    // Only digits and dashes: a pairing code, not a link.
+    if (/^[\d\s\-‐‑–−]+$/u.test(given.trim()) && /\d/.test(given)) {
+      await receiveByCode(given);
+      return;
+    }
     let parsed: ShareLink;
     try {
       parsed = parseShareLink(given.trim(), ["file", "note", "request", "inbox"]);
@@ -190,13 +246,16 @@ export function ReceiveView({ appState, onBack, onError, initialUrl }: ReceiveVi
         <>
           <T bold>  Receive a file or a note</T>
           <Muted>  Paste the link you got, or the inbox link of a file request you made. Everything after the # is the key, it never reaches the server.</Muted>
+          {appState.config.pairEnabled && (
+            <Muted>  Or type the code another device shows under Send to another device, like 7-8173-5091.</Muted>
+          )}
           <Gap />
           <Form
             rows={[
               {
                 kind: "input",
                 id: "link",
-                label: "Link",
+                label: appState.config.pairEnabled ? "Link/code" : "Link",
                 value: link,
                 onChange: (v) => {
                   setLink(v);
@@ -212,7 +271,7 @@ export function ReceiveView({ appState, onBack, onError, initialUrl }: ReceiveVi
             ]}
             active={active}
             height={8}
-            labelWidth={8}
+            labelWidth={appState.config.pairEnabled ? 11 : 8}
             onExit={toTabs}
             exitHint="tabs"
             onPaste={(text) => {
@@ -227,6 +286,53 @@ export function ReceiveView({ appState, onBack, onError, initialUrl }: ReceiveVi
         <>
           <T>  <Text color={accent}>{SPINNER[frame % SPINNER.length]}</Text> Opening the link</T>
           <Form rows={[]} active={active} height={1} onExit={toTabs} exitHint="tabs" />
+        </>
+      )}
+      {phase === "pairing" && (
+        <>
+          <T>
+            {"  "}<Text color={accent}>{SPINNER[frame % SPINNER.length]}</Text>{" "}
+            {pairStatus === "connecting" ? "Setting up a secure connection" : "Waiting for the other device to check the code and confirm"}
+          </T>
+          <Faint>  The link arrives end-to-end encrypted. Nothing opens before you see it.</Faint>
+          <Gap />
+          <Form
+            rows={[{ kind: "button", id: "cancel", label: "Cancel", onPress: cancelPairing }]}
+            active={active}
+            height={1}
+            onExit={cancelPairing}
+            upExits={false}
+            exitHint="cancel"
+          />
+        </>
+      )}
+      {phase === "received" && (
+        <>
+          <Text color={accent} bold>  ✓ Link received</Text>
+          <Gap />
+          <Box backgroundColor={COLORS.well} paddingX={1} marginX={2}>
+            <LinkText url={link} width={width - 10} bold />
+          </Box>
+          <Muted>  {new URL(link).pathname.startsWith("/note/") ? "A note. Opening it uses up one of its views." : "A file. Opening it shows its name and size, the download starts only when you say so."}</Muted>
+          <Gap />
+          <Form
+            rows={[
+              { kind: "button", id: "open", label: "Open it here", primary: true, onPress: () => void submitLink(link) },
+              {
+                kind: "button",
+                id: "copy",
+                label: "Copy the link",
+                onPress: () =>
+                  toast(copyToClipboard(link) === "system" ? "Link copied to the clipboard" : "Link sent to the terminal's clipboard"),
+              },
+              { kind: "button", id: "again", label: "Receive another", onPress: again },
+            ]}
+            active={active}
+            height={3}
+            onExit={again}
+            upExits={false}
+            exitHint="back"
+          />
         </>
       )}
       {phase === "password" && (
