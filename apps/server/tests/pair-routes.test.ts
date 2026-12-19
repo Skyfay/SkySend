@@ -584,6 +584,29 @@ describe("pairing routes", () => {
     await expect(a.ended).resolves.toBe("sent");
   });
 
+  it("sends the sealed link again after a proxy's 502 and while offline for a while", async () => {
+    mount();
+    let fails = 4;
+    const client: ApiClient = {
+      ...api,
+      pairSend: async (channel, token, message, signal) => {
+        if (message.type !== "sealed" || fails-- <= 0)
+          return api.pairSend(channel, token, message, signal);
+        if (fails === 3) {
+          // The relay took it, only the answer is a proxy's.
+          await api.pairSend(channel, token, message, signal);
+          throw new ApiError(502, "Bad gateway");
+        }
+        throw new TypeError("Failed to fetch");
+      },
+    };
+    const a = sender({ api: client });
+    const code = await a.code();
+    await expect(receive(code)).resolves.toBe(LINK);
+    await expect(a.ended).resolves.toBe("sent");
+    expect(fails).toBe(-1);
+  }, 30_000);
+
   it("keeps receiving through a network error while it waits", async () => {
     mount();
     let drops = 2;

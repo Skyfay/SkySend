@@ -24,7 +24,8 @@
  * guest picked up is gone at once and its number free after a short cooldown that no network
  * is charged for. Only the answers may have been lost on the way, so for as long as a sealed
  * link would wait, the guest's token still gets the same link again and the host's token gets
- * a repeated sealed answered as delivered, whoever has the number by then.
+ * a repeated sealed answered as delivered, whoever has the number by then, even when the
+ * number was picked up again in that time.
  *
  * A number in its drain time or cooldown still counts against the network of the host that
  * held it, so opening and cancelling channels in a loop cannot use up every number.
@@ -203,20 +204,21 @@ export function createPairRelay(options: PairRelayOptions = {}) {
    * A picked up link charges no network (`hostNet` empty).
    */
   const cooldown = new Map<number, { until: number; hostNet: string }>();
-  /** Channels whose link was picked up: a repeated sealed of the host is answered as done. */
+  /**
+   * Picked up channels by the hash of each side's token, so a later pickup of the same number
+   * cannot overwrite them: a repeated sealed of the host is answered as done, the guest gets
+   * the link again. Tokens are 32 random bytes, a lookup by their hash tells nothing.
+   */
   const delivered = new Map<
-    number,
-    { hostHash: Buffer; guestHash: Buffer; sealed: PairEvent; until: number }
+    string,
+    { number: number; role: Role; sealed: PairEvent; until: number }
   >();
 
   /** The side of a picked up channel this token belongs to, while its tombstone lasts. */
   function deliveredTo(number: number, token: Buffer): { role: Role; sealed: PairEvent } | null {
-    const gone = delivered.get(number);
-    if (!gone || gone.until <= now()) return null;
-    const h = hashToken(token);
-    if (timingSafeEqual(h, gone.hostHash)) return { role: "host", sealed: gone.sealed };
-    if (timingSafeEqual(h, gone.guestHash)) return { role: "guest", sealed: gone.sealed };
-    return null;
+    const gone = delivered.get(hashToken(token).toString("base64url"));
+    if (!gone || gone.until <= now() || gone.number !== number) return null;
+    return { role: gone.role, sealed: gone.sealed };
   }
   const counters = new Map<string, Counter>();
   // IPs are counted only as HMACs with a key that lives in memory, like the request limit.
@@ -297,12 +299,11 @@ export function createPairRelay(options: PairRelayOptions = {}) {
     if (channels.get(ch.number) !== ch || !ch.guestHash) return;
     remove(ch);
     const t = now();
-    delivered.set(ch.number, {
-      hostHash: ch.hostHash,
-      guestHash: ch.guestHash,
-      sealed,
-      until: t + limits.sealedKeepMs,
-    });
+    const until = t + limits.sealedKeepMs;
+    const keep = (hash: Buffer, role: Role) =>
+      delivered.set(hash.toString("base64url"), { number: ch.number, role, sealed, until });
+    keep(ch.hostHash, "host");
+    keep(ch.guestHash, "guest");
     cooldown.set(ch.number, { until: t + limits.pickedUpCooldownMs, hostNet: "" });
   }
 

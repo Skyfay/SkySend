@@ -225,8 +225,13 @@ describe("pair relay messages", () => {
     expect(await s.next(channel, guest)).toEqual({ type: "sealed", data: "s" });
     expect(s.relay.send(channel, hostToken, "sealed", "s")).toBeNull();
     expect(s.relay.send(channel, hostToken, "cancel")).toBe("forbidden");
-    // The new channel is untouched and its own host still works it.
-    expect(s.relay.send(channel, other.hostToken, "cancel")).toBeNull();
+    // The new channel is untouched, and its own pickup keeps the first one's answers.
+    const second = await toConfirming(s, channel, other.hostToken);
+    expect(s.relay.send(channel, other.hostToken, "sealed", "t")).toBeNull();
+    expect(await s.next(channel, second)).toEqual({ type: "sealed", data: "t" });
+    expect(await s.next(channel, guest)).toEqual({ type: "sealed", data: "s" });
+    expect(await s.next(channel, second)).toEqual({ type: "sealed", data: "t" });
+    expect(s.relay.send(channel, hostToken, "sealed", "s")).toBeNull();
     s.advance(PAIR_LIMITS.sealedKeepMs);
     expect(s.relay.wait(channel, guest)).toBe("forbidden");
   });

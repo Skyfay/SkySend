@@ -73,6 +73,11 @@ const bytes = (text: string | undefined) => fromBase64url(text ?? "");
 const POLL_TIMEOUT_MS = 35_000;
 /** Waits between two long polls after a network error, the last one repeats. */
 const RETRY_MS = [1_000, 2_000, 4_000, 8_000];
+/**
+ * How long the sealed link is sent again after errors. The relay keeps a sealed nobody picked
+ * up for 150 seconds and answers a repeated one as delivered for 150 seconds after the pickup.
+ */
+const SEALED_RETRY_MS = 120_000;
 
 /** Waits, or less when the signal aborts. */
 function pause(ms: number, signal?: AbortSignal): Promise<void> {
@@ -591,17 +596,20 @@ export function startPairSender(options: SendOptions): PairSender {
         };
         // Cut like a long poll, so a request that never comes back does not hold the screen.
         const send = () => poll((cut) => api.pairSend(channel, token, sealed, cut));
-        try {
-          await send();
-        } catch (error) {
-          // Offline for a moment or a 429: one more try while the decision still counts. The
-          // relay answers a repeated sealed as done, in case only the answer got lost. A 409
-          // (the relay's deadline passed) or a gone channel gets none.
-          if (ended || (error instanceof ApiError && error.status !== 429)) throw error;
-          await pause(RETRY_MS[0]!, controller.signal);
-          // Past the decision time too: a repeated sealed can only be answered as delivered.
-          if (ended) throw error;
-          await send();
+        const giveUpAt = now() + SEALED_RETRY_MS;
+        for (let retries = 0; ; retries++) {
+          try {
+            await send();
+            break;
+          } catch (error) {
+            // Offline, a 429 or a proxy's 5xx: try again, also past the decision time. The
+            // relay answers a repeated sealed as done, in case only the answer got lost. A 409
+            // (the relay's deadline passed), a 4xx or a gone channel ends it.
+            const final = error instanceof ApiError && error.status < 500 && error.status !== 429;
+            if (ended || final || now() >= giveUpAt) throw error;
+            await pause(RETRY_MS[Math.min(retries, RETRY_MS.length - 1)]!, controller.signal);
+            if (ended) throw error;
+          }
         }
         end("sent");
       } catch {

@@ -52,7 +52,7 @@ Body: `{ "channel", "type", "data"?, "attempt"? }`, with the token header.
 | --- | --- | --- | --- |
 | `msg2` | host | 1694 bytes, and the `attempt` of the msg1 it answers | `204` |
 | `msg3` | guest | 1662 bytes | `204` |
-| `sealed` | host | 1052 bytes, the link | `204`, the channel is done. The same `sealed` again answers `204` too, also up to 150 seconds after the guest picked the link up, since only the answer to the first may have been lost |
+| `sealed` | host | 1052 bytes, the link | `204`, the channel is done. The same `sealed` again answers `204` too, also up to 150 seconds after the guest picked the link up, since only the answer to the first may have been lost. The sender tries again after a network error, a `429` or a `5xx` for up to 2 minutes |
 | `reject` | host | | `204`, the channel closes |
 | `fail` | host | the new `sid`, 16 bytes | `{ "failures", "maxFailures", "closed", "expiresAt" }` |
 | `rotate` | host | the new `sid`, 16 bytes | `{ "expiresAt" }`, a new code while nobody connects |
@@ -86,7 +86,7 @@ Body: `{ "channel" }`, with the token header. A long poll that answers with the 
 | Per client address | 3 open channels, 10 new channels, 60 peeks and 20 joins per 10 minutes |
 | Per network (IPv4 /24, IPv6 /48) | 30 numbers held (10 with two digit channels), open, draining or cooling down, and 60 new channels per 10 minutes |
 | Per instance | Four in five of the numbers open at once: 799 of 1 to 999 with three digit channels (`PAIRING_CHANNEL_DIGITS`), 79 of 1 to 99 with two |
-| Freed numbers | A closed channel stays readable for 30 seconds, a sealed link nobody picked up for 150 seconds. The number cools down for 2 minutes from the close. A channel whose guest picked up the link is gone at once and its number free 30 seconds later. For 150 seconds the guest's token still gets the same `sealed` from `/wait`, in case the answer that carried it never arrived |
+| Freed numbers | A closed channel stays readable for 30 seconds, a sealed link nobody picked up for 150 seconds. The number cools down for 2 minutes from the close. A channel whose guest picked up the link is gone at once and its number free 30 seconds later. For 150 seconds the guest's token still gets the same `sealed` from `/wait`, in case the answer that carried it never arrived, also when the number was picked up again in that time |
 | Failed joins per address | 10 per hour block joins for 10 minutes |
 
 Addresses are counted HMAC-hashed and only in memory, with `TRUST_PROXY` deciding whether a forwarded address counts.
