@@ -77,6 +77,8 @@ Three guards that close holes found in the audit of 2026-11-07, keep them on eve
 - A GET that counts a download or returns a file stream gets `rejectHead` (`middleware/reject-head.ts`). Hono answers HEAD with the GET handler and drops the body, which counted a download and leaked the file descriptor.
 - The upgrade listener of `@hono/node-ws` is attached only through `guardUpgrades` (`lib/upgrade-guard.ts`), never with `injectWebSocket(server)`. Unguarded, one upgrade request with target `//` or a TCP reset crashed the process, and an upgrade to a download route leaked a stream. A new WebSocket route needs its path in `WEBSOCKET_PATHS` there.
 
+A WebSocket handler reads route parameters in the upgrade callback, never in `onMessage` or later. Since hono 5 the context points back at an earlier route once the handler chain returns, so `c.req.param()` in a later message comes back empty. `createWsUploadHandler` hands them to `open()` as `params` for that reason.
+
 `/api/config` lists `file` and `note` in `enabledServices` and reports file requests as `fileRequestsEnabled` and pairing as `pairEnabled`. Released CLI clients refuse a config whose `enabledServices` holds anything else, so a new service gets a field of its own there too.
 
 ## Authentication and tokens

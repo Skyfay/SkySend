@@ -6,12 +6,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 
 const rootPkg = JSON.parse(
-  readFileSync(resolve(__dirname, "../../package.json"), "utf-8"),
+  readFileSync(resolve(import.meta.dirname, "../../package.json"), "utf-8"),
 );
 
 // The API server reads .env.dev through --env-file, Vite does not. In dev the values that
 // go into index.html come from that file, and a variable set in the shell still wins.
-const devEnvFile = resolve(__dirname, "../../.env.dev");
+const devEnvFile = resolve(import.meta.dirname, "../../.env.dev");
 
 function readDevEnv(): Record<string, string | undefined> {
   const fileEnv = existsSync(devEnvFile) ? parseEnv(readFileSync(devEnvFile, "utf-8")) : {};
@@ -101,7 +101,7 @@ export default defineConfig(({ command }) => {
   },
   resolve: {
     alias: {
-      "@": resolve(__dirname, "src"),
+      "@": resolve(import.meta.dirname, "src"),
     },
   },
   build: {
