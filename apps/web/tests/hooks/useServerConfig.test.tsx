@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { ReactNode } from "react";
+import { StrictMode, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { ServerConfigProvider, useServerConfig } from "../../src/hooks/useServerConfig";
@@ -40,6 +40,15 @@ function respondWith(body: unknown, status = 200) {
     "fetch",
     vi.fn(async () => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })),
   );
+}
+
+/** Adds the JSON block the server fills into index.html. A string goes in as it is. */
+function embed(value: unknown) {
+  const script = document.createElement("script");
+  script.type = "application/json";
+  script.id = "skysend-config";
+  script.textContent = typeof value === "string" ? value : JSON.stringify(value);
+  document.head.appendChild(script);
 }
 
 const wrapper = ({ children }: { children: ReactNode }) => <ServerConfigProvider>{children}</ServerConfigProvider>;
@@ -138,6 +147,53 @@ describe("useServerConfig", () => {
     fail(new Error("too late"));
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(result.current.error).toBeNull();
+  });
+
+  it("starts with the config the server wrote into the page, without a fetch", () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    embed({ ...payload, customTitle: "Example Send", customColor: "#ff6b35" });
+    const { result } = render();
+
+    expect(result.current.loading).toBe(false);
+    expect(result.current.config?.customTitle).toBe("Example Send");
+    expect(styles()).toHaveLength(1);
+    expect(styles()[0]!.textContent).toBe(accentCss(deriveAccent("#ff6b35")));
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("fetches the config when the page still holds the placeholder", async () => {
+    respondWith({ ...payload, customTitle: "Fetched" });
+    embed("__SERVER_CONFIG__");
+    const { result } = render();
+    expect(result.current.loading).toBe(true);
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.config?.customTitle).toBe("Fetched");
+  });
+
+  it("fetches the config when the embedded one does not match the schema", async () => {
+    respondWith(payload);
+    embed({ customTitle: 42 });
+    const { result } = render();
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.config?.customTitle).toBe("SkySend");
+  });
+
+  it("injects the accent once, also when the effect runs twice", () => {
+    vi.stubGlobal("fetch", vi.fn());
+    embed({ ...payload, customColor: "#ff6b35" });
+    const { rerender } = renderHook(() => useServerConfig(), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <StrictMode>
+          <ServerConfigProvider>{children}</ServerConfigProvider>
+        </StrictMode>
+      ),
+    });
+    rerender();
+
+    expect(styles()).toHaveLength(1);
   });
 
   it("ignores a response that arrives after the provider unmounted", async () => {

@@ -27,6 +27,8 @@
     <title>__CUSTOM_TITLE__ | Encrypted File & Note Transfer</title>
     <!-- Blocking on purpose: sets the color scheme class before the first paint. -->
     <script src="/theme-init.js"></script>
+    <!-- The server writes the public config here, so the first render already has the branding. -->
+    <script type="application/json" id="skysend-config">__SERVER_CONFIG__</script>
   </head>
   <body class="min-h-screen bg-background text-foreground antialiased">
     <div id="root"></div>

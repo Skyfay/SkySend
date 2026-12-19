@@ -6,7 +6,7 @@
  */
 import { createApiClient } from "@skysend/transfer";
 
-export { ApiError } from "@skysend/transfer";
+export { ApiError, parseServerConfig } from "@skysend/transfer";
 export type {
   Ciphertext,
   CliLogin,

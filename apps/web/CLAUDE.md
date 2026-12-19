@@ -45,7 +45,7 @@ Routes: `/` upload, `/file/:id` download, `/note/:id` note, `/uploads` My Links,
 
 ## Server config
 
-`ServerConfigProvider` fetches `/api/config` once and exposes it through `useServerConfig()`. Everything the operator can configure - enabled services, size and expiry options, forced passwords, default tab, custom branding, OIDC flags - arrives that way.
+`ServerConfigProvider` exposes the server config through `useServerConfig()`. The server writes the same payload as `/api/config` into `index.html` (`<script type="application/json" id="skysend-config">`), and the provider starts from it, so the first render already carries the instance's branding and no fetch runs. Only where the placeholder is left in (the Vite dev server) does it fetch `/api/config`, and `Layout` leaves the logo and title empty until it arrives rather than flash the built-in SkySend branding. Everything the operator can configure - enabled services, size and expiry options, forced passwords, default tab, custom branding, OIDC flags - arrives that way.
 
 Never hardcode a limit or an option list that the server already sends. When the server gains a config field, add it to `configResponseSchema` in `packages/transfer/src/api.ts`, with `.optional().default(...)` so an older server does not break a newer SPA.
 
