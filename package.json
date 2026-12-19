@@ -57,7 +57,8 @@
         "eslint-plugin-import>eslint": "10",
         "eslint-plugin-jsx-a11y>eslint": "10",
         "eslint-plugin-react>eslint": "10",
-        "@hono/node-ws>@hono/node-server": "2"
+        "@hono/node-ws>@hono/node-server": "2",
+        "@hono/node-ws>hono": "5"
       }
     },
     "overrides": {

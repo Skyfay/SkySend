@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import type { Context } from "hono";
 import type { UpgradeWebSocket, WSContext } from "hono/ws";
 import { getConfig } from "./config.js";
 import { getClientIp } from "../middleware/rate-limit.js";
@@ -46,7 +45,7 @@ export interface WsUploadTarget<M> {
    */
   open(
     init: Record<string, unknown>,
-    ctx: { c: Context; ip: string },
+    ctx: { params: Record<string, string>; ip: string },
   ): Promise<
     WsUploadRefusal | { contentLength: number; meta: M; quotaReservation: QuotaReservation | null }
   >;
@@ -400,6 +399,9 @@ export function createWsUploadHandler<M>(deps: WsUploadDeps, target: WsUploadTar
   return upgradeWebSocket((c) => {
     const config = getConfig();
     const ip = getClientIp(c, config.TRUST_PROXY);
+    // Read the route parameters now. Hono resets the route of the context once the upgrade
+    // handler returns, so c.req.param() in a later message no longer sees them.
+    const params = c.req.param();
 
     // Defence-in-depth: validate Origin on the upgrade request.
     // The CORS middleware sets headers but cannot block a WS upgrade,
@@ -486,7 +488,7 @@ export function createWsUploadHandler<M>(deps: WsUploadDeps, target: WsUploadTar
           // a busy database, has to end this upload here instead of the whole process.
           let opened: Awaited<ReturnType<typeof target.open>>;
           try {
-            opened = await target.open(envelope, { c, ip });
+            opened = await target.open(envelope, { params, ip });
           } catch (err) {
             console.error("[upload-ws] Upload init failed:", describeError(err));
             sessions.delete(ws);

@@ -663,8 +663,8 @@ export function createRequestRoute({
           memory,
         },
         {
-          async open(init, { c, ip }) {
-            const id = c.req.param("id") ?? "";
+          async open(init, { params, ip }) {
+            const id = params.id ?? "";
             const parsed = wsInitSchema.safeParse(init);
             if (!parsed.success) return refuse(400, "Invalid upload headers");
             const { uploadToken, salt, contentLength, fileCount, reserveNext, hold } =
