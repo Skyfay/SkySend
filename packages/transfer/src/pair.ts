@@ -597,8 +597,8 @@ export function startPairSender(options: SendOptions): PairSender {
       }
       // Never throws: a caller only starts it, and the end tells what happened.
       sending = true;
-      events.onSending?.();
       try {
+        events.onSending?.();
         const sealed = {
           type: "sealed" as const,
           data: b64(await sealPairedLink(keys, options.link)),
