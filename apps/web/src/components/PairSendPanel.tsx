@@ -1,6 +1,15 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Clock, KeyRound, Loader2, RotateCw, ShieldCheck, TriangleAlert } from "lucide-react";
+import {
+  Check,
+  Clock,
+  Copy,
+  KeyRound,
+  Loader2,
+  RotateCw,
+  ShieldCheck,
+  TriangleAlert,
+} from "lucide-react";
 import type { PairDevice } from "@skysend/crypto";
 import type { PairSenderEnd } from "@skysend/transfer";
 import { Button } from "@/components/ui/button";
@@ -52,6 +61,17 @@ export function PairSendPanel({ link, hasPassword, onClose }: PairSendPanelProps
   const now = useNow();
   const deviceName = useDeviceName();
   const pair = usePairSender(link, true);
+  const [copied, setCopied] = useState(false);
+  // Only the code, the link stays here. For a code read out on another screen of this device.
+  const copyCode = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // No clipboard here: the code stays readable on screen.
+    }
+  };
   const { view } = pair;
 
   const endText: Record<
@@ -147,6 +167,10 @@ export function PairSendPanel({ link, hasPassword, onClose }: PairSendPanelProps
             <Button variant="outline" onClick={pair.newCode} disabled={view.connecting}>
               <RotateCw />
               {t("pair.newCode")}
+            </Button>
+            <Button variant="outline" onClick={() => void copyCode(view.code)}>
+              {copied ? <Check /> : <Copy />}
+              {copied ? t("common.copied") : t("pair.copyCode")}
             </Button>
             <Button variant="ghost" onClick={onClose}>
               {t("common.cancel")}

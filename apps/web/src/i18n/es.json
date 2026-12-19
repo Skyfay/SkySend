@@ -837,6 +837,7 @@
     "keepOpen": "Deja esta página abierta, aquí confirmas antes de que se envíe nada.",
     "passwordHint": "La contraseña de este enlace no se envía. Compártela por separado.",
     "newCode": "Nuevo código",
+    "copyCode": "Copiar código",
     "secureHint": "Los dígitos secretos se crean aquí y nunca salen de este dispositivo. El enlace viaja cifrado de extremo a extremo y resistente a la computación cuántica.",
     "confirmTitle": "Un dispositivo quiere recibir el enlace",
     "claimsToBe": "Dice ser",

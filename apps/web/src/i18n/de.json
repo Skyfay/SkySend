@@ -832,6 +832,7 @@
     "keepOpen": "Lassen Sie diese Seite offen, Sie bestätigen danach hier, bevor etwas gesendet wird.",
     "passwordHint": "Das Passwort dieses Shares geht nicht mit. Teilen Sie es dem anderen Gerät separat mit.",
     "newCode": "Neuer Code",
+    "copyCode": "Code kopieren",
     "secureHint": "Die geheimen Ziffern entstehen hier und verlassen dieses Gerät nie. Der Link geht Ende-zu-Ende verschlüsselt und quantensicher an das andere Gerät.",
     "confirmTitle": "Ein Gerät möchte den Link empfangen",
     "claimsToBe": "Gibt sich aus als",

@@ -832,6 +832,7 @@
     "keepOpen": "Keep this page open, you confirm here before anything is sent.",
     "passwordHint": "The password of this share is not sent along. Tell it to the other device separately.",
     "newCode": "New code",
+    "copyCode": "Copy code",
     "secureHint": "The secret digits are made on this device and never leave it. The link goes to the other device end-to-end encrypted and quantum safe.",
     "confirmTitle": "A device wants to receive the link",
     "claimsToBe": "Claims to be",

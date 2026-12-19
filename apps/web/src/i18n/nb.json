@@ -837,6 +837,7 @@
     "keepOpen": "La denne siden være åpen, du bekrefter her før noe sendes.",
     "passwordHint": "Passordet til delingen sendes ikke med. Del det separat.",
     "newCode": "Ny kode",
+    "copyCode": "Kopier kode",
     "secureHint": "De hemmelige sifrene lages her og forlater aldri enheten. Lenken går ende-til-ende-kryptert og kvantesikker til den andre enheten.",
     "confirmTitle": "En enhet vil motta lenken",
     "claimsToBe": "Utgir seg for å være",

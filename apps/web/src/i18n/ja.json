@@ -634,7 +634,8 @@
       "pair.problems.too_long.title",
       "pair.problems.too_long.text",
       "pair.sending",
-      "pair.sendingText"
+      "pair.sendingText",
+      "pair.copyCode"
     ],
     "_contributorNote": "このファイルはAIによる初期翻訳です。日本語として自然になるよう確認しています。修正は歓迎します。"
   },
@@ -1471,6 +1472,7 @@
     "keepOpen": "このページを開いたままにしてください。送信前にここで確認します。",
     "passwordHint": "この共有のパスワードは送信されません。別の方法で伝えてください。",
     "newCode": "新しいコード",
+    "copyCode": "コードをコピー",
     "secureHint": "秘密の数字はこのデバイスで生成され、外に出ることはありません。リンクはエンドツーエンド暗号化され、量子コンピュータにも耐える方式で送られます。",
     "confirmTitle": "デバイスがリンクの受け取りを求めています",
     "claimsToBe": "名乗っている端末",

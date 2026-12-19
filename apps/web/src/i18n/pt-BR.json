@@ -485,7 +485,8 @@
       "pair.problems.too_long.title",
       "pair.problems.too_long.text",
       "pair.sending",
-      "pair.sendingText"
+      "pair.sendingText",
+      "pair.copyCode"
     ],
     "_contributorNote": "Tradução para Português do Brasil (pt-BR) criada seguindo as convenções do projeto. Revisão por falante nativo recomendada."
   },
@@ -1322,6 +1323,7 @@
     "keepOpen": "Mantenha esta página aberta, você confirma aqui antes de qualquer envio.",
     "passwordHint": "A senha deste compartilhamento não é enviada. Informe-a separadamente.",
     "newCode": "Novo código",
+    "copyCode": "Copiar código",
     "secureHint": "Os dígitos secretos são criados aqui e nunca saem deste dispositivo. O link vai criptografado de ponta a ponta e resistente a computação quântica.",
     "confirmTitle": "Um dispositivo quer receber o link",
     "claimsToBe": "Diz ser",

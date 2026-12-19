@@ -901,6 +901,7 @@
     "keepOpen": "Nie zamykaj tej strony, tu potwierdzisz, zanim cokolwiek zostanie wysłane.",
     "passwordHint": "Hasło tego udostępnienia nie jest wysyłane. Przekaż je osobno.",
     "newCode": "Nowy kod",
+    "copyCode": "Kopiuj kod",
     "secureHint": "Tajne cyfry powstają tutaj i nigdy nie opuszczają tego urządzenia. Link trafia na drugie urządzenie szyfrowany end-to-end i odporny na komputery kwantowe.",
     "confirmTitle": "Urządzenie chce odebrać link",
     "claimsToBe": "Podaje się za",

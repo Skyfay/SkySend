@@ -837,6 +837,7 @@
     "keepOpen": "Laat deze pagina open, je bevestigt hier voordat er iets wordt verzonden.",
     "passwordHint": "Het wachtwoord van deze share gaat niet mee. Deel het apart.",
     "newCode": "Nieuwe code",
+    "copyCode": "Code kopiëren",
     "secureHint": "De geheime cijfers ontstaan hier en verlaten dit apparaat nooit. De link gaat end-to-end versleuteld en kwantumveilig naar het andere apparaat.",
     "confirmTitle": "Een apparaat wil de link ontvangen",
     "claimsToBe": "Geeft zich uit als",

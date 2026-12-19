@@ -837,6 +837,7 @@
     "keepOpen": "Pidä tämä sivu auki, vahvistat täällä ennen kuin mitään lähetetään.",
     "passwordHint": "Jaon salasanaa ei lähetetä mukana. Kerro se erikseen.",
     "newCode": "Uusi koodi",
+    "copyCode": "Kopioi koodi",
     "secureHint": "Salaiset numerot syntyvät täällä eivätkä koskaan poistu laitteelta. Linkki kulkee päästä päähän salattuna ja kvanttiturvallisesti toiselle laitteelle.",
     "confirmTitle": "Laite haluaa vastaanottaa linkin",
     "claimsToBe": "Ilmoittaa olevansa",

@@ -837,6 +837,7 @@
     "keepOpen": "Gardez cette page ouverte, vous confirmerez ici avant tout envoi.",
     "passwordHint": "Le mot de passe de ce partage n'est pas envoyé. Communiquez-le séparément.",
     "newCode": "Nouveau code",
+    "copyCode": "Copier le code",
     "secureHint": "Les chiffres secrets sont créés ici et ne quittent jamais cet appareil. Le lien part chiffré de bout en bout et résistant au quantique.",
     "confirmTitle": "Un appareil veut recevoir le lien",
     "claimsToBe": "Se présente comme",
