@@ -882,7 +882,7 @@
     "receiveText": "El otro dispositivo muestra el código en cuanto alguien elige allí Enviar a otro dispositivo.",
     "receivedTitle": "Enlace recibido",
     "codeLabel": "Código del otro dispositivo",
-    "codeHelp": "11 dígitos, los guiones se ponen solos. El último dígito detecta errores de escritura.",
+    "codeHelp": "{{digits}} dígitos, los guiones se ponen solos. El último dígito detecta errores de escritura.",
     "connect": "Conectar",
     "connectingTitle": "Estableciendo conexión segura",
     "connectingText": "El código se comprueba sin salir de este dispositivo.",
@@ -894,7 +894,11 @@
     "problems": {
       "incomplete": {
         "title": "Incompleto.",
-        "text": "Un código tiene 11 dígitos. No se envió nada."
+        "text": "Un código tiene {{digits}} dígitos. No se envió nada."
+      },
+      "too_long": {
+        "title": "Demasiado largo.",
+        "text": "Un código tiene {{digits}} dígitos. Comprueba cuál se escribió dos veces."
       },
       "checksum": {
         "title": "¿Errata?",
@@ -902,7 +906,7 @@
       },
       "invalid": {
         "title": "No es un código.",
-        "text": "Un código solo tiene dígitos, como 007-8173-5091. No se envió nada."
+        "text": "Un código solo tiene dígitos, como {{example}}. No se envió nada."
       },
       "code_invalid": {
         "title": "Ningún código activo.",

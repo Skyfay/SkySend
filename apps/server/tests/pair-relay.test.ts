@@ -1,5 +1,10 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
-import { createPairRelay, networkOf, PAIR_LIMITS } from "../src/lib/pair-channels.js";
+import {
+  createPairRelay,
+  networkOf,
+  PAIR_LIMITS,
+  pairLimitsFor,
+} from "../src/lib/pair-channels.js";
 
 // The in-memory state machine of the pairing relay, driven with a fake clock.
 
@@ -75,7 +80,7 @@ describe("pair relay numbers", () => {
   });
 
   it("refuses more open channels per network than the limit, from any of its addresses", () => {
-    const s = setup({ maxOpenPerNet: 4 });
+    const s = setup({ maxHeldPerNet: 4 });
     const refused = { ok: false, error: "rate_limited" };
     const create = (ip: string) => s.relay.create(ip, { suite: 1, sid: SID, origin: ORIGIN });
     for (let i = 0; i < 3; i++) s.open("10.0.0.1");
@@ -179,11 +184,36 @@ describe("pair relay messages", () => {
     expect(s.relay.send(channel, guest, "sealed", "x")).toBe("wrong_state");
     expect(s.relay.send(channel, hostToken, "sealed", "s")).toBeNull();
     expect(await s.next(channel, guest)).toEqual({ type: "sealed", data: "s" });
-    // Done: the channel is gone for new devices, and the number stays blocked.
+    // The guest has the link: the code was used, so the number is free at once.
     expect(s.relay.peek("10.0.0.3", channel)).toEqual({ ok: false, error: "code_invalid" });
-    s.advance(PAIR_LIMITS.drainMs);
     expect(s.relay.send(channel, hostToken, "cancel")).toBe("forbidden");
+    expect(s.open("10.0.0.4").channel).toBe(channel);
+  });
+
+  it("frees the number the moment a waiting guest gets the link and ends the host's poll", async () => {
+    const s = setup({ waitMs: 10_000 });
+    const { channel, hostToken } = s.open();
+    const guest = await toConfirming(s, channel, hostToken);
+    const guestPoll = s.relay.wait(channel, guest);
+    const hostPoll = s.relay.wait(channel, hostToken);
+    if (typeof guestPoll === "string" || typeof hostPoll === "string") throw new Error();
+    expect(s.relay.send(channel, hostToken, "sealed", "s")).toBeNull();
+    expect(await guestPoll).toEqual({ type: "sealed", data: "s" });
+    expect(await hostPoll).toEqual({ type: "closed" });
+    expect(s.relay.peek("10.0.0.3", channel)).toEqual({ ok: false, error: "code_invalid" });
+    expect(s.open("10.0.0.4").channel).toBe(channel);
+  });
+
+  it("keeps the number of a link nobody picked up for the drain time and the cooldown", async () => {
+    const s = setup();
+    const { channel, hostToken } = s.open();
+    await toConfirming(s, channel, hostToken);
+    expect(s.relay.send(channel, hostToken, "sealed", "s")).toBeNull();
     expect(s.open("10.0.0.4").channel).not.toBe(channel);
+    s.advance(PAIR_LIMITS.drainMs);
+    expect(s.open("10.0.0.5").channel).not.toBe(channel);
+    s.advance(PAIR_LIMITS.cooldownMs);
+    expect(s.open("10.0.0.6").channel).toBe(channel);
   });
 
   it("refuses an unknown token", () => {
@@ -368,6 +398,88 @@ describe("pair relay deadlines", () => {
       type: "msg1",
       data: "m1",
       attempt: 1,
+    });
+  });
+});
+
+describe("pair relay numbers held per network", () => {
+  it("counts numbers in drain time and cooldown against the network that held them", () => {
+    const s = setup({ maxHeldPerNet: 4 });
+    // Open and cancel at once, each from another /64 of one /48: the numbers stay held.
+    for (let i = 0; i < 4; i++) {
+      const { channel, hostToken } = s.open(`2001:db8:1:${i}::/64`);
+      expect(s.relay.send(channel, hostToken, "cancel")).toBeNull();
+    }
+    expect(s.relay.create("2001:db8:1:9::/64", { suite: 1, sid: SID, origin: ORIGIN })).toEqual({
+      ok: false,
+      error: "rate_limited",
+    });
+    s.advance(PAIR_LIMITS.drainMs);
+    expect(s.relay.create("2001:db8:1:9::/64", { suite: 1, sid: SID, origin: ORIGIN })).toEqual({
+      ok: false,
+      error: "rate_limited",
+    });
+    // Another network is not affected.
+    expect(s.open("2001:db8:2:1::/64").channel).toBeGreaterThan(0);
+    s.advance(PAIR_LIMITS.cooldownMs);
+    expect(s.open("2001:db8:1:9::/64").channel).toBeGreaterThan(0);
+  });
+
+  it("cannot use up every number by opening and cancelling from one /48", () => {
+    const s = setup();
+    let refused = 0;
+    // Eight creates a second for ten minutes, each from a fresh /64, as in audit run-8.
+    for (let i = 0; i < 4800; i++) {
+      const r = s.relay.create(`2001:db8:1:${(i % 4096).toString(16)}::/64`, {
+        suite: 1,
+        sid: SID,
+        origin: ORIGIN,
+      });
+      if (r.ok) s.relay.send(r.value.channel, r.value.hostToken, "cancel");
+      else refused++;
+      if (i % 8 === 7) s.advance(1000);
+    }
+    expect(refused).toBeGreaterThan(4000);
+    // Somebody else still gets a channel.
+    expect(s.open("198.51.100.7").channel).toBeGreaterThan(0);
+  });
+
+  it("limits new channels per network", () => {
+    const s = setup({ maxHeldPerNet: 1000 });
+    for (let i = 0; i < PAIR_LIMITS.createPerNet.max; i++) s.open(`10.1.1.${i + 1}`);
+    expect(s.relay.create("10.1.1.200", { suite: 1, sid: SID, origin: ORIGIN })).toEqual({
+      ok: false,
+      error: "rate_limited",
+    });
+    expect(s.open("10.1.2.1").channel).toBeGreaterThan(0);
+  });
+});
+
+describe("pair relay channel length", () => {
+  it("derives the numbers and limits from the digits of the channel", () => {
+    expect(pairLimitsFor(2)).toEqual({ maxChannel: 99, maxOpenGlobal: 79, maxHeldPerNet: 10 });
+    expect(pairLimitsFor(3)).toEqual({ maxChannel: 999, maxOpenGlobal: 799, maxHeldPerNet: 30 });
+    expect(pairLimitsFor(5).maxChannel).toBe(99_999);
+    expect(() => pairLimitsFor(1)).toThrow();
+    expect(() => pairLimitsFor(6)).toThrow();
+  });
+
+  it("hands out numbers up to 99 with two digits and then reports full", () => {
+    const relay = createPairRelay({
+      channelDigits: 2,
+      limits: { maxOpenGlobal: 1000, maxOpenPerIp: 1000, maxHeldPerNet: 1000 },
+    });
+    expect(relay.channelDigits).toBe(2);
+    const numbers: number[] = [];
+    for (let i = 0; i < 99; i++) {
+      const r = relay.create(`10.${i}.0.1`, { suite: 1, sid: SID, origin: ORIGIN });
+      if (!r.ok) throw new Error(r.error);
+      numbers.push(r.value.channel);
+    }
+    expect(Math.max(...numbers)).toBe(99);
+    expect(relay.create("10.200.0.1", { suite: 1, sid: SID, origin: ORIGIN })).toEqual({
+      ok: false,
+      error: "full",
     });
   });
 });

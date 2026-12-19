@@ -882,7 +882,7 @@
     "receiveText": "L'altro dispositivo mostra il codice appena qualcuno sceglie Invia a un altro dispositivo.",
     "receivedTitle": "Link ricevuto",
     "codeLabel": "Codice dall'altro dispositivo",
-    "codeHelp": "11 cifre, i trattini vengono inseriti da soli. L'ultima cifra rileva gli errori di battitura.",
+    "codeHelp": "{{digits}} cifre, i trattini vengono inseriti da soli. L'ultima cifra rileva gli errori di battitura.",
     "connect": "Collega",
     "connectingTitle": "Connessione sicura in corso",
     "connectingText": "Il codice viene verificato senza lasciare questo dispositivo.",
@@ -894,7 +894,11 @@
     "problems": {
       "incomplete": {
         "title": "Incompleto.",
-        "text": "Un codice ha 11 cifre. Non è stato inviato nulla."
+        "text": "Un codice ha {{digits}} cifre. Non è stato inviato nulla."
+      },
+      "too_long": {
+        "title": "Troppo lungo.",
+        "text": "Un codice ha {{digits}} cifre. Controlla quale è stata digitata due volte."
       },
       "checksum": {
         "title": "Errore di battitura?",
@@ -902,7 +906,7 @@
       },
       "invalid": {
         "title": "Non è un codice.",
-        "text": "Un codice ha solo cifre, come 007-8173-5091. Non è stato inviato nulla."
+        "text": "Un codice ha solo cifre, come {{example}}. Non è stato inviato nulla."
       },
       "code_invalid": {
         "title": "Nessun codice attivo.",

@@ -24,6 +24,8 @@ export function createConfigRoute({ quota }: ConfigRouteOptions = {}) {
       fileRequestsEnabled: config.ENABLED_SERVICES.includes("request"),
       // Device pairing, a field of its own for the same reason (PAIRING_ENABLED).
       pairEnabled: config.PAIRING_ENABLED,
+      // Every pairing code of this instance has a channel of this many digits.
+      pairChannelDigits: config.PAIRING_CHANNEL_DIGITS,
       // File configuration
       fileMaxSize: config.FILE_MAX_SIZE,
       fileMaxFilesPerUpload: config.FILE_MAX_FILES_PER_UPLOAD,

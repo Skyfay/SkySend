@@ -36,7 +36,7 @@ A code someone else saw over your shoulder or heard on the phone is the one case
 
 ## Wrong Codes and Typos
 
-- A code is always 11 digits, three for the channel, seven secret ones and a check digit. The field sets the hyphens by itself, and a code with a digit missing or one too many is refused as incomplete before anything is sent.
+- A code is a channel number, seven secret digits and a check digit, 11 digits in all unless the operator changed the length of the channel. Every code of an instance has the same length. The field sets the hyphens by itself, and a code with a digit missing or one too many is refused before anything is sent.
 - The last digit is a check digit. A typo of one digit, or two digits swapped, is caught on the receiving device before anything is sent, and costs no attempt.
 - A wrong code that passes the check counts as a failed attempt. The sending device then shows a new code, so every attempt meets a fresh one, and the old code stops working.
 - After 10 failed attempts the pairing closes.
@@ -54,8 +54,8 @@ Both devices have to use the same address of the instance. A browser on `https:/
 
 ## For Operators
 
-Pairing is on by default and needs no setup. `PAIRING_ENABLED=false` turns it off, which hides the buttons and the Receive link, see the [environment variables](/user-guide/configuration/environment-variables).
+Pairing is on by default and needs no setup. `PAIRING_ENABLED=false` turns it off, which hides the buttons and the Receive link. `PAIRING_CHANNEL_DIGITS` sets the length of the channel at the start of a code, 3 unless set, which allows about 800 pairings at once. 2 makes codes one digit shorter and allows about 80. See the [environment variables](/user-guide/configuration/environment-variables).
 
-The relay keeps channels in memory only, nothing goes into the database. It limits what one address can do: 3 open codes (30 per network, 800 on the instance), 10 new codes, 60 lookups and 20 connection attempts per 10 minutes, and 10 failed attempts within an hour block new attempts for 10 minutes. Behind a reverse proxy, set `TRUST_PROXY` so these limits count real client addresses.
+The relay keeps channels in memory only, nothing goes into the database. It limits what one address can do: 3 open codes (30 per network, 800 on the instance with three digit channels), 10 new codes, 60 lookups and 20 connection attempts per 10 minutes, and 10 failed attempts within an hour block new attempts for 10 minutes. Behind a reverse proxy, set `TRUST_PROXY` so these limits count real client addresses.
 
 The relay endpoints are described in the [Device Pairing API](/developer-guide/api/pairing).

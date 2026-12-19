@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, Copy, Loader2, Lock, MonitorSmartphone, TriangleAlert } from "lucide-react";
-import { PAIR_CODE_DIGITS } from "@skysend/crypto";
+import { formatPairCode, PAIR_CHANNEL_DIGITS, pairCodeDigits } from "@skysend/crypto";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 /** Problems the person can fix right here, shown as a warning, not an error. */
 const WARNINGS = new Set<PairReceiveProblem>([
   "incomplete",
+  "too_long",
   "checksum",
   "invalid",
   "expired",
@@ -34,6 +35,10 @@ export function PairPage() {
   const { config } = useServerConfig();
   const { state, submit, cancel } = usePairReceiver();
   const [input, setInput] = useState("");
+  // Every code of this instance has a channel of this many digits.
+  const channelDigits = config?.pairChannelDigits ?? PAIR_CHANNEL_DIGITS;
+  const codeDigits = pairCodeDigits(channelDigits);
+  const example = formatPairCode(7, "8173509", channelDigits);
   const [copied, setCopied] = useState(false);
 
   if (config && !config.pairEnabled) {
@@ -44,7 +49,7 @@ export function PairPage() {
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    void submit(input);
+    void submit(input, channelDigits);
   };
 
   const copy = async () => {
@@ -58,7 +63,9 @@ export function PairPage() {
     }
   };
 
-  const problem = state.phase === "enter" ? state.problem : null;
+  const digits = input.replace(/\D/g, "").length;
+  // One digit too many shows at once, the button stays off until exactly a code is there.
+  const problem = state.phase !== "enter" ? null : digits > codeDigits ? "too_long" : state.problem;
   const expectedHost =
     state.phase === "enter" && state.expectedOrigin ? new URL(state.expectedOrigin).host : "";
 
@@ -84,7 +91,11 @@ export function PairPage() {
                 <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>
                   <b>{t(`pair.problems.${problem}.title`)}</b>{" "}
-                  {t(`pair.problems.${problem}.text`, { host: expectedHost })}
+                  {t(`pair.problems.${problem}.text`, {
+                    host: expectedHost,
+                    digits: codeDigits,
+                    example,
+                  })}
                 </span>
               </p>
             )}
@@ -95,18 +106,15 @@ export function PairPage() {
               autoComplete="off"
               spellCheck={false}
               autoFocus
-              placeholder="007-8173-5091"
+              placeholder={example}
               value={input}
-              onChange={(e) => setInput(formatCodeInput(e.target.value))}
+              onChange={(e) => setInput(formatCodeInput(e.target.value, channelDigits))}
               className="h-16 rounded-2xl text-center font-mono text-2xl font-semibold tracking-widest sm:text-[28px]"
             />
-            <p className="text-xs leading-relaxed text-muted-foreground">{t("pair.codeHelp")}</p>
-            <Button
-              type="submit"
-              size="lg"
-              className="w-full"
-              disabled={input.replace(/\D/g, "").length < PAIR_CODE_DIGITS}
-            >
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              {t("pair.codeHelp", { digits: codeDigits })}
+            </p>
+            <Button type="submit" size="lg" className="w-full" disabled={digits !== codeDigits}>
               {t("pair.connect")}
             </Button>
           </form>

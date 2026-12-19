@@ -882,7 +882,7 @@
     "receiveText": "Den andre enheten viser koden så snart noen der velger Send til en annen enhet.",
     "receivedTitle": "Lenke mottatt",
     "codeLabel": "Kode fra den andre enheten",
-    "codeHelp": "11 sifre, bindestrekene settes automatisk. Det siste sifferet fanger opp skrivefeil.",
+    "codeHelp": "{{digits}} sifre, bindestrekene settes automatisk. Det siste sifferet fanger opp skrivefeil.",
     "connect": "Koble til",
     "connectingTitle": "Sikker tilkobling opprettes",
     "connectingText": "Koden kontrolleres uten å forlate enheten.",
@@ -894,7 +894,11 @@
     "problems": {
       "incomplete": {
         "title": "Ufullstendig.",
-        "text": "En kode har 11 sifre. Ingenting ble sendt."
+        "text": "En kode har {{digits}} sifre. Ingenting ble sendt."
+      },
+      "too_long": {
+        "title": "For lang.",
+        "text": "En kode har {{digits}} sifre. Sjekk hvilket som ble skrevet to ganger."
       },
       "checksum": {
         "title": "Skrivefeil?",
@@ -902,7 +906,7 @@
       },
       "invalid": {
         "title": "Ingen kode.",
-        "text": "En kode har bare sifre, som 007-8173-5091. Ingenting ble sendt."
+        "text": "En kode har bare sifre, som {{example}}. Ingenting ble sendt."
       },
       "code_invalid": {
         "title": "Ingen aktiv kode.",

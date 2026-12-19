@@ -27,11 +27,11 @@ B: POST /api/pair/wait        -> sealed
 
 ## POST /api/pair
 
-Opens a channel. Body: `{ "suite": 1, "sid": "<16 bytes>", "origin": "https://send.example.com" }`. `origin` is the origin the sending device uses, which the receiving device compares with its own.
+Opens a channel. Body: `{ "suite": 1, "sid": "<16 bytes>", "origin": "https://send.example.com" }`. `origin` is the origin the sending device uses, which the receiving device compares with its own. `channelDigits` is `PAIRING_CHANNEL_DIGITS`, the length of the channel in the code, which `/api/config` reports as `pairChannelDigits` for the receiving device.
 
 | Status | Body |
 | --- | --- |
-| `200` | `{ "channel": 7, "hostToken": "...", "expiresAt": 1765000000000 }` |
+| `200` | `{ "channel": 7, "hostToken": "...", "expiresAt": 1765000000000, "channelDigits": 3 }` |
 | `409` | `suite_mismatch`, a client of another release |
 | `429` | `rate_limited`, with `Retry-After` |
 | `503` | `full`, too many open channels on the instance, with `Retry-After` |
@@ -52,7 +52,7 @@ Body: `{ "channel", "type", "data"?, "attempt"? }`, with the token header.
 | --- | --- | --- | --- |
 | `msg2` | host | 1694 bytes, and the `attempt` of the msg1 it answers | `204` |
 | `msg3` | guest | 1662 bytes | `204` |
-| `sealed` | host | 1052 bytes, the link | `204`, the channel is done |
+| `sealed` | host | 1052 bytes, the link | `204`, the channel is done. Its number is free once the guest picked the link up |
 | `reject` | host | | `204`, the channel closes |
 | `fail` | host | the new `sid`, 16 bytes | `{ "failures", "maxFailures", "closed", "expiresAt" }` |
 | `rotate` | host | the new `sid`, 16 bytes | `{ "expiresAt" }`, a new code while nobody connects |
@@ -84,10 +84,11 @@ Body: `{ "channel" }`, with the token header. A long poll that answers with the 
 | Channel lifetime | 15 minutes |
 | Failed attempts per channel | 10, then the channel closes |
 | Per client address | 3 open channels, 10 new channels, 60 peeks and 20 joins per 10 minutes |
-| Per network (IPv4 /24, IPv6 /48) | 30 open channels |
-| Per instance | 800 open channels, numbered 1 to 999 (three digits in the code) |
+| Per network (IPv4 /24, IPv6 /48) | 30 numbers held (10 with two digit channels), open, draining or cooling down, and 60 new channels per 10 minutes |
+| Per instance | Four in five of the numbers open at once: 799 of 1 to 999 with three digit channels (`PAIRING_CHANNEL_DIGITS`), 79 of 1 to 99 with two |
+| Freed numbers | A closed channel stays readable for 30 seconds, then its number cools down for 2 minutes from the close. A channel whose guest picked up the link frees its number at once |
 | Failed joins per address | 10 per hour block joins for 10 minutes |
 
 Addresses are counted HMAC-hashed and only in memory, with `TRUST_PROXY` deciding whether a forwarded address counts.
 
-The sending device does not rely on the server for the limits that bound guessing. It counts the wrong codes itself and ends after 10, and runs the code, confirmation and channel deadlines on its own clock, using the `expiresAt` of the server for nothing. A server that kept a channel open or a code valid longer would otherwise get more guesses. It checks those deadlines again before it answers a `msg1`, ignores a `msg3` that comes more than 30 seconds after its `msg2`, and cuts a long poll after 35 seconds, so a poll the server holds back cannot stretch them. The long poll of the sending device survives network errors, a `429` and server errors and ends only on `403` or `404`. The receiving device accepts only a plain origin in the `peek` answer.
+The sending device does not rely on the server for the limits that bound guessing. It counts the wrong codes itself and ends after 10, and runs the code, confirmation and channel deadlines on its own clock, using the `expiresAt` of the server for nothing. A server that kept a channel open or a code valid longer would otherwise get more guesses. It checks those deadlines again before it answers a `msg1`, ignores a `msg3` that comes more than 30 seconds after its `msg2`, and cuts a long poll after 35 seconds, so a poll the server holds back cannot stretch them. The long polls of both devices survive network errors, a `429` and server errors and end only on `403` or `404`, the receiving device once its step has waited longer than the relay would. The receiving device accepts only a plain origin in the `peek` answer.

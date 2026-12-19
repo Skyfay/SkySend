@@ -334,7 +334,7 @@ api.route("/inbox", createInboxRoute({ storage, lockout: passwordLockout }));
 
 // Device pairing relay. The route carries its PAIRING_ENABLED guard itself. Channels live in
 // memory only, the sweep applies their deadlines and frees numbers after the cooldown.
-const pairRelay = createPairRelay();
+const pairRelay = createPairRelay({ channelDigits: config.PAIRING_CHANNEL_DIGITS });
 setInterval(() => pairRelay.sweep(), 1000).unref();
 api.route("/pair", createPairRoute(pairRelay));
 

@@ -1,6 +1,6 @@
 /**
  * Device pairing (issue #132), the flow on top of the PAKE in @skysend/crypto and the relay
- * routes of the server: the sending device shows a code like 7-8173-5091 and the receiving one
+ * routes of the server: the sending device shows a code like 007-8173-5091 and the receiving one
  * types it, then gets the share link, end-to-end encrypted. Shared by the web app and the CLI.
  *
  * ML-KEM-1024 is handed in (`kem`), like the fetch of the API client, so this package keeps to
@@ -68,6 +68,61 @@ export class PairingError extends Error {
 
 const b64 = (bytes: Uint8Array) => toBase64url(bytes);
 const bytes = (text: string | undefined) => fromBase64url(text ?? "");
+
+/** A long poll the server holds longer than its 25 seconds is cut and polled again. */
+const POLL_TIMEOUT_MS = 35_000;
+/** Waits between two long polls after a network error, the last one repeats. */
+const RETRY_MS = [1_000, 2_000, 4_000, 8_000];
+
+/** Waits, or less when the signal aborts. */
+function pause(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal?.aborted) return resolve();
+    const done = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    signal?.addEventListener("abort", done, { once: true });
+  });
+}
+
+/**
+ * One long poll, cut after POLL_TIMEOUT_MS or when `outer` aborts. Its own controller instead
+ * of `AbortSignal.any`, which Safari only has since 17.4.
+ */
+async function poll<T>(wait: (signal: AbortSignal) => Promise<T>, outer?: AbortSignal): Promise<T> {
+  const cut = new AbortController();
+  const stop = () => cut.abort();
+  if (outer?.aborted) stop();
+  outer?.addEventListener("abort", stop, { once: true });
+  const timer = setTimeout(stop, POLL_TIMEOUT_MS);
+  try {
+    return await wait(cut.signal);
+  } finally {
+    clearTimeout(timer);
+    outer?.removeEventListener("abort", stop);
+  }
+}
+
+/**
+ * Whether this runtime has X25519 in Web Crypto, which the handshake needs. Older browsers
+ * (Chrome before 133, Firefox ESR 128) lack it.
+ */
+export async function pairingSupported(): Promise<boolean> {
+  try {
+    await crypto.subtle.generateKey({ name: "X25519" }, false, ["deriveBits"]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** 403 and 404: the channel or this device's place in it is gone. */
+function isGone(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 403 || error.status === 404);
+}
 
 /**
  * Whether a link is something pairing may hand over: a file or note link of the same instance,
@@ -152,6 +207,7 @@ export interface ReceiveOptions {
   signal?: AbortSignal;
   /** Progress for the screen: connecting, then waiting for the person on the other device. */
   onStatus?: (status: "connecting" | "confirming") => void;
+  now?: () => number;
 }
 
 /**
@@ -160,6 +216,7 @@ export interface ReceiveOptions {
  */
 export async function receivePairedLink(options: ReceiveOptions): Promise<string> {
   const { api, code, signal } = options;
+  const now = options.now ?? Date.now;
   try {
     options.onStatus?.("connecting");
     const peek = await api.pairPeek(code.channel);
@@ -187,9 +244,24 @@ export async function receivePairedLink(options: ReceiveOptions): Promise<string
     });
 
     let keys: PairKeys | null = null;
+    let retries = 0;
+    let lastHeard = now();
     for (;;) {
       signal?.throwIfAborted();
-      const event = await api.pairWait(code.channel, token, signal);
+      let event: Awaited<ReturnType<typeof api.pairWait>>;
+      try {
+        event = await poll((cut) => api.pairWait(code.channel, token, cut), signal);
+        retries = 0;
+        lastHeard = now();
+      } catch (error) {
+        signal?.throwIfAborted();
+        // Offline for a moment or a sleeping screen: the relay keeps the queue, poll again
+        // until its own deadline for this step (msg2, or the person's decision) has passed.
+        const patience = keys ? PAIR_CONFIRM_MS + 30_000 : 90_000;
+        if (isGone(error) || now() - lastHeard > patience) throw error;
+        await pause(RETRY_MS[Math.min(retries++, RETRY_MS.length - 1)]!, signal);
+        continue;
+      }
       if (event.type === "none") continue;
       if (event.type === "msg2" && !keys) {
         const done = await receiverFinish(start.state, bytes(event.data), options.device);
@@ -223,21 +295,6 @@ export async function receivePairedLink(options: ReceiveOptions): Promise<string
 }
 
 // ── Sending device (A) ─────────────────────────────────────────────────────
-
-/** Waits, or less when the signal aborts. */
-function pause(ms: number, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    const timer = setTimeout(resolve, ms);
-    signal.addEventListener(
-      "abort",
-      () => {
-        clearTimeout(timer);
-        resolve();
-      },
-      { once: true },
-    );
-  });
-}
 
 export type PairSenderEnd =
   "sent" | "rejected" | "expired" | "too_many_failures" | "cancelled" | "unavailable";
@@ -277,10 +334,6 @@ export const PAIR_MAX_FAILURES = 10;
 export const PAIR_LIFETIME_MS = 15 * 60_000;
 /** From msg2 to msg3, the relay's 10 seconds and room for a slow network. */
 const MSG3_WAIT_MS = 30_000;
-/** A long poll the server holds longer than its 25 seconds is cut and polled again. */
-const POLL_TIMEOUT_MS = 35_000;
-/** Waits between two long polls after a network error, the last one repeats. */
-const RETRY_MS = [1_000, 2_000, 4_000, 8_000];
 
 export interface PairSender {
   /** The person allowed it: seal the link and send it. */
@@ -307,6 +360,7 @@ export function startPairSender(options: SendOptions): PairSender {
   const now = options.now ?? Date.now;
   const controller = new AbortController();
   let channel = 0;
+  let channelDigits = 3;
   let token = "";
   let secret = "";
   let sid: Uint8Array = new Uint8Array(0);
@@ -317,6 +371,8 @@ export function startPairSender(options: SendOptions): PairSender {
   /** Until when msg3 may answer the msg2 this device sent. */
   let pakeUntil = 0;
   let confirmed: { keys: PairKeys; until: number } | null = null;
+  /** The sealed link is on its way: the loop's deadline for the decision no longer applies. */
+  let sending = false;
   let ended = false;
 
   const params = (): PairParams => ({
@@ -335,7 +391,7 @@ export function startPairSender(options: SendOptions): PairSender {
   }
 
   function showCode(): void {
-    events.onCode(formatPairCode(channel, secret), expiresAt);
+    events.onCode(formatPairCode(channel, secret, channelDigits), expiresAt);
   }
 
   /** A fresh code deadline from now, never past the end of the whole pairing. */
@@ -348,7 +404,7 @@ export function startPairSender(options: SendOptions): PairSender {
    * (a deadline passed, which its next event tells), offline, a proxy, a 429.
    */
   function channelGone(error: unknown): boolean {
-    return error instanceof ApiError && (error.status === 403 || error.status === 404);
+    return isGone(error);
   }
 
   async function wrongCode(): Promise<void> {
@@ -372,6 +428,8 @@ export function startPairSender(options: SendOptions): PairSender {
 
   async function onEvent(type: string, data: string | undefined, attempt = 0): Promise<void> {
     if (type === "msg1") {
+      // An honest relay sends no join while a handshake runs or the person decides.
+      if (pake || confirmed) return;
       // A poll the relay held back may bring msg1 after the code ran out: never answer it.
       if (now() >= expiresAt || now() >= endsAt) {
         await api.pairSend(channel, token, { type: "cancel" }).catch(() => undefined);
@@ -425,7 +483,9 @@ export function startPairSender(options: SendOptions): PairSender {
     } else if (type === "reset") {
       pake = null;
       events.onIdle?.();
-    } else if (type === "expired" || type === "closed") {
+    } else if ((type === "expired" || type === "closed") && !sending) {
+      // While the sealed link is on its way, `confirm` decides: the relay frees the channel
+      // the moment the guest picked the link up, which may come before the answer to the send.
       end(confirmed ? "rejected" : "expired");
     }
   }
@@ -442,7 +502,7 @@ export function startPairSender(options: SendOptions): PairSender {
         await api.pairSend(channel, token, { type: "cancel" }).catch(() => undefined);
         return end("expired");
       }
-      if (confirmed && now() >= confirmed.until) {
+      if (confirmed && !sending && now() >= confirmed.until) {
         await api.pairSend(channel, token, { type: "reject" }).catch(() => undefined);
         return end("rejected");
       }
@@ -453,12 +513,14 @@ export function startPairSender(options: SendOptions): PairSender {
       let event: Awaited<ReturnType<typeof api.pairWait>>;
       try {
         // Cut a poll held too long, so the own deadlines above run again in time.
-        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(POLL_TIMEOUT_MS)]);
-        event = await api.pairWait(channel, token, signal);
+        event = await poll((cut) => api.pairWait(channel, token, cut), controller.signal);
         retries = 0;
       } catch (error) {
         if (ended) return;
-        if (channelGone(error)) throw error;
+        if (channelGone(error)) {
+          if (sending) return;
+          throw error;
+        }
         // Offline for a moment, a phone that slept, a proxy timeout: the channel lives on.
         await pause(RETRY_MS[Math.min(retries++, RETRY_MS.length - 1)]!, controller.signal);
         continue;
@@ -470,6 +532,8 @@ export function startPairSender(options: SendOptions): PairSender {
 
   void (async () => {
     try {
+      // Checked before a channel is opened: without X25519 every guest would read "wrong code".
+      if (!(await pairingSupported())) return end("unavailable");
       secret = generatePairSecret();
       sid = generatePairSid();
       const created = await api.pairCreate({
@@ -478,6 +542,7 @@ export function startPairSender(options: SendOptions): PairSender {
         origin: options.origin,
       });
       channel = created.channel;
+      channelDigits = created.channelDigits;
       token = created.hostToken;
       // The own clock, not the server's timestamp: a server could stretch it, a wrong clock
       // on this device would compare it wrongly.
@@ -500,14 +565,36 @@ export function startPairSender(options: SendOptions): PairSender {
 
   return {
     async confirm() {
-      if (!confirmed || ended) return;
-      if (now() >= confirmed.until) {
+      if (!confirmed || ended || sending) return;
+      const { keys, until } = confirmed;
+      if (now() >= until) {
         await api.pairSend(channel, token, { type: "reject" }).catch(() => undefined);
         return end("rejected");
       }
-      const sealed = await sealPairedLink(confirmed.keys, options.link);
-      await api.pairSend(channel, token, { type: "sealed", data: b64(sealed) });
-      end("sent");
+      // Never throws: a caller only starts it, and the end tells what happened.
+      sending = true;
+      try {
+        const sealed = {
+          type: "sealed" as const,
+          data: b64(await sealPairedLink(keys, options.link)),
+        };
+        try {
+          await api.pairSend(channel, token, sealed);
+        } catch (error) {
+          // Offline for a moment or a 429: one more try while the decision still counts.
+          // A 409 (the relay's deadline passed) or a gone channel gets none.
+          if (ended || (error instanceof ApiError && error.status !== 429)) throw error;
+          await pause(RETRY_MS[0]!, controller.signal);
+          if (ended || now() >= until) throw error;
+          await api.pairSend(channel, token, sealed);
+        }
+        end("sent");
+      } catch {
+        await api.pairSend(channel, token, { type: "cancel" }).catch(() => undefined);
+        end("unavailable");
+      } finally {
+        sending = false;
+      }
     },
     async reject() {
       if (!confirmed || ended) return;

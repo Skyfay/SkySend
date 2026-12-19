@@ -87,7 +87,7 @@ export function ReceiveView({ appState, onBack, onError, initialUrl }: ReceiveVi
 
   /** A code from another device instead of a link: receive the link by pairing, then open it. */
   const receiveByCode = async (given: string) => {
-    const code = parsePairCode(given);
+    const code = parsePairCode(given, appState.config.pairChannelDigits);
     if (!code.ok) {
       setProblem(codeProblemText(code.error));
       return;

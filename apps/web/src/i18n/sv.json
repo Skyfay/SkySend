@@ -882,7 +882,7 @@
     "receiveText": "Den andra enheten visar koden så snart någon där väljer Skicka till en annan enhet.",
     "receivedTitle": "Länk mottagen",
     "codeLabel": "Kod från den andra enheten",
-    "codeHelp": "11 siffror, bindestrecken sätts automatiskt. Den sista siffran fångar skrivfel.",
+    "codeHelp": "{{digits}} siffror, bindestrecken sätts automatiskt. Den sista siffran fångar skrivfel.",
     "connect": "Anslut",
     "connectingTitle": "Säker anslutning upprättas",
     "connectingText": "Koden kontrolleras utan att lämna enheten.",
@@ -894,7 +894,11 @@
     "problems": {
       "incomplete": {
         "title": "Ofullständig.",
-        "text": "En kod har 11 siffror. Inget skickades."
+        "text": "En kod har {{digits}} siffror. Inget skickades."
+      },
+      "too_long": {
+        "title": "För lång.",
+        "text": "En kod har {{digits}} siffror. Kontrollera vilken som skrevs två gånger."
       },
       "checksum": {
         "title": "Skrivfel?",
@@ -902,7 +906,7 @@
       },
       "invalid": {
         "title": "Ingen kod.",
-        "text": "En kod har bara siffror, som 007-8173-5091. Inget skickades."
+        "text": "En kod har bara siffror, som {{example}}. Inget skickades."
       },
       "code_invalid": {
         "title": "Ingen aktiv kod.",

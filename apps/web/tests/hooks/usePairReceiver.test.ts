@@ -2,14 +2,26 @@ import { describe, expect, it } from "vitest";
 import { formatPairCode, parsePairCode } from "@skysend/crypto";
 import { formatCodeInput } from "@/hooks/usePairReceiver";
 
-// The code field sets the hyphens itself. A code is always 11 digits with a channel of three,
-// so a missing digit leaves it incomplete and never moves it into another channel.
+// The code field sets the hyphens itself. Every code of an instance has the same length, so a
+// missing or an extra digit never moves it into another channel.
 
 /** Types a value one character at a time, the way the field sees it. */
-function type(value: string): string {
+function type(value: string, channelDigits?: number): string {
   let shown = "";
-  for (const char of value) shown = formatCodeInput(shown + char);
+  for (const char of value) shown = formatCodeInput(shown + char, channelDigits);
   return shown;
+}
+
+/** Some codes, made the way a sender makes them. */
+function codes(channelDigits = 3): string[] {
+  const out: string[] = [];
+  const max = 10 ** channelDigits - 1;
+  for (let i = 0; i < 2000; i++) {
+    const channel = 1 + ((i * 7) % max);
+    const secret = String((i * 7_919_993) % 10_000_000).padStart(7, "0");
+    out.push(formatPairCode(channel, secret, channelDigits).replace(/-/g, ""));
+  }
+  return out;
 }
 
 describe("formatCodeInput", () => {
@@ -26,20 +38,42 @@ describe("formatCodeInput", () => {
     expect(formatCodeInput("００７–８１７３–５０９１")).toBe("007-8173-5091");
   });
 
-  it("drops what is no digit and stops at eleven digits", () => {
+  it("drops what is no digit and keeps a few digits past a code", () => {
     expect(formatCodeInput(" x0a07")).toBe("007");
     expect(formatCodeInput("abc")).toBe("");
-    expect(type("0078173509112345")).toBe("007-8173-5091");
+    expect(type("00781735091")).toBe("007-8173-5091");
+    expect(type("007817350911")).toBe("007-8173-50911");
+    expect(type("00781735091123456789")).toBe("007-8173-50911234");
+  });
+
+  it("sets the hyphens after the channel of the instance", () => {
+    expect(type("0781735091", 2)).toBe("07-8173-5091");
+    expect(type("0000781735091", 5)).toBe("00007-8173-5091");
   });
 
   it("never lets a missing digit land in another channel", () => {
-    for (let i = 0; i < 2000; i++) {
-      const channel = 1 + (i % 999);
-      const secret = String((i * 7_919_993) % 10_000_000).padStart(7, "0");
-      const digits = formatPairCode(channel, secret).replace(/-/g, "");
-      const at = i % digits.length;
-      const typo = digits.slice(0, at) + digits.slice(at + 1);
-      expect(parsePairCode(type(typo))).toEqual({ ok: false, error: "incomplete" });
+    for (const channelDigits of [2, 3, 5]) {
+      codes(channelDigits).forEach((digits, i) => {
+        const at = i % digits.length;
+        const typo = digits.slice(0, at) + digits.slice(at + 1);
+        expect(parsePairCode(type(typo, channelDigits), channelDigits)).toEqual({
+          ok: false,
+          error: "incomplete",
+        });
+      });
+    }
+  });
+
+  it("never lets a digit typed twice pass as a code", () => {
+    for (const channelDigits of [2, 3, 5]) {
+      codes(channelDigits).forEach((digits, i) => {
+        const at = i % (digits.length + 1);
+        const typo = digits.slice(0, at) + String(i % 10) + digits.slice(at);
+        expect(parsePairCode(type(typo, channelDigits), channelDigits)).toEqual({
+          ok: false,
+          error: "too_long",
+        });
+      });
     }
   });
 });

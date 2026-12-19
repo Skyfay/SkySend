@@ -76,6 +76,7 @@ A file request is a link you send to someone so they can upload files to you, en
 | :--- | :---: | :--- | :--- |
 | `ENABLED_SERVICES` | ❌ | `file,note,request` | Comma-separated list of enabled services: `file` for file sharing, `note` for notes, `request` for file requests. Leave one out to turn it off. Disabled services return HTTP 403 and their UI is hidden. An instance that sets this variable explicitly has to add `request` to offer file requests. |
 | `PAIRING_ENABLED` | ❌ | `true` | Device pairing: a share link goes to another device of the same instance through a short code, end-to-end encrypted. Set to `false` to remove the button, the receive page and the `/api/pair` routes. The relay keeps everything in memory and stores nothing. See [Device pairing](../device-pairing.md). |
+| `PAIRING_CHANNEL_DIGITS` | ❌ | `3` | Digits of the channel number at the start of a pairing code, `2` to `5`. Every code of the instance has the same length: `3` gives codes like `007-8173-5091` and about 800 pairings at the same time, `2` codes one digit shorter and about 80. Raise it only for an instance where that many devices pair at once. The secret part of the code stays 7 digits whatever is set. A change applies after a restart. |
 
 ## Cleanup
 

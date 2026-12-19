@@ -877,7 +877,7 @@
     "receiveText": "Den Code zeigt das andere Gerät, sobald dort jemand «An anderes Gerät senden» wählt.",
     "receivedTitle": "Link empfangen",
     "codeLabel": "Code vom anderen Gerät",
-    "codeHelp": "11 Ziffern, die Bindestriche werden automatisch gesetzt. Die letzte Ziffer fängt Tippfehler ab.",
+    "codeHelp": "{{digits}} Ziffern, die Bindestriche werden automatisch gesetzt. Die letzte Ziffer fängt Tippfehler ab.",
     "connect": "Verbinden",
     "connectingTitle": "Sichere Verbindung wird aufgebaut",
     "connectingText": "Der Code wird geprüft, ohne dass er das Gerät verlässt.",
@@ -889,7 +889,11 @@
     "problems": {
       "incomplete": {
         "title": "Unvollständig.",
-        "text": "Ein Code hat 11 Ziffern. Es wurde nichts gesendet."
+        "text": "Ein Code hat {{digits}} Ziffern. Es wurde nichts gesendet."
+      },
+      "too_long": {
+        "title": "Zu lang.",
+        "text": "Ein Code hat {{digits}} Ziffern. Prüfe, welche doppelt getippt wurde."
       },
       "checksum": {
         "title": "Tippfehler?",
@@ -897,7 +901,7 @@
       },
       "invalid": {
         "title": "Kein Code.",
-        "text": "Ein Code hat nur Ziffern, etwa 007-8173-5091. Es wurde nichts gesendet."
+        "text": "Ein Code hat nur Ziffern, etwa {{example}}. Es wurde nichts gesendet."
       },
       "code_invalid": {
         "title": "Kein aktiver Code.",

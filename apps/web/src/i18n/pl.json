@@ -946,7 +946,7 @@
     "receiveText": "Drugie urządzenie pokaże kod, gdy ktoś wybierze tam Wyślij na inne urządzenie.",
     "receivedTitle": "Link odebrany",
     "codeLabel": "Kod z drugiego urządzenia",
-    "codeHelp": "11 cyfr, myślniki wstawiają się same. Ostatnia cyfra wykrywa literówki.",
+    "codeHelp": "{{digits}} cyfr, myślniki wstawiają się same. Ostatnia cyfra wykrywa literówki.",
     "connect": "Połącz",
     "connectingTitle": "Nawiązywanie bezpiecznego połączenia",
     "connectingText": "Kod jest sprawdzany bez opuszczania tego urządzenia.",
@@ -958,7 +958,11 @@
     "problems": {
       "incomplete": {
         "title": "Niepełny.",
-        "text": "Kod ma 11 cyfr. Nic nie zostało wysłane."
+        "text": "Kod ma {{digits}} cyfr. Nic nie zostało wysłane."
+      },
+      "too_long": {
+        "title": "Za długi.",
+        "text": "Kod ma {{digits}} cyfr. Sprawdź, która została wpisana dwa razy."
       },
       "checksum": {
         "title": "Literówka?",
@@ -966,7 +970,7 @@
       },
       "invalid": {
         "title": "To nie kod.",
-        "text": "Kod składa się tylko z cyfr, np. 007-8173-5091. Nic nie wysłano."
+        "text": "Kod składa się tylko z cyfr, np. {{example}}. Nic nie wysłano."
       },
       "code_invalid": {
         "title": "Brak aktywnego kodu.",

@@ -167,6 +167,14 @@ test("a typo is caught on the device and costs no attempt", async ({
   const last = Number(code.at(-1));
   await enterCode(recipient, `${code.slice(0, -1)}${(last + 1) % 10}`);
   await expect(recipient.getByText("Typo?")).toBeVisible();
+  // A digit typed twice stays in the field and is refused, never cut off into a code.
+  const field = recipient.getByLabel("Code from the other device");
+  const digits = code.replace(/-/g, "");
+  const twice = `${digits.slice(0, 4)}${digits[3]}${digits.slice(4)}`;
+  await field.fill(twice);
+  await expect(field).toHaveValue(`${twice.slice(0, 3)}-${twice.slice(3, 7)}-${twice.slice(7)}`);
+  await expect(recipient.getByText("Too long.")).toBeVisible();
+  await expect(recipient.getByRole("button", { name: "Connect" })).toBeDisabled();
   expect(sent).toEqual([]);
   await expect(page.getByText(/Failed attempt/)).toHaveCount(0);
 });

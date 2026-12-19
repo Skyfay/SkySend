@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PAIR_CODE_DIGITS, parsePairCode } from "@skysend/crypto";
+import { PAIR_CHANNEL_DIGITS, pairCodeDigits, parsePairCode } from "@skysend/crypto";
 import {
   deviceFromUserAgent,
   PairingError,
@@ -9,7 +9,7 @@ import {
 import { pairingApi } from "@/lib/api";
 
 /** Why the code field shows a message: a local check, or how the last attempt ended. */
-export type PairReceiveProblem = "incomplete" | "checksum" | "invalid" | PairFailure;
+export type PairReceiveProblem = "incomplete" | "too_long" | "checksum" | "invalid" | PairFailure;
 
 export type PairReceiveState =
   | { phase: "enter"; problem: PairReceiveProblem | null; expectedOrigin?: string }
@@ -17,13 +17,22 @@ export type PairReceiveState =
   | { phase: "received"; link: string };
 
 /**
- * Formats what was typed as `CCC-PPPP-PPPK` while it is typed. A code is always 11 digits with
- * a channel of three, so the hyphens always go after the third and the seventh digit, and a
- * missing digit leaves the code incomplete instead of moving it into another channel.
+ * Formats what was typed as `CCC-PPPP-PPPK` while it is typed. Every code of an instance has
+ * the same length, its channel `channelDigits` long (from /api/config), so the hyphens always
+ * go at the same places. A missing digit leaves the code incomplete and an extra one stays in
+ * the last group, so neither moves the code into another channel. A few digits past a code are
+ * kept, so one typed twice is seen and not cut off.
  */
-export function formatCodeInput(value: string): string {
-  const digits = value.normalize("NFKC").replace(/\D/g, "").slice(0, PAIR_CODE_DIGITS);
-  return [digits.slice(0, 3), digits.slice(3, 7), digits.slice(7)].filter(Boolean).join("-");
+export function formatCodeInput(
+  value: string,
+  channelDigits: number = PAIR_CHANNEL_DIGITS,
+): string {
+  const max = pairCodeDigits(channelDigits) + 4;
+  const digits = value.normalize("NFKC").replace(/\D/g, "").slice(0, max);
+  const split = channelDigits + 4;
+  return [digits.slice(0, channelDigits), digits.slice(channelDigits, split), digits.slice(split)]
+    .filter(Boolean)
+    .join("-");
 }
 
 /**
@@ -36,22 +45,20 @@ export function usePairReceiver() {
 
   useEffect(() => () => abort.current?.abort(), []);
 
-  const submit = useCallback(async (input: string) => {
-    const parsed = parsePairCode(input);
+  const submit = useCallback(async (input: string, channelDigits: number) => {
+    const parsed = parsePairCode(input, channelDigits);
     if (!parsed.ok) {
       const problem =
-        parsed.error === "checksum"
-          ? "checksum"
-          : parsed.error === "invalid"
-            ? "invalid"
-            : "incomplete";
+        parsed.error === "checksum" || parsed.error === "invalid" || parsed.error === "too_long"
+          ? parsed.error
+          : "incomplete";
       setState({ phase: "enter", problem });
       return;
     }
     abort.current?.abort();
     const controller = new AbortController();
     abort.current = controller;
-    const code = formatCodeInput(input);
+    const code = formatCodeInput(input, channelDigits);
     setState({ phase: "connecting", code });
     try {
       const { pairKem } = await import("@/lib/pair-kem");

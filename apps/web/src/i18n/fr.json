@@ -882,7 +882,7 @@
     "receiveText": "L'autre appareil affiche le code dès que quelqu'un y choisit Envoyer vers un autre appareil.",
     "receivedTitle": "Lien reçu",
     "codeLabel": "Code de l'autre appareil",
-    "codeHelp": "11 chiffres, les tirets s'ajoutent tout seuls. Le dernier chiffre détecte les fautes de frappe.",
+    "codeHelp": "{{digits}} chiffres, les tirets s'ajoutent tout seuls. Le dernier chiffre détecte les fautes de frappe.",
     "connect": "Connecter",
     "connectingTitle": "Connexion sécurisée en cours",
     "connectingText": "Le code est vérifié sans quitter cet appareil.",
@@ -894,7 +894,11 @@
     "problems": {
       "incomplete": {
         "title": "Incomplet.",
-        "text": "Un code a 11 chiffres. Rien n'a été envoyé."
+        "text": "Un code a {{digits}} chiffres. Rien n'a été envoyé."
+      },
+      "too_long": {
+        "title": "Trop long.",
+        "text": "Un code a {{digits}} chiffres. Vérifiez lequel a été tapé deux fois."
       },
       "checksum": {
         "title": "Faute de frappe ?",
@@ -902,7 +906,7 @@
       },
       "invalid": {
         "title": "Pas un code.",
-        "text": "Un code ne contient que des chiffres, comme 007-8173-5091. Rien n'a été envoyé."
+        "text": "Un code ne contient que des chiffres, comme {{example}}. Rien n'a été envoyé."
       },
       "code_invalid": {
         "title": "Aucun code actif.",

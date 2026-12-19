@@ -481,7 +481,9 @@
       "pair.problems.invalid_link.title",
       "pair.problems.invalid_link.text",
       "pair.problems.unavailable.title",
-      "pair.problems.unavailable.text"
+      "pair.problems.unavailable.text",
+      "pair.problems.too_long.title",
+      "pair.problems.too_long.text"
     ],
     "_contributorNote": "Tradução para Português do Brasil (pt-BR) criada seguindo as convenções do projeto. Revisão por falante nativo recomendada."
   },
@@ -1363,7 +1365,7 @@
     "receiveText": "O outro dispositivo mostra o código assim que alguém escolhe Enviar para outro dispositivo.",
     "receivedTitle": "Link recebido",
     "codeLabel": "Código do outro dispositivo",
-    "codeHelp": "11 dígitos, os hifens são colocados sozinhos. O último dígito detecta erros de digitação.",
+    "codeHelp": "{{digits}} dígitos, os hifens são colocados sozinhos. O último dígito detecta erros de digitação.",
     "connect": "Conectar",
     "connectingTitle": "Criando conexão segura",
     "connectingText": "O código é verificado sem sair deste dispositivo.",
@@ -1375,7 +1377,11 @@
     "problems": {
       "incomplete": {
         "title": "Incompleto.",
-        "text": "Um código tem 11 dígitos. Nada foi enviado."
+        "text": "Um código tem {{digits}} dígitos. Nada foi enviado."
+      },
+      "too_long": {
+        "title": "Longo demais.",
+        "text": "Um código tem {{digits}} dígitos. Verifique qual foi digitado duas vezes."
       },
       "checksum": {
         "title": "Erro de digitação?",
@@ -1383,7 +1389,7 @@
       },
       "invalid": {
         "title": "Não é um código.",
-        "text": "Um código só tem dígitos, como 007-8173-5091. Nada foi enviado."
+        "text": "Um código só tem dígitos, como {{example}}. Nada foi enviado."
       },
       "code_invalid": {
         "title": "Nenhum código ativo.",

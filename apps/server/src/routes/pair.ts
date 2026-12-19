@@ -2,7 +2,8 @@ import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import {
-  PAIR_CHANNEL_MAX,
+  PAIR_CHANNEL_DIGITS_MAX,
+  pairChannelMax,
   PAIR_MSG1_LENGTH,
   PAIR_MSG2_LENGTH,
   PAIR_MSG3_LENGTH,
@@ -25,7 +26,8 @@ import { requireJson } from "../middleware/require-json.js";
  * the JSON content type `requireJson` asks for.
  */
 
-const channelField = z.number().int().min(1).max(PAIR_CHANNEL_MAX);
+// Any length an instance may use. A number past this instance's channels finds no channel.
+const channelField = z.number().int().min(1).max(pairChannelMax(PAIR_CHANNEL_DIGITS_MAX));
 // The canonical base64url of an exact number of bytes, kept as the string the clients sent.
 const exactBytes = (length: number) =>
   base64urlBytes(length).transform((bytes) => toBase64url(new Uint8Array(bytes)));
@@ -140,6 +142,7 @@ export function createPairRoute(relay: PairRelay) {
       channel: result.value.channel,
       hostToken: toBase64url(new Uint8Array(result.value.hostToken)),
       expiresAt: result.value.expiresAt,
+      channelDigits: relay.channelDigits,
     });
   });
 

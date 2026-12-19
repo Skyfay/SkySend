@@ -630,7 +630,9 @@
       "pair.problems.invalid_link.title",
       "pair.problems.invalid_link.text",
       "pair.problems.unavailable.title",
-      "pair.problems.unavailable.text"
+      "pair.problems.unavailable.text",
+      "pair.problems.too_long.title",
+      "pair.problems.too_long.text"
     ],
     "_contributorNote": "このファイルはAIによる初期翻訳です。日本語として自然になるよう確認しています。修正は歓迎します。"
   },
@@ -1512,7 +1514,7 @@
     "receiveText": "もう一方のデバイスで「別のデバイスに送る」を選ぶとコードが表示されます。",
     "receivedTitle": "リンクを受け取りました",
     "codeLabel": "もう一方のデバイスのコード",
-    "codeHelp": "11桁で、ハイフンは自動で入ります。最後の桁で入力ミスを検出します。",
+    "codeHelp": "{{digits}}桁で、ハイフンは自動で入ります。最後の桁で入力ミスを検出します。",
     "connect": "接続",
     "connectingTitle": "安全な接続を確立しています",
     "connectingText": "コードはこのデバイスから出ることなく確認されます。",
@@ -1524,7 +1526,11 @@
     "problems": {
       "incomplete": {
         "title": "不完全です。",
-        "text": "コードは11桁です。何も送信されていません。"
+        "text": "コードは{{digits}}桁です。何も送信されていません。"
+      },
+      "too_long": {
+        "title": "長すぎます。",
+        "text": "コードは{{digits}}桁です。二重に入力した数字がないか確認してください。"
       },
       "checksum": {
         "title": "入力ミス？",
@@ -1532,7 +1538,7 @@
       },
       "invalid": {
         "title": "コードではありません。",
-        "text": "コードは数字だけです（例: 007-8173-5091）。何も送信されていません。"
+        "text": "コードは数字だけです（例: {{example}}）。何も送信されていません。"
       },
       "code_invalid": {
         "title": "有効なコードがありません。",

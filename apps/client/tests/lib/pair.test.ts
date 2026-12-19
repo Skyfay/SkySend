@@ -73,7 +73,7 @@ describe("messages", () => {
     ).toBe(ends.length);
     expect(codeProblemText("checksum")).toContain("typo");
     expect(codeProblemText("incomplete")).toContain("incomplete");
-    expect(codeProblemText("too_long")).toContain("incomplete");
+    expect(codeProblemText("too_long")).toContain("too many");
     expect(codeProblemText("invalid")).toContain("only digits");
   });
 

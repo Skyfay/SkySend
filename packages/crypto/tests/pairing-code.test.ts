@@ -4,6 +4,8 @@ import {
   dammValid,
   formatPairCode,
   generatePairSecret,
+  pairChannelMax,
+  pairCodeDigits,
   parsePairCode,
 } from "../src/index.js";
 
@@ -135,5 +137,56 @@ describe("generatePairSecret", () => {
     const counts = new Array<number>(10).fill(0);
     for (let i = 0; i < 5000; i++) counts[Number(generatePairSecret()[0])]!++;
     for (const c of counts) expect(c).toBeGreaterThan(350);
+  });
+});
+
+describe("channel length of an instance", () => {
+  it("should give the highest channel and the code length per length", () => {
+    expect([2, 3, 4, 5].map((d) => pairChannelMax(d))).toEqual([99, 999, 9999, 99999]);
+    expect([2, 3, 4, 5].map((d) => pairCodeDigits(d))).toEqual([10, 11, 12, 13]);
+    expect(pairChannelMax()).toBe(999);
+    expect(pairCodeDigits()).toBe(11);
+    for (const bad of [1, 6, 2.5, 0, -3]) {
+      expect(() => pairChannelMax(bad)).toThrow();
+      expect(() => pairCodeDigits(bad)).toThrow();
+      expect(() => parsePairCode("07-8173-5091", bad)).toThrow();
+    }
+  });
+
+  it("should format and parse codes of two to five digit channels", () => {
+    expect(formatPairCode(7, "8173509", 2)).toMatch(/^07-8173-509\d$/);
+    expect(formatPairCode(7, "8173509", 5)).toMatch(/^00007-8173-509\d$/);
+    expect(() => formatPairCode(100, "8173509", 2)).toThrow();
+    expect(() => formatPairCode(100_000, "8173509", 5)).toThrow();
+    for (const digits of [2, 3, 4, 5]) {
+      for (let i = 0; i < 100; i++) {
+        const channel = 1 + Math.floor(Math.random() * pairChannelMax(digits));
+        const secret = generatePairSecret();
+        const code = formatPairCode(channel, secret, digits);
+        expect(code.split("-")[0]).toHaveLength(digits);
+        expect(parsePairCode(code, digits)).toEqual({ ok: true, channel, secret });
+      }
+    }
+  });
+
+  it("should never read a code as one of another length", () => {
+    const two = formatPairCode(7, "8173509", 2);
+    expect(parsePairCode(two, 3)).toEqual({ ok: false, error: "incomplete" });
+    const three = formatPairCode(7, "8173509", 3);
+    expect(parsePairCode(three, 2)).toEqual({ ok: false, error: "too_long" });
+    expect(parsePairCode("007-8173-5091".replace(/-/g, ""), 2)).toEqual({
+      ok: false,
+      error: "too_long",
+    });
+  });
+
+  it("should want the channel of the instance before the first separator", () => {
+    const code = formatPairCode(7, "8173509", 2);
+    const digits = code.replace(/-/g, "");
+    expect(parsePairCode(`${digits.slice(0, 3)}-${digits.slice(3)}`, 2)).toEqual({
+      ok: false,
+      error: "invalid",
+    });
+    expect(parsePairCode(`00-${digits.slice(2)}`, 2).ok).toBe(false);
   });
 });

@@ -55,6 +55,8 @@ export function PairSend({ url, active, onBack }: { url: string; active: boolean
         },
       });
       sender.current = current;
+    }).catch(() => {
+      if (!stopped) setView({ phase: "end", end: "unavailable" });
     });
     return () => {
       stopped = true;

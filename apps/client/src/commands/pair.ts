@@ -61,10 +61,6 @@ export function registerReceiveCommand(program: Command): void {
         input = await ask.answer;
         ask.close();
       }
-      // A typo is caught here, so it costs no attempt on the server.
-      const code = parsePairCode(input);
-      if (!code.ok) fail(codeProblemText(code.error), options.json);
-
       const controller = new AbortController();
       process.once("SIGINT", () => {
         controller.abort();
@@ -74,6 +70,9 @@ export function registerReceiveCommand(program: Command): void {
       try {
         const config = await apiFor(server).fetchConfig();
         if (!config.pairEnabled) throw new PairingError("unavailable");
+        // A typo is caught here, so it costs no attempt. The instance says how long its codes are.
+        const code = parsePairCode(input, config.pairChannelDigits);
+        if (!code.ok) fail(codeProblemText(code.error), options.json);
         const { pairKem } = await import("../lib/pair-kem.js");
         const link = await receivePairedLink({
           api: apiFor(server),

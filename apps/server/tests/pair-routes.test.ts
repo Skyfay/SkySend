@@ -4,7 +4,9 @@ import { z } from "zod";
 import { ml_kem1024 } from "@noble/post-quantum/ml-kem.js";
 import { parsePairCode, type MlKem1024, type PairDevice } from "@skysend/crypto";
 import {
+  ApiError,
   createApiClient,
+  pairingSupported,
   receivePairedLink,
   startPairSender,
   PairingError,
@@ -47,8 +49,8 @@ let storageCtx: Awaited<ReturnType<typeof createTestStorage>>;
 let api: ApiClient;
 let app: Hono;
 
-function mount(limits: Partial<PairLimits> = {}) {
-  const relay = createPairRelay({ limits: { waitMs: 100, ...limits } });
+function mount(limits: Partial<PairLimits> = {}, channelDigits?: number) {
+  const relay = createPairRelay({ channelDigits, limits: { waitMs: 100, ...limits } });
   app = new Hono();
   app.route("/api/pair", createPairRoute(relay));
   app.route("/api/config", createConfigRoute());
@@ -94,6 +96,7 @@ function sender(
   const ended = new Promise<PairSenderEnd>((r) => (resolveEnd = r));
   let nextCode: (code: string) => void = () => {};
   let codeWaiter = new Promise<string>((r) => (nextCode = r));
+  let confirming = false;
   const s = startPairSender({
     api: options.api ?? api,
     kem,
@@ -108,6 +111,7 @@ function sender(
         failures.push(n);
       },
       onConfirm() {
+        confirming = true;
         if (options.onConfirm === "reject") void s.reject();
         else if (options.onConfirm !== "ignore") void s.confirm();
       },
@@ -119,16 +123,17 @@ function sender(
     codes,
     failures,
     ended,
+    confirming: () => confirming,
     /** The next code shown from now on. */
     code: () => codeWaiter,
     waitNewCode: () => (codeWaiter = new Promise<string>((r) => (nextCode = r))),
   };
 }
 
-function receive(code: string, origin = ORIGIN) {
-  const parsed = parsePairCode(code);
+function receive(code: string, origin = ORIGIN, channelDigits?: number, client = api) {
+  const parsed = parsePairCode(code, channelDigits);
   if (!parsed.ok) throw new Error(`bad code ${code}`);
-  return receivePairedLink({ api, kem, origin, code: parsed, device: PHONE });
+  return receivePairedLink({ api: client, kem, origin, code: parsed, device: PHONE });
 }
 
 /** The shared client of a tab that can be frozen: while frozen, no call goes out or comes back. */
@@ -432,5 +437,115 @@ describe("pairing routes", () => {
     // An escape sequence in the fragment would reach a terminal that prints the link.
     const link = await receive(code);
     expect(link).toBe(`${ORIGIN}/file/0f8c3a9e-1d2b-4c5d-8e7f-a1b2c3d4e5f6#AAEC%1B]52;c;eA`);
+  });
+
+  it("pairs on an instance with two digit channels, which /api/config reports", async () => {
+    useConfig({ PAIRING_CHANNEL_DIGITS: 2 });
+    const relay = mount({}, 2);
+    expect(relay.limits.maxChannel).toBe(99);
+    expect((await api.fetchConfig()).pairChannelDigits).toBe(2);
+    const a = sender();
+    const code = await a.code();
+    expect(code).toMatch(/^01-\d{4}-\d{4}$/);
+    await expect(receive(code, ORIGIN, 2)).resolves.toBe(LINK);
+    await expect(a.ended).resolves.toBe("sent");
+  });
+
+  it("reports three digit channels by default", async () => {
+    mount();
+    expect((await api.fetchConfig()).pairChannelDigits).toBe(3);
+  });
+
+  it("frees the number as soon as the guest has the link", async () => {
+    mount();
+    const a = sender();
+    const code = await a.code();
+    await expect(receive(code)).resolves.toBe(LINK);
+    await expect(a.ended).resolves.toBe("sent");
+    const b = sender();
+    expect((await b.code()).slice(0, 3)).toBe(code.slice(0, 3));
+    await b.s.cancel();
+  });
+
+  it("ends quietly when the sealed link cannot be sent, instead of throwing", async () => {
+    mount();
+    const client: ApiClient = {
+      ...api,
+      pairSend: (channel, token, message) =>
+        message.type === "sealed"
+          ? Promise.reject(new ApiError(409, "wrong_state"))
+          : api.pairSend(channel, token, message),
+    };
+    const a = sender({ api: client, onConfirm: "ignore" });
+    const code = await a.code();
+    const got = receive(code).catch((e: unknown) => e);
+    await vi.waitFor(() => expect(a.confirming()).toBe(true));
+    await expect(a.s.confirm()).resolves.toBeUndefined();
+    await expect(a.ended).resolves.toBe("unavailable");
+    expect(((await got) as PairingError).reason).toBe("expired");
+  });
+
+  it("sends the sealed link again after a network error", async () => {
+    mount();
+    let drops = 1;
+    const client: ApiClient = {
+      ...api,
+      pairSend: (channel, token, message) =>
+        message.type === "sealed" && drops-- > 0
+          ? Promise.reject(new TypeError("Failed to fetch"))
+          : api.pairSend(channel, token, message),
+    };
+    const a = sender({ api: client });
+    const code = await a.code();
+    await expect(receive(code)).resolves.toBe(LINK);
+    await expect(a.ended).resolves.toBe("sent");
+  });
+
+  it("keeps receiving through a network error while it waits", async () => {
+    mount();
+    let drops = 2;
+    const client: ApiClient = {
+      ...api,
+      pairWait: (channel, token, signal) =>
+        drops-- > 0
+          ? Promise.reject(new TypeError("Failed to fetch"))
+          : api.pairWait(channel, token, signal),
+    };
+    const a = sender();
+    const code = await a.code();
+    await expect(receive(code, ORIGIN, undefined, client)).resolves.toBe(LINK);
+    await expect(a.ended).resolves.toBe("sent");
+  }, 15_000);
+
+  it("polls without AbortSignal.any, which Safari before 17.4 lacks", async () => {
+    mount();
+    const any = AbortSignal.any;
+    // @ts-expect-error -- removed for this test, as in an older browser.
+    delete AbortSignal.any;
+    try {
+      const a = sender();
+      const code = await a.code();
+      await expect(receive(code)).resolves.toBe(LINK);
+      await expect(a.ended).resolves.toBe("sent");
+    } finally {
+      AbortSignal.any = any;
+    }
+  });
+
+  it("opens no channel on a device without X25519", async () => {
+    mount();
+    const generateKey = crypto.subtle.generateKey.bind(crypto.subtle);
+    vi.spyOn(crypto.subtle, "generateKey").mockImplementation(((
+      algorithm: AlgorithmIdentifier,
+      ...rest: [boolean, KeyUsage[]]
+    ) =>
+      (algorithm as Algorithm).name === "X25519"
+        ? Promise.reject(new DOMException("Unsupported", "NotSupportedError"))
+        : generateKey(algorithm, ...rest)) as typeof crypto.subtle.generateKey);
+    await expect(pairingSupported()).resolves.toBe(false);
+    const create = vi.spyOn(api, "pairCreate");
+    const a = sender();
+    await expect(a.ended).resolves.toBe("unavailable");
+    expect(create).not.toHaveBeenCalled();
   });
 });

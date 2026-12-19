@@ -298,6 +298,22 @@ const configSchema = z.object({
     .default("true")
     .transform((v) => v.toLowerCase() !== "false"),
 
+  /**
+   * Digits of the channel number in a pairing code, 2 to 5. Every code of the instance has the
+   * same length. 3 allows about 800 pairings at once, 2 about 80 with shorter codes.
+   */
+  PAIRING_CHANNEL_DIGITS: z
+    .string()
+    .default("3")
+    .transform((v) => Number(v))
+    .pipe(
+      z
+        .number()
+        .int()
+        .min(2, "PAIRING_CHANNEL_DIGITS must be 2, 3, 4 or 5")
+        .max(5, "PAIRING_CHANNEL_DIGITS must be 2, 3, 4 or 5"),
+    ),
+
   CLEANUP_INTERVAL: z
     .string()
     .default("60")

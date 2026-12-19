@@ -108,6 +108,7 @@ export {
   PAIR_LIFETIME_MS,
   PAIR_MAX_FAILURES,
   PairingError,
+  pairingSupported,
   receivePairedLink,
   startPairSender,
 } from "./pair.js";

@@ -12,6 +12,13 @@ import { trimTrailingSlashes } from "./links.js";
 
 // ── Schemas ────────────────────────────────────────────
 
+/**
+ * Digits of the channel in a pairing code: PAIR_CHANNEL_DIGITS, _MIN and _MAX of @skysend/crypto,
+ * repeated here so this module needs nothing of the crypto package to load.
+ */
+const PAIR_CHANNEL_DIGITS = 3;
+const pairChannelDigitsSchema = z.number().int().min(2).max(5);
+
 const configResponseSchema = z.object({
   // Service toggles. A server lists file and note here, and file requests on their own below,
   // since released CLI clients refuse any other value.
@@ -40,6 +47,7 @@ const configResponseSchema = z.object({
   fileRequestsEnabled: z.boolean().optional().default(false),
   // Device pairing (PAIRING_ENABLED). A server from before it sends nothing and has no relay.
   pairEnabled: z.boolean().optional().default(false),
+  pairChannelDigits: pairChannelDigitsSchema.optional().default(PAIR_CHANNEL_DIGITS),
   fileRequestExpireOptions: z.array(z.number()).optional().default([]),
   fileRequestDefaultExpire: z.number().optional().default(0),
   fileRequestUploadOptions: z.array(z.number()).optional().default([]),
@@ -301,12 +309,15 @@ export type OidcUser = z.infer<typeof oidcUserSchema>;
 
 // ── Device pairing ──
 
-const pairCreateSchema = z.object({
-  // Three digits in the code, PAIR_CHANNEL_MAX of @skysend/crypto.
-  channel: z.number().int().min(1).max(999),
-  hostToken: z.string().max(64),
-  expiresAt: z.number(),
-});
+const pairCreateSchema = z
+  .object({
+    channel: z.number().int().min(1),
+    hostToken: z.string().max(64),
+    expiresAt: z.number(),
+    // The length of the channel in the code, PAIRING_CHANNEL_DIGITS of the instance.
+    channelDigits: pairChannelDigitsSchema.optional().default(PAIR_CHANNEL_DIGITS),
+  })
+  .refine((value) => value.channel < 10 ** value.channelDigits);
 export type PairChannel = z.infer<typeof pairCreateSchema>;
 
 /** An origin and nothing more, as the server stores it: no path, no credentials, no text. */

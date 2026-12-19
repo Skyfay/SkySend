@@ -17,12 +17,17 @@
  *      +--- drop (from A, msg1 unusable: no password was tested, no failure counted)
  *   any --cancel (A), code deadline, lifetime, confirmation deadline--> closed
  *
- * A closed or done channel stays readable for a short drain time, so a queued last message
- * still reaches a device that was not polling, and its number stays blocked for a cooldown
- * before anyone else gets it.
+ * A closed channel stays readable for a short drain time, so a queued last message still
+ * reaches a device that was not polling, and its number stays blocked for a cooldown before
+ * anyone else gets it: a second device may still be typing that code. A channel whose link the
+ * guest picked up frees its number at once, its code was used and nobody types it again.
+ *
+ * A number in its drain time or cooldown still counts against the network of the host that
+ * held it, so opening and cancelling channels in a loop cannot use up every number.
  */
 
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { PAIR_CHANNEL_DIGITS, pairChannelMax } from "@skysend/crypto";
 
 export const PAIR_LIMITS = {
   /** How long a code is valid while it waits for a guest. */
@@ -41,14 +46,19 @@ export const PAIR_LIMITS = {
   drainMs: 30_000,
   /** Failed attempts (wrong code) per channel, then it closes. */
   maxFailures: 10,
-  /** Channel numbers are three digits in the code (001 to 999). */
+  /** Channel numbers of three digits in the code (001 to 999), see `pairLimitsFor`. */
   maxChannel: 999,
   /** Below maxChannel, so freed numbers can sit out their cooldown while the instance is busy. */
   maxOpenGlobal: 800,
   maxOpenPerIp: 3,
-  /** Open channels per IPv4 /24 or IPv6 /48, so a few hundred addresses cannot fill the 1000. */
-  maxOpenPerNet: 30,
+  /**
+   * Numbers one IPv4 /24 or IPv6 /48 holds, open, draining or cooling down, so a single network
+   * cannot take them all.
+   */
+  maxHeldPerNet: 30,
   createPerIp: { max: 10, windowMs: 10 * 60_000 },
+  /** New channels per IPv4 /24 or IPv6 /48. */
+  createPerNet: { max: 60, windowMs: 10 * 60_000 },
   peekPerIp: { max: 60, windowMs: 10 * 60_000 },
   joinPerIp: { max: 20, windowMs: 10 * 60_000 },
   failedJoinsPerIp: { max: 10, windowMs: 60 * 60_000, blockMs: 10 * 60_000 },
@@ -57,6 +67,20 @@ export const PAIR_LIMITS = {
 };
 
 export type PairLimits = typeof PAIR_LIMITS;
+
+/**
+ * The limits that follow from the length of the channel (PAIRING_CHANNEL_DIGITS): every number
+ * the code can carry, four in five of them open at once, and for two digits a smaller share
+ * per network.
+ */
+export function pairLimitsFor(channelDigits: number): Partial<PairLimits> {
+  const maxChannel = pairChannelMax(channelDigits);
+  return {
+    maxChannel,
+    maxOpenGlobal: Math.floor(maxChannel * 0.8),
+    maxHeldPerNet: channelDigits === 2 ? 10 : 30,
+  };
+}
 
 /**
  * The network of an address in the form the limits count by (`toLimitKey`): an IPv4 address
@@ -148,16 +172,23 @@ function hashToken(token: Buffer): Buffer {
 }
 
 export interface PairRelayOptions {
+  /** Digits of the channel in a code, PAIRING_CHANNEL_DIGITS. Sets the limits that follow. */
+  channelDigits?: number;
   limits?: Partial<PairLimits>;
   now?: () => number;
 }
 
 export function createPairRelay(options: PairRelayOptions = {}) {
-  const limits: PairLimits = { ...PAIR_LIMITS, ...options.limits };
+  const channelDigits = options.channelDigits ?? PAIR_CHANNEL_DIGITS;
+  const limits: PairLimits = {
+    ...PAIR_LIMITS,
+    ...pairLimitsFor(channelDigits),
+    ...options.limits,
+  };
   const now = options.now ?? Date.now;
   const channels = new Map<number, Channel>();
-  /** Numbers that left the map but are still cooling down. */
-  const cooldown = new Map<number, number>();
+  /** Numbers that left the map but are still cooling down, with the network that held them. */
+  const cooldown = new Map<number, { until: number; hostNet: string }>();
   const counters = new Map<string, Counter>();
   // IPs are counted only as HMACs with a key that lives in memory, like the request limit.
   const ipKey = randomBytes(32);
@@ -220,6 +251,23 @@ export function createPairRelay(options: PairRelayOptions = {}) {
     if (toGuest && ch.guestHash) deliver(ch, "guest", toGuest);
   }
 
+  /** Takes a channel out of the map and ends the polls still waiting on it. */
+  function remove(ch: Channel): void {
+    channels.delete(ch.number);
+    for (const role of ["host", "guest"] as const) {
+      ch.waiters[role]?.({ type: "closed" });
+      ch.waiters[role] = null;
+    }
+  }
+
+  /**
+   * The guest has the sealed link: the code was used and nobody types it again, so the number
+   * is free at once, without drain time or cooldown.
+   */
+  function pickedUp(ch: Channel): void {
+    if (channels.get(ch.number) === ch) remove(ch);
+  }
+
   /** Ends the guest's attempt with a last event it can still pick up with its token. */
   function retireGuest(ch: Channel, last: PairEvent): void {
     deliver(ch, "guest", last);
@@ -264,15 +312,11 @@ export function createPairRelay(options: PairRelayOptions = {}) {
     for (const ch of channels.values()) {
       tick(ch);
       if ((ch.state === "done" || ch.state === "closed") && t >= ch.closedAt + limits.drainMs) {
-        channels.delete(ch.number);
-        cooldown.set(ch.number, ch.closedAt + limits.cooldownMs);
-        for (const role of ["host", "guest"] as const) {
-          ch.waiters[role]?.({ type: "closed" });
-          ch.waiters[role] = null;
-        }
+        remove(ch);
+        cooldown.set(ch.number, { until: ch.closedAt + limits.cooldownMs, hostNet: ch.hostNet });
       }
     }
-    for (const [n, until] of cooldown) if (t >= until) cooldown.delete(n);
+    for (const [n, held] of cooldown) if (t >= held.until) cooldown.delete(n);
     for (const [k, c] of counters) {
       if (c.blockedUntil <= t && c.hits.every((h) => t - h >= limits.failedJoinsPerIp.windowMs)) {
         counters.delete(k);
@@ -287,8 +331,8 @@ export function createPairRelay(options: PairRelayOptions = {}) {
   function freeNumber(): number | null {
     for (let n = 1; n <= limits.maxChannel; n++) {
       if (channels.has(n)) continue;
-      const until = cooldown.get(n);
-      if (until !== undefined && until > now()) continue;
+      const held = cooldown.get(n);
+      if (held !== undefined && held.until > now()) continue;
       return n;
     }
     return null;
@@ -313,6 +357,7 @@ export function createPairRelay(options: PairRelayOptions = {}) {
 
   return {
     limits,
+    channelDigits,
     sweep,
 
     /** Number of open channels, for tests and the global cap. */
@@ -328,24 +373,28 @@ export function createPairRelay(options: PairRelayOptions = {}) {
     ): Result<{ channel: number; hostToken: Buffer; expiresAt: number }> {
       let open = 0;
       let mine = 0;
-      let neighbours = 0;
+      let held = 0;
       const ipTag = ipHash("host", ip);
-      const netTag = ipHash("net", networkOf(ip));
+      const net = networkOf(ip);
+      const netTag = ipHash("net", net);
+      const t = now();
       for (const ch of channels.values()) {
         tick(ch);
+        // A closed channel in its drain time still holds its number.
+        if (ch.hostNet === netTag) held++;
         if (!isOpen(ch)) continue;
         open++;
         if (ch.hostIp === ipTag) mine++;
-        if (ch.hostNet === netTag) neighbours++;
       }
+      for (const n of cooldown.values()) if (n.hostNet === netTag && n.until > t) held++;
       if (open >= limits.maxOpenGlobal) return { ok: false, error: "full" };
       if (mine >= limits.maxOpenPerIp) return { ok: false, error: "rate_limited" };
-      if (neighbours >= limits.maxOpenPerNet) return { ok: false, error: "rate_limited" };
+      if (held >= limits.maxHeldPerNet) return { ok: false, error: "rate_limited" };
       if (!take("create", ip, limits.createPerIp)) return { ok: false, error: "rate_limited" };
+      if (!take("createNet", net, limits.createPerNet)) return { ok: false, error: "rate_limited" };
       const number = freeNumber();
       if (number === null) return { ok: false, error: "full" };
       const token = newToken();
-      const t = now();
       channels.set(number, {
         number,
         suite: input.suite,
@@ -507,7 +556,10 @@ export function createPairRelay(options: PairRelayOptions = {}) {
         return Promise.resolve(ch.retired!.events.shift() ?? { type: "closed" });
       }
       const queued = ch.queues[role].shift();
-      if (queued) return Promise.resolve(queued);
+      if (queued) {
+        if (role === "guest" && queued.type === "sealed") pickedUp(ch);
+        return Promise.resolve(queued);
+      }
       if (!isOpen(ch)) return Promise.resolve({ type: "closed" });
       ch.waiters[role]?.({ type: "none" });
       return new Promise<PairEvent>((resolve) => {
@@ -517,6 +569,7 @@ export function createPairRelay(options: PairRelayOptions = {}) {
           signal?.removeEventListener("abort", onAbort);
           if (ch.waiters[role] === finish) ch.waiters[role] = null;
           resolve(event);
+          if (role === "guest" && event.type === "sealed") pickedUp(ch);
         };
         const onAbort = () => {
           // The device went away mid-poll: nothing is consumed, the event stays for the next.

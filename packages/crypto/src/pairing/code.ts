@@ -1,22 +1,45 @@
 /**
  * The pairing code a person reads off one device and types into the other: `007-8173-5091`.
  *
- *   CCC  channel number, always 3 digits with leading zeros (001 to 999), assigned by the server
+ *   C    channel number with leading zeros, assigned by the server. Its length is fixed per
+ *        instance (PAIRING_CHANNEL_DIGITS, 2 to 5, 3 unless set) and given in /api/config
  *   P    7 secret digits, made on the sending device, the PAKE password, never sent anywhere
- *   K    one Damm check digit over CCC || P, so typos are caught locally before any request
+ *   K    one Damm check digit over C || P, so typos are caught locally before any request
  *
- * Shown as `CCC-PPPP-PPPK`, always 11 digits. The fixed length lets a field set the hyphens by
- * itself and turns a missing digit into an incomplete code, never into another channel. The
- * parser accepts spaces, hyphen variants and no separators at all.
+ * Shown as `CCC-PPPP-PPPK`. Every code of an instance has the same length, which lets a field
+ * set the hyphens by itself and turns a missing digit into an incomplete code, never into
+ * another channel. The parser accepts spaces, hyphen variants and no separators at all.
  */
 
 import { randomBytes } from "../util.js";
 
 export const PAIR_SECRET_DIGITS = 7;
+/** Digits of the channel number unless the instance sets another length. */
 export const PAIR_CHANNEL_DIGITS = 3;
-export const PAIR_CHANNEL_MAX = 999;
+export const PAIR_CHANNEL_DIGITS_MIN = 2;
+export const PAIR_CHANNEL_DIGITS_MAX = 5;
+
+function assertChannelDigits(channelDigits: number): void {
+  if (
+    !Number.isInteger(channelDigits) ||
+    channelDigits < PAIR_CHANNEL_DIGITS_MIN ||
+    channelDigits > PAIR_CHANNEL_DIGITS_MAX
+  ) {
+    throw new Error("Invalid pairing channel length");
+  }
+}
+
+/** The highest channel number with this many digits: 99, 999, 9999 or 99999. */
+export function pairChannelMax(channelDigits: number = PAIR_CHANNEL_DIGITS): number {
+  assertChannelDigits(channelDigits);
+  return 10 ** channelDigits - 1;
+}
+
 /** All digits of a code: channel, secret and check digit. */
-export const PAIR_CODE_DIGITS = PAIR_CHANNEL_DIGITS + PAIR_SECRET_DIGITS + 1;
+export function pairCodeDigits(channelDigits: number = PAIR_CHANNEL_DIGITS): number {
+  assertChannelDigits(channelDigits);
+  return channelDigits + PAIR_SECRET_DIGITS + 1;
+}
 
 /** 429 * 10^7, the largest multiple of 10^7 below 2^32. Draws at or above it are rejected. */
 const SECRET_LIMIT = 4_290_000_000;
@@ -61,22 +84,17 @@ export function generatePairSecret(random: (length: number) => Uint8Array = rand
   }
 }
 
-function assertParts(channel: number, secret: string): void {
-  if (!Number.isInteger(channel) || channel < 1 || channel > PAIR_CHANNEL_MAX) {
+/** The code as shown: `CCC-PPPP-PPPK`, the channel padded to `channelDigits`. */
+export function formatPairCode(
+  channel: number,
+  secret: string,
+  channelDigits: number = PAIR_CHANNEL_DIGITS,
+): string {
+  if (!Number.isInteger(channel) || channel < 1 || channel > pairChannelMax(channelDigits)) {
     throw new Error("Invalid pairing channel");
   }
   if (!/^\d{7}$/.test(secret)) throw new Error("Invalid pairing secret");
-}
-
-/** The channel as it appears in a code: three digits with leading zeros. */
-function channelDigits(channel: number): string {
-  return String(channel).padStart(PAIR_CHANNEL_DIGITS, "0");
-}
-
-/** The code as shown: `CCC-PPPP-PPPK`. */
-export function formatPairCode(channel: number, secret: string): string {
-  assertParts(channel, secret);
-  const c = channelDigits(channel);
+  const c = String(channel).padStart(channelDigits, "0");
   const check = dammCheckDigit(`${c}${secret}`);
   return `${c}-${secret.slice(0, 4)}-${secret.slice(4)}${check}`;
 }
@@ -90,11 +108,16 @@ const SEPARATORS = /[\s\-‐‑–−]+/u;
 const ALLOWED = /^[0-9\s\-‐‑–−]*$/u;
 
 /**
- * Parses a typed code. A code is always 11 digits, so a missing or extra digit is caught as
- * incomplete or too long wherever it is. When separators are typed, the first group has to be
- * the three digits of the channel. Nothing here talks to a server.
+ * Parses a typed code for an instance whose channels have `channelDigits` digits. Every code
+ * there has the same length, so a missing or extra digit is caught as incomplete or too long
+ * wherever it is. When separators are typed, the first group has to be the channel. Nothing
+ * here talks to a server.
  */
-export function parsePairCode(input: string): ParsedPairCode {
+export function parsePairCode(
+  input: string,
+  channelDigits: number = PAIR_CHANNEL_DIGITS,
+): ParsedPairCode {
+  const length = pairCodeDigits(channelDigits);
   const text = input.normalize("NFKC").trim();
   if (!ALLOWED.test(text)) return { ok: false, error: "invalid" };
   const groups = text.split(SEPARATORS).filter((g) => g.length > 0);
@@ -103,17 +126,17 @@ export function parsePairCode(input: string): ParsedPairCode {
     return { ok: false, error: "invalid" };
   }
   const digits = groups.join("");
-  if (digits.length < PAIR_CODE_DIGITS) return { ok: false, error: "incomplete" };
-  if (digits.length > PAIR_CODE_DIGITS) return { ok: false, error: "too_long" };
-  if (groups.length > 1 && groups[0]!.length !== PAIR_CHANNEL_DIGITS) {
+  if (digits.length < length) return { ok: false, error: "incomplete" };
+  if (digits.length > length) return { ok: false, error: "too_long" };
+  if (groups.length > 1 && groups[0]!.length !== channelDigits) {
     return { ok: false, error: "invalid" };
   }
-  const channel = Number(digits.slice(0, PAIR_CHANNEL_DIGITS));
+  const channel = Number(digits.slice(0, channelDigits));
   if (channel < 1) return { ok: false, error: "invalid" };
   if (!dammValid(digits)) return { ok: false, error: "checksum" };
   return {
     ok: true,
     channel,
-    secret: digits.slice(PAIR_CHANNEL_DIGITS, PAIR_CHANNEL_DIGITS + PAIR_SECRET_DIGITS),
+    secret: digits.slice(channelDigits, channelDigits + PAIR_SECRET_DIGITS),
   };
 }
