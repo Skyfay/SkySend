@@ -129,6 +129,7 @@ export function MyUploadsView({ appState }: MyUploadsViewProps): React.ReactElem
         url={item.record.url}
         title={title(item)}
         fresh={false}
+        pairable={appState.config.pairEnabled && !gone}
         active={active}
         onExit={() => {
           setOpenId(null);

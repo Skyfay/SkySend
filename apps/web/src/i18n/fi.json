@@ -31,7 +31,8 @@
     "menu": "Valikko",
     "requests": "Pyydä",
     "requestsUnseen": "Uusia lähetyksiä pyynnöissä",
-    "settings": "Asetukset"
+    "settings": "Asetukset",
+    "receive": "Vastaanota"
   },
   "tab": {
     "file": "Tiedosto",
@@ -822,5 +823,142 @@
     "refusedText": "Komentoriviasiakasta ei kirjattu sisään. Voit sulkea tämän välilehden.",
     "goneTitle": "Kirjautumispyyntö vanheni",
     "goneText": "Se on jo käytetty tai odotti liian kauan. Aja skysend auth login uudelleen."
+  },
+  "pair": {
+    "send": "Lähetä toiselle laitteelle",
+    "starting": "Koodia valmistellaan…",
+    "enterOnOther": "Syötä toisella laitteella",
+    "timeLeft": "Jäljellä",
+    "codeAria": "Paritus­koodi",
+    "wrongAttempt": "Joku syötti väärän koodin. Turvallisuussyistä nyt on voimassa uusi koodi.",
+    "attemptCount": "Epäonnistunut yritys {{n}}/{{max}}.",
+    "connecting": "Laite yhdistää…",
+    "codeHint": "Avaa toisella laitteella {{address}} tai Vastaanota ja kirjoita koodi.",
+    "keepOpen": "Pidä tämä sivu auki, vahvistat täällä ennen kuin mitään lähetetään.",
+    "passwordHint": "Jaon salasanaa ei lähetetä mukana. Kerro se erikseen.",
+    "newCode": "Uusi koodi",
+    "copyCode": "Kopioi koodi",
+    "secureHint": "Salaiset numerot syntyvät täällä eivätkä koskaan poistu laitteelta. Linkki kulkee päästä päähän salattuna ja kvanttiturvallisesti toiselle laitteelle.",
+    "confirmTitle": "Laite haluaa vastaanottaa linkin",
+    "claimsToBe": "Ilmoittaa olevansa",
+    "confirmText": "Se syötti oikean koodin. Lähetä vain, jos se olet sinä tai joku luotettava.",
+    "sendLink": "Lähetä linkki",
+    "reject": "Hylkää",
+    "autoReject": "Hylätään ajassa {{time}}",
+    "sending": "Linkkiä lähetetään…",
+    "sendingText": "Hitaassa verkossa tämä voi kestää hetken. Sivun sulkeminen nyt ei peru sitä.",
+    "deviceOn": "{{browser}}, {{system}}",
+    "browsers": {
+      "other": "selain",
+      "firefox": "Firefox",
+      "chrome": "Chrome",
+      "safari": "Safari",
+      "edge": "Edge",
+      "cli": "SkySend CLI"
+    },
+    "systems": {
+      "other": "tuntematon järjestelmä",
+      "windows": "Windows",
+      "macos": "macOS",
+      "linux": "Linux",
+      "android": "Android",
+      "ios": "iOS"
+    },
+    "end": {
+      "sentTitle": "Linkki lähetetty",
+      "sentText": "Koodi ei ole enää voimassa. Vain linkki lähetettiin, salattuna avaimella, jonka vain kaksi laitetta tuntevat.",
+      "rejectedTitle": "Hylätty",
+      "rejectedText": "Toinen laite ei saanut mitään. Koodi ei ole enää voimassa.",
+      "expiredTitle": "Koodi vanhentui",
+      "expiredText": "Kukaan ei syöttänyt koodia ajoissa. Se ei ole enää voimassa.",
+      "closedTitle": "Liian monta epäonnistunutta yritystä",
+      "closedText": "Koodi syötettiin väärin kymmenen kertaa ja paritus suljettiin. Aloita alusta, jos se olit sinä.",
+      "cancelledTitle": "Paritus peruttu",
+      "unavailableTitle": "Paritus ei ole käytettävissä",
+      "unavailableText": "Palvelimeen ei saatu yhteyttä, paritus on pois päältä tai selain ei tue sitä."
+    },
+    "startAgain": "Aloita alusta",
+    "done": "Valmis",
+    "offTitle": "Paritus on pois päältä",
+    "offText": "Tämä palvelin ei tarjoa linkkien lähettämistä laitteiden välillä.",
+    "receiveTitle": "Syötä koodi",
+    "receiveText": "Toinen laite näyttää koodin heti, kun siellä valitaan Lähetä toiselle laitteelle.",
+    "receivedTitle": "Linkki vastaanotettu",
+    "codeLabel": "Koodi toiselta laitteelta",
+    "codeHelp": "{{digits}} numeroa, väliviivat lisätään automaattisesti. Viimeinen numero havaitsee kirjoitusvirheet.",
+    "connect": "Yhdistä",
+    "connectingTitle": "Muodostetaan suojattua yhteyttä",
+    "connectingText": "Koodi tarkistetaan poistumatta tältä laitteelta.",
+    "waitTitle": "Vahvista toisella laitteella",
+    "waitText": "Koodi on oikein. Toinen laite kysyy nyt, lähetetäänkö linkki tälle laitteelle.",
+    "receivedFrom": "Tältä palvelimelta, {{host}}",
+    "open": "Avaa",
+    "receiveHint": "Linkki saapuu päästä päähän salattuna. Palvelin vain välittää eikä näe koodia eikä linkkiä.",
+    "problems": {
+      "incomplete": {
+        "title": "Puutteellinen.",
+        "text": "Koodissa on {{digits}} numeroa. Mitään ei lähetetty."
+      },
+      "too_long": {
+        "title": "Liian pitkä.",
+        "text": "Koodissa on {{digits}} numeroa. Tarkista, mikä numero tuli kahdesti."
+      },
+      "checksum": {
+        "title": "Kirjoitusvirhe?",
+        "text": "Tarkistusnumero ei täsmää. Tarkista koodi, mitään ei lähetetty."
+      },
+      "invalid": {
+        "title": "Ei koodi.",
+        "text": "Koodissa on vain numeroita, kuten {{example}}. Mitään ei lähetetty."
+      },
+      "code_invalid": {
+        "title": "Ei aktiivista koodia.",
+        "text": "Tällä numerolla ei ole mitään käynnissä. Tarkista ensimmäinen luku tai luo uusi koodi."
+      },
+      "busy": {
+        "title": "Varattu.",
+        "text": "Toinen laite yhdistää juuri tällä koodilla. Yritä hetken päästä uudelleen."
+      },
+      "new_code": {
+        "title": "Uusi koodi.",
+        "text": "Toinen laite näyttää nyt uuden koodin. Syötä se."
+      },
+      "wrong_code": {
+        "title": "Väärä koodi.",
+        "text": "Toinen laite näyttää nyt uuden koodin. Syötä se."
+      },
+      "rejected": {
+        "title": "Hylätty.",
+        "text": "Toinen laite kieltäytyi lähettämästä linkkiä."
+      },
+      "expired": {
+        "title": "Vanhentunut.",
+        "text": "Koodi ei ole enää voimassa. Luo uusi toisella laitteella."
+      },
+      "timeout": {
+        "title": "Ei vastausta.",
+        "text": "Toinen laite ei vastannut ajoissa. Koodi on yhä voimassa, pidä sen sivu auki ja syötä koodi uudelleen."
+      },
+      "origin_mismatch": {
+        "title": "Eri osoite.",
+        "text": "Toinen laite käyttää osoitetta {{host}}. Avaa siellä vastaanottosivu ja syötä koodi uudelleen."
+      },
+      "suite_mismatch": {
+        "title": "Eri versio.",
+        "text": "Laitteissa on eri versiot SkySendistä. Lataa molemmat sivut uudelleen."
+      },
+      "rate_limited": {
+        "title": "Liian monta yritystä.",
+        "text": "Liian monta yritystä tästä verkosta. Odota muutama minuutti."
+      },
+      "invalid_link": {
+        "title": "Ei jakolinkki.",
+        "text": "Saapunut ei ole tämän palvelimen linkki, joten sitä ei näytetä."
+      },
+      "unavailable": {
+        "title": "Ei käytettävissä.",
+        "text": "Palvelimeen ei saatu yhteyttä tai selain ei tue paritusta."
+      }
+    }
   }
 }

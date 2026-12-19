@@ -25,7 +25,7 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm --filter @skysend/crypto --filter @skysend/note-format --filter @skysend/transfer --filter @skysend/server --filter @skysend/web --filter @skysend/cli build
 
-# ── Stage 3: Production ────────────────────────────────
+# ── Stage 3: Production dependencies ───────────────────
 FROM base AS deploy
 WORKDIR /app
 
@@ -55,12 +55,26 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --prod --frozen-l
     find /app/node_modules/.pnpm -path "*/better-sqlite3/prebuilds/*" \
       ! -name "linuxmusl-$(node -p process.arch).node" -delete
 
+# ── Stage 4: Runtime ───────────────────────────────────
+# Starts again from the plain Node image, so pnpm and the copy Corepack downloaded for it stay
+# behind in the stages above. The server never runs a package manager, so npm, Corepack and
+# Yarn from the base image go as well. They only carried advisories that scanners report.
+FROM node:24-alpine AS runtime
+WORKDIR /app
+
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-v* \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+      /usr/local/bin/yarn /usr/local/bin/yarnpkg /root/.npm /root/.cache
+
+COPY --from=deploy /app /app
+
 # Make CLI available as 'skysend-cli' command
 RUN ln -s /app/apps/cli/dist/index.js /usr/local/bin/skysend-cli && \
     chmod +x /app/apps/cli/dist/index.js
 
-# Install su-exec for runtime UID/GID switching
-RUN apk add --no-cache su-exec
+# Pull the Alpine fixes that came out after the base image was built, then install su-exec for
+# runtime UID/GID switching
+RUN apk upgrade --no-cache && apk add --no-cache su-exec
 
 # Create non-root user with default UID/GID
 RUN addgroup -g 1001 skysend && \

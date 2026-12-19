@@ -392,7 +392,101 @@
       "debug.failed",
       "debug.tierOpfs",
       "debug.tierOpfsShort",
-      "upload.fileListTooLong"
+      "upload.fileListTooLong",
+      "nav.receive",
+      "pair.send",
+      "pair.starting",
+      "pair.enterOnOther",
+      "pair.timeLeft",
+      "pair.codeAria",
+      "pair.wrongAttempt",
+      "pair.attemptCount",
+      "pair.connecting",
+      "pair.codeHint",
+      "pair.keepOpen",
+      "pair.passwordHint",
+      "pair.newCode",
+      "pair.secureHint",
+      "pair.confirmTitle",
+      "pair.claimsToBe",
+      "pair.confirmText",
+      "pair.sendLink",
+      "pair.reject",
+      "pair.autoReject",
+      "pair.deviceOn",
+      "pair.browsers.other",
+      "pair.browsers.firefox",
+      "pair.browsers.chrome",
+      "pair.browsers.safari",
+      "pair.browsers.edge",
+      "pair.browsers.cli",
+      "pair.systems.other",
+      "pair.systems.windows",
+      "pair.systems.macos",
+      "pair.systems.linux",
+      "pair.systems.android",
+      "pair.systems.ios",
+      "pair.end.sentTitle",
+      "pair.end.sentText",
+      "pair.end.rejectedTitle",
+      "pair.end.rejectedText",
+      "pair.end.expiredTitle",
+      "pair.end.expiredText",
+      "pair.end.closedTitle",
+      "pair.end.closedText",
+      "pair.end.cancelledTitle",
+      "pair.end.unavailableTitle",
+      "pair.end.unavailableText",
+      "pair.startAgain",
+      "pair.done",
+      "pair.offTitle",
+      "pair.offText",
+      "pair.receiveTitle",
+      "pair.receiveText",
+      "pair.receivedTitle",
+      "pair.codeLabel",
+      "pair.codeHelp",
+      "pair.connect",
+      "pair.connectingTitle",
+      "pair.connectingText",
+      "pair.waitTitle",
+      "pair.waitText",
+      "pair.receivedFrom",
+      "pair.open",
+      "pair.receiveHint",
+      "pair.problems.incomplete.title",
+      "pair.problems.incomplete.text",
+      "pair.problems.checksum.title",
+      "pair.problems.checksum.text",
+      "pair.problems.invalid.title",
+      "pair.problems.invalid.text",
+      "pair.problems.code_invalid.title",
+      "pair.problems.code_invalid.text",
+      "pair.problems.busy.title",
+      "pair.problems.busy.text",
+      "pair.problems.new_code.title",
+      "pair.problems.new_code.text",
+      "pair.problems.wrong_code.title",
+      "pair.problems.wrong_code.text",
+      "pair.problems.rejected.title",
+      "pair.problems.rejected.text",
+      "pair.problems.expired.title",
+      "pair.problems.expired.text",
+      "pair.problems.origin_mismatch.title",
+      "pair.problems.origin_mismatch.text",
+      "pair.problems.suite_mismatch.title",
+      "pair.problems.suite_mismatch.text",
+      "pair.problems.rate_limited.title",
+      "pair.problems.rate_limited.text",
+      "pair.problems.invalid_link.title",
+      "pair.problems.invalid_link.text",
+      "pair.problems.unavailable.title",
+      "pair.problems.unavailable.text",
+      "pair.problems.too_long.title",
+      "pair.problems.too_long.text",
+      "pair.sending",
+      "pair.sendingText",
+      "pair.copyCode"
     ],
     "_contributorNote": "Tradução para Português do Brasil (pt-BR) criada seguindo as convenções do projeto. Revisão por falante nativo recomendada."
   },
@@ -423,7 +517,8 @@
     "menu": "Menu",
     "requests": "Solicitar",
     "requestsUnseen": "Novos envios em solicitações",
-    "settings": "Configurações"
+    "settings": "Configurações",
+    "receive": "Receber"
   },
   "tab": {
     "file": "Arquivo",
@@ -1214,5 +1309,142 @@
     "refusedText": "O cliente de linha de comando não foi conectado. Você pode fechar esta aba.",
     "goneTitle": "Solicitação de login expirada",
     "goneText": "Ela já foi usada ou esperou demais. Execute skysend auth login novamente."
+  },
+  "pair": {
+    "send": "Enviar para outro dispositivo",
+    "starting": "Preparando um código…",
+    "enterOnOther": "Digite no outro dispositivo",
+    "timeLeft": "Restam",
+    "codeAria": "Código de pareamento",
+    "wrongAttempt": "Alguém digitou um código errado. Por segurança, agora vale um novo.",
+    "attemptCount": "Tentativa falha {{n}} de {{max}}.",
+    "connecting": "Um dispositivo está se conectando…",
+    "codeHint": "No outro dispositivo, abra {{address}} ou Receber e digite o código.",
+    "keepOpen": "Mantenha esta página aberta, você confirma aqui antes de qualquer envio.",
+    "passwordHint": "A senha deste compartilhamento não é enviada. Informe-a separadamente.",
+    "newCode": "Novo código",
+    "copyCode": "Copiar código",
+    "secureHint": "Os dígitos secretos são criados aqui e nunca saem deste dispositivo. O link vai criptografado de ponta a ponta e resistente a computação quântica.",
+    "confirmTitle": "Um dispositivo quer receber o link",
+    "claimsToBe": "Diz ser",
+    "confirmText": "Ele digitou o código certo. Envie só se for você ou alguém de confiança.",
+    "sendLink": "Enviar link",
+    "reject": "Recusar",
+    "autoReject": "Recusado em {{time}}",
+    "sending": "Enviando o link…",
+    "sendingText": "Em uma rede lenta isso pode levar um momento. Fechar a página agora não o retira.",
+    "deviceOn": "{{browser}} no {{system}}",
+    "browsers": {
+      "other": "um navegador",
+      "firefox": "Firefox",
+      "chrome": "Chrome",
+      "safari": "Safari",
+      "edge": "Edge",
+      "cli": "a CLI do SkySend"
+    },
+    "systems": {
+      "other": "um sistema desconhecido",
+      "windows": "Windows",
+      "macos": "macOS",
+      "linux": "Linux",
+      "android": "Android",
+      "ios": "iOS"
+    },
+    "end": {
+      "sentTitle": "Link enviado",
+      "sentText": "O código não vale mais. Só o link foi enviado, criptografado com uma chave que só os dois dispositivos conhecem.",
+      "rejectedTitle": "Recusado",
+      "rejectedText": "O outro dispositivo não recebeu nada. O código não vale mais.",
+      "expiredTitle": "Código expirado",
+      "expiredText": "Ninguém digitou o código a tempo. Ele não vale mais.",
+      "closedTitle": "Tentativas falhas demais",
+      "closedText": "O código foi digitado errado dez vezes e o pareamento foi fechado. Recomece se foi você.",
+      "cancelledTitle": "Pareamento cancelado",
+      "unavailableTitle": "Pareamento indisponível",
+      "unavailableText": "O servidor não respondeu, o pareamento está desativado ou este navegador não oferece suporte."
+    },
+    "startAgain": "Recomeçar",
+    "done": "Concluído",
+    "offTitle": "Pareamento desativado",
+    "offText": "Este servidor não oferece o envio de links entre dispositivos.",
+    "receiveTitle": "Digitar código",
+    "receiveText": "O outro dispositivo mostra o código assim que alguém escolhe Enviar para outro dispositivo.",
+    "receivedTitle": "Link recebido",
+    "codeLabel": "Código do outro dispositivo",
+    "codeHelp": "{{digits}} dígitos, os hifens são colocados sozinhos. O último dígito detecta erros de digitação.",
+    "connect": "Conectar",
+    "connectingTitle": "Criando conexão segura",
+    "connectingText": "O código é verificado sem sair deste dispositivo.",
+    "waitTitle": "Confirme no outro dispositivo",
+    "waitText": "O código está certo. O outro dispositivo pergunta se deve enviar o link para este.",
+    "receivedFrom": "Deste servidor, {{host}}",
+    "open": "Abrir",
+    "receiveHint": "O link chega criptografado de ponta a ponta. O servidor só repassa e não vê nem o código nem o link.",
+    "problems": {
+      "incomplete": {
+        "title": "Incompleto.",
+        "text": "Um código tem {{digits}} dígitos. Nada foi enviado."
+      },
+      "too_long": {
+        "title": "Longo demais.",
+        "text": "Um código tem {{digits}} dígitos. Verifique qual foi digitado duas vezes."
+      },
+      "checksum": {
+        "title": "Erro de digitação?",
+        "text": "O dígito verificador não confere. Verifique o código, nada foi enviado."
+      },
+      "invalid": {
+        "title": "Não é um código.",
+        "text": "Um código só tem dígitos, como {{example}}. Nada foi enviado."
+      },
+      "code_invalid": {
+        "title": "Nenhum código ativo.",
+        "text": "Nada está em andamento com este número. Verifique o primeiro número ou peça um novo código."
+      },
+      "busy": {
+        "title": "Ocupado.",
+        "text": "Outro dispositivo está se conectando com este código. Tente de novo em instantes."
+      },
+      "new_code": {
+        "title": "Novo código.",
+        "text": "O outro dispositivo mostra agora um novo código. Digite esse."
+      },
+      "wrong_code": {
+        "title": "Código errado.",
+        "text": "O outro dispositivo mostra agora um novo código. Digite esse."
+      },
+      "rejected": {
+        "title": "Recusado.",
+        "text": "O outro dispositivo recusou enviar o link."
+      },
+      "expired": {
+        "title": "Expirado.",
+        "text": "O código não vale mais. Crie um novo no outro dispositivo."
+      },
+      "timeout": {
+        "title": "Sem resposta.",
+        "text": "O outro dispositivo não respondeu a tempo. O código ainda vale, mantenha a página dele aberta e digite-o novamente."
+      },
+      "origin_mismatch": {
+        "title": "Outro endereço.",
+        "text": "O outro dispositivo usa {{host}}. Abra lá a página de recebimento e digite o código de novo."
+      },
+      "suite_mismatch": {
+        "title": "Outra versão.",
+        "text": "Os dois dispositivos usam versões diferentes do SkySend. Recarregue as duas páginas."
+      },
+      "rate_limited": {
+        "title": "Tentativas demais.",
+        "text": "Tentativas demais a partir desta rede. Aguarde alguns minutos."
+      },
+      "invalid_link": {
+        "title": "Não é um link.",
+        "text": "O que chegou não é um link deste servidor, por isso não é mostrado."
+      },
+      "unavailable": {
+        "title": "Indisponível.",
+        "text": "O servidor não respondeu ou este navegador não oferece suporte ao pareamento."
+      }
+    }
   }
 }

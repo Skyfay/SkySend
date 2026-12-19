@@ -14,6 +14,7 @@ Before this package, the web app and the CLI each had their own copy of the uplo
 | `src/links.ts` | `buildShareLink`, `parseShareLink` and `trimTrailingSlashes`: `<server>/<type>/<id>#<secret>` for a share, a note, a request and an inbox, `/d/<id>` as the old form of a file link |
 | `src/request.ts` | `prepareRequest` and `briefFits` for making a request, `openRequestLink` and `newSubmission` for a sender |
 | `src/inbox.ts` | `openInboxLink`, `openInbox`, `groupBySubmission`, `readInboxNote`: the inbox opened with the key in its link |
+| `src/pair.ts` | `receivePairedLink` for the receiving device and `startPairSender` for the sending one: [device pairing](/user-guide/device-pairing) over the relay, `isPairableLink`, `deviceFromUserAgent` |
 | `src/names.ts` | `sanitizeFilename` and `sanitizeTitle` for names and titles from someone else |
 | `src/note.ts` | `createEncryptedNote` and `openNote`: a note from its plaintext to the link, and from the link back to its blocks |
 | `src/zip.ts` | The zip of several files, stored without compression, written while the upload reads it, ZIP64 from 4 GiB on |
@@ -30,6 +31,7 @@ The package uses only standard APIs: Web Crypto, Web Streams, `fetch`, `WebSocke
 | `openWebSocket(url)` | `new WebSocket(url)`, the session cookie goes along | A WebSocket with `Authorization: Bearer` when the server wants OIDC |
 | `argon2id` | hash-wasm in the browser | hash-wasm in Node or Bun |
 | A file, `SourceFile` | A `File` of the file input | `fs.openAsBlob`, which reads only what the upload takes |
+| ML-KEM-1024 for pairing, `kem` | `@noble/post-quantum`, loaded only when a pairing starts | The same, in Node or Bun |
 | Where a download goes | The four download tiers of the browser | A hidden `.part` file next to the target, renamed at the end |
 
 Streams are read with `getReader()`, never with `for await` or `ReadableStream.from`, which Safari does not have.
@@ -59,6 +61,12 @@ The events of an upload, `onPhase`, `onProgress`, `onTransport`, `onStorage` and
 `openInbox` opens the vault of an inbox and every upload in it, each on its own, so a damaged or crafted upload shows as damaged and does not hide the others. `readInboxNote` checks the size of a note before it reads it and cleans every label a sender wrote. Names and titles go through `sanitizeFilename` and `sanitizeTitle` before anyone sees them. The CLI adds what a local disk needs on top.
 
 Making a request stays in the web app, which keeps its links in the browser. The CLI sends into requests that ask for files and opens inboxes, see the [CLI commands](/user-guide/client-cli/commands#inbox).
+
+## Device Pairing
+
+`startPairSender` opens a channel on the relay, shows a code through `onCode` and answers the receiving device until a link went out, the person said no, the code expired or `cancel` was called. A wrong code rotates the secret digits, so every attempt meets fresh ones, and `onConfirm` hands the device that typed the right code to the person, who decides with `confirm` or `reject`. It trusts its own clock for the deadlines, not the server's. `cancel` goes out with `keepalive`, so a page can call it on `pagehide`, and resolves once the server heard of it, for a process that exits right after.
+
+`receivePairedLink` runs one attempt with a code that `parsePairCode` of `@skysend/crypto` already accepted, so a typo never reaches the server. It checks the suite and the origin the relay reports against its own, and resolves only with a link that `isPairableLink` accepts: a file or note link of the same instance. It never retries a code on its own and never opens the link. Failures come as a `PairingError` whose `reason` names what a person should read. The protocol is CPaceOQUAKE from `@skysend/crypto`, with ML-KEM-1024 handed in as `kem`, since no platform has it in Web Crypto yet. The routes are in the [Device Pairing API](/developer-guide/api/pairing).
 
 ## The API client and older servers
 

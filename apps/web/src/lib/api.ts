@@ -6,7 +6,7 @@
  */
 import { createApiClient } from "@skysend/transfer";
 
-export { ApiError } from "@skysend/transfer";
+export { ApiError, parseServerConfig } from "@skysend/transfer";
 export type {
   Ciphertext,
   CliLogin,
@@ -54,3 +54,6 @@ export const {
   describeCliLogin,
   confirmCliLogin,
 } = api;
+
+/** The whole client, for the pairing flow of `@skysend/transfer`, which takes one. */
+export const pairingApi = api;

@@ -23,6 +23,7 @@
     "test:coverage": "vitest run --coverage --coverage.reporter=lcov --coverage.reporter=text --passWithNoTests"
   },
   "dependencies": {
+    "@noble/post-quantum": "0.8.0",
     "@skysend/crypto": "workspace:*",
     "@skysend/note-format": "workspace:*",
     "@skysend/transfer": "workspace:*",

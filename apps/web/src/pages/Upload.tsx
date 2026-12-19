@@ -207,7 +207,12 @@ export function UploadPage() {
   let body;
   if (uploadHook.phase === "done" && uploadHook.shareLink) {
     body = (
-      <ShareLink link={uploadHook.shareLink} averageSpeed={uploadHook.averageSpeed} onNewUpload={handleNewUpload}>
+      <ShareLink
+        link={uploadHook.shareLink}
+        averageSpeed={uploadHook.averageSpeed}
+        onNewUpload={handleNewUpload}
+        hasPassword={passwordEnabled}
+      >
         <DebugPanel uploadInfo={uploadHook.debugInfo} />
       </ShareLink>
     );

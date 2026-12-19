@@ -77,6 +77,7 @@ export default defineConfig({
             { text: 'Installation', link: '/user-guide/installation' },
             { text: 'First Steps', link: '/user-guide/first-steps' },
             { text: 'File Requests', link: '/user-guide/file-requests' },
+            { text: 'Device Pairing', link: '/user-guide/device-pairing' },
             { text: 'Settings', link: '/user-guide/settings' }
           ]
         },
@@ -152,6 +153,7 @@ export default defineConfig({
             { text: 'Password Verification', link: '/developer-guide/api/password' },
             { text: 'Management', link: '/developer-guide/api/management' },
             { text: 'File Requests', link: '/developer-guide/api/requests' },
+            { text: 'Device Pairing', link: '/developer-guide/api/pairing' },
             { text: 'OIDC Authentication', link: '/developer-guide/api/oidc' }
           ]
         },
