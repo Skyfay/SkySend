@@ -22,8 +22,9 @@
  * anyone else gets it: a second device may still be typing that code. A sealed link nobody
  * picked up yet stays as long as the receiving device keeps trying. A channel whose link the
  * guest picked up is gone at once and its number free after a short cooldown that no network
- * is charged for. A repeated sealed of its host is answered as delivered, since only the answer
- * to the first may have been lost.
+ * is charged for. Only the answers may have been lost on the way, so for as long as a sealed
+ * link would wait, the guest's token still gets the same link again and the host's token gets
+ * a repeated sealed answered as delivered, whoever has the number by then.
  *
  * A number in its drain time or cooldown still counts against the network of the host that
  * held it, so opening and cancelling channels in a loop cannot use up every number.
@@ -203,7 +204,20 @@ export function createPairRelay(options: PairRelayOptions = {}) {
    */
   const cooldown = new Map<number, { until: number; hostNet: string }>();
   /** Channels whose link was picked up: a repeated sealed of the host is answered as done. */
-  const delivered = new Map<number, { hostHash: Buffer; until: number }>();
+  const delivered = new Map<
+    number,
+    { hostHash: Buffer; guestHash: Buffer; sealed: PairEvent; until: number }
+  >();
+
+  /** The side of a picked up channel this token belongs to, while its tombstone lasts. */
+  function deliveredTo(number: number, token: Buffer): { role: Role; sealed: PairEvent } | null {
+    const gone = delivered.get(number);
+    if (!gone || gone.until <= now()) return null;
+    const h = hashToken(token);
+    if (timingSafeEqual(h, gone.hostHash)) return { role: "host", sealed: gone.sealed };
+    if (timingSafeEqual(h, gone.guestHash)) return { role: "guest", sealed: gone.sealed };
+    return null;
+  }
   const counters = new Map<string, Counter>();
   // IPs are counted only as HMACs with a key that lives in memory, like the request limit.
   const ipKey = randomBytes(32);
@@ -276,14 +290,19 @@ export function createPairRelay(options: PairRelayOptions = {}) {
   }
 
   /**
-   * The guest has the sealed link: the code was used and nobody types it again, so the number
-   * is free at once, without drain time or cooldown.
+   * The guest has the sealed link: the code was used, so the channel is gone and its number
+   * free after a short cooldown. A tombstone keeps the answers both sides may have missed.
    */
-  function pickedUp(ch: Channel): void {
-    if (channels.get(ch.number) !== ch) return;
+  function pickedUp(ch: Channel, sealed: PairEvent): void {
+    if (channels.get(ch.number) !== ch || !ch.guestHash) return;
     remove(ch);
     const t = now();
-    delivered.set(ch.number, { hostHash: ch.hostHash, until: t + limits.drainMs });
+    delivered.set(ch.number, {
+      hostHash: ch.hostHash,
+      guestHash: ch.guestHash,
+      sealed,
+      until: t + limits.sealedKeepMs,
+    });
     cooldown.set(ch.number, { until: t + limits.pickedUpCooldownMs, hostNet: "" });
   }
 
@@ -499,16 +518,12 @@ export function createPairRelay(options: PairRelayOptions = {}) {
       /** For msg2 and drop: the attempt of the msg1 they answer. */
       attempt?: number,
     ): PairError | null {
+      // The guest picked the link up and the channel is gone. Only the answer to the host's
+      // sealed may have been lost, so the same sealed again is done, not an error.
+      const gone = deliveredTo(number, token);
+      if (gone) return type === "sealed" && gone.role === "host" ? null : "forbidden";
       const ch = lookup(number);
-      if (!ch) {
-        // The guest picked the link up and the channel is gone. Only the answer to the host's
-        // sealed may have been lost, so the same sealed again is done, not an error.
-        const gone = delivered.get(number);
-        if (type === "sealed" && gone && gone.until > now()) {
-          if (timingSafeEqual(hashToken(token), gone.hostHash)) return null;
-        }
-        return "forbidden";
-      }
+      if (!ch) return "forbidden";
       const role = roleOf(ch, token);
       if (!role) return "forbidden";
       if (type === "sealed" && role === "host" && ch.state === "done") return null;
@@ -582,6 +597,9 @@ export function createPairRelay(options: PairRelayOptions = {}) {
      * same device replaces the first, which gets `none`.
      */
     wait(number: number, token: Buffer, signal?: AbortSignal): Promise<PairEvent> | PairError {
+      // The answer that carried the link may never have reached the guest: it gets it again.
+      const gone = deliveredTo(number, token);
+      if (gone) return Promise.resolve(gone.role === "guest" ? gone.sealed : { type: "closed" });
       const ch = lookup(number);
       if (!ch) return "forbidden";
       const role = roleOf(ch, token);
@@ -591,7 +609,7 @@ export function createPairRelay(options: PairRelayOptions = {}) {
       }
       const queued = ch.queues[role].shift();
       if (queued) {
-        if (role === "guest" && queued.type === "sealed") pickedUp(ch);
+        if (role === "guest" && queued.type === "sealed") pickedUp(ch, queued);
         return Promise.resolve(queued);
       }
       if (!isOpen(ch)) return Promise.resolve({ type: "closed" });
@@ -603,7 +621,7 @@ export function createPairRelay(options: PairRelayOptions = {}) {
           signal?.removeEventListener("abort", onAbort);
           if (ch.waiters[role] === finish) ch.waiters[role] = null;
           resolve(event);
-          if (role === "guest" && event.type === "sealed") pickedUp(ch);
+          if (role === "guest" && event.type === "sealed") pickedUp(ch, event);
         };
         const onAbort = () => {
           // The device went away mid-poll: nothing is consumed, the event stays for the next.

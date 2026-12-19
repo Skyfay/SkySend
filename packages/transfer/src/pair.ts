@@ -266,7 +266,13 @@ export async function receivePairedLink(options: ReceiveOptions): Promise<string
       if (event.type === "msg2" && !keys) {
         const done = await receiverFinish(start.state, bytes(event.data), options.device);
         keys = done.keys;
-        await api.pairSend(code.channel, token, { type: "msg3", data: b64(done.message) });
+        await api
+          .pairSend(code.channel, token, { type: "msg3", data: b64(done.message) })
+          .catch((error: unknown) => {
+            // Maybe only the answer got lost and the relay has msg3. The next event tells: the
+            // link, a decision, or a reset after the relay's 10 seconds for msg3.
+            if (isGone(error)) throw error;
+          });
         options.onStatus?.("confirming");
         continue;
       }
@@ -454,9 +460,9 @@ export function startPairSender(options: SendOptions): PairSender {
         await api.pairSend(channel, token, { type: "msg2", data: b64(out.msg2), attempt });
       } catch (error) {
         if (channelGone(error)) throw error;
-        // A network error may have lost only the answer, with msg2 on its way to the guest:
-        // keep the state for its msg3. A reset or `pakeUntil` clears it otherwise.
-        if (!(error instanceof ApiError)) return;
+        // A network error, a proxy's 5xx or a 429 may have lost only the answer, with msg2 on
+        // its way to the guest: keep the state for its msg3. A reset or `pakeUntil` clears it.
+        if (!(error instanceof ApiError) || error.status !== 409) return;
         // The handshake deadline passed while this page was frozen: the relay went back to
         // waiting and a "reset" follows, maybe a new guest joined already. The attempt number
         // keeps this msg2 from reaching that guest. The code is still good, so keep showing it.
@@ -528,6 +534,9 @@ export function startPairSender(options: SendOptions): PairSender {
         continue;
       }
       if (ended) return;
+      // The guest has the link while it is on its way: `confirm` ends it, and the relay keeps
+      // answering "closed" at once, so polling on would only spin.
+      if (sending && (event.type === "closed" || event.type === "expired")) return;
       if (event.type !== "none") await onEvent(event.type, event.data, event.attempt);
     }
   }
@@ -590,7 +599,8 @@ export function startPairSender(options: SendOptions): PairSender {
           // (the relay's deadline passed) or a gone channel gets none.
           if (ended || (error instanceof ApiError && error.status !== 429)) throw error;
           await pause(RETRY_MS[0]!, controller.signal);
-          if (ended || now() >= until) throw error;
+          // Past the decision time too: a repeated sealed can only be answered as delivered.
+          if (ended) throw error;
           await send();
         }
         end("sent");

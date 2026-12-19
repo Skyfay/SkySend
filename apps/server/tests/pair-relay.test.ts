@@ -204,8 +204,31 @@ describe("pair relay messages", () => {
     expect(s.relay.send(channel, hostToken, "sealed", "s")).toBeNull();
     expect(s.relay.send(channel, guest, "sealed", "s")).toBe("forbidden");
     expect(s.relay.send(channel, hostToken, "cancel")).toBe("forbidden");
-    s.advance(PAIR_LIMITS.drainMs);
+    // Also after a sealed whose answer hung for a long poll and a retry.
+    s.advance(40_000);
+    expect(s.relay.send(channel, hostToken, "sealed", "s")).toBeNull();
+    s.advance(PAIR_LIMITS.sealedKeepMs);
     expect(s.relay.send(channel, hostToken, "sealed", "s")).toBe("forbidden");
+  });
+
+  it("hands the link again to the guest whose answer got lost, even on a reused number", async () => {
+    const s = setup();
+    const { channel, hostToken } = s.open();
+    const guest = await toConfirming(s, channel, hostToken);
+    expect(s.relay.send(channel, hostToken, "sealed", "s")).toBeNull();
+    expect(await s.next(channel, guest)).toEqual({ type: "sealed", data: "s" });
+    expect(await s.next(channel, guest)).toEqual({ type: "sealed", data: "s" });
+    expect(await s.next(channel, hostToken)).toEqual({ type: "closed" });
+    s.advance(PAIR_LIMITS.pickedUpCooldownMs);
+    const other = s.open("10.0.0.8");
+    expect(other.channel).toBe(channel);
+    expect(await s.next(channel, guest)).toEqual({ type: "sealed", data: "s" });
+    expect(s.relay.send(channel, hostToken, "sealed", "s")).toBeNull();
+    expect(s.relay.send(channel, hostToken, "cancel")).toBe("forbidden");
+    // The new channel is untouched and its own host still works it.
+    expect(s.relay.send(channel, other.hostToken, "cancel")).toBeNull();
+    s.advance(PAIR_LIMITS.sealedKeepMs);
+    expect(s.relay.wait(channel, guest)).toBe("forbidden");
   });
 
   it("frees the number the moment a waiting guest gets the link and ends the host's poll", async () => {

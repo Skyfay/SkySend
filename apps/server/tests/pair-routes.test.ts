@@ -484,6 +484,55 @@ describe("pairing routes", () => {
     await expect(a.ended).resolves.toBe("sent");
   });
 
+  it("still pairs when only the answer to msg3 got lost", async () => {
+    mount();
+    let drops = 1;
+    const client: ApiClient = {
+      ...api,
+      pairSend: async (channel, token, message, signal) => {
+        await api.pairSend(channel, token, message, signal);
+        if (message.type === "msg3" && drops-- > 0) throw new TypeError("Failed to fetch");
+      },
+    };
+    const a = sender();
+    const code = await a.code();
+    await expect(receive(code, ORIGIN, undefined, client)).resolves.toBe(LINK);
+    await expect(a.ended).resolves.toBe("sent");
+  });
+
+  it("still pairs when a proxy answers 502 to a msg2 the relay took", async () => {
+    mount();
+    let drops = 1;
+    const client: ApiClient = {
+      ...api,
+      pairSend: async (channel, token, message, signal) => {
+        await api.pairSend(channel, token, message, signal);
+        if (message.type === "msg2" && drops-- > 0) throw new ApiError(502, "Bad gateway");
+      },
+    };
+    const a = sender({ api: client });
+    const code = await a.code();
+    await expect(receive(code)).resolves.toBe(LINK);
+    await expect(a.ended).resolves.toBe("sent");
+  });
+
+  it("gets the link again when the answer that carried it got lost", async () => {
+    mount();
+    let drops = 1;
+    const client: ApiClient = {
+      ...api,
+      pairWait: async (channel, token, signal) => {
+        const event = await api.pairWait(channel, token, signal);
+        if (event.type === "sealed" && drops-- > 0) throw new TypeError("Failed to fetch");
+        return event;
+      },
+    };
+    const a = sender();
+    const code = await a.code();
+    await expect(receive(code, ORIGIN, undefined, client)).resolves.toBe(LINK);
+    await expect(a.ended).resolves.toBe("sent");
+  });
+
   it("still pairs when only the answer to msg2 got lost", async () => {
     mount();
     let drops = 1;
