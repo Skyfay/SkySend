@@ -32,4 +32,4 @@ src/index.ts    The public API, the only file outside this package may import fr
 
 The published guide is `docs/developer-guide/transfer.md`, keep both in step.
 
-Vitest in `tests/`, run with `pnpm --filter @skysend/transfer test`. The zip tests check the output against `node:zlib` and fflate, and stream a file of 4 GiB and one byte through the writer, keeping only the records past 4 GiB, to check ZIP64.
+Vitest in `tests/`, run with `pnpm --filter @skysend/transfer test`. The pairing flows are tested against the real relay in `apps/server/tests/pair-routes.test.ts` and `pair-sender.test.ts`. `test:coverage` runs those two here as well, with `@skysend/transfer` aliased to `src/`, so Codecov sees `src/pair.ts` covered (`vitest.config.ts`). The zip tests check the output against `node:zlib` and fflate, and stream a file of 4 GiB and one byte through the writer, keeping only the records past 4 GiB, to check ZIP64.
