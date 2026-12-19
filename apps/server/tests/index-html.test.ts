@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { isPreviewImage, renderIndexHtml, resolveOgImage } from "../src/lib/index-html.js";
+import {
+  injectServerConfig,
+  isPreviewImage,
+  renderIndexHtml,
+  resolveOgImage,
+} from "../src/lib/index-html.js";
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
@@ -10,6 +15,7 @@ const TEMPLATE = `<html data-theme="__DEFAULT_THEME__" data-default-color-scheme
     <meta property="og:image" content="__OG_IMAGE__" />
     <meta name="twitter:card" content="__TWITTER_CARD__" />
     <meta name="twitter:image" content="__OG_IMAGE__" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <title>__CUSTOM_TITLE__ | Encrypted File & Note Transfer</title>
   </head>
 </html>`;
@@ -123,5 +129,43 @@ describe("renderIndexHtml", () => {
   it("should not treat replacement patterns in the title as special", () => {
     const html = renderIndexHtml(TEMPLATE, makeConfig({ CUSTOM_TITLE: "Send $& Share $1" }));
     expect(html).toContain("<title>Send $&amp; Share $1 | Encrypted File & Note Transfer</title>");
+  });
+
+  it("should keep the built-in favicon without a CUSTOM_LOGO", () => {
+    const html = renderIndexHtml(TEMPLATE, makeConfig());
+    expect(html).toContain('<link rel="icon" type="image/svg+xml" href="/logo.svg" />');
+  });
+
+  it("should put CUSTOM_LOGO into the favicon link, escaped and without the SVG type", () => {
+    const html = renderIndexHtml(
+      TEMPLATE,
+      makeConfig({ CUSTOM_LOGO: "https://cdn.example.com/logo.png?a=1&b=2" }),
+    );
+
+    expect(html).toContain(
+      '<link rel="icon" href="https://cdn.example.com/logo.png?a=1&amp;b=2" />',
+    );
+    expect(html).not.toContain("/logo.svg");
+  });
+});
+
+// ── injectServerConfig ────────────────────────────────────────────────────────
+
+describe("injectServerConfig", () => {
+  const PAGE = '<script type="application/json" id="skysend-config">__SERVER_CONFIG__</script>';
+
+  it("should write the config as JSON into the data block", () => {
+    const html = injectServerConfig(PAGE, { customTitle: "Send $& Share", storageLow: true });
+    const json = html.slice(html.indexOf(">") + 1, html.lastIndexOf("</script>"));
+
+    expect(JSON.parse(json)).toEqual({ customTitle: "Send $& Share", storageLow: true });
+  });
+
+  it("should keep a value from closing the script element", () => {
+    const html = injectServerConfig(PAGE, { customTitle: "</script><script>alert(1)</script>" });
+
+    expect(html.match(/<\/script>/g)).toHaveLength(1);
+    const json = html.slice(html.indexOf(">") + 1, html.lastIndexOf("</script>"));
+    expect(JSON.parse(json).customTitle).toBe("</script><script>alert(1)</script>");
   });
 });

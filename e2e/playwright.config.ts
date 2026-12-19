@@ -159,6 +159,12 @@ const TARGETS: Target[] = [
     engines: ["chromium"],
     large: true,
   },
+  // A logo other than the built-in /logo.svg, so the test can tell the two apart.
+  variant("branding", 3600, {
+    CUSTOM_TITLE: "E2E Branding",
+    CUSTOM_COLOR: "#ff6b35",
+    CUSTOM_LOGO: "/logo.png",
+  }),
   variant("forced-passwords", 3610, {
     FORCE_FILE_PASSWORD: "true",
     FORCE_NOTE_PASSWORD: "true",

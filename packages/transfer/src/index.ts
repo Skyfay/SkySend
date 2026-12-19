@@ -71,7 +71,14 @@ export { buildShareLink, parseShareLink, trimTrailingSlashes } from "./links.js"
 export type { LinkType, ShareLink } from "./links.js";
 
 // The HTTP API of a server, with every response checked
-export { ApiError, createApiClient, holdOf, isUploadId, withUnlockedMeta } from "./api.js";
+export {
+  ApiError,
+  createApiClient,
+  holdOf,
+  isUploadId,
+  parseServerConfig,
+  withUnlockedMeta,
+} from "./api.js";
 export type {
   ApiClient,
   ApiClientOptions,

@@ -75,6 +75,15 @@ const configResponseSchema = z.object({
 
 export type ServerConfig = z.infer<typeof configResponseSchema>;
 
+/**
+ * Reads a config that did not come through fetchConfig, like the one the server writes into
+ * the web app's index.html. Returns null for anything the schema does not accept.
+ */
+export function parseServerConfig(value: unknown): ServerConfig | null {
+  const parsed = configResponseSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
 const quotaResponseSchema = z.object({
   enabled: z.boolean(),
   limit: z.number(),

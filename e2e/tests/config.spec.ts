@@ -15,6 +15,46 @@ import { createRequest } from "./support/requests.js";
 // Each block runs against a server of its own with one setting changed, see variant() in
 // playwright.config.ts, which picks the block by the [tag] in its title.
 
+test.describe("[branding]", () => {
+  test("the first render already shows the custom branding", async ({ page }) => {
+    // The server writes the config into the page, so the app must not wait for /api/config.
+    // A request for it is held forever and recorded, which would leave the built-in branding up.
+    let configRequested = false;
+    await page.route("**/api/config", () => {
+      configRequested = true;
+    });
+    // Every text the logo link ever shows, from the first time React puts it into the page.
+    await page.addInitScript(() => {
+      const seen: string[] = [];
+      (window as unknown as { brandingSeen: string[] }).brandingSeen = seen;
+      new MutationObserver(() => {
+        const link = document.querySelector('a[href="/"]');
+        const shown =
+          link && `${link.textContent}|${link.querySelector("img")?.getAttribute("src")}`;
+        if (shown && seen.at(-1) !== shown) seen.push(shown);
+      }).observe(document, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+      });
+    });
+
+    await page.goto("/");
+    await expect(page.getByRole("link", { name: "E2E Branding" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Request" })).toBeVisible();
+    await expect(page).toHaveTitle(/^E2E Branding \| /);
+    await expect(page.locator("link[rel='icon']")).toHaveAttribute("href", "/logo.png");
+    await expect(page.locator("style#skysend-accent")).toHaveCount(1);
+
+    const seen = await page.evaluate(
+      () => (window as unknown as { brandingSeen: string[] }).brandingSeen,
+    );
+    expect(seen).toEqual(["E2E Branding|/logo.png"]);
+    expect(configRequested).toBe(false);
+  });
+});
+
 test.describe("[forced-passwords]", () => {
   test("a file waits for a password before it uploads", async ({ page, openRecipient, guard }) => {
     const file = randomFile(30_000);
