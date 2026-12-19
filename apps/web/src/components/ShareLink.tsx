@@ -5,7 +5,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { Button } from "@/components/ui/button";
 import { SplitLink } from "@/components/SplitLink";
 import { PairSendPanel } from "@/components/PairSendPanel";
-import { useServerConfig } from "@/hooks/useServerConfig";
+import { usePairingAvailable } from "@/hooks/usePairingAvailable";
 
 interface ShareLinkProps {
   link: string;
@@ -28,7 +28,7 @@ export function ShareLink({
   children,
 }: ShareLinkProps) {
   const { t } = useTranslation();
-  const { config } = useServerConfig();
+  const pairing = usePairingAvailable();
   const [pairOpen, setPairOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
@@ -113,8 +113,8 @@ export function ShareLink({
           <QrCode />
           {t("share.qrCode")}
         </Button>
-        {config?.pairEnabled && !pairOpen && (
-          <Button variant="outline" className="border-primary-line" onClick={() => setPairOpen(true)}>
+        {pairing && !pairOpen && (
+          <Button variant="outline" onClick={() => setPairOpen(true)}>
             <MonitorSmartphone />
             {t("pair.send")}
           </Button>

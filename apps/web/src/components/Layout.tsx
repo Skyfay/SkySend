@@ -17,6 +17,7 @@ import { ColorSchemeToggle } from "@/components/ColorSchemeToggle";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useServerConfig } from "@/hooks/useServerConfig";
+import { usePairingAvailable } from "@/hooks/usePairingAvailable";
 import { useAuth } from "@/hooks/useAuth";
 import { useUnseenUploads } from "@/hooks/useUnseenUploads";
 import { cn } from "@/lib/utils";
@@ -31,6 +32,7 @@ export function Layout() {
   const { t } = useTranslation();
   const location = useLocation();
   const { config } = useServerConfig();
+  const pairing = usePairingAvailable();
   const { user, isLoggedIn, loading: authLoading, logout } = useAuth(config ?? null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -88,7 +90,7 @@ export function Layout() {
   const navItems = [
     ...(sharing ? [{ to: "/", label: t("header.share"), icon: Upload }] : []),
     // Receiving a link from another device, next to sharing one.
-    ...(sharing && config?.pairEnabled
+    ...(sharing && pairing
       ? [{ to: "/pair", label: t("nav.receive"), icon: MonitorSmartphone }]
       : []),
     ...(config?.fileRequestsEnabled ? [{ to: "/requests", label: t("nav.requests"), icon: Inbox }] : []),

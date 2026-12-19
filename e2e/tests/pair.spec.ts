@@ -175,6 +175,13 @@ test("a typo is caught on the device and costs no attempt", async ({
   await expect(field).toHaveValue(`${twice.slice(0, 3)}-${twice.slice(3, 7)}-${twice.slice(7)}`);
   await expect(recipient.getByText("Too long.")).toBeVisible();
   await expect(recipient.getByRole("button", { name: "Connect" })).toBeDisabled();
+  // Typed one at a time, the field takes no digit past the code's length.
+  await field.fill("");
+  await field.pressSequentially(twice);
+  await expect(field).toHaveValue(
+    `${twice.slice(0, 3)}-${twice.slice(3, 7)}-${twice.slice(7, 11)}`,
+  );
+  await expect(recipient.getByText("Too long.")).toHaveCount(0);
   expect(sent).toEqual([]);
   await expect(page.getByText(/Failed attempt/)).toHaveCount(0);
 });

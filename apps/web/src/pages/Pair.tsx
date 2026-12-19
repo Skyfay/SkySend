@@ -9,7 +9,7 @@ import { ReceiveShell } from "@/components/ReceiveShell";
 import { LinkGone } from "@/components/LinkGone";
 import { SplitLink } from "@/components/SplitLink";
 import { useServerConfig } from "@/hooks/useServerConfig";
-import { formatCodeInput, usePairReceiver, type PairReceiveProblem } from "@/hooks/usePairReceiver";
+import { nextCodeInput, usePairReceiver, type PairReceiveProblem } from "@/hooks/usePairReceiver";
 import { cn } from "@/lib/utils";
 
 /** Problems the person can fix right here, shown as a warning, not an error. */
@@ -108,7 +108,7 @@ export function PairPage() {
               autoFocus
               placeholder={example}
               value={input}
-              onChange={(e) => setInput(formatCodeInput(e.target.value, channelDigits))}
+              onChange={(e) => setInput(nextCodeInput(input, e.target.value, channelDigits))}
               className="h-16 rounded-2xl text-center font-mono text-2xl font-semibold tracking-widest sm:text-[28px]"
             />
             <p className="text-xs leading-relaxed text-muted-foreground">

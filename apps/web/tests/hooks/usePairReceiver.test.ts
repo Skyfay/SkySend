@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatPairCode, parsePairCode } from "@skysend/crypto";
-import { formatCodeInput } from "@/hooks/usePairReceiver";
+import { formatCodeInput, nextCodeInput } from "@/hooks/usePairReceiver";
 
 // The code field sets the hyphens itself. Every code of an instance has the same length, so a
 // missing or an extra digit never moves it into another channel.
@@ -23,6 +23,26 @@ function codes(channelDigits = 3): string[] {
   }
   return out;
 }
+
+describe("nextCodeInput", () => {
+  it("takes no digit typed into a full field, for every channel length", () => {
+    for (const digits of [2, 3, 4, 5]) {
+      const full = formatPairCode(7, "8173509", digits);
+      expect(nextCodeInput(full, full + "4", digits)).toBe(full);
+      expect(nextCodeInput(full, "4" + full, digits)).toBe(full);
+      // Deleting still works, and so does typing up to the full length.
+      expect(nextCodeInput(full, full.slice(0, -1), digits)).toBe(full.slice(0, -1));
+      expect(nextCodeInput(full.slice(0, -1), full, digits)).toBe(full);
+    }
+  });
+
+  it("keeps the extra digits of a paste, so the field says it is too long", () => {
+    expect(nextCodeInput("", "007817350914", 3)).toBe("007-8173-50914");
+    expect(nextCodeInput("007-8173-50914", "007-8173-509145", 3)).toBe("007-8173-50914");
+    // A longer code pasted over a full one is a paste too, not one more digit.
+    expect(nextCodeInput("002-4766-9880", "002447669889", 3)).toBe("002-4476-69889");
+  });
+});
 
 describe("formatCodeInput", () => {
   it("sets the hyphens after the third and the seventh digit while digits are typed", () => {

@@ -36,6 +36,27 @@ export function formatCodeInput(
 }
 
 /**
+ * The field's next value. Typing stops at the code length of the instance: one more digit
+ * typed into a full field is not taken. Several digits at once (a paste, autofill) keep their
+ * extra digits, so the field says "too long" instead of quietly cutting them into another code.
+ */
+export function nextCodeInput(
+  previous: string,
+  value: string,
+  channelDigits: number = PAIR_CHANNEL_DIGITS,
+): string {
+  const next = formatCodeInput(value, channelDigits);
+  const digits = (s: string) => s.replace(/\D/g, "");
+  const [was, now] = [digits(previous), digits(next)];
+  // One digit typed into what was there, wherever the cursor stood. Replacing the whole field
+  // with a longer code (a paste over it) is not that.
+  const typedOne =
+    now.length === was.length + 1 &&
+    [...now].some((_, i) => now.slice(0, i) + now.slice(i + 1) === was);
+  return typedOne && now.length > pairCodeDigits(channelDigits) ? previous : next;
+}
+
+/**
  * The receiving side of device pairing (B): checks the code locally first, so a typo costs no
  * attempt, then runs one attempt. Never opens the link it receives.
  */

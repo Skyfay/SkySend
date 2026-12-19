@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { HistoryRow, HistoryStat } from "@/components/HistoryRow";
 import { PairDialog } from "@/components/PairDialog";
-import { useServerConfig } from "@/hooks/useServerConfig";
+import { usePairingAvailable } from "@/hooks/usePairingAvailable";
 import { cn, formatBytes, formatTimeRemaining } from "@/lib/utils";
 import { fileBadge } from "@/lib/file-badge";
 import { UPLOAD_NAME_MAX_LENGTH } from "@/lib/upload-store";
@@ -32,7 +32,7 @@ export function UploadCard({ upload, onDelete, onRename }: UploadCardProps) {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showQrDialog, setShowQrDialog] = useState(false);
   const [showPairDialog, setShowPairDialog] = useState(false);
-  const { config } = useServerConfig();
+  const pairing = usePairingAvailable();
   const [showRenameDialog, setShowRenameDialog] = useState(false);
   const [nameInput, setNameInput] = useState("");
   const [renaming, setRenaming] = useState(false);
@@ -123,7 +123,7 @@ export function UploadCard({ upload, onDelete, onRename }: UploadCardProps) {
         openLabel={t("common.download")}
         onRename={openRenameDialog}
         onQr={() => setShowQrDialog(true)}
-        onPair={config?.pairEnabled && upload.info ? () => setShowPairDialog(true) : undefined}
+        onPair={pairing && upload.info ? () => setShowPairDialog(true) : undefined}
         onDelete={() => setShowDeleteDialog(true)}
       />
 
