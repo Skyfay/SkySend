@@ -97,6 +97,7 @@ function sender(
   let nextCode: (code: string) => void = () => {};
   let codeWaiter = new Promise<string>((r) => (nextCode = r));
   let confirming = false;
+  let sending = 0;
   const s = startPairSender({
     api: options.api ?? api,
     kem,
@@ -115,6 +116,9 @@ function sender(
         if (options.onConfirm === "reject") void s.reject();
         else if (options.onConfirm !== "ignore") void s.confirm();
       },
+      onSending() {
+        sending++;
+      },
       onEnd: resolveEnd,
     },
   });
@@ -124,6 +128,7 @@ function sender(
     failures,
     ended,
     confirming: () => confirming,
+    sending: () => sending,
     /** The next code shown from now on. */
     code: () => codeWaiter,
     waitNewCode: () => (codeWaiter = new Promise<string>((r) => (nextCode = r))),
@@ -606,6 +611,30 @@ describe("pairing routes", () => {
     await expect(a.ended).resolves.toBe("sent");
     expect(fails).toBe(-1);
   }, 30_000);
+
+  it("takes no reject once the link is on its way, and says it is sending", async () => {
+    mount();
+    let release: () => void = () => {};
+    const held = new Promise<void>((r) => (release = r));
+    const client: ApiClient = {
+      ...api,
+      pairSend: async (channel, token, message, signal) => {
+        await api.pairSend(channel, token, message, signal);
+        // The relay has it, the answer is slow.
+        if (message.type === "sealed") await held;
+      },
+    };
+    const a = sender({ api: client, onConfirm: "ignore" });
+    const code = await a.code();
+    const got = receive(code);
+    await vi.waitFor(() => expect(a.confirming()).toBe(true));
+    void a.s.confirm();
+    expect(a.sending()).toBe(1);
+    await expect(got).resolves.toBe(LINK);
+    await a.s.reject();
+    release();
+    await expect(a.ended).resolves.toBe("sent");
+  });
 
   it("keeps receiving through a network error while it waits", async () => {
     mount();

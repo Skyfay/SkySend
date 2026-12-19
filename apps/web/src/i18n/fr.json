@@ -844,6 +844,8 @@
     "sendLink": "Envoyer le lien",
     "reject": "Refuser",
     "autoReject": "Refusé dans {{time}}",
+    "sending": "Envoi du lien…",
+    "sendingText": "Sur un réseau lent, cela peut prendre un moment. Fermer la page maintenant ne l'annule pas.",
     "deviceOn": "{{browser}} sur {{system}}",
     "browsers": {
       "other": "un navigateur",

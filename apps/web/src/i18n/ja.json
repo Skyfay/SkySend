@@ -632,7 +632,9 @@
       "pair.problems.unavailable.title",
       "pair.problems.unavailable.text",
       "pair.problems.too_long.title",
-      "pair.problems.too_long.text"
+      "pair.problems.too_long.text",
+      "pair.sending",
+      "pair.sendingText"
     ],
     "_contributorNote": "このファイルはAIによる初期翻訳です。日本語として自然になるよう確認しています。修正は歓迎します。"
   },
@@ -1476,6 +1478,8 @@
     "sendLink": "リンクを送る",
     "reject": "拒否",
     "autoReject": "{{time}} 後に拒否",
+    "sending": "リンクを送信中…",
+    "sendingText": "遅いネットワークでは少し時間がかかることがあります。今ページを閉じても取り消されません。",
     "deviceOn": "{{system}} の {{browser}}",
     "browsers": {
       "other": "ブラウザ",

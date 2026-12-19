@@ -844,6 +844,8 @@
     "sendLink": "Lähetä linkki",
     "reject": "Hylkää",
     "autoReject": "Hylätään ajassa {{time}}",
+    "sending": "Linkkiä lähetetään…",
+    "sendingText": "Hitaassa verkossa tämä voi kestää hetken. Sivun sulkeminen nyt ei peru sitä.",
     "deviceOn": "{{browser}}, {{system}}",
     "browsers": {
       "other": "selain",

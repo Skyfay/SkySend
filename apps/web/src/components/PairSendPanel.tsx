@@ -184,6 +184,20 @@ export function PairSendPanel({ link, hasPassword, onClose }: PairSendPanelProps
         </>
       )}
 
+      {view.phase === "sending" && (
+        <div className="flex items-start gap-3" data-pair-sending>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-primary-soft text-primary-text">
+            <Loader2 className="h-5 w-5 animate-spin" />
+          </span>
+          <div>
+            <h3 className="text-[15px] font-semibold">{t("pair.sending")}</h3>
+            <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
+              {t("pair.sendingText")}
+            </p>
+          </div>
+        </div>
+      )}
+
       {view.phase === "end" && (
         <>
           <div className="flex items-start gap-3" data-pair-end={view.end}>

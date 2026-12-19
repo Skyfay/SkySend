@@ -844,6 +844,8 @@
     "sendLink": "Invia link",
     "reject": "Rifiuta",
     "autoReject": "Rifiutato tra {{time}}",
+    "sending": "Invio del link…",
+    "sendingText": "Su una rete lenta può richiedere un momento. Chiudere la pagina ora non lo ritira.",
     "deviceOn": "{{browser}} su {{system}}",
     "browsers": {
       "other": "un browser",

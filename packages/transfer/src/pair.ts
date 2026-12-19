@@ -321,6 +321,11 @@ export interface PairSenderEvents {
   onFailedAttempt(failures: number, maxFailures: number): void;
   /** The code was right: ask the person whether this device may have the link. */
   onConfirm(device: PairDevice, confirmBy: number): void;
+  /**
+   * The person allowed it and the sealed link is on its way, which may take a while on a bad
+   * network. Rejecting is over: show that it is sending, not the question.
+   */
+  onSending?(): void;
   /** The end, whatever it was. Nothing is called after it. */
   onEnd(end: PairSenderEnd): void;
 }
@@ -491,7 +496,8 @@ export function startPairSender(options: SendOptions): PairSender {
       }
       const verdict = await senderVerify(state, message);
       if (!verdict.ok) return wrongCode();
-      confirmed = { keys: verdict.keys, until: now() + PAIR_CONFIRM_MS };
+      // Never past the pairing's own end, so a yes in its last moments still has time to send.
+      confirmed = { keys: verdict.keys, until: Math.min(now() + PAIR_CONFIRM_MS, endsAt) };
       events.onConfirm(verdict.device, confirmed.until);
     } else if (type === "reset") {
       pake = null;
@@ -506,6 +512,8 @@ export function startPairSender(options: SendOptions): PairSender {
   async function loop(): Promise<void> {
     let retries = 0;
     while (!ended) {
+      // While the sealed link is on its way, `confirm` decides how it ends.
+      if (sending) return;
       // Its own countdown decides, whatever the server says.
       if (now() >= endsAt) {
         await api.pairSend(channel, token, { type: "cancel" }).catch(() => undefined);
@@ -589,6 +597,7 @@ export function startPairSender(options: SendOptions): PairSender {
       }
       // Never throws: a caller only starts it, and the end tells what happened.
       sending = true;
+      events.onSending?.();
       try {
         const sealed = {
           type: "sealed" as const,
@@ -620,7 +629,8 @@ export function startPairSender(options: SendOptions): PairSender {
       }
     },
     async reject() {
-      if (!confirmed || ended) return;
+      // Once the link is on its way, it may already be with the other device.
+      if (!confirmed || ended || sending) return;
       await api.pairSend(channel, token, { type: "reject" }).catch(() => undefined);
       end("rejected");
     },

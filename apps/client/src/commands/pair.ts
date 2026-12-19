@@ -170,6 +170,9 @@ export function registerPairCommand(program: Command): void {
                 return isYes(answer) ? sender.confirm() : sender.reject();
               });
             },
+            onSending() {
+              writeLine("Sending the link...");
+            },
             onEnd(end) {
               question?.close();
               resolve(end);

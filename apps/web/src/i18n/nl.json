@@ -844,6 +844,8 @@
     "sendLink": "Link sturen",
     "reject": "Weigeren",
     "autoReject": "Geweigerd over {{time}}",
+    "sending": "Link wordt verzonden…",
+    "sendingText": "Op een traag netwerk kan dit even duren. De pagina nu sluiten trekt hem niet terug.",
     "deviceOn": "{{browser}} op {{system}}",
     "browsers": {
       "other": "een browser",

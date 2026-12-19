@@ -844,6 +844,8 @@
     "sendLink": "Skicka länk",
     "reject": "Avvisa",
     "autoReject": "Avvisas om {{time}}",
+    "sending": "Skickar länken…",
+    "sendingText": "På ett långsamt nätverk kan det ta en stund. Att stänga sidan nu tar inte tillbaka den.",
     "deviceOn": "{{browser}} på {{system}}",
     "browsers": {
       "other": "en webbläsare",

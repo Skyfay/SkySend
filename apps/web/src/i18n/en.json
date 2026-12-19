@@ -839,6 +839,8 @@
     "sendLink": "Send link",
     "reject": "Reject",
     "autoReject": "Rejected in {{time}}",
+    "sending": "Sending the link…",
+    "sendingText": "On a slow network this can take a moment. Closing the page now does not take it back.",
     "deviceOn": "{{browser}} on {{system}}",
     "browsers": {
       "other": "a browser",

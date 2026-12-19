@@ -483,7 +483,9 @@
       "pair.problems.unavailable.title",
       "pair.problems.unavailable.text",
       "pair.problems.too_long.title",
-      "pair.problems.too_long.text"
+      "pair.problems.too_long.text",
+      "pair.sending",
+      "pair.sendingText"
     ],
     "_contributorNote": "Tradução para Português do Brasil (pt-BR) criada seguindo as convenções do projeto. Revisão por falante nativo recomendada."
   },
@@ -1327,6 +1329,8 @@
     "sendLink": "Enviar link",
     "reject": "Recusar",
     "autoReject": "Recusado em {{time}}",
+    "sending": "Enviando o link…",
+    "sendingText": "Em uma rede lenta isso pode levar um momento. Fechar a página agora não o retira.",
     "deviceOn": "{{browser}} no {{system}}",
     "browsers": {
       "other": "um navegador",

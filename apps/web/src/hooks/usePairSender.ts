@@ -7,6 +7,7 @@ export type PairSenderView =
   | { phase: "starting" }
   | { phase: "code"; code: string; expiresAt: number; connecting: boolean }
   | { phase: "confirm"; device: PairDevice; confirmBy: number }
+  | { phase: "sending" }
   | { phase: "end"; end: PairSenderEnd };
 
 /**
@@ -40,6 +41,7 @@ export function usePairSender(link: string, active: boolean) {
             onIdle: () => setView((v) => (v.phase === "code" ? { ...v, connecting: false } : v)),
             onFailedAttempt: (n) => setFailures(n),
             onConfirm: (device, confirmBy) => setView({ phase: "confirm", device, confirmBy }),
+            onSending: () => setView({ phase: "sending" }),
             onEnd: (end) => setView({ phase: "end", end }),
           },
         });

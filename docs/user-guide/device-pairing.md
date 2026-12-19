@@ -30,7 +30,7 @@ The receiving device shows the link once it arrives and never opens it on its ow
 
 ## Confirming on the Sending Device
 
-When the right code was typed, the sending device asks whether this device may have the link and names what it claims to be, like "Firefox on Android" or "the SkySend CLI on Linux". The claim comes from the other device and is not proof, so only confirm a pairing you started yourself or with someone you trust. Without an answer within two minutes the request is rejected.
+When the right code was typed, the sending device asks whether this device may have the link and names what it claims to be, like "Firefox on Android" or "the SkySend CLI on Linux". The claim comes from the other device and is not proof, so only confirm a pairing you started yourself or with someone you trust. Without an answer within two minutes the request is rejected. Once you confirm, the screen shows that the link is being sent, which can take a moment on a slow network, and the link can no longer be taken back.
 
 A code someone else saw over your shoulder or heard on the phone is the one case the cryptography cannot tell apart, which is what this question is for.
 

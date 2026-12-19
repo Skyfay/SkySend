@@ -844,6 +844,8 @@
     "sendLink": "Send lenke",
     "reject": "Avvis",
     "autoReject": "Avvises om {{time}}",
+    "sending": "Sender lenken…",
+    "sendingText": "På et tregt nettverk kan dette ta litt tid. Å lukke siden nå trekker den ikke tilbake.",
     "deviceOn": "{{browser}} på {{system}}",
     "browsers": {
       "other": "en nettleser",

@@ -839,6 +839,8 @@
     "sendLink": "Link senden",
     "reject": "Ablehnen",
     "autoReject": "Wird in {{time}} abgelehnt",
+    "sending": "Link wird gesendet…",
+    "sendingText": "In einem langsamen Netz kann das einen Moment dauern. Die Seite jetzt zu schließen, nimmt ihn nicht zurück.",
     "deviceOn": "{{browser}} auf {{system}}",
     "browsers": {
       "other": "ein Browser",

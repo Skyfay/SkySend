@@ -908,6 +908,8 @@
     "sendLink": "Wyślij link",
     "reject": "Odrzuć",
     "autoReject": "Odrzucenie za {{time}}",
+    "sending": "Wysyłanie linku…",
+    "sendingText": "W wolnej sieci może to chwilę potrwać. Zamknięcie strony teraz go nie cofnie.",
     "deviceOn": "{{browser}} na {{system}}",
     "browsers": {
       "other": "przeglądarka",

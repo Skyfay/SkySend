@@ -13,6 +13,7 @@ type View =
   | { phase: "starting" }
   | { phase: "code"; code: string; until: string; connecting: boolean }
   | { phase: "confirm"; device: PairDevice }
+  | { phase: "sending" }
   | { phase: "end"; end: PairSenderEnd };
 
 const clock = (at: number) =>
@@ -51,6 +52,7 @@ export function PairSend({ url, active, onBack }: { url: string; active: boolean
           onIdle: () => setView((v) => (v.phase === "code" ? { ...v, connecting: false } : v)),
           onFailedAttempt: (n, max) => setFailures({ n, max }),
           onConfirm: (device) => setView({ phase: "confirm", device }),
+          onSending: () => setView({ phase: "sending" }),
           onEnd: (end) => setView({ phase: "end", end }),
         },
       });
@@ -127,6 +129,13 @@ export function PairSend({ url, active, onBack }: { url: string; active: boolean
             // An enter meant for "New code" must not send the link: like [y/N], no is the default.
             focus={{ id: "reject", n: 1 }}
           />
+        </>
+      )}
+      {view.phase === "sending" && (
+        <>
+          <T bold>  Sending the link…</T>
+          <Muted>  On a slow network this can take a moment. Leaving now does not take it back.</Muted>
+          <Form rows={[]} active={active} height={1} onExit={onBack} upExits={false} exitHint="back" />
         </>
       )}
       {view.phase === "end" && (
