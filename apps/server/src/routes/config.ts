@@ -32,6 +32,10 @@ export function publicConfig(config: Config, storageLow: boolean) {
     // refuse the whole config otherwise, so file requests get a field of their own.
     enabledServices: config.ENABLED_SERVICES.filter((service) => service !== "request"),
     fileRequestsEnabled: config.ENABLED_SERVICES.includes("request"),
+    // Device pairing, a field of its own for the same reason (PAIRING_ENABLED).
+    pairEnabled: config.PAIRING_ENABLED,
+    // Every pairing code of this instance has a channel of this many digits.
+    pairChannelDigits: config.PAIRING_CHANNEL_DIGITS,
     // File configuration
     fileMaxSize: config.FILE_MAX_SIZE,
     fileMaxFilesPerUpload: config.FILE_MAX_FILES_PER_UPLOAD,

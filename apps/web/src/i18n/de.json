@@ -26,7 +26,8 @@
     "menu": "Menü",
     "requests": "Anfordern",
     "requestsUnseen": "Neue Uploads in Anfragen",
-    "settings": "Einstellungen"
+    "settings": "Einstellungen",
+    "receive": "Empfangen"
   },
   "tab": {
     "file": "Datei",
@@ -817,5 +818,142 @@
     "refusedText": "Der Kommandozeilen-Client wurde nicht angemeldet. Sie können diesen Tab schliessen.",
     "goneTitle": "Anmeldeanfrage abgelaufen",
     "goneText": "Sie wurde schon verwendet oder hat zu lange gewartet. Führen Sie skysend auth login erneut aus."
+  },
+  "pair": {
+    "send": "An anderes Gerät senden",
+    "starting": "Code wird vorbereitet…",
+    "enterOnOther": "Auf dem anderen Gerät eingeben",
+    "timeLeft": "Noch",
+    "codeAria": "Pairing-Code",
+    "wrongAttempt": "Jemand hat einen falschen Code eingegeben. Aus Sicherheitsgründen gilt jetzt ein neuer.",
+    "attemptCount": "Fehlversuch {{n}} von {{max}}.",
+    "connecting": "Ein Gerät verbindet sich…",
+    "codeHint": "Öffnen Sie auf dem anderen Gerät {{address}} oder «Empfangen» und tippen Sie den Code ein.",
+    "keepOpen": "Lassen Sie diese Seite offen, Sie bestätigen danach hier, bevor etwas gesendet wird.",
+    "passwordHint": "Das Passwort dieses Shares geht nicht mit. Teilen Sie es dem anderen Gerät separat mit.",
+    "newCode": "Neuer Code",
+    "copyCode": "Code kopieren",
+    "secureHint": "Die geheimen Ziffern entstehen hier und verlassen dieses Gerät nie. Der Link geht Ende-zu-Ende verschlüsselt und quantensicher an das andere Gerät.",
+    "confirmTitle": "Ein Gerät möchte den Link empfangen",
+    "claimsToBe": "Gibt sich aus als",
+    "confirmText": "Es hat den richtigen Code eingegeben. Senden Sie nur, wenn Sie das sind oder der Person vertrauen.",
+    "sendLink": "Link senden",
+    "reject": "Ablehnen",
+    "autoReject": "Wird in {{time}} abgelehnt",
+    "sending": "Link wird gesendet…",
+    "sendingText": "In einem langsamen Netz kann das einen Moment dauern. Die Seite jetzt zu schließen, nimmt ihn nicht zurück.",
+    "deviceOn": "{{browser}} auf {{system}}",
+    "browsers": {
+      "other": "ein Browser",
+      "firefox": "Firefox",
+      "chrome": "Chrome",
+      "safari": "Safari",
+      "edge": "Edge",
+      "cli": "das SkySend CLI"
+    },
+    "systems": {
+      "other": "einem unbekannten System",
+      "windows": "Windows",
+      "macos": "macOS",
+      "linux": "Linux",
+      "android": "Android",
+      "ios": "iOS"
+    },
+    "end": {
+      "sentTitle": "Link gesendet",
+      "sentText": "Der Code ist jetzt ungültig. Gesendet wurde nur der Link, verschlüsselt mit einem Schlüssel, den nur die beiden Geräte kennen.",
+      "rejectedTitle": "Abgelehnt",
+      "rejectedText": "Das andere Gerät hat nichts erhalten. Der Code ist ungültig.",
+      "expiredTitle": "Code abgelaufen",
+      "expiredText": "Niemand hat den Code rechtzeitig eingegeben. Er ist jetzt ungültig.",
+      "closedTitle": "Zu viele Fehlversuche",
+      "closedText": "Der Code wurde zehnmal falsch eingegeben, das Pairing ist geschlossen. Starten Sie neu, wenn Sie es selbst waren.",
+      "cancelledTitle": "Pairing abgebrochen",
+      "unavailableTitle": "Pairing nicht verfügbar",
+      "unavailableText": "Der Server ist nicht erreichbar, das Pairing ist abgeschaltet, oder diesem Browser fehlt, was das Pairing braucht."
+    },
+    "startAgain": "Neu starten",
+    "done": "Fertig",
+    "offTitle": "Pairing ist abgeschaltet",
+    "offText": "Dieser Server bietet das Senden von Links zwischen Geräten nicht an.",
+    "receiveTitle": "Code eingeben",
+    "receiveText": "Den Code zeigt das andere Gerät, sobald dort jemand «An anderes Gerät senden» wählt.",
+    "receivedTitle": "Link empfangen",
+    "codeLabel": "Code vom anderen Gerät",
+    "codeHelp": "{{digits}} Ziffern, die Bindestriche werden automatisch gesetzt. Die letzte Ziffer fängt Tippfehler ab.",
+    "connect": "Verbinden",
+    "connectingTitle": "Sichere Verbindung wird aufgebaut",
+    "connectingText": "Der Code wird geprüft, ohne dass er das Gerät verlässt.",
+    "waitTitle": "Bitte auf dem anderen Gerät bestätigen",
+    "waitText": "Der Code stimmt. Das andere Gerät fragt jetzt, ob es den Link an dieses Gerät senden soll.",
+    "receivedFrom": "Von diesem Server, {{host}}",
+    "open": "Öffnen",
+    "receiveHint": "Der Link kommt Ende-zu-Ende verschlüsselt. Der Server vermittelt nur und sieht weder Code noch Link.",
+    "problems": {
+      "incomplete": {
+        "title": "Unvollständig.",
+        "text": "Ein Code hat {{digits}} Ziffern. Es wurde nichts gesendet."
+      },
+      "too_long": {
+        "title": "Zu lang.",
+        "text": "Ein Code hat {{digits}} Ziffern. Prüfe, welche doppelt getippt wurde."
+      },
+      "checksum": {
+        "title": "Tippfehler?",
+        "text": "Die Prüfziffer passt nicht. Bitte den Code noch einmal prüfen, es wurde nichts gesendet."
+      },
+      "invalid": {
+        "title": "Kein Code.",
+        "text": "Ein Code hat nur Ziffern, etwa {{example}}. Es wurde nichts gesendet."
+      },
+      "code_invalid": {
+        "title": "Kein aktiver Code.",
+        "text": "Zu dieser Nummer läuft gerade nichts. Prüfen Sie die erste Zahl oder lassen Sie einen neuen Code erzeugen."
+      },
+      "busy": {
+        "title": "Besetzt.",
+        "text": "Gerade verbindet sich ein anderes Gerät mit diesem Code. Versuchen Sie es gleich noch einmal."
+      },
+      "new_code": {
+        "title": "Neuer Code.",
+        "text": "Auf dem anderen Gerät steht jetzt ein neuer Code. Bitte diesen eingeben."
+      },
+      "wrong_code": {
+        "title": "Code falsch.",
+        "text": "Auf dem anderen Gerät steht jetzt ein neuer Code. Bitte diesen eingeben."
+      },
+      "rejected": {
+        "title": "Abgelehnt.",
+        "text": "Das andere Gerät hat das Senden abgelehnt."
+      },
+      "expired": {
+        "title": "Abgelaufen.",
+        "text": "Der Code gilt nicht mehr. Erzeugen Sie auf dem anderen Gerät einen neuen."
+      },
+      "timeout": {
+        "title": "Keine Antwort.",
+        "text": "Das andere Gerät hat nicht rechtzeitig geantwortet. Der Code gilt weiterhin, lass die Seite dort offen und gib ihn erneut ein."
+      },
+      "origin_mismatch": {
+        "title": "Andere Adresse.",
+        "text": "Das andere Gerät nutzt {{host}}. Öffnen Sie dort die Seite zum Empfangen und geben Sie den Code erneut ein."
+      },
+      "suite_mismatch": {
+        "title": "Andere Version.",
+        "text": "Die beiden Geräte laufen mit verschiedenen Versionen von SkySend. Laden Sie beide Seiten neu."
+      },
+      "rate_limited": {
+        "title": "Zu viele Versuche.",
+        "text": "Zu viele Versuche aus diesem Netz. Warten Sie ein paar Minuten."
+      },
+      "invalid_link": {
+        "title": "Kein Share-Link.",
+        "text": "Was ankam, ist kein Link dieses Servers und wird darum nicht angezeigt."
+      },
+      "unavailable": {
+        "title": "Nicht verfügbar.",
+        "text": "Der Server ist nicht erreichbar, oder diesem Browser fehlt, was das Pairing braucht."
+      }
+    }
   }
 }

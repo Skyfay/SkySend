@@ -54,3 +54,6 @@ export const {
   describeCliLogin,
   confirmCliLogin,
 } = api;
+
+/** The whole client, for the pairing flow of `@skysend/transfer`, which takes one. */
+export const pairingApi = api;

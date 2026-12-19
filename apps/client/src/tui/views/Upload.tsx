@@ -370,6 +370,7 @@ export function UploadView({ appState, onUploaded, handOver }: UploadViewProps):
       <LinkReady
         url={result.url}
         title="Your link is ready"
+        pairable={config.pairEnabled}
         actions={[{ id: "more", label: "Send more files", onPress: startOver }]}
         active={active}
         onExit={toTabs}

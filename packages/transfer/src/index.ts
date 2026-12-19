@@ -92,6 +92,11 @@ export type {
   NoteViewResponse,
   CliLogin,
   OidcUser,
+  PairChannel,
+  PairEvent,
+  PairFailAnswer,
+  PairMessage,
+  PairPeek,
   QuotaStatus,
   RequestLimit,
   SenderRequest,
@@ -100,3 +105,25 @@ export type {
   UploadInfo,
   UploadTarget,
 } from "./api.js";
+
+// Device pairing: a share link to another device by a short code
+export {
+  deviceFromUserAgent,
+  isPairableLink,
+  PAIR_CODE_MS,
+  PAIR_CONFIRM_MS,
+  PAIR_LIFETIME_MS,
+  PAIR_MAX_FAILURES,
+  PairingError,
+  pairingSupported,
+  receivePairedLink,
+  startPairSender,
+} from "./pair.js";
+export type {
+  PairFailure,
+  PairSender,
+  PairSenderEnd,
+  PairSenderEvents,
+  ReceiveOptions,
+  SendOptions,
+} from "./pair.js";

@@ -10,10 +10,13 @@ import { cn } from "@/lib/utils";
  */
 export function ReceiveShell({
   title,
+  text,
   wide = false,
   children,
 }: {
   title: ReactNode;
+  /** The line below the title, the one of a share when left out. */
+  text?: ReactNode;
   wide?: boolean;
   children: ReactNode;
 }) {
@@ -30,7 +33,7 @@ export function ReceiveShell({
             {title}
           </h1>
           <p className="mx-auto mt-2.5 max-w-md text-[15px] leading-relaxed text-muted-foreground">
-            {t("share.receiveText")}
+            {text ?? t("share.receiveText")}
           </p>
         </header>
         <Card data-emphasis="main" className="p-4 sm:p-6">

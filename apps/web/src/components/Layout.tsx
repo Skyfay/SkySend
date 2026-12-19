@@ -1,12 +1,23 @@
 import { Link, Outlet, useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState } from "react";
-import { Upload, FolderOpen, Inbox, LogOut, Menu, X, Settings, Sparkles } from "lucide-react";
+import {
+  Upload,
+  FolderOpen,
+  Inbox,
+  LogOut,
+  Menu,
+  MonitorSmartphone,
+  X,
+  Settings,
+  Sparkles,
+} from "lucide-react";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { ColorSchemeToggle } from "@/components/ColorSchemeToggle";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useServerConfig } from "@/hooks/useServerConfig";
+import { usePairingAvailable } from "@/hooks/usePairingAvailable";
 import { useAuth } from "@/hooks/useAuth";
 import { useUnseenUploads } from "@/hooks/useUnseenUploads";
 import { cn } from "@/lib/utils";
@@ -21,6 +32,7 @@ export function Layout() {
   const { t } = useTranslation();
   const location = useLocation();
   const { config, loading: configLoading } = useServerConfig();
+  const pairing = usePairingAvailable();
   const { user, isLoggedIn, loading: authLoading, logout } = useAuth(config ?? null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -82,6 +94,10 @@ export function Layout() {
   // What you do first, then the list of what it made, then how it works, which is read once.
   const navItems = [
     ...(sharing ? [{ to: "/", label: t("header.share"), icon: Upload }] : []),
+    // Receiving a link from another device, next to sharing one.
+    ...(sharing && pairing
+      ? [{ to: "/pair", label: t("nav.receive"), icon: MonitorSmartphone }]
+      : []),
     ...(config?.fileRequestsEnabled ? [{ to: "/requests", label: t("nav.requests"), icon: Inbox }] : []),
     ...(sharing || config?.fileRequestsEnabled
       ? [{ to: "/uploads", label: t("nav.myUploads"), icon: FolderOpen }]
