@@ -25,6 +25,9 @@ cd apps/server && pnpm test
 | `password.test.ts` | Argon2id key derivation, password protection XOR |
 | `util.test.ts` | Base64url encoding, constant-time comparison, byte utilities |
 | `integration.test.ts` | Full encrypt-decrypt roundtrip |
+| `pairing-vectors.test.ts` | CPace, OQUAKE, Kemeleon and CPaceOQUAKE against the vectors of their drafts, ML-KEM-1024 against ACVP |
+| `pairing.test.ts` | The pairing handshake end to end, wrong codes, tampered messages, the sealed link |
+| `pairing-code.test.ts` | Codes, the Damm check digit and how typed codes parse |
 
 ### Transfer Tests (`packages/transfer/tests/`)
 
@@ -34,6 +37,7 @@ cd apps/server && pnpm test
 | `archive.test.ts` | Metadata of several files, its size check, unique names |
 | `upload.test.ts` | Both transports against a fake server, the fallback, the chunk window |
 | `download.test.ts` | Keys from a link, the checks of size and base nonce |
+| `pair.test.ts` | Which links pairing may hand over, the device a user agent claims |
 
 See [Transfer Core](/developer-guide/transfer).
 
@@ -48,6 +52,8 @@ See [Transfer Core](/developer-guide/transfer).
 | `config.test.ts` | Environment variable parsing and validation |
 | `rate-limit.test.ts` | Rate limiter behavior |
 | `quota.test.ts` | Upload quota enforcement |
+| `pair-relay.test.ts` | The pairing relay as a state machine: order, roles, deadlines, limits per address |
+| `pair-routes.test.ts` | The pairing routes with the real protocol end to end, wrong codes, a refusal and what older CLIs read from `/api/config` |
 
 ## Writing Tests
 
@@ -158,7 +164,7 @@ Each setup is a server of its own. The direct one runs every test of the app in 
 | behind Nginx | `chromium-nginx`, ... | HTTPS and HTTP/2 to `https://localhost:3445` | WebSocket, upgraded through Nginx |
 | behind Nginx, chunks | `chromium-nginx-chunks`, ... | HTTPS and HTTP/2 to `https://localhost:3446` | Chunks over HTTP/2, `FILE_UPLOAD_WS=false` |
 
-A few more setups each change one setting of the server and run their part of `config.spec.ts` in Chromium only, since a server setting acts the same in every browser: `forced-passwords` with `FORCE_FILE_PASSWORD`, `FORCE_NOTE_PASSWORD` and `FORCE_REQUEST_PASSWORD`, `files-only`, `notes-only` and `requests-only` with `ENABLED_SERVICES`, and `slow-uploads` with `FILE_UPLOAD_SPEED_LIMIT`, slow enough to cancel an upload halfway, and `storage-limit` with a `STORAGE_MAX_SIZE` that fits one upload, which checks the notice that storage is low and the translated refusal on the upload page and the request upload page. The direct server also offers an expiry of 5 seconds next to the defaults, for `expiry.spec.ts`.
+A few more setups each change one setting of the server and run their part of `config.spec.ts` in Chromium only, since a server setting acts the same in every browser: `forced-passwords` with `FORCE_FILE_PASSWORD`, `FORCE_NOTE_PASSWORD` and `FORCE_REQUEST_PASSWORD`, `files-only`, `notes-only` and `requests-only` with `ENABLED_SERVICES`, and `slow-uploads` with `FILE_UPLOAD_SPEED_LIMIT`, slow enough to cancel an upload halfway, and `storage-limit` with a `STORAGE_MAX_SIZE` that fits one upload, which checks the notice that storage is low and the translated refusal on the upload page and the request upload page. The direct server also offers an expiry of 5 seconds next to the defaults, for `expiry.spec.ts`, and trusts `X-Forwarded-For` from the recording proxy (`TRUST_PROXY`), so each browser of a pairing test gets an address of its own and the limits of the pairing relay per address do not add up across tests.
 
 Two setups bring a service of their own:
 
@@ -196,6 +202,7 @@ Three checks run wherever a test shares, uploads or downloads:
 | `crafted-note.spec.ts` | A note full of markup that would run, load or restyle shows inert in every engine, checked in the rendered page |
 | `large.spec.ts` | A file of 5 GiB up and down byte for byte, in a job of its own, see below |
 | `cli.spec.ts` | The CLI and the browser open each other's shares, with a password both ways, a zip of several files both ways, a folder from the CLI, a note made in the CLI, and the checks of the stream nonce |
+| `pair.spec.ts` | Device pairing between two browsers: a note with the right code and a yes, a wrong code that turns the code over, a typo caught on the device, a refusal, a cancel, a sender in a frozen tab, a file with a password from My Links, and the CLI sending and receiving with a browser |
 | `cli-requests.spec.ts` | The CLI sends files and a folder into a request made in the browser, stops at a full request and at one that asks for a note, and lists and saves an inbox a browser sent to, with and without a password |
 | `guard.spec.ts` | The recording of the proxy sees headers, bodies and WebSocket frames |
 | `transport.spec.ts` | The page arrives over HTTP/1.1 or HTTP/2 as its setup promises, and an upload takes its transport |
@@ -206,7 +213,7 @@ The CLI tests run the CLI built with Node by default. `E2E_CLI=binary` runs them
 
 ```bash
 pnpm client:compile
-E2E_CLI=binary E2E_BROWSER=chromium pnpm test:e2e tests/cli.spec.ts tests/cli-requests.spec.ts tests/config.spec.ts
+E2E_CLI=binary E2E_BROWSER=chromium pnpm test:e2e tests/cli.spec.ts tests/cli-requests.spec.ts tests/config.spec.ts tests/pair.spec.ts
 ```
 
 The **E2E Tests** jobs in `.github/workflows/validate.yml` run them on pull requests, one job per browser. A pull request into `dev` that changes nothing they build, run or read skips them, like one that only touches the website, the Workers or other docs. The **Changes** job decides that from the changed files in a few seconds. Pull requests into `main`, the release and a run started by hand always run them. `E2E_BROWSER` picks the engine, and a run then starts only the servers, proxies and containers that engine's projects need, so the Firefox job never pulls the S3 store. Each job keeps its browser in the cache of the Playwright version, and `e2e/scripts/install-browser.sh` cuts the install of its system libraries off after eight minutes and starts it again up to three times, since the Ubuntu mirror of the runners sometimes delivers them at a crawl. The same works locally, like `E2E_BROWSER=webkit pnpm test:e2e`, or with a list like `chromium,webkit`. When a job fails, its report with screenshots, videos and traces is attached to the run as the `e2e-report-<browser>` artifact. A trace opens with `pnpm --filter @skysend/e2e exec playwright show-trace <trace.zip>`.

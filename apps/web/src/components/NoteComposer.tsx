@@ -101,7 +101,9 @@ export function NoteComposer({ config, startWith }: NoteComposerProps) {
   };
 
   if (noteHook.phase === "done" && noteHook.shareLink) {
-    return <ShareLink link={noteHook.shareLink} onNewUpload={startOver} />;
+    return (
+      <ShareLink link={noteHook.shareLink} onNewUpload={startOver} hasPassword={passwordEnabled} />
+    );
   }
 
   if (drafts.length === 0) return <BlockCards onPick={add} />;

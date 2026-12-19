@@ -31,7 +31,8 @@
     "menu": "Menu",
     "requests": "Demander",
     "requestsUnseen": "Nouveaux envois dans les demandes",
-    "settings": "Paramètres"
+    "settings": "Paramètres",
+    "receive": "Recevoir"
   },
   "tab": {
     "file": "Fichier",
@@ -822,5 +823,141 @@
     "refusedText": "Le client en ligne de commande n'a pas été connecté. Vous pouvez fermer cet onglet.",
     "goneTitle": "Demande de connexion expirée",
     "goneText": "Elle a déjà été utilisée ou a attendu trop longtemps. Relancez skysend auth login."
+  },
+  "pair": {
+    "send": "Envoyer vers un autre appareil",
+    "starting": "Préparation d'un code…",
+    "enterOnOther": "À saisir sur l'autre appareil",
+    "timeLeft": "Reste",
+    "codeAria": "Code d'appairage",
+    "wrongAttempt": "Quelqu'un a saisi un code erroné. Par sécurité, un nouveau code s'applique.",
+    "attemptCount": "Tentative échouée {{n}} sur {{max}}.",
+    "connecting": "Un appareil se connecte…",
+    "codeHint": "Sur l'autre appareil, ouvrez {{address}} ou Recevoir et saisissez le code.",
+    "keepOpen": "Gardez cette page ouverte, vous confirmerez ici avant tout envoi.",
+    "passwordHint": "Le mot de passe de ce partage n'est pas envoyé. Communiquez-le séparément.",
+    "newCode": "Nouveau code",
+    "secureHint": "Les chiffres secrets sont créés ici et ne quittent jamais cet appareil. Le lien part chiffré de bout en bout et résistant au quantique.",
+    "confirmTitle": "Un appareil veut recevoir le lien",
+    "claimsToBe": "Se présente comme",
+    "confirmText": "Il a saisi le bon code. N'envoyez que si c'est vous ou une personne de confiance.",
+    "sendLink": "Envoyer le lien",
+    "reject": "Refuser",
+    "autoReject": "Refusé dans {{time}}",
+    "sending": "Envoi du lien…",
+    "sendingText": "Sur un réseau lent, cela peut prendre un moment. Fermer la page maintenant ne l'annule pas.",
+    "deviceOn": "{{browser}} sur {{system}}",
+    "browsers": {
+      "other": "un navigateur",
+      "firefox": "Firefox",
+      "chrome": "Chrome",
+      "safari": "Safari",
+      "edge": "Edge",
+      "cli": "la CLI SkySend"
+    },
+    "systems": {
+      "other": "un système inconnu",
+      "windows": "Windows",
+      "macos": "macOS",
+      "linux": "Linux",
+      "android": "Android",
+      "ios": "iOS"
+    },
+    "end": {
+      "sentTitle": "Lien envoyé",
+      "sentText": "Le code n'est plus valide. Seul le lien a été envoyé, chiffré avec une clé connue des deux appareils seulement.",
+      "rejectedTitle": "Refusé",
+      "rejectedText": "L'autre appareil n'a rien reçu. Le code n'est plus valide.",
+      "expiredTitle": "Code expiré",
+      "expiredText": "Personne n'a saisi le code à temps. Il n'est plus valide.",
+      "closedTitle": "Trop de tentatives échouées",
+      "closedText": "Le code a été mal saisi dix fois, l'appairage est fermé. Recommencez si c'était vous.",
+      "cancelledTitle": "Appairage annulé",
+      "unavailableTitle": "Appairage indisponible",
+      "unavailableText": "Le serveur est injoignable, l'appairage est désactivé ou ce navigateur ne le prend pas en charge."
+    },
+    "startAgain": "Recommencer",
+    "done": "Terminé",
+    "offTitle": "Appairage désactivé",
+    "offText": "Ce serveur ne propose pas l'envoi de liens entre appareils.",
+    "receiveTitle": "Saisir le code",
+    "receiveText": "L'autre appareil affiche le code dès que quelqu'un y choisit Envoyer vers un autre appareil.",
+    "receivedTitle": "Lien reçu",
+    "codeLabel": "Code de l'autre appareil",
+    "codeHelp": "{{digits}} chiffres, les tirets s'ajoutent tout seuls. Le dernier chiffre détecte les fautes de frappe.",
+    "connect": "Connecter",
+    "connectingTitle": "Connexion sécurisée en cours",
+    "connectingText": "Le code est vérifié sans quitter cet appareil.",
+    "waitTitle": "Confirmez sur l'autre appareil",
+    "waitText": "Le code est correct. L'autre appareil demande s'il doit envoyer le lien à cet appareil.",
+    "receivedFrom": "Depuis ce serveur, {{host}}",
+    "open": "Ouvrir",
+    "receiveHint": "Le lien arrive chiffré de bout en bout. Le serveur ne fait que relayer et ne voit ni le code ni le lien.",
+    "problems": {
+      "incomplete": {
+        "title": "Incomplet.",
+        "text": "Un code a {{digits}} chiffres. Rien n'a été envoyé."
+      },
+      "too_long": {
+        "title": "Trop long.",
+        "text": "Un code a {{digits}} chiffres. Vérifiez lequel a été tapé deux fois."
+      },
+      "checksum": {
+        "title": "Faute de frappe ?",
+        "text": "Le chiffre de contrôle ne correspond pas. Vérifiez le code, rien n'a été envoyé."
+      },
+      "invalid": {
+        "title": "Pas un code.",
+        "text": "Un code ne contient que des chiffres, comme {{example}}. Rien n'a été envoyé."
+      },
+      "code_invalid": {
+        "title": "Aucun code actif.",
+        "text": "Rien n'est en cours sous ce numéro. Vérifiez le premier nombre ou faites créer un nouveau code."
+      },
+      "busy": {
+        "title": "Occupé.",
+        "text": "Un autre appareil se connecte avec ce code. Réessayez dans un instant."
+      },
+      "new_code": {
+        "title": "Nouveau code.",
+        "text": "L'autre appareil affiche un nouveau code. Saisissez celui-ci."
+      },
+      "wrong_code": {
+        "title": "Code erroné.",
+        "text": "L'autre appareil affiche un nouveau code. Saisissez celui-ci."
+      },
+      "rejected": {
+        "title": "Refusé.",
+        "text": "L'autre appareil a refusé d'envoyer le lien."
+      },
+      "expired": {
+        "title": "Expiré.",
+        "text": "Le code n'est plus valide. Créez-en un nouveau sur l'autre appareil."
+      },
+      "timeout": {
+        "title": "Pas de réponse.",
+        "text": "L'autre appareil n'a pas répondu à temps. Le code reste valable, gardez sa page ouverte et saisissez-le à nouveau."
+      },
+      "origin_mismatch": {
+        "title": "Autre adresse.",
+        "text": "L'autre appareil utilise {{host}}. Ouvrez-y la page de réception et saisissez à nouveau le code."
+      },
+      "suite_mismatch": {
+        "title": "Autre version.",
+        "text": "Les deux appareils utilisent des versions différentes de SkySend. Rechargez les deux pages."
+      },
+      "rate_limited": {
+        "title": "Trop d'essais.",
+        "text": "Trop de tentatives depuis ce réseau. Attendez quelques minutes."
+      },
+      "invalid_link": {
+        "title": "Pas un lien de partage.",
+        "text": "Ce qui est arrivé n'est pas un lien de ce serveur, il n'est donc pas affiché."
+      },
+      "unavailable": {
+        "title": "Indisponible.",
+        "text": "Le serveur est injoignable ou ce navigateur ne prend pas en charge l'appairage."
+      }
+    }
   }
 }

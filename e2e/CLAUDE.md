@@ -56,6 +56,7 @@ The UI is served as a page instead of a window, so it works on a machine without
 - `rowMenu(row, item)` opens "More actions" of a row in My Links, an inbox or the template list, `confirm(page, action)` presses the button of the dialog that asks first.
 - Under Playwright, Firefox takes a folder through the `webkitdirectory` input but never answers the click after it, so the folder test of `archive.spec.ts` skips Firefox. WebKit is the engine it is for, since WebKit drops the path of a File it posts to a worker.
 - Firefox shortens the idle timeout of Service Workers through `firefoxUserPrefs` (`dom.serviceWorkers.idle_timeout`), so `service-worker.spec.ts` launches a Firefox of its own with one second to check a download after the worker was stopped. Chromium has no such switch.
+- `pair.spec.ts` covers device pairing between two browsers. The relay limits channels and joins per address, so every browser of a pairing test gets its own address through `X-Forwarded-For` (`ownAddress`), which the direct target trusts (`TRUST_PROXY=true`, the recording proxy is on loopback). Only Chromium can stop a page's scripts from outside, through the debugger, which stands in for a background tab the browser froze. Relay logic that acts the same everywhere runs in Chromium only.
 - Cancelling a download is not covered: nothing slows a download down reliably, and in Firefox the Service Worker fetches past Playwright.
 
 ## Crafted notes and large files

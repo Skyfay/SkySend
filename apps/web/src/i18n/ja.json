@@ -541,7 +541,100 @@
       "debug.failed",
       "debug.tierOpfs",
       "debug.tierOpfsShort",
-      "upload.fileListTooLong"
+      "upload.fileListTooLong",
+      "nav.receive",
+      "pair.send",
+      "pair.starting",
+      "pair.enterOnOther",
+      "pair.timeLeft",
+      "pair.codeAria",
+      "pair.wrongAttempt",
+      "pair.attemptCount",
+      "pair.connecting",
+      "pair.codeHint",
+      "pair.keepOpen",
+      "pair.passwordHint",
+      "pair.newCode",
+      "pair.secureHint",
+      "pair.confirmTitle",
+      "pair.claimsToBe",
+      "pair.confirmText",
+      "pair.sendLink",
+      "pair.reject",
+      "pair.autoReject",
+      "pair.deviceOn",
+      "pair.browsers.other",
+      "pair.browsers.firefox",
+      "pair.browsers.chrome",
+      "pair.browsers.safari",
+      "pair.browsers.edge",
+      "pair.browsers.cli",
+      "pair.systems.other",
+      "pair.systems.windows",
+      "pair.systems.macos",
+      "pair.systems.linux",
+      "pair.systems.android",
+      "pair.systems.ios",
+      "pair.end.sentTitle",
+      "pair.end.sentText",
+      "pair.end.rejectedTitle",
+      "pair.end.rejectedText",
+      "pair.end.expiredTitle",
+      "pair.end.expiredText",
+      "pair.end.closedTitle",
+      "pair.end.closedText",
+      "pair.end.cancelledTitle",
+      "pair.end.unavailableTitle",
+      "pair.end.unavailableText",
+      "pair.startAgain",
+      "pair.done",
+      "pair.offTitle",
+      "pair.offText",
+      "pair.receiveTitle",
+      "pair.receiveText",
+      "pair.receivedTitle",
+      "pair.codeLabel",
+      "pair.codeHelp",
+      "pair.connect",
+      "pair.connectingTitle",
+      "pair.connectingText",
+      "pair.waitTitle",
+      "pair.waitText",
+      "pair.receivedFrom",
+      "pair.open",
+      "pair.receiveHint",
+      "pair.problems.incomplete.title",
+      "pair.problems.incomplete.text",
+      "pair.problems.checksum.title",
+      "pair.problems.checksum.text",
+      "pair.problems.invalid.title",
+      "pair.problems.invalid.text",
+      "pair.problems.code_invalid.title",
+      "pair.problems.code_invalid.text",
+      "pair.problems.busy.title",
+      "pair.problems.busy.text",
+      "pair.problems.new_code.title",
+      "pair.problems.new_code.text",
+      "pair.problems.wrong_code.title",
+      "pair.problems.wrong_code.text",
+      "pair.problems.rejected.title",
+      "pair.problems.rejected.text",
+      "pair.problems.expired.title",
+      "pair.problems.expired.text",
+      "pair.problems.origin_mismatch.title",
+      "pair.problems.origin_mismatch.text",
+      "pair.problems.suite_mismatch.title",
+      "pair.problems.suite_mismatch.text",
+      "pair.problems.rate_limited.title",
+      "pair.problems.rate_limited.text",
+      "pair.problems.invalid_link.title",
+      "pair.problems.invalid_link.text",
+      "pair.problems.unavailable.title",
+      "pair.problems.unavailable.text",
+      "pair.problems.too_long.title",
+      "pair.problems.too_long.text",
+      "pair.sending",
+      "pair.sendingText"
     ],
     "_contributorNote": "このファイルはAIによる初期翻訳です。日本語として自然になるよう確認しています。修正は歓迎します。"
   },
@@ -572,7 +665,8 @@
     "menu": "メニュー",
     "requests": "リクエスト",
     "requestsUnseen": "リクエストに新しいアップロードがあります",
-    "settings": "設定"
+    "settings": "設定",
+    "receive": "受け取る"
   },
   "tab": {
     "file": "ファイル",
@@ -1363,5 +1457,141 @@
     "refusedText": "コマンドラインクライアントはサインインしていません。このタブを閉じてかまいません。",
     "goneTitle": "サインイン要求の期限切れ",
     "goneText": "すでに使用されたか、待機時間が長すぎました。skysend auth login をもう一度実行してください。"
+  },
+  "pair": {
+    "send": "別のデバイスに送る",
+    "starting": "コードを準備しています…",
+    "enterOnOther": "もう一方のデバイスで入力",
+    "timeLeft": "残り",
+    "codeAria": "ペアリングコード",
+    "wrongAttempt": "誰かが間違ったコードを入力しました。安全のため新しいコードに切り替わりました。",
+    "attemptCount": "失敗 {{n}} / {{max}} 回。",
+    "connecting": "デバイスが接続しています…",
+    "codeHint": "もう一方のデバイスで {{address}} または「受け取る」を開き、コードを入力してください。",
+    "keepOpen": "このページを開いたままにしてください。送信前にここで確認します。",
+    "passwordHint": "この共有のパスワードは送信されません。別の方法で伝えてください。",
+    "newCode": "新しいコード",
+    "secureHint": "秘密の数字はこのデバイスで生成され、外に出ることはありません。リンクはエンドツーエンド暗号化され、量子コンピュータにも耐える方式で送られます。",
+    "confirmTitle": "デバイスがリンクの受け取りを求めています",
+    "claimsToBe": "名乗っている端末",
+    "confirmText": "正しいコードが入力されました。本人か信頼できる相手の場合だけ送信してください。",
+    "sendLink": "リンクを送る",
+    "reject": "拒否",
+    "autoReject": "{{time}} 後に拒否",
+    "sending": "リンクを送信中…",
+    "sendingText": "遅いネットワークでは少し時間がかかることがあります。今ページを閉じても取り消されません。",
+    "deviceOn": "{{system}} の {{browser}}",
+    "browsers": {
+      "other": "ブラウザ",
+      "firefox": "Firefox",
+      "chrome": "Chrome",
+      "safari": "Safari",
+      "edge": "Edge",
+      "cli": "SkySend CLI"
+    },
+    "systems": {
+      "other": "不明なシステム",
+      "windows": "Windows",
+      "macos": "macOS",
+      "linux": "Linux",
+      "android": "Android",
+      "ios": "iOS"
+    },
+    "end": {
+      "sentTitle": "リンクを送信しました",
+      "sentText": "コードは無効になりました。送信したのはリンクだけで、2台のデバイスだけが知る鍵で暗号化されています。",
+      "rejectedTitle": "拒否しました",
+      "rejectedText": "もう一方のデバイスは何も受け取っていません。コードは無効です。",
+      "expiredTitle": "コードの期限切れ",
+      "expiredText": "時間内にコードが入力されませんでした。コードは無効です。",
+      "closedTitle": "失敗が多すぎます",
+      "closedText": "コードが10回間違えて入力されたため、ペアリングを終了しました。ご自身の場合はやり直してください。",
+      "cancelledTitle": "ペアリングを中止しました",
+      "unavailableTitle": "ペアリングを利用できません",
+      "unavailableText": "サーバーに接続できないか、ペアリングが無効か、このブラウザが対応していません。"
+    },
+    "startAgain": "やり直す",
+    "done": "完了",
+    "offTitle": "ペアリングは無効です",
+    "offText": "このサーバーはデバイス間のリンク送信を提供していません。",
+    "receiveTitle": "コードを入力",
+    "receiveText": "もう一方のデバイスで「別のデバイスに送る」を選ぶとコードが表示されます。",
+    "receivedTitle": "リンクを受け取りました",
+    "codeLabel": "もう一方のデバイスのコード",
+    "codeHelp": "{{digits}}桁で、ハイフンは自動で入ります。最後の桁で入力ミスを検出します。",
+    "connect": "接続",
+    "connectingTitle": "安全な接続を確立しています",
+    "connectingText": "コードはこのデバイスから出ることなく確認されます。",
+    "waitTitle": "もう一方のデバイスで確認してください",
+    "waitText": "コードは正しいです。もう一方のデバイスがこのデバイスにリンクを送るか確認しています。",
+    "receivedFrom": "このサーバーから、{{host}}",
+    "open": "開く",
+    "receiveHint": "リンクはエンドツーエンド暗号化されて届きます。サーバーは中継するだけで、コードもリンクも見えません。",
+    "problems": {
+      "incomplete": {
+        "title": "不完全です。",
+        "text": "コードは{{digits}}桁です。何も送信されていません。"
+      },
+      "too_long": {
+        "title": "長すぎます。",
+        "text": "コードは{{digits}}桁です。二重に入力した数字がないか確認してください。"
+      },
+      "checksum": {
+        "title": "入力ミス？",
+        "text": "チェック数字が一致しません。コードを確認してください。何も送信されていません。"
+      },
+      "invalid": {
+        "title": "コードではありません。",
+        "text": "コードは数字だけです（例: {{example}}）。何も送信されていません。"
+      },
+      "code_invalid": {
+        "title": "有効なコードがありません。",
+        "text": "この番号では何も進行していません。最初の数字を確認するか、新しいコードを作ってもらってください。"
+      },
+      "busy": {
+        "title": "使用中です。",
+        "text": "別のデバイスがこのコードで接続中です。少ししてからもう一度お試しください。"
+      },
+      "new_code": {
+        "title": "新しいコード。",
+        "text": "もう一方のデバイスに新しいコードが表示されています。そちらを入力してください。"
+      },
+      "wrong_code": {
+        "title": "コードが違います。",
+        "text": "もう一方のデバイスに新しいコードが表示されています。そちらを入力してください。"
+      },
+      "rejected": {
+        "title": "拒否されました。",
+        "text": "もう一方のデバイスがリンクの送信を拒否しました。"
+      },
+      "expired": {
+        "title": "期限切れです。",
+        "text": "コードは無効です。もう一方のデバイスで新しいコードを作ってください。"
+      },
+      "timeout": {
+        "title": "応答がありません。",
+        "text": "もう一方のデバイスが時間内に応答しませんでした。コードはまだ有効です。そのページを開いたまま、もう一度入力してください。"
+      },
+      "origin_mismatch": {
+        "title": "別のアドレス。",
+        "text": "もう一方のデバイスは {{host}} を使っています。そちらで受け取りページを開き、もう一度コードを入力してください。"
+      },
+      "suite_mismatch": {
+        "title": "別のバージョン。",
+        "text": "2台のデバイスで SkySend のバージョンが異なります。両方のページを再読み込みしてください。"
+      },
+      "rate_limited": {
+        "title": "試行回数が多すぎます。",
+        "text": "このネットワークからの試行が多すぎます。数分お待ちください。"
+      },
+      "invalid_link": {
+        "title": "共有リンクではありません。",
+        "text": "届いたものはこのサーバーのリンクではないため、表示しません。"
+      },
+      "unavailable": {
+        "title": "利用できません。",
+        "text": "サーバーに接続できないか、このブラウザがペアリングに対応していません。"
+      }
+    }
   }
 }

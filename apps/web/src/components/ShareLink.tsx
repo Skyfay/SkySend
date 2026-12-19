@@ -1,14 +1,18 @@
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Copy, Lock, Plus, QrCode, Share2 } from "lucide-react";
+import { Check, Copy, Lock, MonitorSmartphone, Plus, QrCode, Share2 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { Button } from "@/components/ui/button";
 import { SplitLink } from "@/components/SplitLink";
+import { PairSendPanel } from "@/components/PairSendPanel";
+import { useServerConfig } from "@/hooks/useServerConfig";
 
 interface ShareLinkProps {
   link: string;
   averageSpeed?: string | null;
   onNewUpload: () => void;
+  /** The share has a password, which pairing does not send along. */
+  hasPassword?: boolean;
   children?: ReactNode;
 }
 
@@ -16,8 +20,16 @@ interface ShareLinkProps {
  * The finished share: the link with its key shown apart from the rest, copy, share and
  * QR code. data-share-done lets the share form hide its tabs while this is shown.
  */
-export function ShareLink({ link, averageSpeed, onNewUpload, children }: ShareLinkProps) {
+export function ShareLink({
+  link,
+  averageSpeed,
+  onNewUpload,
+  hasPassword,
+  children,
+}: ShareLinkProps) {
   const { t } = useTranslation();
+  const { config } = useServerConfig();
+  const [pairOpen, setPairOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [qrLarge, setQrLarge] = useState(false);
@@ -92,11 +104,21 @@ export function ShareLink({ link, averageSpeed, onNewUpload, children }: ShareLi
         </div>
       )}
 
+      {pairOpen && (
+        <PairSendPanel link={link} hasPassword={hasPassword} onClose={() => setPairOpen(false)} />
+      )}
+
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" onClick={() => setQrOpen((v) => !v)} aria-expanded={qrOpen}>
           <QrCode />
           {t("share.qrCode")}
         </Button>
+        {config?.pairEnabled && !pairOpen && (
+          <Button variant="outline" className="border-primary-line" onClick={() => setPairOpen(true)}>
+            <MonitorSmartphone />
+            {t("pair.send")}
+          </Button>
+        )}
         <Button variant="ghost" onClick={onNewUpload}>
           <Plus />
           {t("upload.newUpload")}

@@ -13,6 +13,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { HistoryRow, HistoryStat } from "@/components/HistoryRow";
+import { PairDialog } from "@/components/PairDialog";
+import { useServerConfig } from "@/hooks/useServerConfig";
 import { storedNoteKinds } from "@/lib/note-editor";
 import { formatTimeRemaining } from "@/lib/utils";
 import type { NoteWithStatus } from "@/hooks/useNoteHistory";
@@ -34,6 +36,8 @@ export function NoteCard({ note, onDelete }: NoteCardProps) {
   const { t } = useTranslation();
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showQrDialog, setShowQrDialog] = useState(false);
+  const [showPairDialog, setShowPairDialog] = useState(false);
+  const { config } = useServerConfig();
   const [deleting, setDeleting] = useState(false);
 
   const shareLink = buildShareLink(window.location.origin, "note", note.id, note.secret);
@@ -87,6 +91,7 @@ export function NoteCard({ note, onDelete }: NoteCardProps) {
         openIcon={Eye}
         openLabel={t("common.view")}
         onQr={() => setShowQrDialog(true)}
+        onPair={config?.pairEnabled && note.info ? () => setShowPairDialog(true) : undefined}
         onDelete={() => setShowDeleteDialog(true)}
       />
 
@@ -118,6 +123,13 @@ export function NoteCard({ note, onDelete }: NoteCardProps) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <PairDialog
+        link={shareLink}
+        hasPassword={note.info?.hasPassword}
+        open={showPairDialog}
+        onOpenChange={setShowPairDialog}
+      />
 
       {/* QR code dialog */}
       <Dialog open={showQrDialog} onOpenChange={setShowQrDialog}>

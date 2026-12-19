@@ -91,7 +91,9 @@ const TARGETS: Target[] = [
     proxyPort: 3170,
     protocol: "http/1.1",
     uploadTransport: "ws",
-    env: SHORT_EXPIRY,
+    // pair.spec.ts gives every browser an address of its own through X-Forwarded-For, since the
+    // pairing relay limits channels and joins per address. The recording proxy is on loopback.
+    env: { ...SHORT_EXPIRY, TRUST_PROXY: "true" },
   },
   {
     name: "caddy",

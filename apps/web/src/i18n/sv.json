@@ -31,7 +31,8 @@
     "menu": "Meny",
     "requests": "Begär",
     "requestsUnseen": "Nya uppladdningar i förfrågningar",
-    "settings": "Inställningar"
+    "settings": "Inställningar",
+    "receive": "Ta emot"
   },
   "tab": {
     "file": "Fil",
@@ -822,5 +823,141 @@
     "refusedText": "Kommandoradsklienten loggades inte in. Du kan stänga den här fliken.",
     "goneTitle": "Inloggningsbegäran har gått ut",
     "goneText": "Den har redan använts eller väntade för länge. Kör skysend auth login igen."
+  },
+  "pair": {
+    "send": "Skicka till en annan enhet",
+    "starting": "Förbereder en kod…",
+    "enterOnOther": "Ange på den andra enheten",
+    "timeLeft": "Kvar",
+    "codeAria": "Parkopplingskod",
+    "wrongAttempt": "Någon angav fel kod. Av säkerhetsskäl gäller nu en ny.",
+    "attemptCount": "Misslyckat försök {{n}} av {{max}}.",
+    "connecting": "En enhet ansluter…",
+    "codeHint": "Öppna {{address}} eller Ta emot på den andra enheten och skriv in koden.",
+    "keepOpen": "Håll den här sidan öppen, du bekräftar här innan något skickas.",
+    "passwordHint": "Lösenordet för delningen skickas inte med. Berätta det separat.",
+    "newCode": "Ny kod",
+    "secureHint": "De hemliga siffrorna skapas här och lämnar aldrig enheten. Länken går end-to-end-krypterad och kvantsäker till den andra enheten.",
+    "confirmTitle": "En enhet vill ta emot länken",
+    "claimsToBe": "Utger sig för att vara",
+    "confirmText": "Den angav rätt kod. Skicka bara om det är du eller någon du litar på.",
+    "sendLink": "Skicka länk",
+    "reject": "Avvisa",
+    "autoReject": "Avvisas om {{time}}",
+    "sending": "Skickar länken…",
+    "sendingText": "På ett långsamt nätverk kan det ta en stund. Att stänga sidan nu tar inte tillbaka den.",
+    "deviceOn": "{{browser}} på {{system}}",
+    "browsers": {
+      "other": "en webbläsare",
+      "firefox": "Firefox",
+      "chrome": "Chrome",
+      "safari": "Safari",
+      "edge": "Edge",
+      "cli": "SkySend CLI"
+    },
+    "systems": {
+      "other": "ett okänt system",
+      "windows": "Windows",
+      "macos": "macOS",
+      "linux": "Linux",
+      "android": "Android",
+      "ios": "iOS"
+    },
+    "end": {
+      "sentTitle": "Länk skickad",
+      "sentText": "Koden gäller inte längre. Bara länken skickades, krypterad med en nyckel som bara de två enheterna känner till.",
+      "rejectedTitle": "Avvisad",
+      "rejectedText": "Den andra enheten fick ingenting. Koden gäller inte längre.",
+      "expiredTitle": "Koden har gått ut",
+      "expiredText": "Ingen angav koden i tid. Den gäller inte längre.",
+      "closedTitle": "För många misslyckade försök",
+      "closedText": "Koden angavs fel tio gånger och parkopplingen stängdes. Börja om om det var du.",
+      "cancelledTitle": "Parkoppling avbruten",
+      "unavailableTitle": "Parkoppling inte tillgänglig",
+      "unavailableText": "Servern gick inte att nå, parkoppling är avstängd eller webbläsaren stöder den inte."
+    },
+    "startAgain": "Börja om",
+    "done": "Klar",
+    "offTitle": "Parkoppling är avstängd",
+    "offText": "Den här servern erbjuder inte att skicka länkar mellan enheter.",
+    "receiveTitle": "Ange kod",
+    "receiveText": "Den andra enheten visar koden så snart någon där väljer Skicka till en annan enhet.",
+    "receivedTitle": "Länk mottagen",
+    "codeLabel": "Kod från den andra enheten",
+    "codeHelp": "{{digits}} siffror, bindestrecken sätts automatiskt. Den sista siffran fångar skrivfel.",
+    "connect": "Anslut",
+    "connectingTitle": "Säker anslutning upprättas",
+    "connectingText": "Koden kontrolleras utan att lämna enheten.",
+    "waitTitle": "Bekräfta på den andra enheten",
+    "waitText": "Koden stämmer. Den andra enheten frågar nu om länken ska skickas hit.",
+    "receivedFrom": "Från den här servern, {{host}}",
+    "open": "Öppna",
+    "receiveHint": "Länken kommer end-to-end-krypterad. Servern förmedlar bara och ser varken kod eller länk.",
+    "problems": {
+      "incomplete": {
+        "title": "Ofullständig.",
+        "text": "En kod har {{digits}} siffror. Inget skickades."
+      },
+      "too_long": {
+        "title": "För lång.",
+        "text": "En kod har {{digits}} siffror. Kontrollera vilken som skrevs två gånger."
+      },
+      "checksum": {
+        "title": "Skrivfel?",
+        "text": "Kontrollsiffran stämmer inte. Kontrollera koden igen, inget skickades."
+      },
+      "invalid": {
+        "title": "Ingen kod.",
+        "text": "En kod har bara siffror, som {{example}}. Inget skickades."
+      },
+      "code_invalid": {
+        "title": "Ingen aktiv kod.",
+        "text": "Inget pågår med det här numret. Kontrollera första talet eller skapa en ny kod."
+      },
+      "busy": {
+        "title": "Upptagen.",
+        "text": "En annan enhet ansluter med koden just nu. Försök igen strax."
+      },
+      "new_code": {
+        "title": "Ny kod.",
+        "text": "Den andra enheten visar nu en ny kod. Ange den."
+      },
+      "wrong_code": {
+        "title": "Fel kod.",
+        "text": "Den andra enheten visar nu en ny kod. Ange den."
+      },
+      "rejected": {
+        "title": "Avvisad.",
+        "text": "Den andra enheten avböjde att skicka länken."
+      },
+      "expired": {
+        "title": "Utgången.",
+        "text": "Koden gäller inte längre. Skapa en ny på den andra enheten."
+      },
+      "timeout": {
+        "title": "Inget svar.",
+        "text": "Den andra enheten svarade inte i tid. Koden gäller fortfarande, håll sidan där öppen och ange den igen."
+      },
+      "origin_mismatch": {
+        "title": "Annan adress.",
+        "text": "Den andra enheten använder {{host}}. Öppna mottagarsidan där och ange koden igen."
+      },
+      "suite_mismatch": {
+        "title": "Annan version.",
+        "text": "Enheterna kör olika versioner av SkySend. Ladda om båda sidorna."
+      },
+      "rate_limited": {
+        "title": "För många försök.",
+        "text": "För många försök från det här nätverket. Vänta några minuter."
+      },
+      "invalid_link": {
+        "title": "Ingen delningslänk.",
+        "text": "Det som kom är ingen länk från den här servern och visas därför inte."
+      },
+      "unavailable": {
+        "title": "Inte tillgänglig.",
+        "text": "Servern gick inte att nå eller webbläsaren stöder inte parkoppling."
+      }
+    }
   }
 }

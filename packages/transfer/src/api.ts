@@ -12,10 +12,22 @@ import { trimTrailingSlashes } from "./links.js";
 
 // ── Schemas ────────────────────────────────────────────
 
+/**
+ * Digits of the channel in a pairing code: PAIR_CHANNEL_DIGITS, _MIN and _MAX of @skysend/crypto,
+ * repeated here so this module needs nothing of the crypto package to load.
+ */
+const PAIR_CHANNEL_DIGITS = 3;
+const pairChannelDigitsSchema = z.number().int().min(2).max(5);
+
 const configResponseSchema = z.object({
   // Service toggles. A server lists file and note here, and file requests on their own below,
   // since released CLI clients refuse any other value.
-  enabledServices: z.array(z.enum(["file", "note"])),
+  // Unknown values are dropped instead of failing the whole config, so a later service can be
+  // listed without breaking this client. Released clients up to 3.4 still fail on them, which is
+  // why the server lists nothing but file and note.
+  enabledServices: z
+    .array(z.string())
+    .transform((list) => list.filter((s): s is "file" | "note" => s === "file" || s === "note")),
   // File configuration
   fileMaxSize: z.number(),
   fileMaxFilesPerUpload: z.number(),
@@ -33,6 +45,9 @@ const configResponseSchema = z.object({
   storageLow: z.boolean().optional().default(false),
   // File requests. A server from before v3 sends none of these and offers no requests.
   fileRequestsEnabled: z.boolean().optional().default(false),
+  // Device pairing (PAIRING_ENABLED). A server from before it sends nothing and has no relay.
+  pairEnabled: z.boolean().optional().default(false),
+  pairChannelDigits: pairChannelDigitsSchema.optional().default(PAIR_CHANNEL_DIGITS),
   fileRequestExpireOptions: z.array(z.number()).optional().default([]),
   fileRequestDefaultExpire: z.number().optional().default(0),
   fileRequestUploadOptions: z.array(z.number()).optional().default([]),
@@ -292,6 +307,76 @@ const cliLoginRedirectSchema = z.object({
 
 export type OidcUser = z.infer<typeof oidcUserSchema>;
 
+// ── Device pairing ──
+
+const pairCreateSchema = z
+  .object({
+    channel: z.number().int().min(1),
+    hostToken: z.string().max(64),
+    expiresAt: z.number(),
+    // The length of the channel in the code, PAIRING_CHANNEL_DIGITS of the instance.
+    channelDigits: pairChannelDigitsSchema.optional().default(PAIR_CHANNEL_DIGITS),
+  })
+  .refine((value) => value.channel < 10 ** value.channelDigits);
+export type PairChannel = z.infer<typeof pairCreateSchema>;
+
+/** An origin and nothing more, as the server stores it: no path, no credentials, no text. */
+const originSchema = z
+  .string()
+  .max(512)
+  .refine((value) => {
+    try {
+      return new URL(value).origin === value;
+    } catch {
+      return false;
+    }
+  });
+
+const pairPeekSchema = z.object({
+  suite: z.number().int(),
+  sid: z.string().max(64),
+  origin: originSchema,
+  busy: z.boolean(),
+});
+export type PairPeek = z.infer<typeof pairPeekSchema>;
+
+const pairJoinSchema = z.object({ guestToken: z.string().max(64) });
+
+const pairFailSchema = z.object({
+  failures: z.number().int(),
+  maxFailures: z.number().int(),
+  closed: z.boolean(),
+  expiresAt: z.number(),
+});
+export type PairFailAnswer = z.infer<typeof pairFailSchema>;
+
+const pairRotateSchema = z.object({ expiresAt: z.number() });
+
+const pairEventSchema = z.object({
+  type: z.enum([
+    "msg1",
+    "msg2",
+    "msg3",
+    "sealed",
+    "failed",
+    "rejected",
+    "reset",
+    "expired",
+    "closed",
+    "none",
+  ]),
+  data: z.string().max(4096).optional(),
+  attempt: z.number().int().optional(),
+});
+export type PairEvent = z.infer<typeof pairEventSchema>;
+
+/** The messages a device sends into a channel. `data` is base64url. */
+export type PairMessage =
+  | { type: "msg2"; data: string; attempt: number }
+  | { type: "drop"; attempt: number }
+  | { type: "msg3" | "sealed"; data: string }
+  | { type: "reject" | "cancel" };
+
 // ── Errors ─────────────────────────────────────────────
 
 /**
@@ -361,6 +446,18 @@ export function createApiClient(options: ApiClientOptions) {
   async function handleResponse<T>(response: Response, schema: z.ZodType<T>): Promise<T> {
     if (!response.ok) await failWith(response, `Request failed (${response.status})`);
     return schema.parse(await response.json());
+  }
+
+  /** A JSON POST, with the pairing token in its header when there is one. */
+  function postJson(
+    path: string,
+    body: unknown,
+    pairToken?: string,
+    extra: { signal?: AbortSignal; keepalive?: boolean } = {},
+  ) {
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (pairToken) headers["X-Pair-Token"] = pairToken;
+    return call(path, { method: "POST", headers, body: JSON.stringify(body), ...extra });
   }
 
   /** The base path of a chunked upload: a normal one, or one into a file request. */
@@ -620,6 +717,62 @@ export function createApiClient(options: ApiClientOptions) {
 
     deleteRequest(requestId: string, ownerToken: string): Promise<void> {
       return manageInbox(`/api/inbox/${id(requestId)}`, "DELETE", ownerToken);
+    },
+
+    // ── Device pairing ──
+    // Errors keep the server's code as the message (code_invalid, busy, stale and so on), which
+    // the pairing flow in pair.ts maps to what a person reads.
+
+    async pairCreate(input: { suite: number; sid: string; origin: string }): Promise<PairChannel> {
+      return handleResponse(await postJson("/api/pair", input), pairCreateSchema);
+    },
+
+    async pairPeek(channel: number): Promise<PairPeek> {
+      return handleResponse(await postJson("/api/pair/peek", { channel }), pairPeekSchema);
+    },
+
+    async pairJoin(input: {
+      channel: number;
+      sid: string;
+      suite: number;
+      origin: string;
+      msg1: string;
+    }): Promise<string> {
+      const res = await postJson("/api/pair/join", input);
+      return (await handleResponse(res, pairJoinSchema)).guestToken;
+    },
+
+    async pairSend(
+      channel: number,
+      token: string,
+      message: PairMessage,
+      signal?: AbortSignal,
+    ): Promise<void> {
+      // A cancel is sent as the page goes away, so it may outlive the page.
+      const res = await postJson("/api/pair/msg", { channel, ...message }, token, {
+        keepalive: message.type === "cancel",
+        signal,
+      });
+      if (!res.ok) await failWith(res, `Request failed (${res.status})`);
+      await answerOf(res);
+    },
+
+    /** A wrong code: the sid of the new code A shows from now on goes with it. */
+    async pairFail(channel: number, token: string, sid: string): Promise<PairFailAnswer> {
+      const res = await postJson("/api/pair/msg", { channel, type: "fail", data: sid }, token);
+      return handleResponse(res, pairFailSchema);
+    },
+
+    /** A new code while nobody is joined. Returns when it expires. */
+    async pairRotate(channel: number, token: string, sid: string): Promise<number> {
+      const res = await postJson("/api/pair/msg", { channel, type: "rotate", data: sid }, token);
+      return (await handleResponse(res, pairRotateSchema)).expiresAt;
+    },
+
+    /** Long poll for the next event of a device, `none` after about 25 seconds. */
+    async pairWait(channel: number, token: string, signal?: AbortSignal): Promise<PairEvent> {
+      const res = await postJson("/api/pair/wait", { channel }, token, { signal });
+      return handleResponse(res, pairEventSchema);
     },
 
     // ── OIDC ──
