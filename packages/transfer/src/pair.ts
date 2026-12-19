@@ -453,11 +453,13 @@ export function startPairSender(options: SendOptions): PairSender {
       try {
         await api.pairSend(channel, token, { type: "msg2", data: b64(out.msg2), attempt });
       } catch (error) {
+        if (channelGone(error)) throw error;
+        // A network error may have lost only the answer, with msg2 on its way to the guest:
+        // keep the state for its msg3. A reset or `pakeUntil` clears it otherwise.
+        if (!(error instanceof ApiError)) return;
         // The handshake deadline passed while this page was frozen: the relay went back to
         // waiting and a "reset" follows, maybe a new guest joined already. The attempt number
         // keeps this msg2 from reaching that guest. The code is still good, so keep showing it.
-        // A network error ends the same way, once the relay's deadline passed.
-        if (channelGone(error)) throw error;
         pake = null;
         events.onIdle?.();
       }
@@ -578,15 +580,18 @@ export function startPairSender(options: SendOptions): PairSender {
           type: "sealed" as const,
           data: b64(await sealPairedLink(keys, options.link)),
         };
+        // Cut like a long poll, so a request that never comes back does not hold the screen.
+        const send = () => poll((cut) => api.pairSend(channel, token, sealed, cut));
         try {
-          await api.pairSend(channel, token, sealed);
+          await send();
         } catch (error) {
-          // Offline for a moment or a 429: one more try while the decision still counts.
-          // A 409 (the relay's deadline passed) or a gone channel gets none.
+          // Offline for a moment or a 429: one more try while the decision still counts. The
+          // relay answers a repeated sealed as done, in case only the answer got lost. A 409
+          // (the relay's deadline passed) or a gone channel gets none.
           if (ended || (error instanceof ApiError && error.status !== 429)) throw error;
           await pause(RETRY_MS[0]!, controller.signal);
           if (ended || now() >= until) throw error;
-          await api.pairSend(channel, token, sealed);
+          await send();
         }
         end("sent");
       } catch {

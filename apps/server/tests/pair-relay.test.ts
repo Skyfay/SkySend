@@ -184,10 +184,28 @@ describe("pair relay messages", () => {
     expect(s.relay.send(channel, guest, "sealed", "x")).toBe("wrong_state");
     expect(s.relay.send(channel, hostToken, "sealed", "s")).toBeNull();
     expect(await s.next(channel, guest)).toEqual({ type: "sealed", data: "s" });
-    // The guest has the link: the code was used, so the number is free at once.
+    // The guest has the link: the channel is gone, its number free after a short cooldown.
     expect(s.relay.peek("10.0.0.3", channel)).toEqual({ ok: false, error: "code_invalid" });
     expect(s.relay.send(channel, hostToken, "cancel")).toBe("forbidden");
-    expect(s.open("10.0.0.4").channel).toBe(channel);
+    expect(s.open("10.0.0.4").channel).not.toBe(channel);
+    s.advance(PAIR_LIMITS.pickedUpCooldownMs);
+    expect(s.open("10.0.0.5").channel).toBe(channel);
+  });
+
+  it("answers a repeated sealed of the host as done, before and after the pickup", async () => {
+    const s = setup();
+    const { channel, hostToken } = s.open();
+    const guest = await toConfirming(s, channel, hostToken);
+    expect(s.relay.send(channel, hostToken, "sealed", "s")).toBeNull();
+    expect(s.relay.send(channel, hostToken, "sealed", "s")).toBeNull();
+    expect(s.relay.send(channel, guest, "sealed", "s")).toBe("wrong_state");
+    expect(await s.next(channel, guest)).toEqual({ type: "sealed", data: "s" });
+    // Gone now, the host's token still gets its answer, nobody else's does.
+    expect(s.relay.send(channel, hostToken, "sealed", "s")).toBeNull();
+    expect(s.relay.send(channel, guest, "sealed", "s")).toBe("forbidden");
+    expect(s.relay.send(channel, hostToken, "cancel")).toBe("forbidden");
+    s.advance(PAIR_LIMITS.drainMs);
+    expect(s.relay.send(channel, hostToken, "sealed", "s")).toBe("forbidden");
   });
 
   it("frees the number the moment a waiting guest gets the link and ends the host's poll", async () => {
@@ -201,18 +219,35 @@ describe("pair relay messages", () => {
     expect(await guestPoll).toEqual({ type: "sealed", data: "s" });
     expect(await hostPoll).toEqual({ type: "closed" });
     expect(s.relay.peek("10.0.0.3", channel)).toEqual({ ok: false, error: "code_invalid" });
-    expect(s.open("10.0.0.4").channel).toBe(channel);
   });
 
-  it("keeps the number of a link nobody picked up for the drain time and the cooldown", async () => {
+  it("charges no network for the short cooldown of a picked up number", async () => {
+    const s = setup({ maxHeldPerNet: 1 });
+    const { channel, hostToken } = s.open("10.0.0.1");
+    const guest = await toConfirming(s, channel, hostToken);
+    expect(s.relay.send(channel, hostToken, "sealed", "s")).toBeNull();
+    expect(await s.next(channel, guest)).toMatchObject({ type: "sealed" });
+    expect(s.open("10.0.0.7").channel).not.toBe(channel);
+  });
+
+  it("keeps a link nobody picked up as long as the receiving device keeps trying", async () => {
     const s = setup();
     const { channel, hostToken } = s.open();
-    await toConfirming(s, channel, hostToken);
+    const guest = await toConfirming(s, channel, hostToken);
     expect(s.relay.send(channel, hostToken, "sealed", "s")).toBeNull();
     expect(s.open("10.0.0.4").channel).not.toBe(channel);
-    s.advance(PAIR_LIMITS.drainMs);
-    expect(s.open("10.0.0.5").channel).not.toBe(channel);
-    s.advance(PAIR_LIMITS.cooldownMs);
+    s.advance(PAIR_LIMITS.sealedKeepMs - 1000);
+    expect(await s.next(channel, guest)).toEqual({ type: "sealed", data: "s" });
+  });
+
+  it("drops a link nobody picked up after that, its cooldown counted from the close", async () => {
+    const s = setup();
+    const { channel, hostToken } = s.open();
+    const guest = await toConfirming(s, channel, hostToken);
+    expect(s.relay.send(channel, hostToken, "sealed", "s")).toBeNull();
+    s.advance(PAIR_LIMITS.sealedKeepMs);
+    expect(s.relay.wait(channel, guest)).toBe("forbidden");
+    expect(PAIR_LIMITS.sealedKeepMs).toBeGreaterThanOrEqual(PAIR_LIMITS.cooldownMs);
     expect(s.open("10.0.0.6").channel).toBe(channel);
   });
 

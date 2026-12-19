@@ -456,15 +456,49 @@ describe("pairing routes", () => {
     expect((await api.fetchConfig()).pairChannelDigits).toBe(3);
   });
 
-  it("frees the number as soon as the guest has the link", async () => {
-    mount();
+  it("frees the number shortly after the guest has the link", async () => {
+    mount({ pickedUpCooldownMs: 50 });
     const a = sender();
     const code = await a.code();
     await expect(receive(code)).resolves.toBe(LINK);
     await expect(a.ended).resolves.toBe("sent");
+    await new Promise((r) => setTimeout(r, 60));
     const b = sender();
     expect((await b.code()).slice(0, 3)).toBe(code.slice(0, 3));
     await b.s.cancel();
+  });
+
+  it("reports sent when only the answer to the sealed link got lost", async () => {
+    mount();
+    let drops = 1;
+    const client: ApiClient = {
+      ...api,
+      pairSend: async (channel, token, message, signal) => {
+        await api.pairSend(channel, token, message, signal);
+        if (message.type === "sealed" && drops-- > 0) throw new TypeError("Failed to fetch");
+      },
+    };
+    const a = sender({ api: client });
+    const code = await a.code();
+    await expect(receive(code)).resolves.toBe(LINK);
+    await expect(a.ended).resolves.toBe("sent");
+  });
+
+  it("still pairs when only the answer to msg2 got lost", async () => {
+    mount();
+    let drops = 1;
+    const client: ApiClient = {
+      ...api,
+      pairSend: async (channel, token, message, signal) => {
+        await api.pairSend(channel, token, message, signal);
+        if (message.type === "msg2" && drops-- > 0) throw new TypeError("Failed to fetch");
+      },
+    };
+    const a = sender({ api: client });
+    const code = await a.code();
+    await expect(receive(code)).resolves.toBe(LINK);
+    await expect(a.ended).resolves.toBe("sent");
+    expect(a.failures).toEqual([]);
   });
 
   it("ends quietly when the sealed link cannot be sent, instead of throwing", async () => {

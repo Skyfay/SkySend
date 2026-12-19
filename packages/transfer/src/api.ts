@@ -742,10 +742,16 @@ export function createApiClient(options: ApiClientOptions) {
       return (await handleResponse(res, pairJoinSchema)).guestToken;
     },
 
-    async pairSend(channel: number, token: string, message: PairMessage): Promise<void> {
+    async pairSend(
+      channel: number,
+      token: string,
+      message: PairMessage,
+      signal?: AbortSignal,
+    ): Promise<void> {
       // A cancel is sent as the page goes away, so it may outlive the page.
       const res = await postJson("/api/pair/msg", { channel, ...message }, token, {
         keepalive: message.type === "cancel",
+        signal,
       });
       if (!res.ok) await failWith(res, `Request failed (${res.status})`);
       await answerOf(res);

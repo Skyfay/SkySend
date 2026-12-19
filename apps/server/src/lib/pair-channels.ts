@@ -19,8 +19,11 @@
  *
  * A closed channel stays readable for a short drain time, so a queued last message still
  * reaches a device that was not polling, and its number stays blocked for a cooldown before
- * anyone else gets it: a second device may still be typing that code. A channel whose link the
- * guest picked up frees its number at once, its code was used and nobody types it again.
+ * anyone else gets it: a second device may still be typing that code. A sealed link nobody
+ * picked up yet stays as long as the receiving device keeps trying. A channel whose link the
+ * guest picked up is gone at once and its number free after a short cooldown that no network
+ * is charged for. A repeated sealed of its host is answered as delivered, since only the answer
+ * to the first may have been lost.
  *
  * A number in its drain time or cooldown still counts against the network of the host that
  * held it, so opening and cancelling channels in a loop cannot use up every number.
@@ -44,6 +47,13 @@ export const PAIR_LIMITS = {
   cooldownMs: 120_000,
   /** A finished channel keeps its last messages for this long. */
   drainMs: 30_000,
+  /**
+   * A sealed link nobody picked up stays this long: the receiving device polls on through
+   * network errors for the decision time and half a minute more (PAIR_CONFIRM_MS + 30 s).
+   */
+  sealedKeepMs: 150_000,
+  /** A number whose link was picked up waits this long, for a second device typing the code. */
+  pickedUpCooldownMs: 30_000,
   /** Failed attempts (wrong code) per channel, then it closes. */
   maxFailures: 10,
   /** Channel numbers of three digits in the code (001 to 999), see `pairLimitsFor`. */
@@ -187,8 +197,13 @@ export function createPairRelay(options: PairRelayOptions = {}) {
   };
   const now = options.now ?? Date.now;
   const channels = new Map<number, Channel>();
-  /** Numbers that left the map but are still cooling down, with the network that held them. */
+  /**
+   * Numbers that left the map but are still cooling down, with the network that held them.
+   * A picked up link charges no network (`hostNet` empty).
+   */
   const cooldown = new Map<number, { until: number; hostNet: string }>();
+  /** Channels whose link was picked up: a repeated sealed of the host is answered as done. */
+  const delivered = new Map<number, { hostHash: Buffer; until: number }>();
   const counters = new Map<string, Counter>();
   // IPs are counted only as HMACs with a key that lives in memory, like the request limit.
   const ipKey = randomBytes(32);
@@ -265,7 +280,11 @@ export function createPairRelay(options: PairRelayOptions = {}) {
    * is free at once, without drain time or cooldown.
    */
   function pickedUp(ch: Channel): void {
-    if (channels.get(ch.number) === ch) remove(ch);
+    if (channels.get(ch.number) !== ch) return;
+    remove(ch);
+    const t = now();
+    delivered.set(ch.number, { hostHash: ch.hostHash, until: t + limits.drainMs });
+    cooldown.set(ch.number, { until: t + limits.pickedUpCooldownMs, hostNet: "" });
   }
 
   /** Ends the guest's attempt with a last event it can still pick up with its token. */
@@ -311,12 +330,18 @@ export function createPairRelay(options: PairRelayOptions = {}) {
     const t = now();
     for (const ch of channels.values()) {
       tick(ch);
-      if ((ch.state === "done" || ch.state === "closed") && t >= ch.closedAt + limits.drainMs) {
+      // A sealed link still waiting for its device stays as long as that device keeps trying.
+      const keep =
+        ch.state === "done" && ch.queues.guest.some((event) => event.type === "sealed")
+          ? limits.sealedKeepMs
+          : limits.drainMs;
+      if ((ch.state === "done" || ch.state === "closed") && t >= ch.closedAt + keep) {
         remove(ch);
         cooldown.set(ch.number, { until: ch.closedAt + limits.cooldownMs, hostNet: ch.hostNet });
       }
     }
     for (const [n, held] of cooldown) if (t >= held.until) cooldown.delete(n);
+    for (const [n, gone] of delivered) if (t >= gone.until) delivered.delete(n);
     for (const [k, c] of counters) {
       if (c.blockedUntil <= t && c.hits.every((h) => t - h >= limits.failedJoinsPerIp.windowMs)) {
         counters.delete(k);
@@ -475,9 +500,18 @@ export function createPairRelay(options: PairRelayOptions = {}) {
       attempt?: number,
     ): PairError | null {
       const ch = lookup(number);
-      if (!ch) return "forbidden";
+      if (!ch) {
+        // The guest picked the link up and the channel is gone. Only the answer to the host's
+        // sealed may have been lost, so the same sealed again is done, not an error.
+        const gone = delivered.get(number);
+        if (type === "sealed" && gone && gone.until > now()) {
+          if (timingSafeEqual(hashToken(token), gone.hostHash)) return null;
+        }
+        return "forbidden";
+      }
       const role = roleOf(ch, token);
       if (!role) return "forbidden";
+      if (type === "sealed" && role === "host" && ch.state === "done") return null;
       if (!isOpen(ch) || role === "retired") return "wrong_state";
       const t = now();
 

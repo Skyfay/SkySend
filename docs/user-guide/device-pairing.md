@@ -56,6 +56,6 @@ Both devices have to use the same address of the instance. A browser on `https:/
 
 Pairing is on by default and needs no setup. `PAIRING_ENABLED=false` turns it off, which hides the buttons and the Receive link. `PAIRING_CHANNEL_DIGITS` sets the length of the channel at the start of a code, 3 unless set, which allows about 800 pairings at once. 2 makes codes one digit shorter and allows about 80. See the [environment variables](/user-guide/configuration/environment-variables).
 
-The relay keeps channels in memory only, nothing goes into the database. It limits what one address can do: 3 open codes (30 per network, 800 on the instance with three digit channels), 10 new codes, 60 lookups and 20 connection attempts per 10 minutes, and 10 failed attempts within an hour block new attempts for 10 minutes. Behind a reverse proxy, set `TRUST_PROXY` so these limits count real client addresses.
+The relay keeps channels in memory only, nothing goes into the database. It limits what one address can do: 3 open codes, 10 new codes, 60 lookups and 20 connection attempts per 10 minutes, and 10 failed attempts within an hour block new attempts for 10 minutes. One network (IPv4 /24, IPv6 /48) holds at most 30 channel numbers, 10 with two digit channels, and opens at most 60 new ones per 10 minutes. The instance keeps 799 channels open at once with three digits, 79 with two. Behind a reverse proxy, set `TRUST_PROXY` so these limits count real client addresses.
 
 The relay endpoints are described in the [Device Pairing API](/developer-guide/api/pairing).
