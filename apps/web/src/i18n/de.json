@@ -877,7 +877,7 @@
     "receiveText": "Den Code zeigt das andere Gerät, sobald dort jemand «An anderes Gerät senden» wählt.",
     "receivedTitle": "Link empfangen",
     "codeLabel": "Code vom anderen Gerät",
-    "codeHelp": "Erst die Kanalnummer, dann 8 Ziffern, die letzte fängt Tippfehler ab. Leerzeichen und Minus sind egal.",
+    "codeHelp": "11 Ziffern, die Bindestriche werden automatisch gesetzt. Die letzte Ziffer fängt Tippfehler ab.",
     "connect": "Verbinden",
     "connectingTitle": "Sichere Verbindung wird aufgebaut",
     "connectingText": "Der Code wird geprüft, ohne dass er das Gerät verlässt.",
@@ -889,7 +889,7 @@
     "problems": {
       "incomplete": {
         "title": "Unvollständig.",
-        "text": "Nach der Kanalnummer kommen genau 8 Ziffern. Es wurde nichts gesendet."
+        "text": "Ein Code hat 11 Ziffern. Es wurde nichts gesendet."
       },
       "checksum": {
         "title": "Tippfehler?",
@@ -897,7 +897,7 @@
       },
       "invalid": {
         "title": "Kein Code.",
-        "text": "Ein Code hat nur Ziffern, etwa 7-8173-5091. Es wurde nichts gesendet."
+        "text": "Ein Code hat nur Ziffern, etwa 007-8173-5091. Es wurde nichts gesendet."
       },
       "code_invalid": {
         "title": "Kein aktiver Code.",

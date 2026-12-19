@@ -166,7 +166,7 @@ skysend pair <url>
 
 ### Pair Behavior
 
-- Prints the code alone on a line of its own, like `7-8173-5091`, and keeps running until the code is used, expires or you press `Ctrl+C`, which cancels it.
+- Prints the code alone on a line of its own, like `007-8173-5091`, and keeps running until the code is used, expires or you press `Ctrl+C`, which cancels it.
 - A wrong code from another device prints a new code. After 10 wrong codes the pairing closes.
 - When a device entered the right code, it shows what that device claims to be and asks `Send the link? [y/N]`. Only `y` or `yes` sends the link, anything else, an empty line included, rejects it. There is no option to skip the question, it is what stops someone who saw the code.
 - The password of a share is not sent along.

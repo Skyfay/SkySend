@@ -1,17 +1,22 @@
 /**
- * The pairing code a person reads off one device and types into the other: `7-8173-5096`.
+ * The pairing code a person reads off one device and types into the other: `007-8173-5091`.
  *
- *   C   channel number, 1 to 6 digits without a leading zero, assigned by the server
- *   P   7 secret digits, made on the sending device, the PAKE password, never sent anywhere
- *   K   one Damm check digit over C || P, so typos are caught locally before any request
+ *   CCC  channel number, always 3 digits with leading zeros (001 to 999), assigned by the server
+ *   P    7 secret digits, made on the sending device, the PAKE password, never sent anywhere
+ *   K    one Damm check digit over CCC || P, so typos are caught locally before any request
  *
- * Shown as `C-PPPP-PPPK`. The parser accepts spaces, hyphen variants and no separators at all.
+ * Shown as `CCC-PPPP-PPPK`, always 11 digits. The fixed length lets a field set the hyphens by
+ * itself and turns a missing digit into an incomplete code, never into another channel. The
+ * parser accepts spaces, hyphen variants and no separators at all.
  */
 
 import { randomBytes } from "../util.js";
 
 export const PAIR_SECRET_DIGITS = 7;
-export const PAIR_CHANNEL_MAX = 999_999;
+export const PAIR_CHANNEL_DIGITS = 3;
+export const PAIR_CHANNEL_MAX = 999;
+/** All digits of a code: channel, secret and check digit. */
+export const PAIR_CODE_DIGITS = PAIR_CHANNEL_DIGITS + PAIR_SECRET_DIGITS + 1;
 
 /** 429 * 10^7, the largest multiple of 10^7 below 2^32. Draws at or above it are rejected. */
 const SECRET_LIMIT = 4_290_000_000;
@@ -63,11 +68,17 @@ function assertParts(channel: number, secret: string): void {
   if (!/^\d{7}$/.test(secret)) throw new Error("Invalid pairing secret");
 }
 
-/** The code as shown: `C-PPPP-PPPK`. */
+/** The channel as it appears in a code: three digits with leading zeros. */
+function channelDigits(channel: number): string {
+  return String(channel).padStart(PAIR_CHANNEL_DIGITS, "0");
+}
+
+/** The code as shown: `CCC-PPPP-PPPK`. */
 export function formatPairCode(channel: number, secret: string): string {
   assertParts(channel, secret);
-  const check = dammCheckDigit(`${channel}${secret}`);
-  return `${channel}-${secret.slice(0, 4)}-${secret.slice(4)}${check}`;
+  const c = channelDigits(channel);
+  const check = dammCheckDigit(`${c}${secret}`);
+  return `${c}-${secret.slice(0, 4)}-${secret.slice(4)}${check}`;
 }
 
 export type PairCodeError = "invalid" | "incomplete" | "too_long" | "checksum";
@@ -78,32 +89,31 @@ export type ParsedPairCode =
 const SEPARATORS = /[\s\-‐‑–−]+/u;
 const ALLOWED = /^[0-9\s\-‐‑–−]*$/u;
 
-function split(channel: string, rest: string): ParsedPairCode {
-  if (rest.length < PAIR_SECRET_DIGITS + 1) return { ok: false, error: "incomplete" };
-  if (rest.length > PAIR_SECRET_DIGITS + 1) return { ok: false, error: "too_long" };
-  if (channel.length < 1 || channel.length > 6 || channel.startsWith("0")) {
-    return { ok: false, error: "invalid" };
-  }
-  if (!dammValid(channel + rest)) return { ok: false, error: "checksum" };
-  return { ok: true, channel: Number(channel), secret: rest.slice(0, PAIR_SECRET_DIGITS) };
-}
-
 /**
- * Parses a typed code. With separators the first group is the channel, so a missing or extra
- * digit in the secret part never moves the channel boundary. Without separators the last
- * eight digits are the secret and the check digit. Nothing here talks to a server.
+ * Parses a typed code. A code is always 11 digits, so a missing or extra digit is caught as
+ * incomplete or too long wherever it is. When separators are typed, the first group has to be
+ * the three digits of the channel. Nothing here talks to a server.
  */
 export function parsePairCode(input: string): ParsedPairCode {
   const text = input.normalize("NFKC").trim();
   if (!ALLOWED.test(text)) return { ok: false, error: "invalid" };
   const groups = text.split(SEPARATORS).filter((g) => g.length > 0);
   if (groups.length === 0) return { ok: false, error: "incomplete" };
-  if (groups.length === 1) {
-    const digits = groups[0]!;
-    if (digits.length < PAIR_SECRET_DIGITS + 2) return { ok: false, error: "incomplete" };
-    if (digits.length > PAIR_SECRET_DIGITS + 7) return { ok: false, error: "too_long" };
-    return split(digits.slice(0, -8), digits.slice(-8));
+  if (groups.length > 1 && /^[\s\-‐‑–−]/u.test(text)) {
+    return { ok: false, error: "invalid" };
   }
-  if (/^[\s\-‐‑–−]/u.test(text)) return { ok: false, error: "invalid" };
-  return split(groups[0]!, groups.slice(1).join(""));
+  const digits = groups.join("");
+  if (digits.length < PAIR_CODE_DIGITS) return { ok: false, error: "incomplete" };
+  if (digits.length > PAIR_CODE_DIGITS) return { ok: false, error: "too_long" };
+  if (groups.length > 1 && groups[0]!.length !== PAIR_CHANNEL_DIGITS) {
+    return { ok: false, error: "invalid" };
+  }
+  const channel = Number(digits.slice(0, PAIR_CHANNEL_DIGITS));
+  if (channel < 1) return { ok: false, error: "invalid" };
+  if (!dammValid(digits)) return { ok: false, error: "checksum" };
+  return {
+    ok: true,
+    channel,
+    secret: digits.slice(PAIR_CHANNEL_DIGITS, PAIR_CHANNEL_DIGITS + PAIR_SECRET_DIGITS),
+  };
 }

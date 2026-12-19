@@ -97,8 +97,9 @@ describe("pairing randomness", () => {
 
 describe("pairing code boundaries", () => {
   it("should format the smallest and the largest channel", () => {
-    expect(formatPairCode(1, "0000000")).toMatch(/^1-0000-000\d$/);
-    expect(formatPairCode(999_999, "9999999")).toMatch(/^999999-9999-999\d$/);
+    expect(formatPairCode(1, "0000000")).toMatch(/^001-0000-000\d$/);
+    expect(formatPairCode(999, "9999999")).toMatch(/^999-9999-999\d$/);
+    expect(() => formatPairCode(1000, "9999999")).toThrow();
   });
 
   it("should call input without digits incomplete and ignore a trailing separator", () => {

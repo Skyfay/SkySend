@@ -882,7 +882,7 @@
     "receiveText": "El otro dispositivo muestra el código en cuanto alguien elige allí Enviar a otro dispositivo.",
     "receivedTitle": "Enlace recibido",
     "codeLabel": "Código del otro dispositivo",
-    "codeHelp": "Primero el número de canal, luego 8 dígitos, el último detecta erratas. Espacios y guiones dan igual.",
+    "codeHelp": "11 dígitos, los guiones se ponen solos. El último dígito detecta errores de escritura.",
     "connect": "Conectar",
     "connectingTitle": "Estableciendo conexión segura",
     "connectingText": "El código se comprueba sin salir de este dispositivo.",
@@ -894,7 +894,7 @@
     "problems": {
       "incomplete": {
         "title": "Incompleto.",
-        "text": "Tras el número de canal van exactamente 8 dígitos. No se envió nada."
+        "text": "Un código tiene 11 dígitos. No se envió nada."
       },
       "checksum": {
         "title": "¿Errata?",
@@ -902,7 +902,7 @@
       },
       "invalid": {
         "title": "No es un código.",
-        "text": "Un código solo tiene dígitos, como 7-8173-5091. No se envió nada."
+        "text": "Un código solo tiene dígitos, como 007-8173-5091. No se envió nada."
       },
       "code_invalid": {
         "title": "Ningún código activo.",

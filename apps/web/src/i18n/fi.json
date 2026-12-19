@@ -882,7 +882,7 @@
     "receiveText": "Toinen laite näyttää koodin heti, kun siellä valitaan Lähetä toiselle laitteelle.",
     "receivedTitle": "Linkki vastaanotettu",
     "codeLabel": "Koodi toiselta laitteelta",
-    "codeHelp": "Ensin kanavan numero, sitten 8 numeroa, viimeinen havaitsee kirjoitusvirheet. Välilyönnit ja viivat eivät haittaa.",
+    "codeHelp": "11 numeroa, väliviivat lisätään automaattisesti. Viimeinen numero havaitsee kirjoitusvirheet.",
     "connect": "Yhdistä",
     "connectingTitle": "Muodostetaan suojattua yhteyttä",
     "connectingText": "Koodi tarkistetaan poistumatta tältä laitteelta.",
@@ -894,7 +894,7 @@
     "problems": {
       "incomplete": {
         "title": "Puutteellinen.",
-        "text": "Kanavan numeron jälkeen tulee tasan 8 numeroa. Mitään ei lähetetty."
+        "text": "Koodissa on 11 numeroa. Mitään ei lähetetty."
       },
       "checksum": {
         "title": "Kirjoitusvirhe?",
@@ -902,7 +902,7 @@
       },
       "invalid": {
         "title": "Ei koodi.",
-        "text": "Koodissa on vain numeroita, kuten 7-8173-5091. Mitään ei lähetetty."
+        "text": "Koodissa on vain numeroita, kuten 007-8173-5091. Mitään ei lähetetty."
       },
       "code_invalid": {
         "title": "Ei aktiivista koodia.",

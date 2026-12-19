@@ -85,6 +85,7 @@ Body: `{ "channel" }`, with the token header. A long poll that answers with the 
 | Failed attempts per channel | 10, then the channel closes |
 | Per client address | 3 open channels, 10 new channels, 60 peeks and 20 joins per 10 minutes |
 | Per network (IPv4 /24, IPv6 /48) | 30 open channels |
+| Per instance | 800 open channels, numbered 1 to 999 (three digits in the code) |
 | Failed joins per address | 10 per hour block joins for 10 minutes |
 
 Addresses are counted HMAC-hashed and only in memory, with `TRUST_PROXY` deciding whether a forwarded address counts.

@@ -302,7 +302,8 @@ export type OidcUser = z.infer<typeof oidcUserSchema>;
 // ── Device pairing ──
 
 const pairCreateSchema = z.object({
-  channel: z.number().int().min(1).max(999_999),
+  // Three digits in the code, PAIR_CHANNEL_MAX of @skysend/crypto.
+  channel: z.number().int().min(1).max(999),
   hostToken: z.string().max(64),
   expiresAt: z.number(),
 });

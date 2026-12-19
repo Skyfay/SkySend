@@ -247,7 +247,7 @@ export function ReceiveView({ appState, onBack, onError, initialUrl }: ReceiveVi
           <T bold>  Receive a file or a note</T>
           <Muted>  Paste the link you got, or the inbox link of a file request you made. Everything after the # is the key, it never reaches the server.</Muted>
           {appState.config.pairEnabled && (
-            <Muted>  Or type the code another device shows under Send to another device, like 7-8173-5091.</Muted>
+            <Muted>  Or type the code another device shows under Send to another device, like 007-8173-5091.</Muted>
           )}
           <Gap />
           <Form

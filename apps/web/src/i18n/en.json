@@ -877,7 +877,7 @@
     "receiveText": "The other device shows the code as soon as someone there picks Send to another device.",
     "receivedTitle": "Link received",
     "codeLabel": "Code from the other device",
-    "codeHelp": "First the channel number, then 8 digits, the last one catches typos. Spaces and dashes do not matter.",
+    "codeHelp": "11 digits, the dashes are set for you. The last digit catches typos.",
     "connect": "Connect",
     "connectingTitle": "Setting up a secure connection",
     "connectingText": "The code is checked without leaving this device.",
@@ -889,7 +889,7 @@
     "problems": {
       "incomplete": {
         "title": "Incomplete.",
-        "text": "After the channel number come exactly 8 digits. Nothing was sent."
+        "text": "A code has 11 digits. Nothing was sent."
       },
       "checksum": {
         "title": "Typo?",
@@ -897,7 +897,7 @@
       },
       "invalid": {
         "title": "Not a code.",
-        "text": "A code has only digits, like 7-8173-5091. Nothing was sent."
+        "text": "A code has only digits, like 007-8173-5091. Nothing was sent."
       },
       "code_invalid": {
         "title": "No active code.",

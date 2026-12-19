@@ -882,7 +882,7 @@
     "receiveText": "L'autre appareil affiche le code dès que quelqu'un y choisit Envoyer vers un autre appareil.",
     "receivedTitle": "Lien reçu",
     "codeLabel": "Code de l'autre appareil",
-    "codeHelp": "D'abord le numéro de canal, puis 8 chiffres, le dernier détecte les fautes de frappe. Espaces et tirets sont ignorés.",
+    "codeHelp": "11 chiffres, les tirets s'ajoutent tout seuls. Le dernier chiffre détecte les fautes de frappe.",
     "connect": "Connecter",
     "connectingTitle": "Connexion sécurisée en cours",
     "connectingText": "Le code est vérifié sans quitter cet appareil.",
@@ -894,7 +894,7 @@
     "problems": {
       "incomplete": {
         "title": "Incomplet.",
-        "text": "Après le numéro de canal viennent exactement 8 chiffres. Rien n'a été envoyé."
+        "text": "Un code a 11 chiffres. Rien n'a été envoyé."
       },
       "checksum": {
         "title": "Faute de frappe ?",
@@ -902,7 +902,7 @@
       },
       "invalid": {
         "title": "Pas un code.",
-        "text": "Un code ne contient que des chiffres, comme 7-8173-5091. Rien n'a été envoyé."
+        "text": "Un code ne contient que des chiffres, comme 007-8173-5091. Rien n'a été envoyé."
       },
       "code_invalid": {
         "title": "Aucun code actif.",

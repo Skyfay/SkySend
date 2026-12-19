@@ -2,6 +2,7 @@ import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import {
+  PAIR_CHANNEL_MAX,
   PAIR_MSG1_LENGTH,
   PAIR_MSG2_LENGTH,
   PAIR_MSG3_LENGTH,
@@ -24,7 +25,7 @@ import { requireJson } from "../middleware/require-json.js";
  * the JSON content type `requireJson` asks for.
  */
 
-const channelField = z.number().int().min(1).max(999_999);
+const channelField = z.number().int().min(1).max(PAIR_CHANNEL_MAX);
 // The canonical base64url of an exact number of bytes, kept as the string the clients sent.
 const exactBytes = (length: number) =>
   base64urlBytes(length).transform((bytes) => toBase64url(new Uint8Array(bytes)));

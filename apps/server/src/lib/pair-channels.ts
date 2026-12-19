@@ -41,8 +41,10 @@ export const PAIR_LIMITS = {
   drainMs: 30_000,
   /** Failed attempts (wrong code) per channel, then it closes. */
   maxFailures: 10,
-  maxChannel: 999_999,
-  maxOpenGlobal: 1000,
+  /** Channel numbers are three digits in the code (001 to 999). */
+  maxChannel: 999,
+  /** Below maxChannel, so freed numbers can sit out their cooldown while the instance is busy. */
+  maxOpenGlobal: 800,
   maxOpenPerIp: 3,
   /** Open channels per IPv4 /24 or IPv6 /48, so a few hundred addresses cannot fill the 1000. */
   maxOpenPerNet: 30,

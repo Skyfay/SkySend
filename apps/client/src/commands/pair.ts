@@ -48,7 +48,7 @@ export function registerReceiveCommand(program: Command): void {
   program
     .command("receive")
     .description("Receive a share link from another device by its pairing code")
-    .argument("[code]", "The code the other device shows, like 7-8173-5091 (asks if left out)")
+    .argument("[code]", "The code the other device shows, like 007-8173-5091 (asks if left out)")
     .option("-s, --server <url>", "Server URL, the instance the other device uses")
     .option("--json", "Output as JSON")
     .action(async (codeArg: string | undefined, options: ReceiveOptions) => {

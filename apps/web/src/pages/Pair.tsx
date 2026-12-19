@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, Copy, Loader2, Lock, MonitorSmartphone, TriangleAlert } from "lucide-react";
+import { PAIR_CODE_DIGITS } from "@skysend/crypto";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -94,7 +95,7 @@ export function PairPage() {
               autoComplete="off"
               spellCheck={false}
               autoFocus
-              placeholder="7-8173-5091"
+              placeholder="007-8173-5091"
               value={input}
               onChange={(e) => setInput(formatCodeInput(e.target.value))}
               className="h-16 rounded-2xl text-center font-mono text-2xl font-semibold tracking-widest sm:text-[28px]"
@@ -104,7 +105,7 @@ export function PairPage() {
               type="submit"
               size="lg"
               className="w-full"
-              disabled={input.replace(/\D/g, "").length < 9}
+              disabled={input.replace(/\D/g, "").length < PAIR_CODE_DIGITS}
             >
               {t("pair.connect")}
             </Button>

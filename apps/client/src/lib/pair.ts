@@ -48,9 +48,9 @@ export function codeProblemText(error: PairCodeError): string {
     case "checksum":
       return "This code has a typo. Check the digits and try again.";
     case "invalid":
-      return "A code has only digits, like 7-8173-5091.";
+      return "A code has only digits, like 007-8173-5091.";
     default:
-      return "The code is incomplete. It looks like 7-8173-5091.";
+      return "The code is incomplete. It looks like 007-8173-5091.";
   }
 }
 

@@ -946,7 +946,7 @@
     "receiveText": "Drugie urządzenie pokaże kod, gdy ktoś wybierze tam Wyślij na inne urządzenie.",
     "receivedTitle": "Link odebrany",
     "codeLabel": "Kod z drugiego urządzenia",
-    "codeHelp": "Najpierw numer kanału, potem 8 cyfr, ostatnia wyłapuje literówki. Spacje i myślniki nie mają znaczenia.",
+    "codeHelp": "11 cyfr, myślniki wstawiają się same. Ostatnia cyfra wykrywa literówki.",
     "connect": "Połącz",
     "connectingTitle": "Nawiązywanie bezpiecznego połączenia",
     "connectingText": "Kod jest sprawdzany bez opuszczania tego urządzenia.",
@@ -958,7 +958,7 @@
     "problems": {
       "incomplete": {
         "title": "Niepełny.",
-        "text": "Po numerze kanału następuje dokładnie 8 cyfr. Nic nie wysłano."
+        "text": "Kod ma 11 cyfr. Nic nie zostało wysłane."
       },
       "checksum": {
         "title": "Literówka?",
@@ -966,7 +966,7 @@
       },
       "invalid": {
         "title": "To nie kod.",
-        "text": "Kod składa się tylko z cyfr, np. 7-8173-5091. Nic nie wysłano."
+        "text": "Kod składa się tylko z cyfr, np. 007-8173-5091. Nic nie wysłano."
       },
       "code_invalid": {
         "title": "Brak aktywnego kodu.",

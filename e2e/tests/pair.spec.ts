@@ -52,7 +52,7 @@ function wrongCode(code: string) {
   const parsed = parsePairCode(code);
   if (!parsed.ok) throw new Error(`not a code: ${code}`);
   for (let k = 0; k < 10; k++) {
-    const candidate = `${parsed.channel}-${String((Number(parsed.secret.slice(0, 4)) + 1) % 10000).padStart(4, "0")}-${parsed.secret.slice(4)}${k}`;
+    const candidate = `${String(parsed.channel).padStart(3, "0")}-${String((Number(parsed.secret.slice(0, 4)) + 1) % 10000).padStart(4, "0")}-${parsed.secret.slice(4)}${k}`;
     if (parsePairCode(candidate).ok) return candidate;
   }
   throw new Error("no wrong code");

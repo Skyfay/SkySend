@@ -34,14 +34,15 @@ describe("Damm check digit", () => {
 });
 
 describe("formatPairCode", () => {
-  it("should format channel, secret and check digit", () => {
-    expect(formatPairCode(7, "8173509")).toBe("7-8173-5091");
-    expect(formatPairCode(12, "0000001")).toMatch(/^12-0000-001\d$/);
+  it("should format a three digit channel, the secret and the check digit", () => {
+    expect(formatPairCode(7, "8173509")).toBe("007-8173-5091");
+    expect(formatPairCode(42, "0000001")).toMatch(/^042-0000-001\d$/);
+    expect(formatPairCode(999, "8173509")).toMatch(/^999-8173-509\d$/);
   });
 
   it("should refuse an invalid channel or secret", () => {
     expect(() => formatPairCode(0, "8173509")).toThrow();
-    expect(() => formatPairCode(1_000_000, "8173509")).toThrow();
+    expect(() => formatPairCode(1000, "8173509")).toThrow();
     expect(() => formatPairCode(1.5, "8173509")).toThrow();
     expect(() => formatPairCode(7, "817350")).toThrow();
     expect(() => formatPairCode(7, "81735090")).toThrow();
@@ -54,60 +55,63 @@ describe("parsePairCode", () => {
 
   it("should accept the code with hyphens, spaces, mixed or no separators", () => {
     for (const input of [
-      "7-8173-5091",
-      "7 8173 5091",
-      "781735091",
-      "7-81735091",
-      "  7 - 8173 - 5091  ",
-      "7–8173–5091",
-      "7−8173−5091",
-      "7‑8173‑5091",
-      "７-８１７３-５０９１",
+      "007-8173-5091",
+      "007 8173 5091",
+      "00781735091",
+      "007-81735091",
+      "007-817-35091",
+      "  007 - 8173 - 5091  ",
+      "007–8173–5091",
+      "007−8173−5091",
+      "007‑8173‑5091",
+      "００７-８１７３-５０９１",
     ]) {
       expect(parsePairCode(input)).toEqual(ok);
     }
   });
 
-  it("should keep the first group as the channel", () => {
-    expect(parsePairCode("78173509 6")).toEqual({ ok: false, error: "incomplete" });
-    const code = formatPairCode(123456, "0012345");
-    expect(parsePairCode(code)).toEqual({ ok: true, channel: 123456, secret: "0012345" });
-    expect(parsePairCode(code.replace(/-/g, ""))).toEqual({
-      ok: true,
-      channel: 123456,
-      secret: "0012345",
-    });
+  it("should report a missing or extra digit anywhere as incomplete or too long", () => {
+    expect(parsePairCode("007-8173-509")).toEqual({ ok: false, error: "incomplete" });
+    expect(parsePairCode("007-817-5091")).toEqual({ ok: false, error: "incomplete" });
+    expect(parsePairCode("07-8173-5091")).toEqual({ ok: false, error: "incomplete" });
+    expect(parsePairCode("0078173509")).toEqual({ ok: false, error: "incomplete" });
+    expect(parsePairCode("007-81731-5091")).toEqual({ ok: false, error: "too_long" });
+    expect(parsePairCode("0071-8173-5091")).toEqual({ ok: false, error: "too_long" });
+    expect(parsePairCode("007817350911")).toEqual({ ok: false, error: "too_long" });
   });
 
-  it("should report a missing or extra digit in each group locally", () => {
-    expect(parsePairCode("7-8173-596")).toEqual({ ok: false, error: "incomplete" });
-    expect(parsePairCode("7-817-5091")).toEqual({ ok: false, error: "incomplete" });
-    expect(parsePairCode("7-81731-5091")).toEqual({ ok: false, error: "too_long" });
-    expect(parsePairCode("7-8173-50911")).toEqual({ ok: false, error: "too_long" });
-    expect(parsePairCode("-8173-5091")).toEqual({ ok: false, error: "invalid" });
-    expect(parsePairCode("71-8173-5091").ok).toBe(false);
-    expect(parsePairCode("78173591")).toEqual({ ok: false, error: "incomplete" });
-    expect(parsePairCode("1234567817350911")).toEqual({ ok: false, error: "too_long" });
+  it("should never read a missing digit as another channel", () => {
+    for (let i = 0; i < 500; i++) {
+      const code = formatPairCode(1 + (i % 999), generatePairSecret()).replace(/-/g, "");
+      const at = i % code.length;
+      const typo = code.slice(0, at) + code.slice(at + 1);
+      expect(parsePairCode(typo)).toEqual({ ok: false, error: "incomplete" });
+    }
+  });
+
+  it("should want three digits before the first separator", () => {
+    expect(parsePairCode("7-8173-509100")).toEqual({ ok: false, error: "invalid" });
+    expect(parsePairCode("0078-173-5091")).toEqual({ ok: false, error: "invalid" });
+    expect(parsePairCode("-0078173-5091")).toEqual({ ok: false, error: "invalid" });
   });
 
   it("should refuse a typo by the check digit", () => {
-    expect(parsePairCode("7-8173-5097")).toEqual({ ok: false, error: "checksum" });
-    expect(parsePairCode("7-8137-5091")).toEqual({ ok: false, error: "checksum" });
-    expect(parsePairCode("1-8173-5091")).toEqual({ ok: false, error: "checksum" });
+    expect(parsePairCode("007-8173-5097")).toEqual({ ok: false, error: "checksum" });
+    expect(parsePairCode("007-8137-5091")).toEqual({ ok: false, error: "checksum" });
+    expect(parsePairCode("001-8173-5091")).toEqual({ ok: false, error: "checksum" });
   });
 
-  it("should refuse letters, a leading zero, a long channel and empty input", () => {
-    expect(parsePairCode("7-8173-509a")).toEqual({ ok: false, error: "invalid" });
-    expect(parsePairCode("07-8173-5091")).toEqual({ ok: false, error: "invalid" });
-    expect(parsePairCode("1234567-8173-5091")).toEqual({ ok: false, error: "invalid" });
-    expect(parsePairCode("7_8173_5091")).toEqual({ ok: false, error: "invalid" });
+  it("should refuse letters, channel 000 and empty input", () => {
+    expect(parsePairCode("007-8173-509a")).toEqual({ ok: false, error: "invalid" });
+    expect(parsePairCode("000-8173-5091")).toEqual({ ok: false, error: "invalid" });
+    expect(parsePairCode("007_8173_5091")).toEqual({ ok: false, error: "invalid" });
     expect(parsePairCode("")).toEqual({ ok: false, error: "incomplete" });
     expect(parsePairCode("   ")).toEqual({ ok: false, error: "incomplete" });
   });
 
   it("should round-trip random codes", () => {
     for (let i = 0; i < 200; i++) {
-      const channel = 1 + Math.floor(Math.random() * 999_999);
+      const channel = 1 + Math.floor(Math.random() * 999);
       const secret = generatePairSecret();
       expect(parsePairCode(formatPairCode(channel, secret))).toEqual({ ok: true, channel, secret });
     }

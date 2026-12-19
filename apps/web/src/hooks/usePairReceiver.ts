@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { parsePairCode } from "@skysend/crypto";
+import { PAIR_CODE_DIGITS, parsePairCode } from "@skysend/crypto";
 import {
   deviceFromUserAgent,
   PairingError,
@@ -16,25 +16,14 @@ export type PairReceiveState =
   | { phase: "connecting" | "confirming"; code: string }
   | { phase: "received"; link: string };
 
-const SEPARATOR = /[\s\-‐‑–−]/u;
-
 /**
- * Tidies what was typed while it is typed. The first separator the person typed ends the channel
- * and stays where it is, the rest is grouped as `PPPP-PPPK`, so a missing digit is caught as
- * incomplete instead of moving the boundary into another channel. Digits without a separator
- * stay as typed, for the parser to read the last eight as the code.
+ * Formats what was typed as `CCC-PPPP-PPPK` while it is typed. A code is always 11 digits with
+ * a channel of three, so the hyphens always go after the third and the seventh digit, and a
+ * missing digit leaves the code incomplete instead of moving it into another channel.
  */
 export function formatCodeInput(value: string): string {
-  const text = value.normalize("NFKC").replace(/[^\d\s\-‐‑–−]/gu, "");
-  const start = text.search(/\d/);
-  if (start < 0) return "";
-  const body = text.slice(start);
-  const cut = body.search(SEPARATOR);
-  if (cut < 0) return body.slice(0, 14);
-  const channel = body.slice(0, cut).slice(0, 6);
-  const rest = body.slice(cut).replace(/\D/g, "").slice(0, 8);
-  if (!rest) return `${channel}-`;
-  return [channel, rest.slice(0, 4), rest.slice(4)].filter(Boolean).join("-");
+  const digits = value.normalize("NFKC").replace(/\D/g, "").slice(0, PAIR_CODE_DIGITS);
+  return [digits.slice(0, 3), digits.slice(3, 7), digits.slice(7)].filter(Boolean).join("-");
 }
 
 /**

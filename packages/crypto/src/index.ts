@@ -140,7 +140,9 @@ export {
   dammCheckDigit,
   dammValid,
   PAIR_SECRET_DIGITS,
+  PAIR_CHANNEL_DIGITS,
   PAIR_CHANNEL_MAX,
+  PAIR_CODE_DIGITS,
 } from "./pairing/code.js";
 export type { ParsedPairCode, PairCodeError } from "./pairing/code.js";
 export {

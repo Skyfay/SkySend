@@ -164,7 +164,7 @@ function wrongDigits(code: string): string {
     const secret = `${(Number(parsed.secret[0]) + 1 + i) % 10}${parsed.secret.slice(1)}`;
     // Brute force the check digit, the code module owns the algorithm.
     for (let k = 0; k < 10; k++) {
-      const candidate = `${parsed.channel}-${secret.slice(0, 4)}-${secret.slice(4)}${k}`;
+      const candidate = `${String(parsed.channel).padStart(3, "0")}-${secret.slice(0, 4)}-${secret.slice(4)}${k}`;
       const p = parsePairCode(candidate);
       if (p.ok && p.secret !== parsed.secret) return candidate;
     }
@@ -188,7 +188,7 @@ describe("pairing end to end through the routes", () => {
     mount();
     const a = sender();
     const code = await a.code();
-    expect(code).toMatch(/^1-\d{4}-\d{4}$/);
+    expect(code).toMatch(/^001-\d{4}-\d{4}$/);
     await expect(receive(code)).resolves.toBe(LINK);
     await expect(a.ended).resolves.toBe("sent");
   });
@@ -237,7 +237,7 @@ describe("pairing end to end through the routes", () => {
 
   it("answers code_invalid for a channel nobody opened, and after cancel", async () => {
     mount();
-    const err = (await receive("7-8173-5091").catch((e: unknown) => e)) as PairingError;
+    const err = (await receive("007-8173-5091").catch((e: unknown) => e)) as PairingError;
     expect(err.reason).toBe("code_invalid");
     const a = sender();
     const code = await a.code();
