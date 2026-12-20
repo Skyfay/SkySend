@@ -558,6 +558,39 @@ describe("storage limit", () => {
       expect(quota.storageLow()).toBe(false);
     });
 
+    it("reads the stored files at most once per two seconds", () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      try {
+        const quota = limitOf(2000, { FILE_MAX_SIZE: 1000 });
+        expect(quota.storageLow()).toBe(false);
+        // A row that no upload of this server committed, like one the cleanup removed, shows late.
+        storeUpload(1500);
+        expect(quota.storageLow()).toBe(false);
+        // The exact sum still guards every start.
+        expect(statusOf(quota.reserve("10.1.7.3", 1000))).toBe(507);
+        vi.advanceTimersByTime(2000);
+        expect(quota.storageLow()).toBe(true);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("shows an upload it committed at once, within the two seconds", () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      try {
+        const quota = limitOf(2000, { FILE_MAX_SIZE: 1000 });
+        expect(quota.storageLow()).toBe(false);
+        const upload = quota.reserve("10.1.7.4", 1500);
+        if (!upload.ok || !upload.reservation) throw new Error("expected a reservation");
+        storeUpload(1500);
+        upload.reservation.commit(1500);
+        // The page reloaded right after the upload warns, as the end-to-end test expects.
+        expect(quota.storageLow()).toBe(true);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it("is set from the start when the limit is smaller than FILE_MAX_SIZE", () => {
       expect(limitOf(500, { FILE_MAX_SIZE: 1000 }).storageLow()).toBe(true);
     });
