@@ -109,8 +109,9 @@ export function createUploadQuota(config: Config) {
   /**
    * storedBytes() for storageLow(), read at most once per STORED_BYTES_TTL_MS. Every page load
    * asks for the bit, outside the API rate limit, and each read sums two whole tables on the
-   * event loop. The running uploads in storageHeld stay exact, only files stored or removed in
-   * the last seconds show late. reserve() keeps reading the exact sum.
+   * event loop. The running uploads in storageHeld stay exact, and a commit drops the cache, so
+   * only files removed in the last seconds show late, which errs on the side of the warning.
+   * reserve() keeps reading the exact sum.
    */
   let storedCache: { bytes: number; readAt: number } | null = null;
   function cachedStoredBytes(): number {
@@ -224,6 +225,8 @@ export function createUploadQuota(config: Config) {
         commit(stored: number) {
           if (!open) return;
           end();
+          // The row of the stored upload is in from here on, so the warning reads it at once.
+          storedCache = null;
           if (hold) recordUsage(hold.hashedIp, stored);
         },
         release() {
