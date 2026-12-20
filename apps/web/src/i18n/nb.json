@@ -31,7 +31,8 @@
     "menu": "Meny",
     "requests": "Be om",
     "requestsUnseen": "Nye opplastinger i forespørsler",
-    "settings": "Innstillinger"
+    "settings": "Innstillinger",
+    "receive": "Motta"
   },
   "tab": {
     "file": "Fil",
@@ -822,5 +823,142 @@
     "refusedText": "Kommandolinjeklienten ble ikke logget inn. Du kan lukke denne fanen.",
     "goneTitle": "Innloggingsforespørselen er utløpt",
     "goneText": "Den er allerede brukt eller ventet for lenge. Kjør skysend auth login på nytt."
+  },
+  "pair": {
+    "send": "Send til en annen enhet",
+    "starting": "Forbereder en kode…",
+    "enterOnOther": "Skriv inn på den andre enheten",
+    "timeLeft": "Igjen",
+    "codeAria": "Paringskode",
+    "wrongAttempt": "Noen skrev inn feil kode. Av sikkerhetshensyn gjelder nå en ny.",
+    "attemptCount": "Mislykket forsøk {{n}} av {{max}}.",
+    "connecting": "En enhet kobler til…",
+    "codeHint": "Åpne {{address}} eller Motta på den andre enheten og skriv inn koden.",
+    "keepOpen": "La denne siden være åpen, du bekrefter her før noe sendes.",
+    "passwordHint": "Passordet til delingen sendes ikke med. Del det separat.",
+    "newCode": "Ny kode",
+    "copyCode": "Kopier kode",
+    "secureHint": "De hemmelige sifrene lages her og forlater aldri enheten. Lenken går ende-til-ende-kryptert og kvantesikker til den andre enheten.",
+    "confirmTitle": "En enhet vil motta lenken",
+    "claimsToBe": "Utgir seg for å være",
+    "confirmText": "Den skrev inn riktig kode. Send bare hvis det er deg eller noen du stoler på.",
+    "sendLink": "Send lenke",
+    "reject": "Avvis",
+    "autoReject": "Avvises om {{time}}",
+    "sending": "Sender lenken…",
+    "sendingText": "På et tregt nettverk kan dette ta litt tid. Å lukke siden nå trekker den ikke tilbake.",
+    "deviceOn": "{{browser}} på {{system}}",
+    "browsers": {
+      "other": "en nettleser",
+      "firefox": "Firefox",
+      "chrome": "Chrome",
+      "safari": "Safari",
+      "edge": "Edge",
+      "cli": "SkySend CLI"
+    },
+    "systems": {
+      "other": "et ukjent system",
+      "windows": "Windows",
+      "macos": "macOS",
+      "linux": "Linux",
+      "android": "Android",
+      "ios": "iOS"
+    },
+    "end": {
+      "sentTitle": "Lenke sendt",
+      "sentText": "Koden er ikke lenger gyldig. Bare lenken ble sendt, kryptert med en nøkkel bare de to enhetene kjenner.",
+      "rejectedTitle": "Avvist",
+      "rejectedText": "Den andre enheten fikk ingenting. Koden er ikke lenger gyldig.",
+      "expiredTitle": "Koden er utløpt",
+      "expiredText": "Ingen skrev inn koden i tide. Den er ikke lenger gyldig.",
+      "closedTitle": "For mange mislykkede forsøk",
+      "closedText": "Koden ble skrevet feil ti ganger og paringen ble stengt. Start på nytt hvis det var deg.",
+      "cancelledTitle": "Paring avbrutt",
+      "unavailableTitle": "Paring er ikke tilgjengelig",
+      "unavailableText": "Serveren kunne ikke nås, paring er slått av, eller nettleseren støtter det ikke."
+    },
+    "startAgain": "Start på nytt",
+    "done": "Ferdig",
+    "offTitle": "Paring er slått av",
+    "offText": "Denne serveren tilbyr ikke sending av lenker mellom enheter.",
+    "receiveTitle": "Skriv inn kode",
+    "receiveText": "Den andre enheten viser koden så snart noen der velger Send til en annen enhet.",
+    "receivedTitle": "Lenke mottatt",
+    "codeLabel": "Kode fra den andre enheten",
+    "codeHelp": "{{digits}} sifre, bindestrekene settes automatisk. Det siste sifferet fanger opp skrivefeil.",
+    "connect": "Koble til",
+    "connectingTitle": "Sikker tilkobling opprettes",
+    "connectingText": "Koden kontrolleres uten å forlate enheten.",
+    "waitTitle": "Bekreft på den andre enheten",
+    "waitText": "Koden stemmer. Den andre enheten spør nå om lenken skal sendes hit.",
+    "receivedFrom": "Fra denne serveren, {{host}}",
+    "open": "Åpne",
+    "receiveHint": "Lenken kommer ende-til-ende-kryptert. Serveren formidler bare og ser verken kode eller lenke.",
+    "problems": {
+      "incomplete": {
+        "title": "Ufullstendig.",
+        "text": "En kode har {{digits}} sifre. Ingenting ble sendt."
+      },
+      "too_long": {
+        "title": "For lang.",
+        "text": "En kode har {{digits}} sifre. Sjekk hvilket som ble skrevet to ganger."
+      },
+      "checksum": {
+        "title": "Skrivefeil?",
+        "text": "Kontrollsifferet stemmer ikke. Sjekk koden igjen, ingenting ble sendt."
+      },
+      "invalid": {
+        "title": "Ingen kode.",
+        "text": "En kode har bare sifre, som {{example}}. Ingenting ble sendt."
+      },
+      "code_invalid": {
+        "title": "Ingen aktiv kode.",
+        "text": "Ingenting pågår med dette nummeret. Sjekk det første tallet eller lag en ny kode."
+      },
+      "busy": {
+        "title": "Opptatt.",
+        "text": "En annen enhet kobler til med koden akkurat nå. Prøv igjen om litt."
+      },
+      "new_code": {
+        "title": "Ny kode.",
+        "text": "Den andre enheten viser nå en ny kode. Skriv inn den."
+      },
+      "wrong_code": {
+        "title": "Feil kode.",
+        "text": "Den andre enheten viser nå en ny kode. Skriv inn den."
+      },
+      "rejected": {
+        "title": "Avvist.",
+        "text": "Den andre enheten avslo å sende lenken."
+      },
+      "expired": {
+        "title": "Utløpt.",
+        "text": "Koden er ikke lenger gyldig. Lag en ny på den andre enheten."
+      },
+      "timeout": {
+        "title": "Ikke noe svar.",
+        "text": "Den andre enheten svarte ikke i tide. Koden virker fortsatt, hold siden der åpen og skriv den inn på nytt."
+      },
+      "origin_mismatch": {
+        "title": "Annen adresse.",
+        "text": "Den andre enheten bruker {{host}}. Åpne mottakssiden der og skriv inn koden på nytt."
+      },
+      "suite_mismatch": {
+        "title": "Annen versjon.",
+        "text": "Enhetene kjører ulike versjoner av SkySend. Last inn begge sidene på nytt."
+      },
+      "rate_limited": {
+        "title": "For mange forsøk.",
+        "text": "For mange forsøk fra dette nettverket. Vent noen minutter."
+      },
+      "invalid_link": {
+        "title": "Ingen delingslenke.",
+        "text": "Det som kom er ingen lenke fra denne serveren og vises derfor ikke."
+      },
+      "unavailable": {
+        "title": "Ikke tilgjengelig.",
+        "text": "Serveren kunne ikke nås eller nettleseren støtter ikke paring."
+      }
+    }
   }
 }

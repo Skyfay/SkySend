@@ -2,6 +2,54 @@
 
 All notable changes to SkySend are documented here.
 
+## v3.5.0 - Device Pairing by Short Code, Instant Branding and a Slimmer Docker Image
+
+*Released: December 20, 2026*
+
+### ✨ Features
+
+- **server**: Device pairing relays a share link from one device to another by a short code, turned off with `PAIRING_ENABLED=false`. `PAIRING_CHANNEL_DIGITS` sets how many digits the channel at the start of a code has, 3 unless set. ([#132](https://github.com/Skyfay/SkySend/issues/132))
+- **web**: Send to another device shows a code for a file or note link, and the new Receive page takes it on the other device after the sender confirms. ([#132](https://github.com/Skyfay/SkySend/issues/132))
+- **client**: `skysend pair` sends a link by a code and `skysend receive` takes one, both also in the TUI. ([#132](https://github.com/Skyfay/SkySend/issues/132))
+- **crypto**: The pairing code is checked with CPaceOQUAKE, a password exchange with X25519 and ML-KEM-1024, so the link stays safe from a quantum computer too. ([#132](https://github.com/Skyfay/SkySend/issues/132))
+
+### 🐛 Bug Fixes
+
+- **server**: The favicon of a page is the `CUSTOM_LOGO` from the start, instead of the SkySend logo until the app has loaded.
+- **web**: A reload no longer shows the SkySend name, logo and green accent for a moment before the custom branding of an instance appears. The server writes the public config into the page, so the first render already uses the instance's title, logo, color and services.
+
+### 🔒 Security
+
+- **infra**: The report Worker only accepts the seven report reasons the website offers, so the comment is the one free text a caller can put into an operator's inbox.
+
+### 🎨 Improvements
+
+- **server**: With `STORAGE_MAX_SIZE` set, a page load reuses the sum of the stored files for up to two seconds instead of reading the whole upload table again. A finished upload still shows in the storage warning at once, and every upload start still checks the exact space.
+- **infra**: Abuse reports from skysend.app now go out through Cloudflare Email Sending from mail.skysend.app with a DKIM signature, so they no longer land in spam. The operator's reply goes straight to the reporter when an address was given.
+
+### 📝 Documentation
+
+- **docs**: The contributing guide asks for a bug fix as a pull request without an issue and keeps issues for features and discussions.
+- **docs**: New page on device pairing, with its commands in the CLI reference and its relay in the API reference.
+
+### 🧪 Tests
+
+- **infra**: An end-to-end test checks that the first render of an instance with custom branding shows its title, logo and color without waiting for the config.
+- **infra**: End-to-end tests pair two browsers and the CLI with a browser, including wrong codes, a refusal and a frozen tab.
+
+### 🔧 CI/CD
+
+- **docker**: The image no longer ships npm, Corepack, Yarn or the pnpm copy used during the build, since the server never runs a package manager. Image scanners stop reporting the advisories of those tools and the image is about 30 MB smaller.
+- **docker**: The image installs the Alpine package updates released after its Node base image was built.
+- **infra**: Updated hono to 5.0 and the other dependencies across the monorepo to their latest minor and patch releases, among them the AWS SDK, radix-ui, react-router 8.5, i18next, lucide-react, vite 8.4, next 16.5, vitest 5.1.2, playwright 1.66, eslint 10.17, typescript-eslint 8.76, wrangler and stryker 10.2.
+- **infra**: pnpm is pinned to 10.34.10 through `packageManager`.
+
+### 🐳 Docker
+
+- **Image**: `skyfay/skysend:v3.5.0`
+- **Also tagged as**: `latest`, `v3`
+- **Platforms**: linux/amd64, linux/arm64
+
 ## v3.4.0 - Security Hardening, Storage Limits &amp; HTML in Notes
 
 *Released: December 1, 2026*

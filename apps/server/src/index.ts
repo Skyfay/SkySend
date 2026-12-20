@@ -8,7 +8,7 @@ import { join, resolve } from "node:path";
 import { readFile } from "node:fs/promises";
 
 import { loadConfig } from "./lib/config.js";
-import { renderIndexHtml } from "./lib/index-html.js";
+import { injectServerConfig, renderIndexHtml } from "./lib/index-html.js";
 import { createAssetHandler, hasFileExtension } from "./lib/static-assets.js";
 import { initDatabase, closeDatabase } from "./db/index.js";
 import { createStorage } from "./storage/index.js";
@@ -21,7 +21,7 @@ import { createPasswordLockout } from "./lib/password-lockout.js";
 import { createRequestLimiter } from "./lib/request-limit.js";
 
 // Routes
-import { createConfigRoute } from "./routes/config.js";
+import { createConfigRoute, publicConfig } from "./routes/config.js";
 import { createUploadRoute } from "./routes/upload.js";
 import { createUploadWsRoute } from "./routes/upload-ws.js";
 import { WS_MAX_PAYLOAD, WsBufferMemory } from "./lib/ws-upload.js";
@@ -38,6 +38,8 @@ import { createNoteRoute } from "./routes/note.js";
 import { createAuthRoute } from "./routes/auth.js";
 import { createRequestRoute } from "./routes/request.js";
 import { createInboxRoute } from "./routes/inbox.js";
+import { createPairRoute } from "./routes/pair.js";
+import { createPairRelay } from "./lib/pair-channels.js";
 
 // OIDC
 import { createOidcAdapter } from "./auth/index.js";
@@ -330,6 +332,12 @@ api.route(
 );
 api.route("/inbox", createInboxRoute({ storage, lockout: passwordLockout }));
 
+// Device pairing relay. The route carries its PAIRING_ENABLED guard itself. Channels live in
+// memory only, the sweep applies their deadlines and frees numbers after the cooldown.
+const pairRelay = createPairRelay({ channelDigits: config.PAIRING_CHANNEL_DIGITS });
+setInterval(() => pairRelay.sweep(), 1000).unref();
+api.route("/pair", createPairRoute(pairRelay));
+
 // Note routes (E2EE encrypted notes) - guarded by ENABLED_SERVICES
 api.use("/note/*", async (c: Context, next: Next) => {
   if (!config.ENABLED_SERVICES.includes("note")) {
@@ -401,16 +409,18 @@ app.get("*", async (c, next) => {
   if (hasFileExtension(c.req.path)) {
     return next();
   }
-  // The config never changes at runtime, so the rendered page is cached as a whole.
+  // The config never changes at runtime, so the rendered page is cached. Only storageLow
+  // changes, which is why the public config is written into the cached page per request.
   if (!cachedIndexHtml) {
     cachedIndexHtml = renderIndexHtml(await readFile(indexHtmlPath, "utf-8"), config);
   }
+  const page = injectServerConfig(cachedIndexHtml, publicConfig(config, quota.storageLow()));
   // no-store: browsers and intermediate proxies (e.g. Traefik with a caching middleware)
   // must never cache index.html. no-cache would allow storage with revalidation, but
   // revalidation requires ETag/Last-Modified headers which we do not set - leaving some
   // proxy implementations to fall back to their own TTL and serve stale HTML. no-store
   // is unconditional and requires no conditional-request support from the proxy.
-  return c.html(cachedIndexHtml, 200, { "Cache-Control": "no-store" });
+  return c.html(page, 200, { "Cache-Control": "no-store" });
 });
 
 // Serve download-sw.js with no-store so browsers and proxies never cache it.

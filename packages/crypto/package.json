@@ -1,6 +1,6 @@
 {
   "name": "@skysend/crypto",
-  "version": "3.4.0",
+  "version": "3.5.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -18,6 +18,7 @@
     "test:coverage": "vitest run --coverage --coverage.reporter=lcov --coverage.reporter=text"
   },
   "devDependencies": {
+    "@noble/post-quantum": "0.8.0",
     "hash-wasm": "^4.13.0"
   }
 }

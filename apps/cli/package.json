@@ -1,6 +1,6 @@
 {
   "name": "@skysend/cli",
-  "version": "3.4.0",
+  "version": "3.5.0",
   "private": true,
   "type": "module",
   "bin": {
@@ -20,7 +20,7 @@
   },
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",
-    "@types/node": "^26.6.6",
-    "tsx": "^4.23.15"
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16"
   }
 }

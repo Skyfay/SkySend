@@ -69,6 +69,15 @@ The public key must only ever come from the fragment, and the server must never 
 
 The suite byte `REQUEST_SUITE` (`0x01`) opens the upload fragment and the vault, and a version byte opens the inbox fragment, so a later suite (X25519, or a hybrid with ML-KEM) can be added without breaking existing links. With a password, the inbox fragment carries the protected secret plus the 16-byte password salt, from `applyInboxPassword`, which always uses `INBOX_PASSWORD_ARGON2`. The fragment stores no parameters, so those are frozen apart from `ARGON2_PARAMS`, and other ones need a new version byte. The vault holds the suite byte, the public key, the link secret and the 32-byte private scalar, 130 bytes before the tag, so its length is fixed (`REQUEST_VAULT_LENGTH`). The server checks every length against the exported `REQUEST_*` and `WRAP_*` constants. `tests/fixtures/file-request.json` freezes the whole format, down to an inbox link protected with the real Argon2id and a complete note sent into a request, and `tests/fixtures/hpke-p256-sha256-aes256gcm.json` holds the CFRG test vector. **From the first release on, never regenerate or edit either file.**
 
+## Device pairing
+
+A short code moves a share link from device A (has the link) to device B (wants it), design in issue #132. The code `CCC-PPPP-PPPK` (`pairing/code.ts`) is a channel number from the server, 2 to 5 digits fixed per instance (`PAIRING_CHANNEL_DIGITS`, 3 unless set, given in `/api/config`, so a missing or extra digit never moves the code into another channel), 7 secret digits made on A and a Damm check digit, so a typo is caught before any request. The digits are the password of CPaceOQUAKE (draft-vos-cfrg-pqpake-04, configuration `cpaceoquake-x25519-mlbuaskem1024`): CPace over Web Crypto X25519 and OQUAKE with ML-KEM-1024 under Kemeleon, so the link stays secret while either half holds. B is the initiator and A the responder, so A, which has something to lose, checks last. `session.ts` adds SkySend's layer: the context of suite, origin, channel and sid bound into the public context, B's key confirmation, the device label B claims from fixed lists (`PAIR_BROWSERS`, `PAIR_SYSTEMS`, whose order is wire format) and the link sealed with AES-256-GCM, padded to 1 KiB.
+
+- ML-KEM-1024 is injected as `MlKem1024`, like Argon2id. The web app and the CLI pass `@noble/post-quantum` pinned to an exact version, a devDependency here only for the tests.
+- The labels `skysend-pair-v1 ...` and the message lengths (`PAIR_MSG*_LENGTH`, `PAIR_SEALED_LENGTH`) are wire format. A change, a move to a later draft included, is a new `PAIR_SUITE` byte that replaces the old one in the same release, never one beside it.
+- `tests/fixtures/pairing/` holds the test vectors of the drafts and the ACVP vectors of ML-KEM-1024. Never edit them. A failing vector test means the implementation drifted from the draft.
+- Elligator2 and Kemeleon run on BigInt, which makes no promise of constant time. The design accepts that for a code that lives five minutes, keep it in mind before reusing the code elsewhere.
+
 ## Modules
 
 | File | Owns |
@@ -81,6 +90,7 @@ The suite byte `REQUEST_SUITE` (`0x01`) opens the upload fragment and the vault,
 | `password-box.ts` | Bytes sealed with a password (Argon2id key, AES-256-GCM, purpose as AAD), for exports such as request templates |
 | `hpke.ts` | RFC 9180 HPKE, base mode, single-shot, one P-256 suite |
 | `request.ts` | File requests: vault, wrapped file secrets, tokens, brief, upload fragment |
+| `pairing/` | Device pairing: the code, CPace, OQUAKE, Kemeleon, CPaceOQUAKE, the session layer and its byte and KDF helpers |
 | `util.ts` | base64url, UTF-8, concat, constant-time compare, random bytes, nonce XOR |
 | `index.ts` | The public API. Nothing outside this package imports a submodule directly. |
 

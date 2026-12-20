@@ -1,12 +1,23 @@
 import { Link, Outlet, useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState } from "react";
-import { Upload, FolderOpen, Inbox, LogOut, Menu, X, Settings, Sparkles } from "lucide-react";
+import {
+  Upload,
+  FolderOpen,
+  Inbox,
+  LogOut,
+  Menu,
+  MonitorSmartphone,
+  X,
+  Settings,
+  Sparkles,
+} from "lucide-react";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { ColorSchemeToggle } from "@/components/ColorSchemeToggle";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useServerConfig } from "@/hooks/useServerConfig";
+import { usePairingAvailable } from "@/hooks/usePairingAvailable";
 import { useAuth } from "@/hooks/useAuth";
 import { useUnseenUploads } from "@/hooks/useUnseenUploads";
 import { cn } from "@/lib/utils";
@@ -20,7 +31,8 @@ const GITHUB_PATH =
 export function Layout() {
   const { t } = useTranslation();
   const location = useLocation();
-  const { config } = useServerConfig();
+  const { config, loading: configLoading } = useServerConfig();
+  const pairing = usePairingAvailable();
   const { user, isLoggedIn, loading: authLoading, logout } = useAuth(config ?? null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -33,10 +45,15 @@ export function Layout() {
     customLogo && customLogo !== failedLogoSrc ? customLogo : DEFAULT_LOGO;
   const title = config?.customTitle ?? t("common.appName");
   const oidcEnabled = config?.oidcEnabled ?? false;
+  // Normally the config comes with the page. Where it has to be fetched (the Vite dev server),
+  // the header stays empty until it arrives, since the built-in branding would flash up first.
+  // A failed fetch shows the built-in branding.
+  const brandingReady = config !== null || !configLoading;
 
   useEffect(() => {
-    document.title = `${title} | ${t("common.tabSubtitle")}`;
-  }, [title, t]);
+    // The server already wrote the custom title into index.html.
+    if (brandingReady) document.title = `${title} | ${t("common.tabSubtitle")}`;
+  }, [brandingReady, title, t]);
 
   const [lastPathname, setLastPathname] = useState(location.pathname);
   if (lastPathname !== location.pathname) {
@@ -77,6 +94,10 @@ export function Layout() {
   // What you do first, then the list of what it made, then how it works, which is read once.
   const navItems = [
     ...(sharing ? [{ to: "/", label: t("header.share"), icon: Upload }] : []),
+    // Receiving a link from another device, next to sharing one.
+    ...(sharing && pairing
+      ? [{ to: "/pair", label: t("nav.receive"), icon: MonitorSmartphone }]
+      : []),
     ...(config?.fileRequestsEnabled ? [{ to: "/requests", label: t("nav.requests"), icon: Inbox }] : []),
     ...(sharing || config?.fileRequestsEnabled
       ? [{ to: "/uploads", label: t("nav.myUploads"), icon: FolderOpen }]
@@ -144,13 +165,19 @@ export function Layout() {
             to="/"
             className="flex min-w-0 items-center gap-2.5 text-base font-semibold tracking-tight"
           >
-            <img
-              src={logoSrc}
-              alt=""
-              className="h-7 w-7 shrink-0"
-              onError={() => setFailedLogoSrc(logoSrc)}
-            />
-            <span className="truncate">{title}</span>
+            {brandingReady ? (
+              <>
+                <img
+                  src={logoSrc}
+                  alt=""
+                  className="h-7 w-7 shrink-0"
+                  onError={() => setFailedLogoSrc(logoSrc)}
+                />
+                <span className="truncate">{title}</span>
+              </>
+            ) : (
+              <span className="h-7 w-7 shrink-0" aria-hidden="true" />
+            )}
           </Link>
 
           {/* Desktop nav */}
@@ -265,7 +292,8 @@ export function Layout() {
       <footer className="px-4 pb-8 pt-4 text-center text-xs text-muted-foreground">
         <div className="mx-auto flex max-w-5xl flex-col items-center gap-2.5">
           <p>
-            {title} · {t("common.tagline")} · v{__APP_VERSION__}
+            {brandingReady && `${title} · `}
+            {t("common.tagline")} · v{__APP_VERSION__}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
             <a

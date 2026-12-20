@@ -38,6 +38,9 @@ export interface QuotaReservation {
   release(): void;
 }
 
+/** How long storageLow() reuses the sum of the stored files before it reads it again. */
+const STORED_BYTES_TTL_MS = 2000;
+
 export type QuotaDecision =
   | { ok: true; reservation: QuotaReservation | null }
   | { ok: false; status: 413 | 429 | 507; reason: string };
@@ -100,7 +103,23 @@ export function createUploadQuota(config: Config) {
    */
   function storageLow(): boolean {
     if (config.STORAGE_MAX_SIZE <= 0) return false;
-    return config.STORAGE_MAX_SIZE - storedBytes() - storageHeld < config.FILE_MAX_SIZE;
+    return config.STORAGE_MAX_SIZE - cachedStoredBytes() - storageHeld < config.FILE_MAX_SIZE;
+  }
+
+  /**
+   * storedBytes() for storageLow(), read at most once per STORED_BYTES_TTL_MS. Every page load
+   * asks for the bit, outside the API rate limit, and each read sums two whole tables on the
+   * event loop. The running uploads in storageHeld stay exact, and a commit drops the cache, so
+   * only files removed in the last seconds show late, which errs on the side of the warning.
+   * reserve() keeps reading the exact sum.
+   */
+  let storedCache: { bytes: number; readAt: number } | null = null;
+  function cachedStoredBytes(): number {
+    const now = Date.now();
+    if (!storedCache || now - storedCache.readAt >= STORED_BYTES_TTL_MS) {
+      storedCache = { bytes: storedBytes(), readAt: now };
+    }
+    return storedCache.bytes;
   }
 
   function heldBytes(hashedIp: string): number {
@@ -206,6 +225,8 @@ export function createUploadQuota(config: Config) {
         commit(stored: number) {
           if (!open) return;
           end();
+          // The row of the stored upload is in from here on, so the warning reads it at once.
+          storedCache = null;
           if (hold) recordUsage(hold.hashedIp, stored);
         },
         release() {

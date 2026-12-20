@@ -1,6 +1,6 @@
 {
   "name": "@skysend/client",
-  "version": "3.4.0",
+  "version": "3.5.0",
   "private": true,
   "type": "module",
   "bin": {
@@ -23,6 +23,7 @@
     "test:coverage": "vitest run --coverage --coverage.reporter=lcov --coverage.reporter=text --passWithNoTests"
   },
   "dependencies": {
+    "@noble/post-quantum": "0.8.0",
     "@skysend/crypto": "workspace:*",
     "@skysend/note-format": "workspace:*",
     "@skysend/transfer": "workspace:*",
@@ -34,10 +35,10 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.12",
     "@types/qrcode": "^1.5.6",
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.4",
     "react-devtools-core": "file:stubs/react-devtools-core",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.16"
   }
 }

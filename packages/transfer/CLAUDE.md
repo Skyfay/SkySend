@@ -12,6 +12,7 @@ src/note.ts     createEncryptedNote and openNote: the caller makes the plaintext
 src/links.ts    buildShareLink, parseShareLink (the caller names the types it opens), trimTrailingSlashes
 src/request.ts  prepareRequest, briefFits, openRequestLink (a sender's view), newSubmission
 src/inbox.ts    openInboxLink, openInbox, groupBySubmission, readInboxNote, noteTooLarge
+src/pair.ts     Device pairing: receivePairedLink (B), startPairSender (A), isPairableLink, deviceFromUserAgent
 src/names.ts    sanitizeFilename and sanitizeTitle, the web app's rules, the CLI adds the disk's
 src/zip.ts      The zip of several files, written while the upload reads it (stored, ZIP64)
 src/archive.ts  The metadata of an upload of several files, whether the server takes it, uniqueNames
@@ -31,4 +32,4 @@ src/index.ts    The public API, the only file outside this package may import fr
 
 The published guide is `docs/developer-guide/transfer.md`, keep both in step.
 
-Vitest in `tests/`, run with `pnpm --filter @skysend/transfer test`. The zip tests check the output against `node:zlib` and fflate, and stream a file of 4 GiB and one byte through the writer, keeping only the records past 4 GiB, to check ZIP64.
+Vitest in `tests/`, run with `pnpm --filter @skysend/transfer test`. The pairing flows are tested against the real relay in `apps/server/tests/pair-routes.test.ts` and `pair-sender.test.ts`. `test:coverage` runs those two here as well, with `@skysend/transfer` aliased to `src/`, so Codecov sees `src/pair.ts` covered (`vitest.config.ts`). The zip tests check the output against `node:zlib` and fflate, and stream a file of 4 GiB and one byte through the writer, keeping only the records past 4 GiB, to check ZIP64.

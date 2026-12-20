@@ -663,8 +663,9 @@ export function createRequestRoute({
           memory,
         },
         {
-          async open(init, { c, ip }) {
-            const id = c.req.param("id") ?? "";
+          async open(init, { params, ip }) {
+            // The path of this route declares :id, so the parameter is always there.
+            const { id } = params as { id: string };
             const parsed = wsInitSchema.safeParse(init);
             if (!parsed.success) return refuse(400, "Invalid upload headers");
             const { uploadToken, salt, contentLength, fileCount, reserveNext, hold } =

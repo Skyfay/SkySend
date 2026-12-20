@@ -1,6 +1,6 @@
 {
   "name": "@skysend/transfer",
-  "version": "3.4.0",
+  "version": "3.5.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -23,8 +23,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
-    "fflate": "^0.8.3",
+    "@types/node": "^26.6.12",
+    "fflate": "^0.8.4",
     "hash-wasm": "^4.13.0"
   }
 }

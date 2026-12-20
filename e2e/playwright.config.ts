@@ -91,7 +91,9 @@ const TARGETS: Target[] = [
     proxyPort: 3170,
     protocol: "http/1.1",
     uploadTransport: "ws",
-    env: SHORT_EXPIRY,
+    // pair.spec.ts gives every browser an address of its own through X-Forwarded-For, since the
+    // pairing relay limits channels and joins per address. The recording proxy is on loopback.
+    env: { ...SHORT_EXPIRY, TRUST_PROXY: "true" },
   },
   {
     name: "caddy",
@@ -159,6 +161,12 @@ const TARGETS: Target[] = [
     engines: ["chromium"],
     large: true,
   },
+  // A logo other than the built-in /logo.svg, so the test can tell the two apart.
+  variant("branding", 3600, {
+    CUSTOM_TITLE: "E2E Branding",
+    CUSTOM_COLOR: "#ff6b35",
+    CUSTOM_LOGO: "/logo.png",
+  }),
   variant("forced-passwords", 3610, {
     FORCE_FILE_PASSWORD: "true",
     FORCE_NOTE_PASSWORD: "true",

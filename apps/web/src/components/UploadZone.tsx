@@ -218,7 +218,6 @@ export function UploadZone({
       <input
         ref={folderInputRef}
         type="file"
-        // @ts-expect-error -- webkitdirectory is not in standard types
         webkitdirectory=""
         className="hidden"
         onChange={(e) => {
