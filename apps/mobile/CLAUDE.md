@@ -5,7 +5,7 @@ Expo app for iOS and Android on the shared core. It sends files and notes, opens
 ## Rules
 
 - **Everything of the protocol stays in `packages/*`.** This app only hands in what the platform does differently, see the table in `docs/developer-guide/transfer.md`. Never copy crypto or API code in here.
-- Pure modules of the web app (note editor, accent color, SSH keys, password generator, code input) are imported through `@web/*` instead of copied. Only modules without React and without the DOM. Before a real release they belong in a package.
+- Pure modules of the web app (note editor, SSH keys, password generator, code input) are imported through `@web/*` instead of copied. Only modules without React and without the DOM. Before a real release they belong in a package.
 - `index.ts` imports `src/crypto.ts` first, since Hermes has no Web Crypto and the core expects `globalThis.crypto`.
 - **Never read a whole file into memory.** `src/lib/files.ts` reads and writes in pieces.
 - No WebSocket for uploads: React Native never updates `bufferedAmount`, so there is no backpressure.

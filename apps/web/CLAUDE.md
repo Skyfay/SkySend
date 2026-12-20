@@ -25,6 +25,8 @@ https://host/inbox/<id>#<inboxSecret>      inbox link of a file request, for the
 
 `useServerConfig()` gives the config the server writes into `index.html`, with a fetch of `/api/config` only on the Vite dev server. Never hardcode a limit or an option list the server sends. A new field goes into `configResponseSchema` in `packages/transfer/src/api.ts` with `.optional().default(...)`. File requests are reported as `fileRequestsEnabled`, not in `enabledServices`.
 
+The server also writes the accent of `CUSTOM_COLOR` last into the head (`accentCss` of `@skysend/transfer`). Never apply it from React on a served page, or the built-in green shows until the bundle runs. The `[branding]` E2E test checks every frame.
+
 `src/lib/api.ts` is the only place that talks to the server, through the shared client of `@skysend/transfer`, which parses every response with Zod. A raw `await res.json()` in a hook or component is a bug.
 
 ## Crypto pipeline

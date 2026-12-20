@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { fetchConfig, parseServerConfig, type ServerConfig } from "@/lib/api";
-import { accentCss, deriveAccent } from "@/lib/accent";
+import { accentCss, deriveAccent } from "@skysend/transfer";
 
 interface ServerConfigContextValue {
   config: ServerConfig | null;
@@ -42,16 +42,15 @@ function readEmbeddedConfig(): ServerConfig | null {
 
 /** Applies what of the branding lives outside React: the accent shades and the favicon. */
 function applyBranding(cfg: ServerConfig) {
-  // Derive every accent shade from the custom color. Without one, index.css
-  // already carries the shades of SkySend green.
-  if (cfg.customColor) {
-    let style = document.getElementById(ACCENT_STYLE_ID);
-    if (!style) {
-      style = document.createElement("style");
-      style.id = ACCENT_STYLE_ID;
-      document.head.appendChild(style);
-    }
+  // Derive every accent shade from the custom color. Without one, index.css already carries
+  // the shades of SkySend green. The server writes this style into index.html, so the page
+  // has it before the first paint. Added here, as on the dev server, it comes after the first
+  // style calculation, and elements with a color transition fade in from green.
+  if (cfg.customColor && !document.getElementById(ACCENT_STYLE_ID)) {
+    const style = document.createElement("style");
+    style.id = ACCENT_STYLE_ID;
     style.textContent = accentCss(deriveAccent(cfg.customColor));
+    document.head.appendChild(style);
   }
 
   // The server already writes the custom logo into index.html, this covers the dev server.
@@ -71,7 +70,6 @@ export function ServerConfigProvider({ children }: { children: ReactNode }) {
 
   // The theme and the default color scheme need nothing here: the server writes
   // both into index.html, and public/theme-init.js applies them before the first paint.
-  // A layout effect runs before the browser paints, so the accent never shows green first.
   useLayoutEffect(() => {
     if (config) applyBranding(config);
   }, [config]);

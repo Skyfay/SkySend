@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { accentCss, deriveAccent } from "@skysend/transfer";
 
 import {
   injectAppBanner,
@@ -25,6 +26,7 @@ const BASE_CONFIG = {
   BASE_URL: "https://send.example.com",
   CUSTOM_TITLE: "SkySend",
   CUSTOM_LOGO: undefined,
+  CUSTOM_COLOR: undefined,
   CUSTOM_OG_IMAGE: undefined,
   CUSTOM_OG_IMAGE_STYLE: "logo",
   DEFAULT_THEME: "aurora",
@@ -130,6 +132,19 @@ describe("renderIndexHtml", () => {
   it("should not treat replacement patterns in the title as special", () => {
     const html = renderIndexHtml(TEMPLATE, makeConfig({ CUSTOM_TITLE: "Send $& Share $1" }));
     expect(html).toContain("<title>Send $&amp; Share $1 | Encrypted File & Note Transfer</title>");
+  });
+
+  it("should add no accent style without a CUSTOM_COLOR", () => {
+    expect(renderIndexHtml(TEMPLATE, makeConfig())).not.toContain("skysend-accent");
+  });
+
+  it("should write the accent of CUSTOM_COLOR as the last element of the head", () => {
+    const html = renderIndexHtml(TEMPLATE, makeConfig({ CUSTOM_COLOR: "#ff6b35" }));
+    const style = `<style id="skysend-accent">${accentCss(deriveAccent("#ff6b35"))}</style>`;
+
+    expect(html).toContain(style);
+    expect(html.indexOf(style)).toBeGreaterThan(html.indexOf("<title>"));
+    expect(html.indexOf("</head>")).toBe(html.indexOf(style) + style.length + "\n  ".length);
   });
 
   it("should keep the built-in favicon without a CUSTOM_LOGO", () => {
