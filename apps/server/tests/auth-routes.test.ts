@@ -26,7 +26,9 @@ afterEach(() => {
 
 vi.mock("openid-client", () => ({
   discovery: vi.fn().mockResolvedValue({ _isMock: true }),
-  buildAuthorizationUrl: vi.fn().mockReturnValue(new URL("https://provider.example/authorize?mocked=1")),
+  buildAuthorizationUrl: vi
+    .fn()
+    .mockReturnValue(new URL("https://provider.example/authorize?mocked=1")),
   authorizationCodeGrant: vi.fn(),
   buildEndSessionUrl: vi.fn().mockReturnValue(new URL("https://provider.example/logout?mocked=1")),
   randomPKCECodeVerifier: vi.fn().mockReturnValue("mock-verifier"),
@@ -94,7 +96,11 @@ describe("GET /auth/session", () => {
 
   it("returns 401 for a token signed with a different secret", async () => {
     const app = buildApp();
-    const token = await createSessionJwt(TEST_USER, "other-secret-at-least-32-chars-paddingxx", 3600);
+    const token = await createSessionJwt(
+      TEST_USER,
+      "other-secret-at-least-32-chars-paddingxx",
+      3600,
+    );
 
     const res = await app.request("/auth/session", {
       headers: { Cookie: `skysend-auth=${token}` },
@@ -187,7 +193,8 @@ describe("GET /auth/login", () => {
   // The CLI receives the session at cli_callback, so a callback on another host would hand the
   // session to that host. Each case breaks exactly one rule of the check, so every rule has a
   // test that fails without it.
-  const ONLY_LOCALHOST = "Invalid cli_callback: only http://localhost or http://127.0.0.1 is allowed";
+  const ONLY_LOCALHOST =
+    "Invalid cli_callback: only http://localhost or http://127.0.0.1 is allowed";
 
   async function loginWithCallback(callback: string) {
     const res = await buildApp().request(
@@ -271,9 +278,12 @@ describe("GET /auth/login", () => {
     buildApp();
 
     // Wait for the background warm-up's catch handler to run
-    await vi.waitFor(() => {
-      expect(warnSpy).toHaveBeenCalled();
-    }, { timeout: 1000 });
+    await vi.waitFor(
+      () => {
+        expect(warnSpy).toHaveBeenCalled();
+      },
+      { timeout: 1000 },
+    );
 
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("provider unavailable"));
     warnSpy.mockRestore();
@@ -284,6 +294,35 @@ describe("GET /auth/login", () => {
 
 describe("GET /auth/callback", () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it("rejects an unverified email when the allowlist is configured", async () => {
+    const { authorizationCodeGrant } = await import("openid-client");
+    vi.mocked(authorizationCodeGrant).mockResolvedValueOnce({
+      claims: () => ({ ...TEST_USER, email_verified: false }),
+    } as ReturnType<typeof authorizationCodeGrant> extends Promise<infer T> ? T : never);
+    const pkce = await createPkceState();
+    const token = await createPkceJwt(pkce, SECRET);
+    const app = buildApp(makeConfig({ OIDC_ALLOWED_EMAILS: TEST_USER.email }));
+    const res = await app.request(`/auth/callback?code=fake&state=${pkce.state}`, {
+      headers: { Cookie: `skysend-pkce=${token}` },
+    });
+    expect(res.status).toBe(403);
+    expect(res.headers.get("Set-Cookie") ?? "").not.toContain("skysend-auth=");
+  });
+
+  it("allows a verified email on the allowlist", async () => {
+    const { authorizationCodeGrant } = await import("openid-client");
+    vi.mocked(authorizationCodeGrant).mockResolvedValueOnce({
+      claims: () => ({ ...TEST_USER, email_verified: true }),
+    } as ReturnType<typeof authorizationCodeGrant> extends Promise<infer T> ? T : never);
+    const pkce = await createPkceState();
+    const token = await createPkceJwt(pkce, SECRET);
+    const app = buildApp(makeConfig({ OIDC_ALLOWED_EMAILS: TEST_USER.email.toUpperCase() }));
+    const res = await app.request(`/auth/callback?code=fake&state=${pkce.state}`, {
+      headers: { Cookie: `skysend-pkce=${token}` },
+    });
+    expect(res.status).toBe(302);
+  });
 
   it("returns 400 when the PKCE cookie is missing", async () => {
     const app = buildApp();
@@ -391,7 +430,10 @@ describe("GET /auth/callback", () => {
     } as ReturnType<typeof authorizationCodeGrant> extends Promise<infer T> ? T : never);
     const app = buildApp();
     const pkce = await createPkceState();
-    const pkceToken = await createPkceJwt({ ...pkce, cliCallback: "http://127.0.0.1:9876/x" }, SECRET);
+    const pkceToken = await createPkceJwt(
+      { ...pkce, cliCallback: "http://127.0.0.1:9876/x" },
+      SECRET,
+    );
     const res = await app.request(`/auth/callback?code=c&state=${pkce.state}`, {
       headers: { Cookie: `skysend-pkce=${pkceToken}` },
     });

@@ -27,6 +27,7 @@ import { describeError } from "../lib/log-error.js";
 import { requireJson } from "../middleware/require-json.js";
 import { describeCliLogin, holdCliLogin, settleCliLogin } from "../lib/cli-login.js";
 import { revokeSession } from "../lib/session-revocation.js";
+import { isEmailAllowed, isVerifiedEmailAllowed } from "../auth/allowlist.js";
 
 /** The body of the two requests of the page that allows a CLI login. */
 const cliLoginBodySchema = z.object({
@@ -84,15 +85,17 @@ export function createAuthRoute(config: Config, adapter: OidcAdapterProfile): Ho
       config.OIDC_CLIENT_SECRET!,
       undefined,
       discoveryOptions,
-    ).then((cfg) => {
-      cachedOidcConfig = cfg;
-      pendingDiscovery = null;
-      console.log(`[oidc] Provider metadata loaded from ${config.OIDC_ISSUER}`);
-      return cfg;
-    }).catch((err) => {
-      pendingDiscovery = null; // allow retry on next request
-      throw err;
-    });
+    )
+      .then((cfg) => {
+        cachedOidcConfig = cfg;
+        pendingDiscovery = null;
+        console.log(`[oidc] Provider metadata loaded from ${config.OIDC_ISSUER}`);
+        return cfg;
+      })
+      .catch((err) => {
+        pendingDiscovery = null; // allow retry on next request
+        throw err;
+      });
 
     return pendingDiscovery;
   }
@@ -134,7 +137,10 @@ export function createAuthRoute(config: Config, adapter: OidcAdapterProfile): Ho
         port < 1 ||
         port > 65535
       ) {
-        return c.json({ error: "Invalid cli_callback: only http://localhost or http://127.0.0.1 is allowed" }, 400);
+        return c.json(
+          { error: "Invalid cli_callback: only http://localhost or http://127.0.0.1 is allowed" },
+          400,
+        );
       }
       cliCallback = cliCallbackParam;
     }
@@ -150,6 +156,7 @@ export function createAuthRoute(config: Config, adapter: OidcAdapterProfile): Ho
       nonce: pkce.nonce,
       code_challenge: pkce.codeChallenge,
       code_challenge_method: "S256",
+      ...(config.OIDC_AUTHORIZATION_PROMPT ? { prompt: config.OIDC_AUTHORIZATION_PROMPT } : {}),
     });
 
     const pkceToken = await createPkceJwt(pkce, config.OIDC_SESSION_SECRET!);
@@ -203,7 +210,14 @@ export function createAuthRoute(config: Config, adapter: OidcAdapterProfile): Ho
     }
 
     const user = adapter.extractUser(claims as Record<string, unknown>);
-    const sessionJwt = await createSessionJwt(user, config.OIDC_SESSION_SECRET!, config.OIDC_SESSION_DURATION);
+    if (!isVerifiedEmailAllowed(config, user, claims as Record<string, unknown>)) {
+      return c.json({ error: "Email address is not authorized or verified" }, 403);
+    }
+    const sessionJwt = await createSessionJwt(
+      user,
+      config.OIDC_SESSION_SECRET!,
+      config.OIDC_SESSION_DURATION,
+    );
 
     c.header("Set-Cookie", `${PKCE_COOKIE}=; ${clearCookieOptions()}`, { append: true });
 
@@ -231,8 +245,7 @@ export function createAuthRoute(config: Config, adapter: OidcAdapterProfile): Ho
     // bearer token the same way.
     const bearer = c.req.header("Authorization");
     const token =
-      getCookie(c, SESSION_COOKIE) ??
-      (bearer?.startsWith("Bearer ") ? bearer.slice(7) : undefined);
+      getCookie(c, SESSION_COOKIE) ?? (bearer?.startsWith("Bearer ") ? bearer.slice(7) : undefined);
     const session = token ? await readSession(token, config.OIDC_SESSION_SECRET!) : null;
     if (session?.id) revokeSession(session.id, session.expiresAt);
 
@@ -281,6 +294,9 @@ export function createAuthRoute(config: Config, adapter: OidcAdapterProfile): Ho
     const user = await verifySessionJwt(token, config.OIDC_SESSION_SECRET!);
     if (!user) {
       return c.json({ error: "Session expired or invalid" }, 401);
+    }
+    if (!isEmailAllowed(config, user)) {
+      return c.json({ error: "Email address is not authorized" }, 403);
     }
     return c.json(user, 200);
   });
