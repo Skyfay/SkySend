@@ -17,6 +17,7 @@ const SECRET = "test-guard-secret-at-least-32-chars-ok!";
 function makeConfig(overrides: Partial<Config> = {}): Config {
   return {
     OIDC_SESSION_SECRET: SECRET,
+    OIDC_ALLOWED_EMAILS: [],
     ...overrides,
   } as unknown as Config;
 }
@@ -38,20 +39,19 @@ const TEST_USER = { sub: "u-1", name: "Nikola Tesla", email: "nikola@example.com
 
 describe("createOidcGuard - cookie authentication", () => {
   it("rejects an existing session after its email is removed from the allowlist", async () => {
-    const app = buildApp(makeConfig({ OIDC_ALLOWED_EMAILS: "other@example.com" }));
+    const app = buildApp(makeConfig({ OIDC_ALLOWED_EMAILS: ["other@example.com"] }));
     const token = await createSessionJwt(TEST_USER, SECRET, 3600);
     const res = await app.request("/", { headers: { Cookie: `skysend-auth=${token}` } });
     expect(res.status).toBe(403);
   });
 
-  it("matches allowed emails without case sensitivity", async () => {
-    const app = buildApp(
-      makeConfig({ OIDC_ALLOWED_EMAILS: " OTHER@example.com, NIKOLA@EXAMPLE.COM " }),
-    );
+  it("matches normalized allowed emails", async () => {
+    const app = buildApp(makeConfig({ OIDC_ALLOWED_EMAILS: ["other@example.com", "nikola@example.com"] }));
     const token = await createSessionJwt(TEST_USER, SECRET, 3600);
     const res = await app.request("/", { headers: { Cookie: `skysend-auth=${token}` } });
     expect(res.status).toBe(200);
   });
+
   it("allows a request with a valid session cookie and injects oidcUser", async () => {
     const config = makeConfig();
     const app = buildApp(config);
@@ -82,11 +82,7 @@ describe("createOidcGuard - cookie authentication", () => {
 
   it("returns 401 for a cookie signed with a different secret", async () => {
     const app = buildApp(makeConfig());
-    const token = await createSessionJwt(
-      TEST_USER,
-      "other-secret-at-least-32-chars-padding-x",
-      3600,
-    );
+    const token = await createSessionJwt(TEST_USER, "other-secret-at-least-32-chars-padding-x", 3600);
 
     const res = await app.request("/", {
       headers: { Cookie: `skysend-auth=${token}` },
