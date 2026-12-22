@@ -38,7 +38,7 @@ Claude Code loads the nearest `CLAUDE.md` when you touch files in a directory. R
 2. **Never weaken the zero-knowledge boundary.** See the rule above and [packages/crypto/CLAUDE.md](packages/crypto/CLAUDE.md).
 3. **Validate every external input with Zod** - request headers, request bodies, environment variables, API responses in the frontend. No hand-rolled parsing at a trust boundary.
 4. **Write TypeScript, avoid `any`.** `@typescript-eslint/no-unused-vars` is an error, a leading `_` is the escape hatch.
-5. **Every pull request is a line of the release notes.** It gets exactly one `changelog: …` label and a title `<scope>: <Text>` with a scope from `.github/release.json`, written as the change a user notices (or `changelog: internal` for CI, tests, tooling, refactoring, follow-ups to unreleased work and changes to CLAUDE.md files and other AI tooling). The rules, including `Issue: #N` lines (never `Fixes #N`), are in Skyfay Workflows' [AGENTS.md](https://github.com/Skyfay/Workflows/blob/v1/AGENTS.md): follow them. GitHub Releases are the changelog. See [Releases](#releases).
+5. **Every pull request is a line of the release notes.** It gets exactly one `changelog: …` label and a title `<scope>: <Text>` with a scope from `.github/release.json`, written as the change a user notices (or `changelog: internal` for CI, tests, tooling, refactoring, follow-ups to unreleased work and changes to CLAUDE.md files and other AI tooling). The rules, including `Issue: #N` lines (never `Fixes #N`), are in Skyfay Workflows' [AGENTS.md](https://github.com/Skyfay/Workflows/blob/v1/AGENTS.md): follow them. GitHub Releases are the changelog. See [Releases and pull requests](#releases-and-pull-requests).
 6. **Typography**: no em dashes, no semicolons joining clauses. Use a hyphen where a dash is needed, and end sentences with a period. Applies to code comments, docs, pull request titles, and commit messages.
 7. **Language**: all code, comments, and documentation in English. User-facing strings go through i18n, never inline.
 8. **Never log secrets, keys, tokens, plaintext, or IP addresses.** The request logger records method, path, status, and duration only. Quota tracking uses HMAC-hashed IPs with a daily rotating key.
@@ -108,17 +108,17 @@ Single workspace: `pnpm --filter @skysend/web build`, `pnpm --filter @skysend/do
 
 `pnpm dev` runs the server against `.env.dev` at the repo root. Git ignores it, `.env.dev.example` is its tracked template and `scripts/setup-dev-macos.sh` and `scripts/setup-worktree.sh` create it. Vite serves the SPA on `:5173` and proxies `/api`, `/auth`, and `/branding` to the server on `:3000`. `BASE_URL` and `CORS_ORIGINS` in `.env.dev` therefore point at the Vite origin, not the server one.
 
-## Releases
+## Releases and pull requests
 
-The shared release flow of Skyfay Workflows (`release.yml`, `release-bot.yml` and `changelog.yml` call its reusable workflows at `@v1`): after every merge into `dev` the release bot keeps the preparation pull request `skyfay/release-next` at the next version, merging it opens the release pull request `dev` → `main`. Merging that runs `release.yml` on `main`: Validate on the merged commit, the CLI binaries for five targets with `checksums.txt`, the image for amd64 and arm64 with its health check, the approval of the `production` environment, then the image on Docker Hub (`skyfay/skysend`) and GHCR (`ghcr.io/skyfay/skysend`) with `vX.Y.Z`, `vX` and `latest`, and last the GitHub release with its tag and the CLI binaries attached. Never tag, write release notes or edit `docs/changelog.md` by hand.
+This repository uses the shared release flow of [Skyfay/Workflows](https://github.com/Skyfay/Workflows). Read [AGENTS.md](https://github.com/Skyfay/Workflows/blob/v1/AGENTS.md) before you open a pull request or prepare a release. It is the only source for labels, pull request titles, the lines `Issue:`, `Reported-by:` and `Advisory:` in a description, the release preparation pull request and the release pull request into `main`. Never tag or publish a release by hand.
 
-SkySend's own:
-
-- The scopes in `.github/release.json`: `web`, `server`, `cli`, `crypto`, `self-hosting`, `docs`, `website`.
+Specific to this repository:
+- Scopes, prereleases and the image are in `.github/release.json`: scopes `web`, `server`, `cli`, `crypto`, `self-hosting`, `docs`, `website`.
 - The version lives in every workspace `package.json` and in `apps/client/src/version.ts`, all set by the release tool. The Workers and `e2e` are versioned on their own.
+- The release on `main` runs Validate again, builds the CLI binaries for five targets with `checksums.txt` and the image `skyfay/skysend` (Docker Hub and GHCR, amd64 and arm64) with its health check, and waits for the environment `production` before it pushes anything.
 - The CLI binaries must stay on every release: `scripts/install.sh`, `scripts/install.ps1` and `skysend update` download them from `releases/latest`.
 - Prereleases are `X.Y.Z-beta.N`. They move only the `beta` image tag and are not `releases/latest`.
-- `docs/changelog.md` shows the GitHub releases after v3.5.0 above the old blocks, which stay as they are (the website links to their anchors).
+- `docs/changelog.md` shows the GitHub releases after v3.5.0 above the old blocks, which stay as they are (the website links to their anchors). Never edit it for a new release.
 
 ## File conventions
 
@@ -149,7 +149,7 @@ SkySend's own:
 ## Before finishing a change
 
 1. `pnpm validate` passes (lint, typecheck, tests).
-2. The pull request has its `changelog: …` label and a title `<scope>: <Text>` (see [Releases](#releases)).
+2. The pull request has its `changelog: …` label and a title `<scope>: <Text>` (see [Releases and pull requests](#releases-and-pull-requests)).
 3. A new or changed env var exists in `apps/server/src/lib/config.ts`, `.env.example`, `.env.dev.example`, and the published env var reference.
 4. New user-facing strings exist in `en.json` and `de.json`, plus the 13 AI-translated locales.
 5. Nothing new is logged that identifies a user or reveals plaintext.
