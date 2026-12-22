@@ -36,7 +36,7 @@ Claude Code loads the nearest `CLAUDE.md` when you touch files in a directory. R
 3. **Validate every external input with Zod** - request headers, request bodies, environment variables, API responses in the frontend. No hand-rolled parsing at a trust boundary.
 4. **Write TypeScript, avoid `any`.** `@typescript-eslint/no-unused-vars` is an error, a leading `_` is the escape hatch.
 5. **Every pull request is a line of the release notes.** It gets exactly one `changelog: …` label and a title `<scope>: <Text>`, by the rules in [Releases and pull requests](#releases-and-pull-requests).
-6. **Typography**: no em dashes, no semicolons joining clauses. Use a hyphen where a dash is needed, and end sentences with a period. Applies to code comments, docs, pull request titles, and commit messages.
+6. **Typography**: No semicolons in text. Use a comma, or start a new sentence where a comma does not fit. This holds for docs, user-facing strings in every language, code comments, commit messages and pull requests, not for code. No em dashes either, use a hyphen.
 7. **Language**: all code, comments, and documentation in English. User-facing strings go through i18n, never inline.
 8. **Never log secrets, keys, tokens, plaintext, or IP addresses.** The request logger records method, path, status, and duration only. Quota tracking uses HMAC-hashed IPs with a daily rotating key.
 9. **Branches: feature branch, then `dev`, then `main`.** Work happens on a feature branch off `dev`, its pull request goes into `dev`, and a release merges `dev` into `main`. A pull request or a base branch suggested to anyone points at `dev`, never at `main`.
