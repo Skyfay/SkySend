@@ -1,6 +1,7 @@
 # ─── Validate ────────────────────────────────────────────────
 # Lint, type checking, unit tests, the end-to-end tests in Chromium, Firefox and
-# WebKit and the builds of the docs and the website run in parallel.
+# WebKit and the builds of the docs and the website run in parallel, and All
+# Checks sums them up.
 # A quality gate on every pull request into main or dev, and called by the
 # release workflow on tags. It can also be started by hand. The Docker image
 # and the CLI binaries of a pull request are built by pr-build.yml.
@@ -128,6 +129,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
           # What the end-to-end tests build, run or read. The Nginx setup runs the example of
           # the reverse proxy guide, so that page counts as code.
           PATHS: >-
@@ -135,6 +137,11 @@ jobs:
         run: |
           if [ "$EVENT" != "pull_request" ] || [ "$BASE" != "dev" ]; then
             echo "e2e=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$HEAD" = "skyfay/release-next" ]; then
+            echo "The release preparation only sets the version, the release pull request into main runs them."
+            echo "e2e=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           # A failing diff fails this job, so the tests are never skipped by mistake.
@@ -291,3 +298,21 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @skysend/website build
+
+  # The one check the rulesets require: red when a job above failed or was cancelled. Jobs the
+  # Changes job skipped (the end-to-end tests) count as passed, since a skipped matrix job shows up
+  # under its unresolved name and could never be required itself.
+  all-checks:
+    name: All Checks
+    needs: [lint, type-check, test, changes, e2e, e2e-large, docs-build, website-build]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Results
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results of the jobs: $RESULTS"
+          case " $RESULTS " in
+            *" failure "*|*" cancelled "*) exit 1 ;;
+          esac
