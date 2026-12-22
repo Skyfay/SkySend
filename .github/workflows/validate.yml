@@ -129,6 +129,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
           # What the end-to-end tests build, run or read. The Nginx setup runs the example of
           # the reverse proxy guide, so that page counts as code.
           PATHS: >-
@@ -136,6 +137,11 @@ jobs:
         run: |
           if [ "$EVENT" != "pull_request" ] || [ "$BASE" != "dev" ]; then
             echo "e2e=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$HEAD" = "skyfay/release-next" ]; then
+            echo "The release preparation only sets the version, the release pull request into main runs them."
+            echo "e2e=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           # A failing diff fails this job, so the tests are never skipped by mistake.
