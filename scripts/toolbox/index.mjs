@@ -3,21 +3,19 @@
  * The toolbox: the commands for releasing and maintaining SkySend behind one menu.
  *
  *   pnpm toolbox                    shows the menu
- *   pnpm toolbox <command> [args]   runs a command, like `pnpm toolbox release:untag v3.0.1`
+ *   pnpm toolbox <command> [args]   runs a command, like `pnpm toolbox release:preview patch`
  *
  * Every command is a script of its own in package.json as well, listed right below `toolbox`, so
- * `pnpm version:bump` and `pnpm toolbox version:bump` are the same. How to add one: README.md.
+ * `pnpm release:preview` and `pnpm toolbox release:preview` are the same. How to add one: README.md.
  */
 
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { checkCommand as checkAudit } from "./audit.mjs";
-import { amendCommand, checkCommand as checkChangelog, previewCommand } from "./changelog.mjs";
 import { ask, bold, closePrompt, fail, messageOf, out } from "./cli.mjs";
 import { checkCommand as checkCodeql } from "./codeql.mjs";
-import { tagCommand, untagCommand } from "./release-tag.mjs";
+import { labelsCommand, prepareCommand, previewCommand } from "./release.mjs";
 import { checkCommand as checkUpdates } from "./updates.mjs";
-import { bumpCommand, syncCommand } from "./version.mjs";
 
 /**
  * @typedef {{ name: string, group: string, title: string, run: (args: string[]) => unknown }} Command
@@ -29,13 +27,9 @@ import { bumpCommand, syncCommand } from "./version.mjs";
  * @type {Command[]}
  */
 export const COMMANDS = [
-  { name: "version:bump", group: "Release", title: "Bump the version and write its changelog block", run: (args) => bumpCommand(args) },
-  { name: "release:tag", group: "Release", title: "Tag the release on main and push the tag", run: () => tagCommand() },
-  { name: "release:untag", group: "Release", title: "Delete a tag here and on GitHub", run: ([tag]) => untagCommand(tag) },
-  { name: "version:sync", group: "Release", title: "Copy the current version everywhere", run: () => syncCommand() },
-  { name: "changelog:check", group: "Changelog", title: "Check the changelog fragments", run: () => checkChangelog() },
-  { name: "changelog:preview", group: "Changelog", title: "Preview the block of the next release", run: () => previewCommand() },
-  { name: "changelog:amend", group: "Changelog", title: "Add the fragments to a version block written already", run: (args) => amendCommand(args) },
+  { name: "release:preview", group: "Release", title: "Preview the version and notes of the next release", run: (args) => previewCommand(args) },
+  { name: "release:prepare", group: "Release", title: "Set the version of the next release", run: (args) => prepareCommand(args) },
+  { name: "release:labels", group: "Release", title: "Create the changelog labels on GitHub", run: () => labelsCommand() },
   { name: "codeql:check", group: "Security", title: "CodeQL alerts on dev that main does not have", run: () => checkCodeql() },
   { name: "audit:check", group: "Security", title: "Known vulnerabilities in the dependencies", run: () => checkAudit() },
   { name: "update:check", group: "Maintenance", title: "Outdated dependencies", run: () => checkUpdates() },

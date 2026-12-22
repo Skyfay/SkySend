@@ -4,22 +4,22 @@ The commands for releasing and maintaining SkySend, behind one menu. Everything 
 
 ```bash
 pnpm toolbox                    # the menu
-pnpm toolbox <command> [args]   # one command, like pnpm toolbox release:untag v3.0.1
+pnpm toolbox <command> [args]   # one command, like pnpm toolbox release:preview patch
 pnpm <command> [args]           # the same, every command is a script in package.json too
 ```
 
 | Group | Command | What it does |
 | :--- | :--- | :--- |
-| Release | `version:bump` | Checks the fragments and the CodeQL alerts on dev, then writes the changelog block and the next version |
-| Release | `release:tag` | Tags the release on main with the title from the changelog and pushes the tag |
-| Release | `release:untag` | Deletes a tag here and on GitHub |
-| Release | `version:sync` | Copies the current version to every workspace package and to the CLI client |
-| Changelog | `changelog:check` | Checks every fragment under `changelog/unreleased/` |
-| Changelog | `changelog:preview` | Prints the block the next release writes |
-| Changelog | `changelog:amend [version]` | Adds the fragments to a version block the bump wrote already, the newest unless another is named |
+| Release | `release:preview [auto\|patch\|minor\|major\|x.y.z] [--beta]` | Prints the version, title and notes the next release would get |
+| Release | `release:prepare [same]` | Sets that version in every workspace `package.json` and in `apps/client/src/version.ts` |
+| Release | `release:labels` | Creates or updates the `changelog: …` and `release: …` labels on GitHub |
 | Security | `codeql:check` | Lists the CodeQL alerts open on dev that main does not have |
 | Security | `audit:check` | Runs `pnpm audit` for the whole workspace |
 | Maintenance | `update:check` | Runs `pnpm outdated` for every workspace package |
+
+## Releases
+
+The release commands run the release tool of [Skyfay Workflows](https://github.com/Skyfay/Workflows) at the ref `.github/workflows/release.yml` calls (checked out under `~/.cache/skyfay-workflows`, `WORKFLOWS_DIR` runs a local checkout instead). They need git and a logged-in GitHub CLI. How a release works, and the rules for labels and titles, is in its [AGENTS.md](https://github.com/Skyfay/Workflows/blob/v1/AGENTS.md). The configuration of this repository is `.github/release.json`. Normally the release bot prepares the version, so `release:prepare` is only needed by hand.
 
 ## Files
 
@@ -27,9 +27,7 @@ pnpm <command> [args]           # the same, every command is a script in package
 | :--- | :--- |
 | `index.mjs` | The menu and `COMMANDS`, the list of every command |
 | `cli.mjs` | What the commands share: running git and gh, asking on the terminal |
-| `changelog.mjs` | The changelog fragments, the release block and adding to it |
-| `version.mjs` | The version bump and sync |
-| `release-tag.mjs` | Creating and deleting the tag of a release |
+| `release.mjs` | The release commands, which run the release tool of Skyfay Workflows |
 | `codeql.mjs` | The CodeQL alerts on dev |
 | `audit.mjs` | The known vulnerabilities of the dependencies |
 | `updates.mjs` | The outdated dependencies |

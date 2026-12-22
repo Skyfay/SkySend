@@ -90,7 +90,7 @@ A translation sits beside its post as `<slug>.de.mdx`, with only `title`, `excer
 
 ## Instances and roadmap
 
-Both are data-driven. The instance list originates from `docs/public/instances.json`. The home page reads it with status and limits from the instances Worker (`instances.skysend.app`, checked every 30 minutes) and parses every instance on its own, the report form reads it from the report Worker. The roadmap is defined in `src/lib/roadmap.ts`, its text in the messages, and rendered by the components under `components/site/roadmap/`. Update the data module and the messages, not the JSX. A release in `SHIPPED_ITEMS` carries only its version: `src/lib/releases.ts` reads `docs/changelog.md` at build time for its anchor, its date and the count of all releases. A version links to its block once `pnpm version:bump` writes it, and shows its date once that block says `*Released: ...*`, before that it shows as New. Community milestones have no changelog block and keep their own `releaseDate`.
+Both are data-driven. The instance list originates from `docs/public/instances.json`. The home page reads it with status and limits from the instances Worker (`instances.skysend.app`, checked every 30 minutes) and parses every instance on its own, the report form reads it from the report Worker. The roadmap is defined in `src/lib/roadmap.ts`, its text in the messages, and rendered by the components under `components/site/roadmap/`. Update the data module and the messages, not the JSX. A release in `SHIPPED_ITEMS` carries only its version: `src/lib/releases.ts` reads it at build time for its anchor, its date and the count of all releases. Versions up to v3.5.0 come from their blocks in `docs/changelog.md`, newer ones from the GitHub releases (asked for once per build without a token, `#vX.Y.Z` on the changelog page). If GitHub does not answer, the build goes on with the changelog blocks alone. A version without a published release yet shows as New. Community milestones have no changelog block and keep their own `releaseDate`.
 
 ## SEO
 
@@ -102,4 +102,4 @@ Both are data-driven. The instance list originates from `docs/public/instances.j
 - `@/` maps to `src/`. Compose classes with `cn()` from `@/lib/utils`.
 - Semantic Tailwind tokens and `next-themes` for dark mode. Every color needs to work in both themes.
 - Copy is written in English first, sentence case, and stays consistent with `PHILOSOPHY.md`. Do not promise features that are not shipped, and do not overstate the security model - the docs site is the technical authority.
-- Changelog scope for anything in this directory is `**website**`.
+- A pull request that changes only this directory has the scope `website` in its title (`website: ...`), see the root CLAUDE.md.

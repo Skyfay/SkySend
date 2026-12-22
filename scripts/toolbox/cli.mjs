@@ -48,21 +48,6 @@ export function run(command, args) {
 }
 
 /**
- * Like `run`, but a command that fails or is missing gives null instead of throwing.
- *
- * @param {string} command
- * @param {string[]} args
- * @returns {string | null}
- */
-export function attempt(command, args) {
-  try {
-    return run(command, args);
-  } catch {
-    return null;
-  }
-}
-
-/**
  * Runs a command with the terminal attached, so its output shows as it comes.
  *
  * @param {string} command
@@ -127,19 +112,4 @@ export async function ask(question) {
 export function closePrompt() {
   reader?.close();
   reader = null;
-}
-
-/**
- * A yes or no question, where Enter takes `fallback`. Without a terminal the answer is always no,
- * so nothing happens that nobody agreed to.
- *
- * @param {string} question
- * @param {boolean} fallback
- * @returns {Promise<boolean>}
- */
-export async function confirm(question, fallback) {
-  if (!process.stdin.isTTY) return false;
-  const answer = (await ask(`${question} ${fallback ? "[Y/n]" : "[y/N]"} `)).toLowerCase();
-  if (answer === "") return fallback;
-  return ["y", "yes", "j", "ja"].includes(answer);
 }
