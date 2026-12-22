@@ -40,8 +40,13 @@ permissions:
   contents: read
 
 jobs:
+  # Every job with the `if:` on skyfay/release-next skips the release preparation pull request of
+  # the release bot, which only sets the version and the preview. A skipped job
+  # counts as passed. A push by anyone else to that branch runs everything, and the release pull
+  # request into main checks it all again.
   mutation:
     name: Mutation Tests (${{ inputs.package || 'crypto' }})
+    if: ${{ !(github.head_ref == 'skyfay/release-next' && github.actor == 'skyfay-secretary[bot]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:

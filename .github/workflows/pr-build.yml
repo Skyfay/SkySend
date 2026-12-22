@@ -32,10 +32,15 @@ permissions:
   contents: read
 
 jobs:
+  # Every job with the `if:` on skyfay/release-next skips the release preparation pull request of
+  # the release bot, which only sets the version and the preview. A skipped job
+  # counts as passed. A push by anyone else to that branch runs everything, and the release pull
+  # request into main checks it all again.
   # What a pull request into dev touches, like the Changes job of validate.yml. Compares the
   # merge commit with its base, which takes the last two commits only.
   changes:
     name: Changes
+    if: ${{ !(github.head_ref == 'skyfay/release-next' && github.actor == 'skyfay-secretary[bot]') }}
     runs-on: ubuntu-latest
     outputs:
       docker: ${{ steps.check.outputs.docker }}
@@ -48,7 +53,6 @@ jobs:
       - id: check
         env:
           BASE: ${{ github.base_ref }}
-          HEAD: ${{ github.head_ref }}
           # What the Dockerfile copies and builds, the admin CLI and the stubs of the client
           # included, and this workflow.
           DOCKER: >-
@@ -60,12 +64,6 @@ jobs:
           if [ "$BASE" != "dev" ]; then
             echo "docker=true" >> "$GITHUB_OUTPUT"
             echo "cli=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if [ "$HEAD" = "skyfay/release-next" ]; then
-            echo "The release preparation only sets the version, the release pull request into main builds everything."
-            echo "docker=false" >> "$GITHUB_OUTPUT"
-            echo "cli=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           # A failing diff fails this job, so a build is never skipped by mistake. Notes for the
