@@ -29,7 +29,6 @@ Claude Code loads the nearest `CLAUDE.md` when you touch files in a directory. R
 | Marketing website (skysend.app) | [website/CLAUDE.md](website/CLAUDE.md) |
 | Cloudflare Workers | [workers/CLAUDE.md](workers/CLAUDE.md) |
 | End-to-end tests (Playwright) | [e2e/CLAUDE.md](e2e/CLAUDE.md) |
-| Releases: labels, titles, the release bot | [AGENTS.md of Skyfay Workflows](https://github.com/Skyfay/Workflows/blob/v1/AGENTS.md), configured in [.github/release.json](.github/release.json) |
 | Toolbox commands | [scripts/toolbox/README.md](scripts/toolbox/README.md) |
 
 ## Non-negotiable rules
@@ -38,7 +37,7 @@ Claude Code loads the nearest `CLAUDE.md` when you touch files in a directory. R
 2. **Never weaken the zero-knowledge boundary.** See the rule above and [packages/crypto/CLAUDE.md](packages/crypto/CLAUDE.md).
 3. **Validate every external input with Zod** - request headers, request bodies, environment variables, API responses in the frontend. No hand-rolled parsing at a trust boundary.
 4. **Write TypeScript, avoid `any`.** `@typescript-eslint/no-unused-vars` is an error, a leading `_` is the escape hatch.
-5. **Every pull request is a line of the release notes.** It gets exactly one `changelog: …` label and a title `<scope>: <Text>` with a scope from `.github/release.json`, written as the change a user notices (or `changelog: internal` for CI, tests, tooling, refactoring, follow-ups to unreleased work and changes to CLAUDE.md files and other AI tooling). The rules, including `Issue: #N` lines (never `Fixes #N`), are in Skyfay Workflows' [AGENTS.md](https://github.com/Skyfay/Workflows/blob/v1/AGENTS.md): follow them. GitHub Releases are the changelog. See [Releases and pull requests](#releases-and-pull-requests).
+5. **Every pull request is a line of the release notes.** It gets exactly one `changelog: …` label and a title `<scope>: <Text>`, by the rules in [Releases and pull requests](#releases-and-pull-requests).
 6. **Typography**: no em dashes, no semicolons joining clauses. Use a hyphen where a dash is needed, and end sentences with a period. Applies to code comments, docs, pull request titles, and commit messages.
 7. **Language**: all code, comments, and documentation in English. User-facing strings go through i18n, never inline.
 8. **Never log secrets, keys, tokens, plaintext, or IP addresses.** The request logger records method, path, status, and duration only. Quota tracking uses HMAC-hashed IPs with a daily rotating key.
