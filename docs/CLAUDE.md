@@ -7,10 +7,6 @@ pnpm --filter @skysend/docs dev     # local preview
 pnpm --filter @skysend/docs build   # build:local skips the git fetch used for lastUpdated
 ```
 
----
-
-# Part 1 - Wiki pages
-
 ## Structure
 
 Two sidebars, defined in `.vitepress/config.mts`. A new page must be added there or it is unreachable.
@@ -40,10 +36,6 @@ Two sidebars, defined in `.vitepress/config.mts`. A new page must be added there
 - Callouts: `::: tip`, `::: warning`, `::: danger`, `::: info`. `::: code-group` for multi-variant blocks, `<details>` for optional provider-specific setup.
 - Troubleshooting entries cover errors users actually hit. Each one states the symptom, the cause, and the fix, in that order.
 
----
+## The changelog page
 
-# Part 2 - Changelog (`docs/changelog.md`)
-
-GitHub Releases are the changelog. The release (Skyfay Workflows, see the root CLAUDE.md) writes the notes from the titles and `changelog: …` labels of the pull requests merged since the last tag. Nobody writes changelog entries by hand.
-
-`changelog.md` shows the GitHub releases after v3.5.0 through `<Releases after="v3.5.0" />` (`.vitepress/theme/Releases.vue`, loaded in the browser, each release with its tag as anchor), and below them the blocks of every version up to v3.5.0. Keep those blocks and their headings as they are: the website links to their anchors.
+`docs/changelog.md` holds the blocks of every version up to v3.5.0. Keep them and their headings as they are, the website links to their anchors. `<Releases after="v3.5.0" />` above them loads every later GitHub release in the browser. Nobody writes entries there, see Releases and pull requests in the root [CLAUDE.md](../CLAUDE.md).

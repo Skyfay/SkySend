@@ -2,22 +2,7 @@
 
 `@skysend/transfer` - what an upload, a download, a note and a file request need besides the cryptography, shared by the web app, the CLI client and later a mobile app. The cryptography itself stays in `@skysend/crypto`, the note content in `@skysend/note-format`.
 
-## What lives here
-
-```
-src/api.ts      createApiClient: every route of the server, every answer parsed with Zod, ApiError
-src/upload.ts   uploadEncrypted: keys, encryption, WebSocket or HTTP chunks with CHUNK_WINDOW, metadata
-src/download.ts keysFromLink, decryptUploadMetadata, decryptedStream with the size and base nonce checks
-src/note.ts     createEncryptedNote and openNote: the caller makes the plaintext, the package the rest
-src/links.ts    buildShareLink, parseShareLink (the caller names the types it opens), trimTrailingSlashes
-src/request.ts  prepareRequest, briefFits, openRequestLink (a sender's view), newSubmission
-src/inbox.ts    openInboxLink, openInbox, groupBySubmission, readInboxNote, noteTooLarge
-src/pair.ts     Device pairing: receivePairedLink (B), startPairSender (A), isPairableLink, deviceFromUserAgent
-src/names.ts    sanitizeFilename and sanitizeTitle, the web app's rules, the CLI adds the disk's
-src/zip.ts      The zip of several files, written while the upload reads it (stored, ZIP64)
-src/archive.ts  The metadata of an upload of several files, whether the server takes it, uniqueNames
-src/index.ts    The public API, the only file outside this package may import from
-```
+`src/index.ts` is the public API, the only file outside this package may import from.
 
 ## Rules
 

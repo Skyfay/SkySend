@@ -10,17 +10,6 @@ It sees database rows and blob sizes. It cannot decrypt anything - the secrets o
 
 Deleting a file request goes through `deleteFileRequest` from `@skysend/server/lib/cleanup`, which removes the rows before the blobs. The dry run of `cleanup` uses `REQUEST_GRACE_MS` from the same module, so it names the requests the real run removes.
 
-## Layout
-
-```
-src/index.ts        Commander wiring, withContext() lifecycle, top-level error handler
-src/lib/context.ts  Opens config, DB, and storage. destroyContext() closes the DB.
-src/lib/format.ts   formatBytes, formatDate, formatDuration, formatExpiry, table
-src/commands/       list, delete, stats, cleanup, config
-```
-
-Commands: `list [-a] [--json]`, `delete <id>`, `stats [--json]`, `cleanup [-n]`, `config [--json]`.
-
 ## The server dependency
 
 Everything shared comes through `@skysend/server`'s package exports, never a deep relative path:
