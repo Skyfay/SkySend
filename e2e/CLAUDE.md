@@ -1,6 +1,6 @@
 # End-to-end tests
 
-Playwright drives the production build in Chromium, Firefox and WebKit. Package name `@skysend/e2e`, versioned on its own like the Workers, so `version:sync` leaves it alone. The long-form guide for people is `docs/developer-guide/reference/testing.md`, keep both in step.
+Playwright drives the production build in Chromium, Firefox and WebKit. Package name `@skysend/e2e`, versioned on its own like the Workers, so the release leaves its version alone (it is not in `.github/release.json`). The long-form guide for people is `docs/developer-guide/reference/testing.md`, keep both in step.
 
 ```bash
 pnpm test:e2e:install                                  # Browsers, apt libraries on Linux (sudo), Caddy into e2e/.tools

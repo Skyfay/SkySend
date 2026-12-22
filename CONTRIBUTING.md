@@ -95,7 +95,8 @@ pnpm test:e2e     # Run end-to-end tests in Chromium, Firefox and WebKit (pnpm t
 - One feature/fix per PR
 - Include tests for new functionality
 - Update documentation if relevant
-- Write the changelog entry into a file of its own under `changelog/unreleased/`, named after your branch, never into `docs/changelog.md`. An entry for a change that resolves an issue ends with the link to that issue, if there is one. Do not open an issue only to link it. The release collects those files, see [changelog/unreleased/README.md](changelog/unreleased/README.md)
+- Title it `<scope>: <Text>` with a scope from [.github/release.json](.github/release.json) (`web`, `server`, `cli`, `crypto`, `self-hosting`, `docs`, `website`), written as the change a user notices, like `web: Show the upload progress per file`. The title becomes the line in the release notes, so there is no changelog file to write. A maintainer adds the `changelog: …` label that sorts it into the notes. The rules are in the [AGENTS.md of Skyfay Workflows](https://github.com/Skyfay/Workflows/blob/v1/AGENTS.md)
+- Name an issue the pull request resolves with a line `Issue: #N` in the description
 - Ensure all CI checks pass. Every pull request into `dev` or `main` runs lint, type check, unit tests and the builds of the docs and the website
 
 ## AI-assisted contributions

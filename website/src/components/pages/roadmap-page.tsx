@@ -5,7 +5,7 @@ import { RoadmapTimeline, type ResolvedItem, type ResolvedShipped } from "@/comp
 import { INTL_LOCALE, type Locale } from "@/i18n/config";
 import { createTranslator } from "@/i18n/translate";
 import { CHANGELOG_URL } from "@/lib/content";
-import { findRelease, getReleases } from "@/lib/releases";
+import { getReleases } from "@/lib/releases";
 import { MILESTONES, ROADMAP_ITEMS, SHIPPED_ITEMS } from "@/lib/roadmap";
 import { pageMetadata } from "@/lib/seo";
 import { formatDate } from "@/lib/utils";
@@ -18,14 +18,15 @@ export function roadmapMetadata(locale: Locale) {
   });
 }
 
-export function RoadmapPage({ locale }: { locale: Locale }) {
+export async function RoadmapPage({ locale }: { locale: Locale }) {
   const t = createTranslator(locale);
   // A long month, since a short German one ends in a period of its own.
   const dayOf = new Intl.DateTimeFormat(INTL_LOCALE[locale], { month: "long", day: "numeric", timeZone: "UTC" });
 
-  // Text from the messages, dates and links of releases from the changelog at build time.
+  // Text from the messages, dates and links of releases from the changelog and GitHub at build time.
+  const releases = await getReleases();
   const shipped: ResolvedShipped[] = SHIPPED_ITEMS.map(({ highlights, ...item }) => {
-    const release = findRelease(item.version);
+    const release = releases.find((r) => r.version === item.version);
     const date = item.releaseDate ?? release?.date ?? null;
     const key = `roadmap.shipped.${item.slug}` as const;
     return {
@@ -68,7 +69,7 @@ export function RoadmapPage({ locale }: { locale: Locale }) {
       <RoadmapTimeline
         shipped={shipped}
         ahead={items.filter((i) => i.status !== "in-progress")}
-        releaseCount={getReleases().filter((r) => r.date).length}
+        releaseCount={releases.filter((r) => r.date).length}
         changelogUrl={CHANGELOG_URL}
       />
     </div>

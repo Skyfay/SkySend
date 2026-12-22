@@ -125,7 +125,7 @@ showKnownErrorToast(hook.error);   // string, not an Error object
 
 It matches the message against the known patterns and enriches those with a docs link and a copy button, falling back to `toast.error()` otherwise. Currently recognised: insecure context (`crypto.subtle` missing over HTTP), `Origin not allowed` from the WebSocket upload, S3 CORS failures, and the refusal of `STORAGE_MAX_SIZE` (a translated sentence without a docs link, since only the operator can make room).
 
-Adding a pattern means five edits, in this order: a troubleshooting section in `docs/user-guide/troubleshooting.md`, an `errors.*` key in `en.json` and `de.json` plus the 13 AI locales, a detector and a branch in `showKnownErrorToast()`, a row in the table in `docs/developer-guide/toast-system.md`, and a changelog entry. The `/add-known-error-toast` skill walks through it.
+Adding a pattern means four edits, in this order: a troubleshooting section in `docs/user-guide/troubleshooting.md`, an `errors.*` key in `en.json` and `de.json` plus the 13 AI locales, a detector and a branch in `showKnownErrorToast()`, and a row in the table in `docs/developer-guide/toast-system.md`. The title of the pull request is its line in the release notes. The `/add-known-error-toast` skill walks through it.
 
 Architecturally, `showToast()` always goes through Sonner's own `toast.error()` / `toast.warning()` / etc. When `copyText` or `docsUrl` is set it passes a `ToastActionButtons` node as the `description`, so Sonner keeps its close button, animation, and layout. There is no `toast.custom()` call.
 

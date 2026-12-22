@@ -1,6 +1,8 @@
 # Changelog
 
-All notable changes to SkySend are documented here.
+All notable changes to SkySend, newest first. Releases after v3.5.0 are published as [GitHub Releases](https://github.com/Skyfay/SkySend/releases) and loaded from there when this page is opened. The older versions follow below them.
+
+<Releases after="v3.5.0" />
 
 ## v3.5.0 - Device Pairing by Short Code, Instant Branding and a Slimmer Docker Image
 

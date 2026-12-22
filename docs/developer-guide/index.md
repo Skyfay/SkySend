@@ -71,18 +71,20 @@ Every pull request into `dev` or `main` runs lint, type check, unit tests and th
 
 ### Releasing
 
-Only the maintainer releases, from an up to date `dev`. `pnpm toolbox` lists every command used here in one menu, each also runs on its own:
+Only the maintainer releases. SkySend uses the shared release flow of [Skyfay Workflows](https://github.com/Skyfay/Workflows), whose [AGENTS.md](https://github.com/Skyfay/Workflows/blob/v1/AGENTS.md) describes it in full:
 
-1. `pnpm version:bump` checks the changelog fragments and asks GitHub for the CodeQL alerts open on `dev` that `main` does not have. While one is open, it asks whether to go on. Then it picks the next version, writes its block into `docs/changelog.md` and sets the version in every package. `pnpm codeql:check` runs the CodeQL part on its own.
-2. Replace `*Release: In Progress*` with `*Released: <date>*`, commit, push `dev` and open the pull request from `dev` into `main`. Merge it with a merge commit, not a squash, so both branches keep their history. A change that still belongs to the release after the bump gets its fragment as usual, and `pnpm changelog:amend` adds it to the block.
-3. `pnpm release:tag` proposes the tag of the version on `main`, with the title from the changelog as its message, and pushes it once you confirm. The tag starts the release workflow. `pnpm release:untag` deletes a tag here and on GitHub, so a release that failed can be tagged again.
+1. Every pull request gets one `changelog: …` label and a title `<scope>: <Text>`. The title is its line in the release notes, the label its section.
+2. After every merge into `dev` the release bot keeps the pull request `skyfay/release-next` at the next version, with the notes as its description. A `release: major`, `release: minor`, `release: patch` or `release: beta` label on it chooses the version. Merging it opens the release pull request from `dev` into `main`.
+3. Merging the release pull request (with a merge commit) runs the release workflow on `main`: the checks again, the CLI binaries, the Docker image for amd64 and arm64 with its health check, the approval of the `production` environment, the image on Docker Hub and GHCR, and last the GitHub release with its tag, its notes and the CLI binaries.
+
+`pnpm release:preview` prints the version, title and notes the next release would get, `pnpm release:prepare` sets a version by hand and `pnpm codeql:check` lists the CodeQL alerts open on `dev` that `main` does not have. A version like `3.6.0-beta.1` is published as a prerelease and moves only the `beta` image tag.
 
 ### PR Guidelines
 
 1. Create a feature branch off `dev`
 2. Write tests for new features
 3. Update documentation
-4. Write the changelog entry into a fragment under `changelog/unreleased/`, named after your branch
+4. Title the pull request `<scope>: <Text>`, the line it becomes in the release notes
 5. Run `pnpm validate` before submitting
 6. Open the pull request against `dev`
 

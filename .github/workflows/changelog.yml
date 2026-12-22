@@ -1,0 +1,21 @@
+# Every pull request needs one `changelog: ...` label, which decides its section in the release
+# notes (or `changelog: internal` to stay out of them), and a title `<scope>: <Text>`, since it
+# becomes the line in the notes. A release pull request (dev → main) needs a version above the last
+# tag instead. The rules live in Skyfay Workflows (https://github.com/Skyfay/Workflows), the configuration in
+# .github/release.json.
+name: Changelog
+
+on:
+  pull_request:
+    types: [opened, reopened, edited, labeled, unlabeled, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  changelog:
+    name: Changelog
+    uses: Skyfay/Workflows/.github/workflows/pr-check.yml@v1
+    with:
+      tool-ref: v1
