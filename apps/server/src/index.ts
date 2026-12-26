@@ -26,6 +26,7 @@ import { createConfigRoute, publicConfig } from "./routes/config.js";
 import { createUploadRoute } from "./routes/upload.js";
 import { createUploadWsRoute } from "./routes/upload-ws.js";
 import { WS_MAX_PAYLOAD, WsBufferMemory } from "./lib/ws-upload.js";
+import { closeStalledResponses } from "./lib/stalled-responses.js";
 import { guardUpgrades } from "./lib/upgrade-guard.js";
 import { bucketConnectSources } from "./lib/bucket-csp.js";
 import { metaRoute } from "./routes/meta.js";
@@ -511,6 +512,8 @@ const nodeServer = server as unknown as import("node:http").Server;
 nodeServer.headersTimeout = 60_000;
 nodeServer.requestTimeout = 0;
 nodeServer.keepAliveTimeout = 120_000;
+// With both timeouts off, this is what ends an answer the client does not read.
+closeStalledResponses(nodeServer);
 
 // Attach the WebSocket adapter so /api/upload/ws and /api/request/:id/upload/ws can accept
 // upgrade requests. Always through the guard, never on the server directly, see upgrade-guard.ts.

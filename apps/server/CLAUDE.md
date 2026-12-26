@@ -14,6 +14,7 @@ An opaque ID, the ciphertext blob, the HKDF salt, `authToken` and `ownerToken` (
 - **A POST that reads a JSON body** gets `requireJson` first. `c.req.json()` parses any Content-Type, so without it another site can send the body as a simple request without a preflight, and a wrong token counts against the visitor's lockout.
 - **A GET that counts a download or returns a file stream** gets `rejectHead`. Hono answers HEAD with the GET handler and drops the body, which counts a download and leaks the file descriptor.
 - **A WebSocket route** needs its path in `WEBSOCKET_PATHS` of `lib/upgrade-guard.ts`. The upgrade listener is attached only through `guardUpgrades`, never with `injectWebSocket(server)`, where one odd upgrade request crashes the process.
+- **An answer whose size grows with stored data** needs a ceiling. The inbox lists its uploads without metadata, and `/api/inbox/:id/metadata` answers it in pages. `closeStalledResponses` ends an answer nobody reads, a new route that streams a download goes into its `DOWNLOAD_PATH`.
 - A WebSocket handler reads route parameters in the upgrade callback. In a later message `c.req.param()` comes back empty.
 - **`/api/config`** lists only `file` and `note` in `enabledServices`. Released CLI clients refuse anything else there, so a new service gets a field of its own, like `fileRequestsEnabled` and `pairEnabled`.
 

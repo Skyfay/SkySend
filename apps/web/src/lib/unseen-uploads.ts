@@ -1,4 +1,4 @@
-import type { Inbox } from "@/lib/api";
+import type { InboxListing } from "@/lib/api";
 import type { StoredRequest } from "@/lib/upload-store";
 
 /**
@@ -17,7 +17,7 @@ function emit() {
 }
 
 /** The uploads in the inbox that it did not list the last time it was open here. */
-export function countUnseen(request: StoredRequest, inbox: Pick<Inbox, "uploads">): number {
+export function countUnseen(request: StoredRequest, inbox: Pick<InboxListing, "uploads">): number {
   const seen = new Set(request.seenUploads ?? []);
   return inbox.uploads.filter((upload) => !seen.has(upload.id)).length;
 }

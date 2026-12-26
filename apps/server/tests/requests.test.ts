@@ -8,6 +8,7 @@ import { getTableConfig } from "drizzle-orm/sqlite-core";
 import {
   createFileRequest,
   deriveInboxKeys,
+  fromBase64url,
   generateSalt,
   generateSecret,
   openRequestKey,
@@ -35,7 +36,7 @@ vi.mock("../src/lib/config.js", () => ({
 import { getDb } from "../src/db/index.js";
 import { getConfig, type Config } from "../src/lib/config.js";
 import { createRequestRoute } from "../src/routes/request.js";
-import { createInboxRoute } from "../src/routes/inbox.js";
+import { createInboxRoute, MAX_METADATA_PER_ANSWER } from "../src/routes/inbox.js";
 import { createDownloadRoute } from "../src/routes/download.js";
 import { infoRoute } from "../src/routes/info.js";
 import { existsRoute } from "../src/routes/exists.js";
@@ -1366,6 +1367,131 @@ describe("file requests", () => {
       ).json()) as Record<string, unknown>;
       expect(inbox).toMatchObject({ open: true, usedUploads: 1, usedBytes: 10, uploads: [] });
       expect(typeof inbox.createdAt).toBe("string");
+    });
+
+    describe("metadata of the uploads", () => {
+      /** The most metadata one upload may bring. */
+      const LARGE = 75_000;
+
+      /** Adds `count` uploads with metadata of `bytes` to a request, straight into the table. */
+      function fill(requestId: string, count: number, bytes: number) {
+        const ids = Array.from({ length: count }, () => crypto.randomUUID());
+        for (const [i, id] of ids.entries()) {
+          dbCtx.db
+            .insert(requestUploads)
+            .values({
+              id,
+              requestId,
+              size: 10,
+              fileCount: 1,
+              salt: Buffer.alloc(16),
+              wrapEnc: Buffer.alloc(65),
+              wrapCiphertext: Buffer.alloc(48),
+              encryptedMeta: Buffer.alloc(bytes, i),
+              metaNonce: Buffer.alloc(12, i),
+              storagePath: `${id}.bin`,
+              maxDownloads: 5,
+              expiresAt: new Date(Date.now() + 86_400_000),
+              createdAt: new Date(),
+            })
+            .run();
+        }
+        return ids;
+      }
+
+      type Page = {
+        uploads: { id: string; encryptedMeta: string | null; metaNonce: string | null }[];
+      };
+
+      it("lists many uploads with large metadata in a small answer", async () => {
+        const app = createApp();
+        const { id, headers } = await createRequest(app);
+        const ids = fill(id, 100, LARGE);
+        const res = await app.request(`/api/inbox/${id}?metadata=omit`, { headers: headers.inbox });
+        expect(res.status).toBe(200);
+        const text = await res.text();
+        expect(text.length).toBeLessThan(100 * 1024);
+        const { uploads } = JSON.parse(text) as { uploads: Record<string, unknown>[] };
+        expect(uploads.map((upload) => upload.id).sort()).toEqual([...ids].sort());
+        expect(uploads[0]).not.toHaveProperty("encryptedMeta");
+        expect(uploads[0]).not.toHaveProperty("metaNonce");
+      });
+
+      it("keeps the metadata in the listing for a client that does not ask without", async () => {
+        const app = createApp();
+        const { id, headers } = await createRequest(app);
+        fill(id, Math.floor(MAX_METADATA_PER_ANSWER / LARGE), LARGE);
+        const fits = await app.request(`/api/inbox/${id}`, { headers: headers.inbox });
+        expect(fits.status).toBe(200);
+        const { uploads } = (await fits.json()) as { uploads: { encryptedMeta: string }[] };
+        expect(fromBase64url(uploads[0]!.encryptedMeta).byteLength).toBe(LARGE);
+
+        fill(id, 1, LARGE);
+        const tooLarge = await app.request(`/api/inbox/${id}`, { headers: headers.inbox });
+        expect(tooLarge.status).toBe(413);
+        expect(((await tooLarge.json()) as { error: string }).error).toContain(
+          "Update the SkySend CLI",
+        );
+      });
+
+      it("answers the metadata in pages, in the order asked for", async () => {
+        const app = createApp();
+        const { id, headers } = await createRequest(app);
+        const ids = fill(id, 30, LARGE);
+        const res = await app.request(`/api/inbox/${id}/metadata?ids=${ids.join(",")}`, {
+          headers: headers.inbox,
+        });
+        expect(res.status).toBe(200);
+        const { uploads } = (await res.json()) as Page;
+        expect(uploads.map((upload) => upload.id)).toEqual(
+          ids.slice(0, Math.floor(MAX_METADATA_PER_ANSWER / LARGE)),
+        );
+        expect(fromBase64url(uploads[1]!.encryptedMeta!)).toEqual(new Uint8Array(LARGE).fill(1));
+        expect(fromBase64url(uploads[1]!.metaNonce!)).toEqual(new Uint8Array(12).fill(1));
+      });
+
+      it("answers null for an upload that is gone, unknown or of another request", async () => {
+        const app = createApp();
+        const { id, headers } = await createRequest(app);
+        const other = await createRequest(app);
+        const [mine, expired] = fill(id, 2, 40) as [string, string];
+        const [foreign] = fill(other.id, 1, 40) as [string];
+        dbCtx.db
+          .update(requestUploads)
+          .set({ expiresAt: new Date(Date.now() - 1000) })
+          .where(eq(requestUploads.id, expired))
+          .run();
+        const asked = [expired, foreign, crypto.randomUUID(), mine];
+        const res = await app.request(`/api/inbox/${id}/metadata?ids=${asked.join(",")}`, {
+          headers: headers.inbox,
+        });
+        const { uploads } = (await res.json()) as Page;
+        expect(uploads.map((upload) => upload.id)).toEqual(asked);
+        expect(uploads.map((upload) => upload.encryptedMeta !== null)).toEqual([
+          false,
+          false,
+          false,
+          true,
+        ]);
+      });
+
+      it("needs the inbox token and one to 50 upload IDs", async () => {
+        const app = createApp();
+        const { id, headers } = await createRequest(app);
+        const ids = (count: number) =>
+          Array.from({ length: count }, () => crypto.randomUUID()).join(",");
+        const status = async (query: string, init: Record<string, string> = headers.inbox) =>
+          (await app.request(`/api/inbox/${id}/metadata${query}`, { headers: init })).status;
+        expect(await status(`?ids=${ids(1)}`, {})).toBe(404);
+        expect(
+          await status(`?ids=${ids(1)}`, { "X-Inbox-Token": headers.upload["X-Upload-Token"] }),
+        ).toBe(404);
+        expect(await status(`?ids=${ids(50)}`)).toBe(200);
+        expect(await status(`?ids=${ids(51)}`)).toBe(400);
+        expect(await status("?ids=")).toBe(400);
+        expect(await status("")).toBe(400);
+        expect(await status("?ids=abc")).toBe(400);
+      });
     });
 
     it("keeps reading and managing apart", async () => {
