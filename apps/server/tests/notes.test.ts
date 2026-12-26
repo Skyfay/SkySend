@@ -24,6 +24,7 @@ vi.mock("../src/lib/config.js", () => ({
 import { getDb } from "../src/db/index.js";
 import { getConfig } from "../src/lib/config.js";
 import { createNoteRoute } from "../src/routes/note.js";
+import { createNoteQuota } from "../src/middleware/note-quota.js";
 import { createPasswordLockout } from "../src/lib/password-lockout.js";
 
 const mockLockout = createPasswordLockout(10, 60_000);
@@ -44,6 +45,9 @@ const DEFAULT_CONFIG = {
   FILE_UPLOAD_QUOTA_BYTES: 0,
   FILE_UPLOAD_QUOTA_WINDOW: 86400,
   NOTE_MAX_SIZE: 1024 ** 2,
+  NOTE_UPLOAD_QUOTA_BYTES: 0,
+  NOTE_UPLOAD_QUOTA_WINDOW: 86400,
+  NOTE_STORAGE_MAX_SIZE: 0,
   NOTE_EXPIRE_OPTIONS_SEC: [300, 3600, 86400, 604800],
   NOTE_DEFAULT_EXPIRE_SEC: 86400,
   NOTE_VIEW_OPTIONS: [0, 1, 2, 3, 5, 10, 20, 50, 100],
@@ -58,7 +62,7 @@ const DEFAULT_CONFIG = {
 
 function createApp() {
   const app = new Hono();
-  app.route("/api/note", createNoteRoute(mockLockout));
+  app.route("/api/note", createNoteRoute(mockLockout, createNoteQuota(getConfig())));
   return app;
 }
 
@@ -342,8 +346,8 @@ describe("note routes", () => {
     });
 
     it("should reject when FORCE_NOTE_PASSWORD is set and note has no password", async () => {
-      vi.mocked(getConfig).mockReturnValueOnce({ ...DEFAULT_CONFIG, FORCE_NOTE_PASSWORD: true });
       const app = createApp();
+      vi.mocked(getConfig).mockReturnValueOnce({ ...DEFAULT_CONFIG, FORCE_NOTE_PASSWORD: true });
       const res = await app.request("/api/note", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -635,7 +639,7 @@ describe("note routes", () => {
 
       const strictLockout = createPasswordLockout(3, 60_000);
       const app = new Hono();
-      app.route("/api/note", createNoteRoute(strictLockout));
+      app.route("/api/note", createNoteRoute(strictLockout, createNoteQuota(getConfig())));
 
       // 3 failed attempts with wrong tokens
       for (let i = 0; i < 3; i++) {
@@ -662,7 +666,7 @@ describe("note routes", () => {
       const authToken = fakeBase64urlToken();
       insertTestNote(dbCtx.db, { id: TEST_UUID, authToken });
       const app = new Hono();
-      app.route("/api/note", createNoteRoute(createPasswordLockout(3, 60_000)));
+      app.route("/api/note", createNoteRoute(createPasswordLockout(3, 60_000), createNoteQuota(getConfig())));
 
       // A page on another site can send text/plain without a CORS preflight.
       for (const path of ["view", "password"]) {
@@ -686,7 +690,7 @@ describe("note routes", () => {
     it("evaluates no more guesses than the lockout allows when view bodies are held back", async () => {
       insertTestNote(dbCtx.db, { id: TEST_UUID, hasPassword: true, maxViews: 0 });
       const app = new Hono();
-      app.route("/api/note", createNoteRoute(createPasswordLockout(3, 60_000)));
+      app.route("/api/note", createNoteRoute(createPasswordLockout(3, 60_000), createNoteQuota(getConfig())));
       for (const path of ["view", "password"]) {
         const statuses = await heldBackBodies(
           (body) =>
@@ -900,7 +904,7 @@ describe("note routes", () => {
 
       const strictLockout = createPasswordLockout(3, 60_000);
       const app = new Hono();
-      app.route("/api/note", createNoteRoute(strictLockout));
+      app.route("/api/note", createNoteRoute(strictLockout, createNoteQuota(getConfig())));
 
       // 3 failed attempts with wrong tokens
       for (let i = 0; i < 3; i++) {

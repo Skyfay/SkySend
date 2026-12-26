@@ -32,6 +32,7 @@ const api = createApiClient({ baseUrl: "" });
 export const {
   fetchConfig,
   fetchQuota,
+  fetchNoteQuota,
   fetchRequestLimit,
   fetchInfo,
   verifyPassword,

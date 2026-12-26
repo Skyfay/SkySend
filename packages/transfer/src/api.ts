@@ -58,6 +58,10 @@ const configResponseSchema = z.object({
   fileRequestDefaultDownloads: z.number().optional().default(0),
   // Note configuration
   noteMaxSize: z.number(),
+  // Missing on an older server, which has no limits for notes.
+  noteUploadQuotaBytes: z.number().optional().default(0),
+  noteUploadQuotaWindow: z.number().optional().default(0),
+  noteStorageLow: z.boolean().optional().default(false),
   noteExpireOptions: z.array(z.number()),
   noteDefaultExpire: z.number(),
   noteViewOptions: z.array(z.number()),
@@ -544,6 +548,11 @@ export function createApiClient(options: ApiClientOptions) {
 
     async fetchQuota(): Promise<QuotaStatus> {
       return handleResponse(await call("/api/quota"), quotaResponseSchema);
+    },
+
+    /** The quota for notes, which counts apart from the one for files. */
+    async fetchNoteQuota(): Promise<QuotaStatus> {
+      return handleResponse(await call("/api/quota/note"), quotaResponseSchema);
     },
 
     /** How many new file requests the caller has left today. */

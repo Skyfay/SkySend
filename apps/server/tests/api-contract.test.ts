@@ -23,6 +23,7 @@ vi.mock("../src/lib/config.js", async (importActual) => ({
 import { getDb } from "../src/db/index.js";
 import { getConfig, loadConfig } from "../src/lib/config.js";
 import { createConfigRoute } from "../src/routes/config.js";
+import { createNoteQuota } from "../src/middleware/note-quota.js";
 import { createUploadQuota } from "../src/middleware/quota.js";
 import { createUploadRoute } from "../src/routes/upload.js";
 import { createDeleteRoute } from "../src/routes/delete.js";
@@ -53,8 +54,10 @@ describe("the API as the shared client reads it", () => {
 
     const lockout = createPasswordLockout(10, 60_000);
     const storage = storageCtx.storage;
+    const noteQuota = createNoteQuota(getConfig());
     const app = new Hono();
-    app.route("/api/config", createConfigRoute({ quota: createUploadQuota(getConfig()) }));
+    app.get("/api/quota/note", (c) => c.json(noteQuota.getStatus(c)));
+    app.route("/api/config", createConfigRoute({ quota: createUploadQuota(getConfig()), noteQuota }));
     app.route(
       "/api/upload",
       createUploadRoute(storage, { chunkDir: join(storageCtx.tempDir, "chunks") }),
@@ -64,7 +67,7 @@ describe("the API as the shared client reads it", () => {
     app.route("/api/info", infoRoute);
     app.route("/api/password", createPasswordRoute(lockout));
     app.route("/api/download", createDownloadRoute(storage, lockout));
-    app.route("/api/note", createNoteRoute(lockout));
+    app.route("/api/note", createNoteRoute(lockout, noteQuota));
     api = createApiClient({
       baseUrl: "http://localhost",
       fetch: (input, init) => Promise.resolve(app.request(input as string, init)),
@@ -83,6 +86,12 @@ describe("the API as the shared client reads it", () => {
     expect(config.enabledServices).toEqual(["file", "note"]);
     expect(config.noteBlocks).toBe(true);
     expect(config.storageLow).toBe(false);
+    expect(config).toMatchObject({
+      noteUploadQuotaBytes: 0,
+      noteUploadQuotaWindow: 86400,
+      noteStorageLow: false,
+    });
+    expect(await api.fetchNoteQuota()).toMatchObject({ enabled: false, resetsAt: null });
   });
 
   it("reads every step of a chunked upload, its info and its download", async () => {

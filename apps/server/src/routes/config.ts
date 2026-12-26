@@ -1,13 +1,16 @@
 import { Hono } from "hono";
 import { getConfig, type Config } from "../lib/config.js";
+import type { NoteQuota } from "../middleware/note-quota.js";
 import type { createUploadQuota } from "../middleware/quota.js";
 
 export interface ConfigRouteOptions {
   /** The upload quota, which also knows how much room the storage limit has left. */
   quota?: Pick<ReturnType<typeof createUploadQuota>, "storageLow">;
+  /** The same for notes, which have a storage limit of their own. */
+  noteQuota?: Pick<NoteQuota, "storageLow">;
 }
 
-export function createConfigRoute({ quota }: ConfigRouteOptions = {}) {
+export function createConfigRoute({ quota, noteQuota }: ConfigRouteOptions = {}) {
   const configRoute = new Hono();
 
   /**
@@ -16,7 +19,12 @@ export function createConfigRoute({ quota }: ConfigRouteOptions = {}) {
    * No authentication required.
    */
   configRoute.get("/", (c) => {
-    return c.json(publicConfig(getConfig(), quota?.storageLow() ?? false));
+    return c.json(
+      publicConfig(getConfig(), {
+        storageLow: quota?.storageLow() ?? false,
+        noteStorageLow: noteQuota?.storageLow() ?? false,
+      }),
+    );
   });
 
   return configRoute;
@@ -26,7 +34,10 @@ export function createConfigRoute({ quota }: ConfigRouteOptions = {}) {
  * The public config the SPA and the CLI read. GET /api/config answers with it, and the SPA
  * fallback writes it into index.html, so the page starts with the instance's own branding.
  */
-export function publicConfig(config: Config, storageLow: boolean) {
+export function publicConfig(
+  config: Config,
+  { storageLow, noteStorageLow }: { storageLow: boolean; noteStorageLow: boolean },
+) {
   return {
     // Service toggles. Released CLI clients accept only "file" and "note" in this list and
     // refuse the whole config otherwise, so file requests get a field of their own.
@@ -53,6 +64,10 @@ export function publicConfig(config: Config, storageLow: boolean) {
     storageLow,
     // Note configuration
     noteMaxSize: config.NOTE_MAX_SIZE,
+    noteUploadQuotaBytes: config.NOTE_UPLOAD_QUOTA_BYTES,
+    noteUploadQuotaWindow: config.NOTE_UPLOAD_QUOTA_WINDOW,
+    // The same bit for NOTE_STORAGE_MAX_SIZE and a note of noteMaxSize.
+    noteStorageLow,
     noteExpireOptions: config.NOTE_EXPIRE_OPTIONS_SEC,
     noteDefaultExpire: config.NOTE_DEFAULT_EXPIRE_SEC,
     noteViewOptions: config.NOTE_VIEW_OPTIONS,
