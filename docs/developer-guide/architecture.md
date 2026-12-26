@@ -342,6 +342,7 @@ apps/web/src/
     pl.json             # Polish translations
     pt-BR.json          # Brazilian Portuguese translations
     zh.json             # Chinese translations
+    zh-TW.json          # Traditional Chinese translations
     ja.json             # Japanese translations
     ru.json             # Russian translations
     uk.json             # Ukrainian translations
