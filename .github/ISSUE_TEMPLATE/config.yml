@@ -3,3 +3,6 @@ contact_links:
   - name: Docs / Documentation
     url: https://docs.skysend.app
     about: Check the documentation before opening an issue
+  - name: Report a security vulnerability
+    url: https://github.com/Skyfay/SkySend/security/advisories/new
+    about: Report it privately, never in a public issue. See SECURITY.md
