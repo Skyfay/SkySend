@@ -56,6 +56,26 @@ describe("config", () => {
   });
 
   describe("custom values", () => {
+    it("parses the OIDC email allowlist once and normalizes addresses", async () => {
+      process.env.OIDC_ALLOWED_EMAILS = " Alice@Example.com, ,BOB@example.com ";
+      const config = await loadFreshConfig();
+      expect(config.OIDC_ALLOWED_EMAILS).toEqual(["alice@example.com", "bob@example.com"]);
+    });
+
+    it("accepts supported OIDC authorization prompts", async () => {
+      for (const prompt of ["login", "consent", "select_account"]) {
+        process.env.OIDC_AUTHORIZATION_PROMPT = prompt;
+        const config = await loadFreshConfig();
+        expect(config.OIDC_AUTHORIZATION_PROMPT).toBe(prompt);
+        vi.resetModules();
+      }
+    });
+
+    it("rejects unsupported OIDC authorization prompts", async () => {
+      process.env.OIDC_AUTHORIZATION_PROMPT = "none";
+      await expect(loadFreshConfig()).rejects.toThrow();
+    });
+
     it("should parse PORT", async () => {
       process.env.PORT = "8080";
       const config = await loadFreshConfig();

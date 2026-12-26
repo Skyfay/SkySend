@@ -262,6 +262,8 @@ When `OIDC_ISSUER`, `OIDC_CLIENT_ID`, and `OIDC_CLIENT_SECRET` are all set, OIDC
 | `OIDC_PROTECT_REQUESTS` | ❌ | inherited | Require login to create file requests. Unset, it is `true` while `OIDC_PROTECT_FILES` or `OIDC_PROTECT_NOTES` is, so an instance that keeps either behind the login keeps requests there too. Set it to protect requests apart from files and notes. Uploading into a request and opening its inbox never need a login, the links are enough. |
 | `OIDC_REDIRECT_URI` | ❌ | `{BASE_URL}/auth/callback` | Override the OAuth2 redirect/callback URI. Only needed if SkySend is served under a sub-path or behind a proxy that changes the origin. |
 | `OIDC_SCOPES` | ❌ | `openid profile email` | Space-separated list of OIDC scopes to request. |
+| `OIDC_ALLOWED_EMAILS` | ❌ | empty | Comma-separated email allowlist for sign-in. When set, the provider must return `email_verified: true` (boolean), or login is rejected. Removing an address also blocks its existing sessions on protected routes. |
+| `OIDC_AUTHORIZATION_PROMPT` | ❌ | - | Optional OIDC `prompt`: `login`, `consent`, or `select_account`. The latter lets Google users choose an account at each sign-in. |
 | `OIDC_SESSION_DURATION` | ❌ | `86400` | Session cookie lifetime in seconds (default: 24 hours). |
 
 > ⚠️ The three variables marked ⚠️ (`OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`) must all be set together. Setting any one of them without the others will cause SkySend to refuse to start.

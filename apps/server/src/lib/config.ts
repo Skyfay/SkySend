@@ -532,6 +532,13 @@ const configSchema = z.object({
   /** Space-separated scopes. Defaults to "openid profile email". */
   OIDC_SCOPES: z.string().default("openid profile email"),
 
+  /** Comma-separated verified email addresses permitted to sign in. Empty allows all. */
+  OIDC_ALLOWED_EMAILS: z.string().default("").transform((value) =>
+    value.split(",").map((email) => email.trim().toLowerCase()).filter(Boolean)),
+
+  /** Optional OIDC authorization prompt, e.g. select_account for Google. */
+  OIDC_AUTHORIZATION_PROMPT: z.enum(["login", "consent", "select_account"]).optional(),
+
   /** Protect file uploads behind OIDC when active. Default: true. */
   OIDC_PROTECT_FILES: z
     .string()
