@@ -635,7 +635,10 @@
       "pair.problems.too_long.text",
       "pair.sending",
       "pair.sendingText",
-      "pair.copyCode"
+      "pair.copyCode",
+      "note.storageLow",
+      "errors.noteStorageFull",
+      "quota.noteTooLarge"
     ],
     "_contributorNote": "このファイルはAIによる初期翻訳です。日本語として自然になるよう確認しています。修正は歓迎します。"
   },
@@ -686,6 +689,7 @@
     "unlimited": "無制限",
     "creating": "暗号化中...",
     "tooLarge": "メモのサイズが上限（{{size}}）を超えています",
+    "storageLow": "このサーバーではメモ用のストレージの空き容量が少なくなっています。現在、{{size}} 未満でも大きなメモは拒否される場合があります。",
     "plainText": "プレーンテキスト",
     "edit": "編集",
     "preview": "プレビュー",
@@ -850,6 +854,7 @@
     "remaining": "残り {{size}}",
     "exceeded": "アップロード容量の上限を超えました",
     "fileTooLarge": "ファイルが残り容量（{{remaining}}）を超えています",
+    "noteTooLarge": "メモが残り容量（{{remaining}}）を超えています",
     "resetsIn": "{{time}} 後にリセット"
   },
   "colorScheme": {
@@ -949,6 +954,7 @@
     "originNotAllowed": "サーバーがこのオリジンをブロックしました",
     "s3CorsError": "S3 CORSが設定されていません",
     "storageFull": "このサーバーには現在、このアップロードに必要な空きストレージがありません。しばらくしてからもう一度お試しください。",
+    "noteStorageFull": "このサーバーには現在、このメモに必要な空きストレージがありません。メモの内容は残っています。しばらくしてからもう一度お試しください。",
     "linkRewritten": "リンクが転送中に変更されました",
     "linkRewrittenDesc": "メールセキュリティフィルターがこのリンクを書き換えたため、復号キーがサーバーから見える状態になりました。内容が機密の場合は、受け取り次第、送信者に削除を依頼してください。",
     "linkRewrittenInboxDesc": "メールのセキュリティフィルターがこのリンクを書き換えたため、この受信箱の鍵がサーバーから見える状態でした。必要なものをダウンロードしてから、リクエストを削除してください。",

@@ -17,7 +17,7 @@ import type { MessageKey, Translator } from "@/i18n/translate";
 const COUNTERS: { value: string; unit?: MessageKey; label: MessageKey }[] = [
   { value: "256", unit: "counters.bitsUnit", label: "counters.bits" },
   { value: "0", label: "counters.accounts" },
-  { value: "13", label: "counters.languages" },
+  { value: "16", label: "counters.languages" },
   { value: "1", label: "counters.container" },
 ];
 

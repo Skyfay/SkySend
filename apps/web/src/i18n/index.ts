@@ -13,6 +13,7 @@ import it from "./it.json";
 import pl from "./pl.json";
 import ptBR from "./pt-BR.json";
 import zh from "./zh.json";
+import zhTW from "./zh-TW.json";
 import ja from "./ja.json";
 import ru from "./ru.json";
 import uk from "./uk.json";
@@ -55,6 +56,7 @@ i18n
       pl: { translation: pl },
       "pt-BR": { translation: ptBR },
       zh: { translation: zh },
+      "zh-TW": { translation: zhTW },
       ja: { translation: ja },
       ru: { translation: ru },
       uk: { translation: uk },

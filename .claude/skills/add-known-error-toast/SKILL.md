@@ -1,6 +1,6 @@
 ---
 name: add-known-error-toast
-description: Add a new known error pattern to showKnownErrorToast() in the SkySend web app, with its troubleshooting docs section, i18n keys, detector, and changelog entry. Use when a raw error message should surface as an enriched toast with Copy and Docs buttons, or when the user types /add-known-error-toast.
+description: Add a new known error pattern to showKnownErrorToast() in the SkySend web app, with its troubleshooting docs section, i18n keys, detector, and the title of its pull request. Use when a raw error message should surface as an enriched toast with Copy and Docs buttons, or when the user types /add-known-error-toast.
 ---
 
 # Add a known error toast
@@ -37,7 +37,7 @@ Add the key inside the `"errors"` object of `apps/web/src/i18n/en.json` and `de.
 }
 ```
 
-Then add an AI translation to the other 13 locales: `es`, `fi`, `fr`, `it`, `ja`, `nb`, `nl`, `pl`, `pt-BR`, `ru`, `sv`, `uk`, `zh`.
+Then add an AI translation to the other 14 locales: `es`, `fi`, `fr`, `it`, `ja`, `nb`, `nl`, `pl`, `pt-BR`, `ru`, `sv`, `uk`, `zh`, `zh-TW`.
 
 Check each file's `__meta` block. A file with `"aiGenerated": true` needs no extra bookkeeping. A file with `"aiGeneratedKeys": [...]` needs the new dot-notation key appended to that array.
 
@@ -89,14 +89,12 @@ Add a row to the known error patterns table under `## showKnownErrorToast()`:
 | `your match string` | `errors.yourNewKey` | [Troubleshooting - Your Title](https://docs.skysend.app/user-guide/troubleshooting#your-anchor) |
 ```
 
-## Step 5 - Changelog
+## Step 5 - Pull request title
 
-File: the fragment of the branch, `changelog/unreleased/<branch>.md` with `/` replaced by `-`. Never `docs/changelog.md`, the release writes that. Create the file if the branch has none yet, see [changelog/unreleased/README.md](../../../changelog/unreleased/README.md).
-
-One line under `### 🎨 Improvements`, describing what the user now sees. Do not name the detector function - entries before v2.11 did, the current style does not.
+There is no changelog file. The title of the pull request is its line in the release notes, with the label `changelog: improvement` (see the root CLAUDE.md). Describe what the user now sees, without the detector function:
 
 ```md
-- **web**: [What triggers the error] now shows a clear message with a link to the fix.
+web: Show a clear message with a link to the fix when [what triggers the error]
 ```
 
 ## Step 6 - Verify

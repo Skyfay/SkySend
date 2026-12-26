@@ -162,6 +162,8 @@ The body is checked before the session ends, so a broken body can be sent again.
 
 Needs `X-Inbox-Token`. Never counts as a download.
 
+With `?metadata=omit` the uploads come without `encryptedMeta` and `metaNonce`, which the [metadata route](#get-api-inbox-id-metadata) answers in pages. The web app and the CLI after 3.5.0 use it. Without the parameter both fields are part of the listing, as shown here, and an inbox whose metadata is over 1.5 MB answers `413`.
+
 ```json
 {
   "vault": "...",
@@ -195,6 +197,26 @@ Needs `X-Inbox-Token`. Never counts as a download.
 ```
 
 `usedUploads` and `usedBytes` count the uploads that finished, deleted ones included, because a deleted upload keeps its slot. `maxSize` is the most bytes one upload may have. `uploads` holds only the ones that can still be downloaded.
+
+## GET /api/inbox/:id/metadata
+
+Needs `X-Inbox-Token`. `?ids=` names 1 to 50 uploads, separated by commas. The uploads come in the order asked for.
+
+```json
+{
+  "uploads": [
+    { "id": "<upload uuid>", "encryptedMeta": "...", "metaNonce": "..." },
+    { "id": "<upload uuid>", "encryptedMeta": null, "metaNonce": null }
+  ]
+}
+```
+
+One answer carries at most 1.5 MB of metadata before encoding and always at least one upload, so it may end before the last ID. Ask again for the ones that are missing. An upload that can no longer be downloaded, or that is not in this request, comes with `null`.
+
+| Status | Meaning |
+| --- | --- |
+| `400` | `ids` is missing, names more than 50 uploads or holds something else than upload IDs |
+| `404` | Unknown request or wrong token |
 
 ## GET /api/inbox/:id/file/:uid
 

@@ -41,7 +41,7 @@ export async function checkUnseenUploads(now = Date.now()): Promise<void> {
     for (const request of open.slice(0, UNSEEN_MAX_PER_ROUND)) {
       try {
         const access = await openInboxLink(request.inboxFragment);
-        const inbox = await api.fetchInbox(request.id, access.inboxToken);
+        const inbox = await api.listInbox(request.id, access.inboxToken);
         setUnseen(request.id, countUnseen(request, inbox));
       } catch {
         // Waits for the next round. The list of requests in My Links shows what went wrong.

@@ -57,7 +57,7 @@ Inspired by [timvisee/send](https://github.com/timvisee/send), the community for
 - **A CLI for the terminal** - upload, download and notes with the same encryption, plus an interactive TUI
 - **Device pairing** - hand a share link to your phone or another computer by typing a short code, end-to-end encrypted and confirmed on the sending device
 - **No accounts** - My Links lives in the browser, and optional OIDC sign-in limits who may share
-- **Runs anywhere** - local storage or any S3-compatible bucket, 15 languages and three themes
+- **Runs anywhere** - local storage or any S3-compatible bucket, 16 languages and three themes
 
 ## 🔒 Security Design
 

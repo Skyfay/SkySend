@@ -199,6 +199,7 @@ POST /api/request  ------>    vault, tokens, title
                                        <------  init / chunk / finalize
                                                 (ciphertext, sealed secret, metadata)
 GET /api/inbox/:id ------>    vault + uploads
+GET /api/inbox/:id/metadata   encrypted file names
 GET /api/inbox/:id/file/:uid  ciphertext
 ```
 
@@ -342,6 +343,7 @@ apps/web/src/
     pl.json             # Polish translations
     pt-BR.json          # Brazilian Portuguese translations
     zh.json             # Chinese translations
+    zh-TW.json          # Traditional Chinese translations
     ja.json             # Japanese translations
     ru.json             # Russian translations
     uk.json             # Ukrainian translations

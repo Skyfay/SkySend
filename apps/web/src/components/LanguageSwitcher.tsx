@@ -29,6 +29,7 @@ const languages = [
   { code: "sv", name: "Svenska", flag: "se" },
   { code: "uk", name: "Українська", flag: "ua" },
   { code: "zh", name: "简体中文", flag: "cn" },
+  { code: "zh-TW", name: "繁體中文", flag: "tw" },
   { code: "ja", name: "日本語", flag: "jp" },
 ] as const;
 

@@ -102,7 +102,7 @@ Open `{your-issuer}/.well-known/openid-configuration` in a browser. If you get a
 
 ## Local Testing Without HTTPS
 
-If you are using a `localhost` issuer without HTTPS, set `OIDC_ALLOW_INSECURE_ISSUER` to `true`. This variable is only for testing; issuers in production should use HTTPS.
+If you are using a `localhost` issuer without HTTPS, set `OIDC_ALLOW_INSECURE_ISSUER` to `true`. This variable is only for testing, issuers in production should use HTTPS.
 
 ```yaml
 environment:

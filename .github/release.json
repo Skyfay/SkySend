@@ -1,0 +1,28 @@
+{
+  "$comment": "The release flow of SkySend: Skyfay Workflows' shared defaults (https://github.com/Skyfay/Workflows, release-tool/defaults.json) plus what is listed here. Every title starts with a scope (`web: Show ...`); `scopes` appear in the notes in this order. The shared internal scopes (ci, tests, release, repo, refactor) go only with `changelog: internal`, the scope deps only with `changelog: dependencies`.",
+  "scopes": [
+    {"id": "web", "description": "the web app: uploads, notes, downloads, the share and admin pages"},
+    {"id": "server", "description": "the server: API, storage, limits, sign-in and its configuration"},
+    {"id": "cli", "description": "the skysend command line client and the admin CLI"},
+    {"id": "crypto", "description": "encryption, key derivation and the transfer format"},
+    {"id": "self-hosting", "description": "Docker image, deploy, reverse proxies and operator settings"},
+    {"id": "docs", "description": "documentation site"},
+    {"id": "website", "description": "skysend.app website"}
+  ],
+  "maintainers": ["Skyfay"],
+  "titleExample": "web: Show the remaining downloads of a share",
+  "versionFiles": [
+    "package.json",
+    "apps/server/package.json",
+    "apps/web/package.json",
+    "apps/cli/package.json",
+    "apps/client/package.json",
+    "packages/crypto/package.json",
+    "packages/note-format/package.json",
+    "packages/transfer/package.json",
+    "docs/package.json",
+    {"path": "apps/client/src/version.ts", "pattern": "APP_VERSION = \"([^\"]+)\""}
+  ],
+  "prerelease": true,
+  "docker": {"images": ["skyfay/skysend"], "platforms": ["linux/amd64", "linux/arm64"]}
+}

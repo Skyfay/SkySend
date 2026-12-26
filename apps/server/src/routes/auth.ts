@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import { getCookie } from "hono/cookie";
 import {
@@ -27,11 +28,18 @@ import { describeError } from "../lib/log-error.js";
 import { requireJson } from "../middleware/require-json.js";
 import { describeCliLogin, holdCliLogin, settleCliLogin } from "../lib/cli-login.js";
 import { revokeSession } from "../lib/session-revocation.js";
+import { isEmailAllowed, isVerifiedEmailAllowed } from "../auth/allowlist.js";
 
 /** The body of the two requests of the page that allows a CLI login. */
 const cliLoginBodySchema = z.object({
   code: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
   allow: z.boolean().optional(),
+});
+
+/** That body is a code of 43 characters and a boolean, so 1 KiB is plenty. */
+const cliLoginBodyLimit = bodyLimit({
+  maxSize: 1024,
+  onError: (c) => c.json({ error: "Request body too large" }, 413),
 });
 
 /**
@@ -150,6 +158,7 @@ export function createAuthRoute(config: Config, adapter: OidcAdapterProfile): Ho
       nonce: pkce.nonce,
       code_challenge: pkce.codeChallenge,
       code_challenge_method: "S256",
+      ...(config.OIDC_AUTHORIZATION_PROMPT ? { prompt: config.OIDC_AUTHORIZATION_PROMPT } : {}),
     });
 
     const pkceToken = await createPkceJwt(pkce, config.OIDC_SESSION_SECRET!);
@@ -203,6 +212,10 @@ export function createAuthRoute(config: Config, adapter: OidcAdapterProfile): Ho
     }
 
     const user = adapter.extractUser(claims as Record<string, unknown>);
+    if (!isVerifiedEmailAllowed(config, user, claims as Record<string, unknown>)) {
+      c.header("Set-Cookie", `${PKCE_COOKIE}=; ${clearCookieOptions()}`, { append: true });
+      return c.json({ error: "Email address is not authorized or verified" }, 403);
+    }
     const sessionJwt = await createSessionJwt(user, config.OIDC_SESSION_SECRET!, config.OIDC_SESSION_DURATION);
 
     c.header("Set-Cookie", `${PKCE_COOKIE}=; ${clearCookieOptions()}`, { append: true });
@@ -252,14 +265,14 @@ export function createAuthRoute(config: Config, adapter: OidcAdapterProfile): Ho
 
   // ── CLI login, allowed on a page of the instance ─────
 
-  app.post("/cli/describe", requireJson, async (c) => {
+  app.post("/cli/describe", requireJson, cliLoginBodyLimit, async (c) => {
     const body = cliLoginBodySchema.safeParse(await c.req.json().catch(() => null));
     const login = body.success ? describeCliLogin(body.data.code) : null;
     if (!login) return c.json({ error: "Login request expired or already used" }, 404);
     return c.json(login, 200);
   });
 
-  app.post("/cli/confirm", requireJson, async (c) => {
+  app.post("/cli/confirm", requireJson, cliLoginBodyLimit, async (c) => {
     const body = cliLoginBodySchema.safeParse(await c.req.json().catch(() => null));
     if (!body.success || body.data.allow === undefined) {
       return c.json({ error: "Invalid request" }, 400);
@@ -281,6 +294,9 @@ export function createAuthRoute(config: Config, adapter: OidcAdapterProfile): Ho
     const user = await verifySessionJwt(token, config.OIDC_SESSION_SECRET!);
     if (!user) {
       return c.json({ error: "Session expired or invalid" }, 401);
+    }
+    if (!isEmailAllowed(config, user)) {
+      return c.json({ error: "Email address is not authorized" }, 403);
     }
     return c.json(user, 200);
   });

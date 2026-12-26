@@ -48,6 +48,7 @@ function makeConfig(overrides: Partial<Config> = {}): Config {
     OIDC_SESSION_SECRET: SECRET,
     OIDC_SESSION_DURATION: 3600,
     OIDC_SCOPES: "openid profile email",
+    OIDC_ALLOWED_EMAILS: [],
     OIDC_REDIRECT_URI: undefined,
     ...overrides,
   } as unknown as Config;
@@ -100,6 +101,15 @@ describe("GET /auth/session", () => {
       headers: { Cookie: `skysend-auth=${token}` },
     });
     expect(res.status).toBe(401);
+  });
+
+  it("returns 403 when a session email is no longer allowed", async () => {
+    const app = buildApp(makeConfig({ OIDC_ALLOWED_EMAILS: ["other@example.com"] }));
+    const token = await createSessionJwt(TEST_USER, SECRET, 3600);
+    const res = await app.request("/auth/session", {
+      headers: { Cookie: `skysend-auth=${token}` },
+    });
+    expect(res.status).toBe(403);
   });
 });
 
@@ -166,6 +176,15 @@ describe("GET /auth/logout", () => {
 // ── GET /auth/login ───────────────────────────────────────────────────────────
 
 describe("GET /auth/login", () => {
+  it("passes a configured account chooser prompt to the provider", async () => {
+    const { buildAuthorizationUrl } = await import("openid-client");
+    await buildApp(makeConfig({ OIDC_AUTHORIZATION_PROMPT: "select_account" })).request("/auth/login");
+    expect(vi.mocked(buildAuthorizationUrl)).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ prompt: "select_account" }),
+    );
+  });
+
   it("redirects to the OIDC provider authorization URL", async () => {
     const app = buildApp();
     const res = await app.request("/auth/login");
@@ -285,6 +304,51 @@ describe("GET /auth/login", () => {
 describe("GET /auth/callback", () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it("rejects an unverified allowlisted email and clears the PKCE cookie", async () => {
+    const { authorizationCodeGrant } = await import("openid-client");
+    vi.mocked(authorizationCodeGrant).mockResolvedValueOnce({
+      claims: () => ({ ...TEST_USER, email_verified: false }),
+    } as ReturnType<typeof authorizationCodeGrant> extends Promise<infer T> ? T : never);
+    const pkce = await createPkceState();
+    const token = await createPkceJwt(pkce, SECRET);
+    const app = buildApp(makeConfig({ OIDC_ALLOWED_EMAILS: [TEST_USER.email] }));
+    const res = await app.request(`/auth/callback?code=fake&state=${pkce.state}`, {
+      headers: { Cookie: `skysend-pkce=${token}` },
+    });
+    expect(res.status).toBe(403);
+    expect(res.headers.get("Set-Cookie")).toContain("skysend-pkce=");
+    expect(res.headers.get("Set-Cookie")).toContain("Max-Age=0");
+    expect(res.headers.get("Set-Cookie") ?? "").not.toContain("skysend-auth=");
+  });
+
+  it("allows an unverified email when no allowlist is configured", async () => {
+    const { authorizationCodeGrant } = await import("openid-client");
+    vi.mocked(authorizationCodeGrant).mockResolvedValueOnce({
+      claims: () => ({ ...TEST_USER, email_verified: false }),
+    } as ReturnType<typeof authorizationCodeGrant> extends Promise<infer T> ? T : never);
+    const pkce = await createPkceState();
+    const token = await createPkceJwt(pkce, SECRET);
+    const res = await buildApp().request(`/auth/callback?code=fake&state=${pkce.state}`, {
+      headers: { Cookie: `skysend-pkce=${token}` },
+    });
+    expect(res.status).toBe(302);
+    expect(res.headers.get("Set-Cookie")).toContain("skysend-auth=");
+  });
+
+  it("allows a verified email on the allowlist", async () => {
+    const { authorizationCodeGrant } = await import("openid-client");
+    vi.mocked(authorizationCodeGrant).mockResolvedValueOnce({
+      claims: () => ({ ...TEST_USER, email_verified: true }),
+    } as ReturnType<typeof authorizationCodeGrant> extends Promise<infer T> ? T : never);
+    const pkce = await createPkceState();
+    const token = await createPkceJwt(pkce, SECRET);
+    const app = buildApp(makeConfig({ OIDC_ALLOWED_EMAILS: [TEST_USER.email] }));
+    const res = await app.request(`/auth/callback?code=fake&state=${pkce.state}`, {
+      headers: { Cookie: `skysend-pkce=${token}` },
+    });
+    expect(res.status).toBe(302);
+  });
+
   it("returns 400 when the PKCE cookie is missing", async () => {
     const app = buildApp();
     const res = await app.request("/auth/callback?code=abc&state=mock-state");
@@ -382,6 +446,18 @@ describe("GET /auth/callback", () => {
 
     // Once only.
     expect((await post("confirm", { code, allow: true })).status).toBe(404);
+  });
+
+  it("refuses a body on the CLI login routes that is larger than any valid one", async () => {
+    const app = buildApp();
+    for (const path of ["describe", "confirm"]) {
+      const res = await app.request(`/auth/cli/${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: "a".repeat(2048), allow: true }),
+      });
+      expect(res.status, path).toBe(413);
+    }
   });
 
   it("drops a CLI login the user refused", async () => {

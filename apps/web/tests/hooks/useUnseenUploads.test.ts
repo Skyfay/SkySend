@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 
 vi.mock("../../src/lib/api.js", () => ({
-  fetchInbox: vi.fn(),
+  listInbox: vi.fn(),
   ApiError: class ApiError extends Error {
     constructor(
       public status: number,
@@ -110,10 +110,10 @@ describe("checkUnseenUploads", () => {
       stored("b", { hasPassword: true }),
       stored("c", { closesAt: new Date(NOW - 2 * DAY).toISOString() }),
     ]);
-    vi.mocked(api.fetchInbox).mockResolvedValueOnce(inbox("x", "y"));
+    vi.mocked(api.listInbox).mockResolvedValueOnce(inbox("x", "y"));
     await checkUnseenUploads(NOW);
-    expect(api.fetchInbox).toHaveBeenCalledTimes(1);
-    expect(api.fetchInbox).toHaveBeenCalledWith("a", "token-inbox-a");
+    expect(api.listInbox).toHaveBeenCalledTimes(1);
+    expect(api.listInbox).toHaveBeenCalledWith("a", "token-inbox-a");
     expect(unseenFor("a")).toBe(1);
     expect(unseenTotal()).toBe(1);
   });
@@ -122,7 +122,7 @@ describe("checkUnseenUploads", () => {
     vi.mocked(getAllRequests).mockResolvedValueOnce([
       stored("a", { closesAt: new Date(NOW - DAY / 2).toISOString() }),
     ]);
-    vi.mocked(api.fetchInbox).mockResolvedValueOnce(inbox("x"));
+    vi.mocked(api.listInbox).mockResolvedValueOnce(inbox("x"));
     await checkUnseenUploads(NOW);
     expect(unseenFor("a")).toBe(1);
   });
@@ -131,7 +131,7 @@ describe("checkUnseenUploads", () => {
     setUnseen("a", 2);
     setUnseen("b", 1);
     vi.mocked(getAllRequests).mockResolvedValueOnce([stored("a"), stored("b")]);
-    vi.mocked(api.fetchInbox)
+    vi.mocked(api.listInbox)
       .mockRejectedValueOnce(new api.ApiError(404, "Not Found"))
       .mockRejectedValueOnce(new api.ApiError(500, "Internal server error"));
     await checkUnseenUploads(NOW);
@@ -143,10 +143,10 @@ describe("checkUnseenUploads", () => {
   it("checks only the newest requests in one round", async () => {
     const many = Array.from({ length: UNSEEN_MAX_PER_ROUND + 5 }, (_, i) => stored(`r${i}`));
     vi.mocked(getAllRequests).mockResolvedValueOnce(many);
-    vi.mocked(api.fetchInbox).mockResolvedValue(inbox());
+    vi.mocked(api.listInbox).mockResolvedValue(inbox());
     await checkUnseenUploads(NOW);
-    expect(api.fetchInbox).toHaveBeenCalledTimes(UNSEEN_MAX_PER_ROUND);
-    expect(api.fetchInbox).toHaveBeenLastCalledWith(
+    expect(api.listInbox).toHaveBeenCalledTimes(UNSEEN_MAX_PER_ROUND);
+    expect(api.listInbox).toHaveBeenLastCalledWith(
       `r${UNSEEN_MAX_PER_ROUND - 1}`,
       `token-inbox-r${UNSEEN_MAX_PER_ROUND - 1}`,
     );
@@ -161,9 +161,9 @@ describe("checkUnseenUploads", () => {
 
   it("runs one check at a time", async () => {
     vi.mocked(getAllRequests).mockResolvedValue([stored("a")]);
-    vi.mocked(api.fetchInbox).mockResolvedValue(inbox());
+    vi.mocked(api.listInbox).mockResolvedValue(inbox());
     await Promise.all([checkUnseenUploads(NOW), checkUnseenUploads(NOW)]);
-    expect(api.fetchInbox).toHaveBeenCalledTimes(1);
+    expect(api.listInbox).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -171,23 +171,23 @@ describe("useUnseenUploads", () => {
   it("checks at once, then every few minutes, but not while the page is hidden", async () => {
     vi.useFakeTimers({ now: NOW });
     vi.mocked(getAllRequests).mockResolvedValue([stored("a")]);
-    vi.mocked(api.fetchInbox).mockResolvedValue(inbox("x"));
+    vi.mocked(api.listInbox).mockResolvedValue(inbox("x"));
     const { result, unmount } = renderHook(() => useUnseenUploads(true));
     await vi.advanceTimersByTimeAsync(0);
-    expect(api.fetchInbox).toHaveBeenCalledTimes(1);
+    expect(api.listInbox).toHaveBeenCalledTimes(1);
     expect(result.current).toBe(1);
 
     await vi.advanceTimersByTimeAsync(UNSEEN_POLL_MS);
-    expect(api.fetchInbox).toHaveBeenCalledTimes(2);
+    expect(api.listInbox).toHaveBeenCalledTimes(2);
 
     setVisibility("hidden");
     await vi.advanceTimersByTimeAsync(UNSEEN_POLL_MS);
-    expect(api.fetchInbox).toHaveBeenCalledTimes(2);
+    expect(api.listInbox).toHaveBeenCalledTimes(2);
 
     setVisibility("visible");
     document.dispatchEvent(new Event("visibilitychange"));
     await vi.advanceTimersByTimeAsync(0);
-    expect(api.fetchInbox).toHaveBeenCalledTimes(3);
+    expect(api.listInbox).toHaveBeenCalledTimes(3);
     unmount();
   });
 

@@ -1,6 +1,7 @@
 # ─── Validate ────────────────────────────────────────────────
 # Lint, type checking, unit tests, the end-to-end tests in Chromium, Firefox and
-# WebKit and the builds of the docs and the website run in parallel.
+# WebKit and the builds of the docs and the website run in parallel, and All
+# Checks sums them up.
 # A quality gate on every pull request into main or dev, and called by the
 # release workflow on tags. It can also be started by hand. The Docker image
 # and the CLI binaries of a pull request are built by pr-build.yml.
@@ -23,8 +24,13 @@ permissions:
   contents: read
 
 jobs:
+  # Every job with the `if:` on skyfay/release-next skips the release preparation pull request of
+  # the release bot, which only sets the version and the preview. A skipped job
+  # counts as passed. A push by anyone else to that branch runs everything, and the release pull
+  # request into main checks it all again.
   lint:
     name: Lint
+    if: ${{ !(github.head_ref == 'skyfay/release-next' && github.actor == 'skyfay-secretary[bot]') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -41,6 +47,7 @@ jobs:
 
   type-check:
     name: Type Check
+    if: ${{ !(github.head_ref == 'skyfay/release-next' && github.actor == 'skyfay-secretary[bot]') }}
     runs-on: ubuntu-latest
     env:
       NODE_OPTIONS: "--max-old-space-size=4096"
@@ -59,6 +66,7 @@ jobs:
 
   test:
     name: Unit Tests
+    if: ${{ !(github.head_ref == 'skyfay/release-next' && github.actor == 'skyfay-secretary[bot]') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -116,6 +124,7 @@ jobs:
   # takes the last two commits only and no permission beyond reading the code.
   changes:
     name: Changes
+    if: ${{ !(github.head_ref == 'skyfay/release-next' && github.actor == 'skyfay-secretary[bot]') }}
     runs-on: ubuntu-latest
     outputs:
       e2e: ${{ steps.check.outputs.e2e }}
@@ -260,6 +269,7 @@ jobs:
 
   docs-build:
     name: Docs Build
+    if: ${{ !(github.head_ref == 'skyfay/release-next' && github.actor == 'skyfay-secretary[bot]') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -278,6 +288,7 @@ jobs:
 
   website-build:
     name: Website Build
+    if: ${{ !(github.head_ref == 'skyfay/release-next' && github.actor == 'skyfay-secretary[bot]') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -291,3 +302,21 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @skysend/website build
+
+  # The one check the rulesets require: red when a job above failed or was cancelled. Jobs the
+  # Changes job skipped (the end-to-end tests) count as passed, since a skipped matrix job shows up
+  # under its unresolved name and could never be required itself.
+  all-checks:
+    name: All Checks
+    needs: [lint, type-check, test, changes, e2e, e2e-large, docs-build, website-build]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Results
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results of the jobs: $RESULTS"
+          case " $RESULTS " in
+            *" failure "*|*" cancelled "*) exit 1 ;;
+          esac

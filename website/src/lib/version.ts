@@ -6,7 +6,7 @@ const RootPackageSchema = z.object({ version: z.string().regex(/^\d+\.\d+\.\d+$/
 
 /**
  * The version of the release, read at build time from the package.json at the
- * root of the monorepo, which `pnpm version:bump` keeps current. Null when the
+ * root of the monorepo, which the release keeps current. Null when the
  * build runs without the rest of the repository.
  */
 export function getReleaseVersion(): string | null {

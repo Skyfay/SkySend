@@ -226,6 +226,33 @@ All file-related variables have been renamed with a `FILE_` prefix (e.g. `MAX_FI
 | Default | `1MB` |
 | Description | Maximum plaintext note size before encryption. Supports: `B`, `KB`, `MB`, `GB` |
 
+### NOTE_UPLOAD_QUOTA_BYTES
+
+| Property | Value |
+| --- | --- |
+| Required | No |
+| Type | Integer (bytes) or byte size string |
+| Default | `0` (disabled) |
+| Description | Maximum volume of notes per user per window, counted apart from files. Counts the ciphertext, at least 1 KB per note. `0` disables the quota |
+
+### NOTE_UPLOAD_QUOTA_WINDOW
+
+| Property | Value |
+| --- | --- |
+| Required | No |
+| Type | Integer (seconds) |
+| Default | `86400` |
+| Description | Quota time window for the note quota |
+
+### NOTE_STORAGE_MAX_SIZE
+
+| Property | Value |
+| --- | --- |
+| Required | No |
+| Type | Integer (bytes) or byte size string |
+| Default | `10GB` |
+| Description | Most bytes all notes together may take in the database, 1 KB per note for its row included. A note that does not fit is refused with `507`. `/api/config` reports only `noteStorageLow`. `0` disables the limit |
+
 ### NOTE_EXPIRE_OPTIONS_SEC
 
 | Property | Value |

@@ -42,9 +42,15 @@ When the quota is used up, the server returns `429 Too Many Requests`:
 
 An upload that would not fit into what is left of the quota gets `413 Content Too Large` with `"File size exceeds remaining quota."`.
 
+### Notes
+
+Notes have a quota of their own, `NOTE_UPLOAD_QUOTA_BYTES` per `NOTE_UPLOAD_QUOTA_WINDOW`, which is off by default too. It counts the encrypted size of every stored note, at least 1 KB each. A sender over it gets `429 Too Many Requests` with `"Note quota exceeded. Try again later."`, and a note that would not fit into the rest gets `413 Content Too Large` with `"Note size exceeds remaining quota."`.
+
+Independent of the sender, all notes together take at most `NOTE_STORAGE_MAX_SIZE` in the database, `10GB` by default. A note beyond it gets `507 Insufficient Storage`. A note sent into a file request counts against the quota and the storage limit of files instead.
+
 ### Privacy
 
-Upload quotas use HMAC-SHA256 to hash IP addresses before storing them. The HMAC key lives in memory only and rotates daily, which means:
+Quotas use HMAC-SHA256 to hash IP addresses before storing them. The HMAC key lives in memory only and rotates daily, which means:
 
 - No plaintext IP addresses are ever stored, and neither is the key, so a copy of the database or a backup cannot turn the hashes back into addresses
 - IP hashes cannot be correlated across days

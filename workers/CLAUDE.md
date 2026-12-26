@@ -16,7 +16,7 @@ Each is a single `src/index.ts` with no runtime dependencies, TypeScript against
 - **Secrets live in Cloudflare**, set with `wrangler secret put`. Never in `wrangler.jsonc`, never in the repo. `TURNSTILE_SECRET` is the one that exists today.
 - **Bindings are declared in `wrangler.jsonc`** and typed in the `Env` interface at the top of `src/index.ts`. Both have to change together.
 - `pnpm dev` at the root deliberately skips both Workers. Use `pnpm --filter @skysend/<name>-worker dev` (wrangler dev), `... tail` for live logs, and `... typecheck` before pushing.
-- Changelog scope for anything here is `**infra**`.
+- A pull request that changes a Worker here has the scope `website` in its title (both Workers serve skysend.app), or the label `changelog: internal` when nobody notices it.
 
 ## instances
 

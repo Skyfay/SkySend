@@ -45,7 +45,7 @@ Create a new encrypted note.
 - Decoded `encryptedContent` must not exceed `NOTE_MAX_SIZE` + 256 bytes (GCM overhead)
 - `expireSec` must be one of the configured `NOTE_EXPIRE_OPTIONS_SEC`
 - `maxViews` must be one of the configured `NOTE_VIEW_OPTIONS`
-- If `hasPassword` is true, `passwordSalt` (16 bytes) and `passwordAlgo` are required
+- If `hasPassword` is true, `passwordSalt` (16 bytes) and `passwordAlgo` (at most 32 characters) are required
 
 ### Content types
 
@@ -80,6 +80,14 @@ The values from before v3, `"text"`, `"password"`, `"code"`, `"markdown"` and `"
   "error": "Note content exceeds maximum size"
 }
 ```
+
+The limits for notes answer with a message of their own:
+
+| Status | `error` | When |
+| --- | --- | --- |
+| `413` | `Note size exceeds remaining quota.` | The note does not fit into what `NOTE_UPLOAD_QUOTA_BYTES` leaves the sender |
+| `429` | `Note quota exceeded. Try again later.` | The quota of the sender is used up |
+| `507` | `This instance does not have enough free storage for this note right now. Try again later.` | The note does not fit into what `NOTE_STORAGE_MAX_SIZE` leaves |
 
 ---
 
