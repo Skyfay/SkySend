@@ -1,6 +1,6 @@
 import type { Server } from "node:http";
 
-/** How long a finished answer may wait in memory without a byte of it leaving. */
+/** How long a finished answer may at least wait in memory without a byte of it leaving. */
 export const RESPONSE_STALL_MS = 60_000;
 
 /**
@@ -16,8 +16,9 @@ const DOWNLOAD_PATH = /^\/api\/(?:download\/|inbox\/[^/]+\/file\/)/;
  *
  * It starts once the whole answer is handed over, so an upload, whose answer comes last, is not
  * affected while it runs. The socket timeout of Node counts progress: it looks at the bytes still
- * queued and starts over when some of them left, so a slow client is fine. Nothing has to turn it
- * off again, since Node sets the keep-alive timeout as soon as the answer is out.
+ * queued and starts over when some of them left, so a slow client is fine. It looks only when it
+ * runs out, so the connection closes one to two times `stallMs` after the last byte left. Nothing
+ * has to turn it off again, since Node sets the keep-alive timeout as soon as the answer is out.
  */
 export function closeStalledResponses(server: Server, stallMs = RESPONSE_STALL_MS): void {
   server.prependListener("request", (req, res) => {
