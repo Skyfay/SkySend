@@ -10,6 +10,7 @@
     {"id": "website", "description": "skysend.app website"}
   ],
   "maintainers": ["Skyfay"],
+  "titleExample": "web: Show the remaining downloads of a share",
   "versionFiles": [
     "package.json",
     "apps/server/package.json",
