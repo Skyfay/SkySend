@@ -259,22 +259,25 @@ const senderRequestSchema = z.object({
 
 export type SenderRequest = z.infer<typeof senderRequestSchema>;
 
-const inboxUploadSchema = z.object({
+const listedUploadSchema = z.object({
   id: z.string().uuid(),
   size: z.number(),
   fileCount: z.number(),
   salt: base64url,
   wrapEnc: base64url,
   wrapCiphertext: base64url,
-  encryptedMeta: base64url,
-  metaNonce: base64url,
+  // Only from a server up to 3.5.0. A newer one leaves them out and has a route for them.
+  encryptedMeta: base64url.optional(),
+  metaNonce: base64url.optional(),
   downloadCount: z.number(),
   maxDownloads: z.number(),
   expiresAt: z.string(),
   createdAt: z.string(),
 });
 
-export type InboxUpload = z.infer<typeof inboxUploadSchema>;
+type ListedUpload = z.infer<typeof listedUploadSchema>;
+
+export type InboxUpload = ListedUpload & { encryptedMeta: string; metaNonce: string };
 
 const inboxResponseSchema = z.object({
   vault: base64url,
@@ -291,10 +294,29 @@ const inboxResponseSchema = z.object({
   usedBytes: z.number(),
   // A request takes at most twice the largest FILE_REQUEST_UPLOAD_OPTIONS, which is at most
   // 1000, so a longer list did not come from SkySend.
-  uploads: z.array(inboxUploadSchema).max(2000),
+  uploads: z.array(listedUploadSchema).max(2000),
 });
 
-export type Inbox = z.infer<typeof inboxResponseSchema>;
+/** An inbox without the encrypted metadata of its uploads, enough to count them. */
+export type InboxListing = z.infer<typeof inboxResponseSchema>;
+
+export type Inbox = Omit<InboxListing, "uploads"> & { uploads: InboxUpload[] };
+
+/** The uploads asked for in one metadata request, as many as the server takes. */
+const METADATA_IDS_PER_REQUEST = 50;
+
+const inboxMetadataResponseSchema = z.object({
+  uploads: z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        // Null for an upload that is gone.
+        encryptedMeta: base64url.nullable(),
+        metaNonce: base64url.nullable(),
+      }),
+    )
+    .max(METADATA_IDS_PER_REQUEST),
+});
 
 const okResponseSchema = z.object({ ok: z.literal(true) });
 
@@ -534,6 +556,13 @@ export function createApiClient(options: ApiClientOptions) {
   const inboxFilePath = (requestId: string, uploadId: string) =>
     `/api/inbox/${id(requestId)}/file/${id(uploadId)}`;
 
+  async function listInbox(requestId: string, inboxToken: string): Promise<InboxListing> {
+    const res = await call(`/api/inbox/${id(requestId)}?metadata=omit`, {
+      headers: { "X-Inbox-Token": inboxToken },
+    });
+    return handleResponse(res, inboxResponseSchema);
+  }
+
   return {
     /** The full URL of an API path, which a Service Worker or a WebSocket needs. */
     url,
@@ -698,12 +727,42 @@ export function createApiClient(options: ApiClientOptions) {
       return handleResponse(res, senderRequestSchema);
     },
 
-    /** The inbox of a request. Listing never counts as a download. */
+    /** What an inbox holds, without what it takes to open the uploads. */
+    listInbox,
+
+    /**
+     * The inbox of a request with the encrypted metadata of every upload, which comes in several
+     * answers when it is large. An upload that went away in between is left out. Listing never
+     * counts as a download.
+     */
     async fetchInbox(requestId: string, inboxToken: string): Promise<Inbox> {
-      const res = await call(`/api/inbox/${id(requestId)}`, {
-        headers: { "X-Inbox-Token": inboxToken },
-      });
-      return handleResponse(res, inboxResponseSchema);
+      const listing = await listInbox(requestId, inboxToken);
+      const metadata = new Map<string, { encryptedMeta: string; metaNonce: string } | null>();
+      for (const { id: uid, encryptedMeta, metaNonce } of listing.uploads) {
+        if (encryptedMeta && metaNonce) metadata.set(uid, { encryptedMeta, metaNonce });
+      }
+      let missing = listing.uploads.map((upload) => upload.id).filter((uid) => !metadata.has(uid));
+      while (missing.length > 0) {
+        const ids = missing.slice(0, METADATA_IDS_PER_REQUEST).join(",");
+        const res = await call(`/api/inbox/${id(requestId)}/metadata?ids=${ids}`, {
+          headers: { "X-Inbox-Token": inboxToken },
+        });
+        const { uploads } = await handleResponse(res, inboxMetadataResponseSchema);
+        for (const { id: uid, encryptedMeta, metaNonce } of uploads) {
+          metadata.set(uid, encryptedMeta && metaNonce ? { encryptedMeta, metaNonce } : null);
+        }
+        const left = missing.filter((uid) => !metadata.has(uid));
+        // A server that answers without any of them would keep this going forever.
+        if (left.length === missing.length) throw new Error("The inbox did not load completely");
+        missing = left;
+      }
+      return {
+        ...listing,
+        uploads: listing.uploads.flatMap((upload) => {
+          const found = metadata.get(upload.id);
+          return found ? [{ ...upload, ...found }] : [];
+        }),
+      };
     },
 
     inboxFilePath,

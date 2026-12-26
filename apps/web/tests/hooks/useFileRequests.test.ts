@@ -4,7 +4,7 @@ import { renderHook, act, waitFor } from "@testing-library/react";
 
 vi.mock("../../src/lib/api.js", () => ({
   createRequest: vi.fn(),
-  fetchInbox: vi.fn(),
+  listInbox: vi.fn(),
   deleteRequest: vi.fn().mockResolvedValue(undefined),
   ApiError: class ApiError extends Error {
     constructor(
@@ -168,19 +168,19 @@ describe("useCreateRequest", () => {
 describe("useRequestHistory", () => {
   it("shows the status of a request without a password and leaves one with a password shut", async () => {
     vi.mocked(store.getAllRequests).mockResolvedValueOnce([stored("a"), stored("b", true)]);
-    vi.mocked(api.fetchInbox).mockResolvedValueOnce(inbox());
+    vi.mocked(api.listInbox).mockResolvedValueOnce(inbox());
     const { result } = renderHook(() => useRequestHistory());
 
     await waitFor(() => expect(result.current.requests[0]?.loading).toBe(false));
-    expect(api.fetchInbox).toHaveBeenCalledTimes(1);
-    expect(api.fetchInbox).toHaveBeenCalledWith("a", "it");
+    expect(api.listInbox).toHaveBeenCalledTimes(1);
+    expect(api.listInbox).toHaveBeenCalledWith("a", "it");
     expect(result.current.requests[0]?.inbox).toEqual(inbox());
     expect(result.current.requests[1]).toMatchObject({ id: "b", inbox: null, loading: false });
   });
 
   it("counts the uploads its inbox has not shown in this browser yet", async () => {
     vi.mocked(store.getAllRequests).mockResolvedValueOnce([{ ...stored("a"), seenUploads: ["x"] }]);
-    vi.mocked(api.fetchInbox).mockResolvedValueOnce({
+    vi.mocked(api.listInbox).mockResolvedValueOnce({
       ...inbox(),
       uploads: [upload("x"), upload("y")],
     });
@@ -196,9 +196,7 @@ describe("useRequestHistory", () => {
     vi.mocked(store.getAllRequests).mockResolvedValueOnce([
       { ...stored("a"), closesAt: "2020-01-01T00:00:00.000Z" },
     ]);
-    vi.mocked(api.fetchInbox).mockRejectedValueOnce(
-      new api.ApiError(404, "File request not found"),
-    );
+    vi.mocked(api.listInbox).mockRejectedValueOnce(new api.ApiError(404, "File request not found"));
     const { result } = renderHook(() => useRequestHistory(604_800));
     await waitFor(() => expect(store.removeRequest).toHaveBeenCalledWith("a"));
     expect(result.current.requests).toHaveLength(0);
@@ -207,9 +205,7 @@ describe("useRequestHistory", () => {
   it("keeps a request the server answers 404 for while its uploads may still be there", async () => {
     // A proxy or a restored database can answer 404, and the stored link is the only copy.
     vi.mocked(store.getAllRequests).mockResolvedValueOnce([stored("a")]);
-    vi.mocked(api.fetchInbox).mockRejectedValueOnce(
-      new api.ApiError(404, "File request not found"),
-    );
+    vi.mocked(api.listInbox).mockRejectedValueOnce(new api.ApiError(404, "File request not found"));
     setUnseen("a", 2);
     const { result } = renderHook(() => useRequestHistory(604_800));
     await waitFor(() => expect(result.current.requests[0]?.loading).toBe(false));
@@ -223,9 +219,7 @@ describe("useRequestHistory", () => {
     vi.mocked(store.getAllRequests).mockResolvedValueOnce([
       { ...stored("a"), closesAt: "2020-01-01T00:00:00.000Z" },
     ]);
-    vi.mocked(api.fetchInbox).mockRejectedValueOnce(
-      new api.ApiError(404, "File request not found"),
-    );
+    vi.mocked(api.listInbox).mockRejectedValueOnce(new api.ApiError(404, "File request not found"));
     const { result } = renderHook(() => useRequestHistory());
     await waitFor(() => expect(result.current.requests[0]?.loading).toBe(false));
     expect(store.removeRequest).not.toHaveBeenCalled();
@@ -233,7 +227,7 @@ describe("useRequestHistory", () => {
 
   it("keeps a request when the server only failed to answer", async () => {
     vi.mocked(store.getAllRequests).mockResolvedValueOnce([stored("a")]);
-    vi.mocked(api.fetchInbox).mockRejectedValueOnce(new api.ApiError(500, "Internal server error"));
+    vi.mocked(api.listInbox).mockRejectedValueOnce(new api.ApiError(500, "Internal server error"));
     const { result } = renderHook(() => useRequestHistory());
     await waitFor(() => expect(result.current.requests[0]?.loading).toBe(false));
     expect(store.removeRequest).not.toHaveBeenCalled();
@@ -242,7 +236,7 @@ describe("useRequestHistory", () => {
 
   it("deletes on the server only what it can, and forgets the rest", async () => {
     vi.mocked(store.getAllRequests).mockResolvedValueOnce([stored("a"), stored("b", true)]);
-    vi.mocked(api.fetchInbox).mockResolvedValueOnce(inbox());
+    vi.mocked(api.listInbox).mockResolvedValueOnce(inbox());
     const { result } = renderHook(() => useRequestHistory());
     await waitFor(() => expect(result.current.requests).toHaveLength(2));
 

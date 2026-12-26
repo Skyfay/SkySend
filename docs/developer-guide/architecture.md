@@ -199,6 +199,7 @@ POST /api/request  ------>    vault, tokens, title
                                        <------  init / chunk / finalize
                                                 (ciphertext, sealed secret, metadata)
 GET /api/inbox/:id ------>    vault + uploads
+GET /api/inbox/:id/metadata   encrypted file names
 GET /api/inbox/:id/file/:uid  ciphertext
 ```
 

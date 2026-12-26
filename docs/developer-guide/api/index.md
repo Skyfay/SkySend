@@ -53,6 +53,7 @@ Active when `request` is in `ENABLED_SERVICES`. See [File Requests](/developer-g
 | `POST` | `/api/request/:id/upload/:uid/finalize` | Store the upload with its wrapped key | Upload session |
 | `DELETE` | `/api/request/:id/upload/:uid` | Cancel an upload and free its slot | Upload session |
 | `GET` | `/api/inbox/:id` | Vault and uploads of the inbox | Inbox Token |
+| `GET` | `/api/inbox/:id/metadata` | Encrypted metadata of the named uploads (with `?ids=`) | Inbox Token |
 | `GET` | `/api/inbox/:id/file/:uid` | Download one upload | Inbox Token |
 | `DELETE` | `/api/inbox/:id/file/:uid` | Delete one upload | Inbox Owner Token |
 | `POST` | `/api/inbox/:id/close` | Stop new uploads | Inbox Owner Token |
