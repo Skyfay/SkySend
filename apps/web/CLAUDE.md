@@ -83,7 +83,7 @@ Never call `alert()` or `confirm()`. Use `toast` from `sonner` for a simple mess
 
 ## i18n
 
-`en.json` and `de.json` in `src/i18n/` are the source of truth, add every key to both by hand. The other 13 locales are AI-translated and carry a top-level `__meta` block:
+`en.json` and `de.json` in `src/i18n/` are the source of truth, add every key to both by hand. The other 14 locales are AI-translated and carry a top-level `__meta` block:
 
 - `"aiGenerated": true`: the whole file is unreviewed. A new key needs no bookkeeping.
 - `"aiGeneratedKeys": [...]`: only these keys are AI-generated. Append every new AI translation.
