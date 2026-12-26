@@ -11,7 +11,7 @@ An opaque ID, the ciphertext blob, the HKDF salt, `authToken` and `ownerToken` (
 ## Adding a route
 
 - **Service guards** driven by `ENABLED_SERVICES`: the routes of files are behind a `file` guard and `/note/*` behind a `note` guard, both registered in `src/index.ts`. `createRequestRoute` and `createInboxRoute` register the `request` guard themselves and take the OIDC guard and the quota as options, so the tests mount what production runs.
-- **A POST that reads a JSON body** gets `requireJson` first. `c.req.json()` parses any Content-Type, so without it another site can send the body as a simple request without a preflight, and a wrong token counts against the visitor's lockout.
+- **A POST that reads a JSON body** gets `requireJson` first, then a `bodyLimit` that fits its largest valid body (`tests/body-limits.test.ts` checks this). `c.req.json()` parses any Content-Type, so without it another site can send the body as a simple request without a preflight, and a wrong token counts against the visitor's lockout.
 - **A GET that counts a download or returns a file stream** gets `rejectHead`. Hono answers HEAD with the GET handler and drops the body, which counts a download and leaks the file descriptor.
 - **A WebSocket route** needs its path in `WEBSOCKET_PATHS` of `lib/upgrade-guard.ts`. The upgrade listener is attached only through `guardUpgrades`, never with `injectWebSocket(server)`, where one odd upgrade request crashes the process.
 - **An answer whose size grows with stored data** needs a ceiling. The inbox lists its uploads without metadata, and `/api/inbox/:id/metadata` answers it in pages. `closeStalledResponses` ends an answer nobody reads, a new route that streams a download goes into its `DOWNLOAD_PATH`.

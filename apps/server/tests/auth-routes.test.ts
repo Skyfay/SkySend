@@ -448,6 +448,18 @@ describe("GET /auth/callback", () => {
     expect((await post("confirm", { code, allow: true })).status).toBe(404);
   });
 
+  it("refuses a body on the CLI login routes that is larger than any valid one", async () => {
+    const app = buildApp();
+    for (const path of ["describe", "confirm"]) {
+      const res = await app.request(`/auth/cli/${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: "a".repeat(2048), allow: true }),
+      });
+      expect(res.status, path).toBe(413);
+    }
+  });
+
   it("drops a CLI login the user refused", async () => {
     const { authorizationCodeGrant } = await import("openid-client");
     vi.mocked(authorizationCodeGrant).mockResolvedValueOnce({
