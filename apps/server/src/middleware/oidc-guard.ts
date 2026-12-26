@@ -3,6 +3,7 @@ import { getCookie } from "hono/cookie";
 import type { Config } from "../lib/config.js";
 import type { OidcUser } from "../auth/types.js";
 import { verifySessionJwt, SESSION_COOKIE } from "../auth/session.js";
+import { isEmailAllowed } from "../auth/allowlist.js";
 
 /**
  * Variables injected into the Hono context by the OIDC guard.
@@ -37,6 +38,9 @@ export function createOidcGuard(config: Config) {
     const user = await verifySessionJwt(token, config.OIDC_SESSION_SECRET!);
     if (!user) {
       return c.json({ error: "Session expired or invalid" }, 401);
+    }
+    if (!isEmailAllowed(config, user)) {
+      return c.json({ error: "Email address is not authorized" }, 403);
     }
     c.set("oidcUser", user);
     await next();
