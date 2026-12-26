@@ -36,6 +36,32 @@ md.renderer.rules.link_open = (tokens, i, options, env, self) => {
   return defaultLinkOpen(tokens, i, options, env, self)
 }
 
+// GitHub alerts (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`) as the custom
+// blocks of VitePress, the way VitePress renders them in its own pages. The title is a fixed word,
+// never text from the notes.
+const ALERTS: Record<string, string> = { note: "NOTE", tip: "TIP", important: "IMPORTANT", warning: "WARNING", caution: "CAUTION" }
+md.core.ruler.after("block", "github-alerts", (state) => {
+  const tokens = state.tokens
+  for (let i = 0; i < tokens.length; i++) {
+    if (tokens[i].type !== "blockquote_open") continue
+    const open = tokens[i]
+    let end = i + 1
+    while (end < tokens.length && (tokens[end].type !== "blockquote_close" || tokens[end].level !== open.level)) end++
+    const first = tokens.slice(i, end).find((t) => t.type === "inline")
+    const match = first ? /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*(?:\r?\n|$)/i.exec(first.content) : null
+    if (!first || !match || end === tokens.length) continue
+    first.content = first.content.slice(match[0].length)
+    open.type = "github_alert_open"
+    open.meta = { type: match[1].toLowerCase() }
+    tokens[end].type = "github_alert_close"
+  }
+})
+md.renderer.rules.github_alert_open = (tokens, i) => {
+  const type = tokens[i].meta.type as string
+  return `<div class="${type} custom-block github-alert"><p class="custom-block-title">${ALERTS[type]}</p>\n`
+}
+md.renderer.rules.github_alert_close = () => "</div>\n"
+
 /**
  * `@login` and `#123` outside code spans as links, as GitHub shows them: a login to its profile
  * (a bot to its app), a number to its pull request or issue (GitHub forwards one to the other).
