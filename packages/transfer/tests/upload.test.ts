@@ -193,6 +193,21 @@ describe("uploadEncrypted over HTTP chunks", () => {
     },
   );
 
+  it("sends the chunk bodies that the platform makes itself", { timeout: 60_000 }, async () => {
+    const data = new Uint8Array(randomData(100_000));
+    const server = fakeServer();
+    const chunkBody = vi.fn((parts: Uint8Array[], size: number) => {
+      const joined = new Uint8Array(Buffer.concat(parts));
+      expect(joined.byteLength).toBe(size);
+      return joined;
+    });
+    const opts = { ...options(server, bytesOf(data)), chunkBody };
+    await uploadEncrypted(opts);
+
+    expect(chunkBody).toHaveBeenCalledTimes(1);
+    expect((await received(server, opts)).data).toEqual(data);
+  });
+
   it(
     "waits for a chunk that hangs instead of running into the limit of the server",
     { timeout: 60_000 },

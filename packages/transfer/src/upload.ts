@@ -106,6 +106,11 @@ export interface RequestTarget {
   hold?: string;
 }
 
+/** Turns the pieces of one chunk, `size` bytes in all, into the body of its request. */
+export type ChunkBody = (parts: Uint8Array[], size: number) => Blob | Uint8Array;
+
+const blobBody: ChunkBody = (parts) => new Blob(parts as BlobPart[]);
+
 export interface UploadOptions extends UploadEvents {
   api: ApiClient;
   /** Without it, or when the server offers no WebSocket, the upload goes over HTTP chunks. */
@@ -123,6 +128,11 @@ export interface UploadOptions extends UploadEvents {
   /** The password of the share, "" for none. */
   password: string;
   argon2id: Argon2idHashFn;
+  /**
+   * Makes the body of a chunk request from its pieces, a Blob by default. React Native cannot
+   * make a Blob from bytes, so the mobile app joins them into one array.
+   */
+  chunkBody?: ChunkBody;
   maxDownloads: number;
   expireSec: number;
   fileCount: number;
@@ -330,6 +340,7 @@ export async function uploadEncrypted(
       encryptedStream,
       encryptedSize,
       maxConcurrentUploads,
+      chunkBody: options.chunkBody ?? blobBody,
       events: options,
     });
     return { kind: "delivered", ...delivered };
@@ -386,6 +397,7 @@ export async function uploadEncrypted(
       encryptedStream,
       encryptedSize,
       maxConcurrentUploads,
+      chunkBody: options.chunkBody ?? blobBody,
       events: options,
     }));
   }
@@ -415,6 +427,7 @@ interface HttpUploadOptions {
   encryptedStream: ReadableStream<Uint8Array>;
   encryptedSize: number;
   maxConcurrentUploads: number;
+  chunkBody: ChunkBody;
   events: UploadEvents;
 }
 
@@ -436,7 +449,7 @@ async function uploadViaHttpChunks(
   /** Requests in flight, and the index of each. */
   const active = new Map<number, Promise<void>>();
 
-  const send = (index: number, body: Blob, size: number) => {
+  const send = (index: number, body: Blob | Uint8Array, size: number) => {
     const request = api
       .uploadChunk(uploadId, index, body, target)
       .then(() => {
@@ -464,7 +477,7 @@ async function uploadViaHttpChunks(
   const flush = async () => {
     const index = nextIndex++;
     await room(index);
-    send(index, new Blob(parts as BlobPart[]), partsSize);
+    send(index, opts.chunkBody(parts, partsSize), partsSize);
     parts = [];
     partsSize = 0;
     if (uploadError) throw uploadError;

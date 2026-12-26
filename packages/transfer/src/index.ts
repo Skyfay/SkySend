@@ -24,6 +24,7 @@ export {
   uploadEncrypted,
 } from "./upload.js";
 export type {
+  ChunkBody,
   DeliveredUpload,
   OpenWebSocket,
   RequestTarget,
