@@ -165,7 +165,7 @@
     "cliLinux": "CLI for Linux",
     "cliMac": "CLI for macOS",
     "cliWindows": "CLI for Windows",
-    "languages": "13 languages"
+    "languages": "16 languages"
   },
   "features": {
     "eyebrow": "Features",
@@ -231,7 +231,7 @@
     "accountsText": "My Links lives in your browser. An optional OIDC sign-in decides who may share.",
     "signInShare": "Sign in to share files and notes",
     "signInRequests": "Sign in to create requests",
-    "themesTitle": "Three themes, 13 languages",
+    "themesTitle": "Three themes, 16 languages",
     "themesText": "Graphite, Aurora and Midnight, each light and dark, plus your own accent color."
   },
   "key": {
