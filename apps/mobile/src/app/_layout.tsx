@@ -1,23 +1,33 @@
-import "@/i18n";
+import { useLocales } from "expo-localization";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { useColorScheme } from "react-native";
+import i18n, { pickLanguage } from "@/i18n";
 import { clearLeftovers } from "@/lib/files";
 import { loadLinks } from "@/lib/links";
-import { isIOS, palettes } from "@/ui/theme";
+import { settings } from "@/lib/settings";
+import { useStore } from "@/lib/store";
+import { isIOS, useColors } from "@/ui/theme";
 
 export default function RootLayout() {
   const { t } = useTranslation();
   const dark = useColorScheme() === "dark";
-  const colors = dark ? palettes.dark : palettes.light;
+  const colors = useColors();
+  const chosen = useStore(settings).server !== null;
+  const language = pickLanguage(useLocales());
   const base = dark ? DarkTheme : DefaultTheme;
 
   useEffect(() => {
     clearLeftovers();
     void loadLinks();
   }, []);
+
+  // Android can change the language while the app runs, iOS starts the app again.
+  useEffect(() => {
+    if (i18n.language !== language) void i18n.changeLanguage(language);
+  }, [language]);
 
   const sheet: ComponentProps<typeof Stack.Screen>["options"] = {
     presentation: "formSheet",
@@ -34,7 +44,7 @@ export default function RootLayout() {
         ...base,
         colors: {
           ...base.colors,
-          primary: colors.accent,
+          primary: colors.accentText,
           background: colors.page,
           card: colors.card,
           text: colors.text,
@@ -43,13 +53,18 @@ export default function RootLayout() {
       }}
     >
       <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="transfer" options={sheet} />
-        <Stack.Screen name="link/[id]" options={sheet} />
-        <Stack.Screen
-          name="server"
-          options={{ presentation: "modal", headerShown: true, title: t("server.title") }}
-        />
+        <Stack.Protected guard={!chosen}>
+          <Stack.Screen name="welcome" />
+        </Stack.Protected>
+        <Stack.Protected guard={chosen}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="transfer" options={sheet} />
+          <Stack.Screen name="link/[id]" options={sheet} />
+          <Stack.Screen
+            name="server"
+            options={{ presentation: "modal", headerShown: true, title: t("server.title") }}
+          />
+        </Stack.Protected>
       </Stack>
       <StatusBar style="auto" />
     </ThemeProvider>

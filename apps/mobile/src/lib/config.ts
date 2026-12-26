@@ -1,7 +1,7 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { ServerConfig } from "@skysend/transfer";
 import { apiFor } from "./api";
-import { settings } from "./settings";
+import { setColor, settings } from "./settings";
 import { createStore, useStore } from "./store";
 
 type ConfigState = { server: string | null; config: ServerConfig | null; failed: boolean };
@@ -16,6 +16,7 @@ export async function refreshConfig(): Promise<void> {
   state.set({ server, config: before.server === server ? before.config : null, failed: false });
   try {
     const config = await apiFor(server).fetchConfig();
+    setColor(server, config.customColor);
     if (settings.get().server === server) state.set({ server, config, failed: false });
   } catch {
     const { config } = state.get();
@@ -31,4 +32,27 @@ export function useServer(): ConfigState {
     if (server && state.get().server !== server) void refreshConfig();
   }, [server]);
   return current.server === server ? current : { server, config: null, failed: false };
+}
+
+/** The config of any server, like the one of a saved link. Null while it loads or cannot. */
+export function useConfigOf(server: string): ServerConfig | null {
+  const current = useStore(state);
+  const chosen = current.server === server ? current.config : null;
+  const [other, setOther] = useState<{ server: string; config: ServerConfig } | null>(null);
+  const known = chosen !== null;
+  useEffect(() => {
+    if (known) return;
+    let live = true;
+    apiFor(server)
+      .fetchConfig()
+      .then(
+        (config) => live && setOther({ server, config }),
+        // A server that does not answer offers nothing to this link.
+        () => {},
+      );
+    return () => {
+      live = false;
+    };
+  }, [server, known]);
+  return chosen ?? (other?.server === server ? other.config : null);
 }

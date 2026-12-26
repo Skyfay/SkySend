@@ -4,15 +4,13 @@ import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
-import { meetsPasswordMinimum } from "@skysend/crypto";
+import { Alert, Pressable, StyleSheet, View } from "react-native";
 import type { ServerConfig } from "@skysend/transfer";
 import { refreshConfig, useServer } from "@/lib/config";
 import { discardPicked, pickedFile, type PickedFile } from "@/lib/files";
 import { formatBytes, hostOf } from "@/lib/format";
 import { startSend } from "@/lib/job";
 import { problemText } from "@/lib/problems";
-import { sendNote, type ShareOptions } from "@/lib/transfer";
 import {
   Button,
   Card,
@@ -28,7 +26,8 @@ import {
   Txt,
   type IconName,
 } from "@/ui";
-import { ShareOptionRows, type OptionValues } from "@/ui/share-options";
+import { NotePane } from "@/ui/note-pane";
+import { ShareOptionRows, useOptions } from "@/ui/share-options";
 import { isIOS, useColors } from "@/ui/theme";
 
 async function pickDocuments(): Promise<PickedFile[]> {
@@ -64,23 +63,7 @@ export default function Send() {
   const { server, config, failed } = useServer();
   const [tab, setTab] = useState(0);
 
-  if (!server) {
-    return (
-      <Page>
-        <Card style={styles.padded}>
-          <Txt kind="headline" heading>
-            {t("send.chooseServer")}
-          </Txt>
-          <Txt color="muted">{t("send.chooseServerText")}</Txt>
-          <Button
-            title={t("send.chooseServer")}
-            icon={icons.server}
-            onPress={() => router.push("/server")}
-          />
-        </Card>
-      </Page>
-    );
-  }
+  if (!server) return null;
   if (failed) {
     return (
       <Page>
@@ -123,24 +106,6 @@ export default function Send() {
       )}
     </Page>
   );
-}
-
-function useOptions(expireSec: number, limit: number, forcePassword: boolean) {
-  const [values, setValues] = useState<OptionValues>({
-    expireSec,
-    limit,
-    usePassword: false,
-    password: "",
-  });
-  const password = forcePassword || values.usePassword ? values.password : "";
-  const ready = forcePassword || values.usePassword ? meetsPasswordMinimum(password) : true;
-  const options: ShareOptions = { expireSec: values.expireSec, limit: values.limit, password };
-  return {
-    values,
-    change: (change: Partial<OptionValues>) => setValues((old) => ({ ...old, ...change })),
-    options,
-    ready,
-  };
 }
 
 function FilesPane({ server, config }: { server: string; config: ServerConfig }) {
@@ -286,7 +251,7 @@ function Picker({
         pressed && styles.pressed,
       ]}
     >
-      <Icon name={icon} size={30} color={colors.accent} />
+      <Icon name={icon} size={30} color={colors.accentText} />
       <View>
         <Txt kind="headline">{title}</Txt>
         <Txt kind="small" color="muted">
@@ -315,71 +280,9 @@ function MoreButton({
       accessibilityLabel={`${t("send.more")}: ${title}`}
       style={({ pressed }) => [local.moreButton, pressed && styles.pressed]}
     >
-      <Icon name={icon} size={18} color={colors.accent} />
-      <Txt color="accent">{title}</Txt>
+      <Icon name={icon} size={18} color={colors.accentText} />
+      <Txt color="accentText">{title}</Txt>
     </Pressable>
-  );
-}
-
-function NotePane({ server, config }: { server: string; config: ServerConfig }) {
-  const { t } = useTranslation();
-  const router = useRouter();
-  const colors = useColors();
-  const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
-  const { values, change, options, ready } = useOptions(
-    config.noteDefaultExpire,
-    config.noteDefaultViews,
-    config.forceNotePassword,
-  );
-
-  if (!config.enabledServices.includes("note")) return <Hint>{t("send.offNote")}</Hint>;
-
-  const send = async () => {
-    setBusy(true);
-    try {
-      const link = await sendNote(server, config, text, options);
-      setText("");
-      change({ password: "", usePassword: false });
-      router.push({ pathname: "/link/[id]", params: { id: link.id, fresh: "1" } });
-    } catch (err) {
-      Alert.alert(t("transfer.failed"), problemText(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <>
-      <Card>
-        <TextInput
-          accessibilityLabel={t("send.note")}
-          multiline
-          value={text}
-          onChangeText={setText}
-          placeholder={t("send.notePlaceholder")}
-          placeholderTextColor={colors.muted}
-          selectionColor={colors.accent}
-          style={[local.note, { color: colors.text }]}
-        />
-      </Card>
-      <ShareOptionRows
-        values={values}
-        expireOptions={config.noteExpireOptions}
-        limitOptions={config.noteViewOptions}
-        limitLabel={t("send.views")}
-        forcePassword={config.forceNotePassword}
-        onChange={change}
-      />
-      <Button
-        title={t("send.sendNote")}
-        icon={icons.send}
-        busy={busy}
-        disabled={!ready || text.trim() === "" || config.oidcProtectNotes}
-        onPress={() => void send()}
-      />
-      {config.oidcProtectNotes && <Hint danger>{t("send.signIn")}</Hint>}
-    </>
   );
 }
 
@@ -403,12 +306,5 @@ const local = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-  },
-  note: {
-    minHeight: 176,
-    padding: 16,
-    fontSize: 17,
-    lineHeight: 24,
-    textAlignVertical: "top",
   },
 });

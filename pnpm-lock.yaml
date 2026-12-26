@@ -144,6 +144,9 @@ importers:
       '@expo/ui':
         specifier: ~58.2.1
         version: 58.2.1(@babel/core@7.29.21)(expo@58.1.5)(react-dom@19.3.1(react@19.3.0))(react-native-worklets@0.13.3(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
+      '@noble/post-quantum':
+        specifier: 0.8.0
+        version: 0.8.0
       '@skysend/crypto':
         specifier: workspace:*
         version: link:../../packages/crypto
@@ -219,6 +222,15 @@ importers:
       i18next:
         specifier: ^27.2.15
         version: 27.2.15(typescript@6.0.3)
+      mdast-util-from-markdown:
+        specifier: ^2.1.0
+        version: 2.1.0
+      mdast-util-gfm:
+        specifier: ^3.1.0
+        version: 3.1.0
+      micromark-extension-gfm:
+        specifier: ^3.0.0
+        version: 3.0.0
       qrcode:
         specifier: ^1.5.4
         version: 1.5.4
@@ -265,6 +277,9 @@ importers:
       '@babel/core':
         specifier: '>=7.29.6'
         version: 7.29.21
+      '@types/mdast':
+        specifier: ^4.0.4
+        version: 4.0.4
       '@types/qrcode':
         specifier: ^1.5.6
         version: 1.5.6

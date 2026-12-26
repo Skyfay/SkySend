@@ -1,16 +1,20 @@
 # Mobile app (prototype)
 
-Expo app for iOS and Android on the shared core. It sends files and notes, opens links, and keeps the links it made. A prototype to judge how an Expo app feels, not a release: English and German only, no sign-in with OIDC, no file requests, no pairing, no app links.
+Expo app for iOS and Android on the shared core. It sends files and notes, opens links, sends and receives links by a pairing code, and keeps the links it made. A prototype to judge how an Expo app feels, not a release: no sign-in with OIDC, no file requests, no app links.
 
 ## Rules
 
 - **Everything of the protocol stays in `packages/*`.** This app only hands in what the platform does differently, see the table in `docs/developer-guide/transfer.md`. Never copy crypto or API code in here.
+- Pure modules of the web app (note editor, accent color, SSH keys, password generator, code input) are imported through `@web/*` instead of copied. Only modules without React and without the DOM. Before a real release they belong in a package.
 - `index.ts` imports `src/crypto.ts` first, since Hermes has no Web Crypto and the core expects `globalThis.crypto`.
 - **Never read a whole file into memory.** `src/lib/files.ts` reads and writes in pieces.
 - No WebSocket for uploads: React Native never updates `bufferedAmount`, so there is no backpressure.
 - A download goes through `File.createDownloadTask` to disk and is decrypted from there. The response body of `fetch` has no backpressure either.
 - A link holds its key. It never goes into a route parameter, a log or an unencrypted file. The list of links is encrypted with a key from the keychain (`src/lib/links.ts`).
-- Colors come from `useColors()`, building blocks from `src/ui`, texts from `src/i18n`. Prefer the control of the system (tabs, menus, sheets) over a drawn one.
+- Colors come from `useColors()`, derived from the `customColor` of the chosen server and green without one, building blocks from `src/ui`, texts from `src/i18n`. Prefer the control of the system (tabs, menus, sheets) over a drawn one.
+- **The language is the one of the system.** The app has no setting for it, iOS and Android offer one per app. A new language needs a file in `src/i18n`, a line in `src/i18n/index.ts` and one in `LANGUAGES` of `app.config.ts`. A new text goes into all 16 files.
+- Hermes has no `Intl.PluralRules`. `src/i18n/plurals.ts` holds the rules, a test compares them with the ones of Node.
+- A note comes from someone else: text stays text, images never load, and only `safeUrl` decides what a link may open. A link received by pairing opens only after a tap.
 - Packages of Expo have to match the SDK. `pnpm dlx expo-doctor` in this folder checks that.
 - `@babel/core` stays on 7. Without the pin pnpm resolves 8 as a peer, which Expo's Babel plugins refuse.
 

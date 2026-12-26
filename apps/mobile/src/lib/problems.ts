@@ -20,7 +20,7 @@ export function problemText(err: unknown): string {
     }
     if (err.status === 404 || err.status === 410) return t("problem.gone");
     if (err.status === 429) return t("problem.limited");
-    if (err.status === 401 || err.status === 403) return t("problem.signIn");
+    if (err.status === 401 || err.status === 403) return t("send.signIn");
   }
   const message = err instanceof Error ? err.message : String(err);
   if (/^Invalid URL|fragment|URL path must be/.test(message)) return t("problem.invalidLink");

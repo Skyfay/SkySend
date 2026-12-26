@@ -6,7 +6,13 @@ import {
   meetsPasswordMinimum,
   type FileMetadata,
 } from "@skysend/crypto";
-import { noteToText, NOTE_KIND, padNote, serializeNote } from "@skysend/note-format";
+import {
+  NOTE_KIND,
+  padNote,
+  serializeNote,
+  type NoteBlock,
+  type ReadBlock,
+} from "@skysend/note-format";
 import {
   archiveMetadata,
   archiveMetadataFits,
@@ -133,16 +139,17 @@ export async function sendFiles(
   return link;
 }
 
-/** Encrypts a text as a note and keeps its link in the list. */
+/** Encrypts blocks as one note and keeps its link in the list. */
 export async function sendNote(
   server: string,
   config: ServerConfig,
-  text: string,
+  blocks: readonly NoteBlock[],
   options: ShareOptions,
 ): Promise<SavedLink> {
   checkPassword(options.password, config.forceNotePassword);
   if (!config.noteBlocks) throw new AppError("oldServer");
-  const plaintext = padNote(serializeNote([{ type: "text", format: "plain", text }]));
+  const document = serializeNote(blocks);
+  const plaintext = padNote(document);
   const size = new TextEncoder().encode(plaintext).byteLength;
   if (size > config.noteMaxSize) throw new AppError("tooLarge", { size: config.noteMaxSize });
   const note = await createEncryptedNote({
@@ -161,7 +168,7 @@ export async function sendNote(
     url: buildShareLink(server, "note", note.id, note.effectiveSecret),
     ownerToken: note.ownerToken,
     names: [],
-    size: new TextEncoder().encode(text).byteLength,
+    size: new TextEncoder().encode(document).byteLength,
     limit: options.limit,
     hasPassword: note.hasPassword,
     expiresAt: Date.now() + options.expireSec * 1000,
@@ -226,11 +233,11 @@ export async function unlockFile(
 }
 
 /** Opens a note and uses up one of its views. */
-export async function readNoteText(
+export async function readNoteBlocks(
   link: ShareLink,
   info: NoteInfo,
   password: string,
-): Promise<string> {
+): Promise<ReadBlock[]> {
   const note = await openNote({
     api: apiFor(link.server),
     id: link.id,
@@ -240,7 +247,7 @@ export async function readNoteText(
     argon2id: nativeArgon2id,
   });
   if (!note) throw new AppError("wrongPassword");
-  return noteToText(note.blocks);
+  return note.blocks;
 }
 
 /** What the S3 backend answers in place of the file. */

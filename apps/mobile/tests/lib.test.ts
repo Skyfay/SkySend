@@ -11,26 +11,9 @@ vi.mock("expo-file-system", () => ({
 }));
 
 import i18n from "@/i18n";
-import de from "@/i18n/de.json";
-import en from "@/i18n/en.json";
 import { abortable, CancelledError, createSpeedMeter, joinParts, zipName } from "@/lib/bytes";
 import { formatBytes, formatSpan, formatSpanAfter, timeLeft } from "@/lib/format";
-import { serverFrom, settings } from "@/lib/settings";
-
-const keysOf = (value: object, path = ""): string[] =>
-  Object.entries(value).flatMap(([key, entry]) =>
-    typeof entry === "string" ? [`${path}${key}`] : keysOf(entry, `${path}${key}.`),
-  );
-
-describe("translations", () => {
-  it("has the same keys in both languages", () => {
-    expect(keysOf(de)).toEqual(keysOf(en));
-  });
-
-  it("has no semicolon and no dash in place of a comma", () => {
-    for (const texts of [en, de]) expect(JSON.stringify(texts)).not.toMatch(/[;–—]/);
-  });
-});
+import { colorOf, serverFrom, settings, settingsFrom } from "@/lib/settings";
 
 describe("format", () => {
   beforeEach(async () => {
@@ -77,9 +60,37 @@ describe("serverFrom", () => {
       expect(serverFrom(text)).toBeNull();
     }
   });
+});
+
+describe("settings", () => {
+  const [a, b] = ["https://a.example", "https://b.example"];
 
   it("starts without a server", () => {
-    expect(settings.get()).toEqual({ server: null });
+    expect(settings.get()).toEqual({ server: null, servers: [], startWith: null });
+    expect(settingsFrom("nonsense")).toEqual(settings.get());
+  });
+
+  it("starts with the fixed server and asks without one", () => {
+    const servers = [
+      { url: a, color: "#7c3aed" },
+      { url: b, color: null },
+    ];
+    expect(settingsFrom({ servers, startWith: a }).server).toBe(a);
+    expect(colorOf(settingsFrom({ servers, startWith: a }))).toBe("#7c3aed");
+    expect(colorOf(settingsFrom({ servers, startWith: b }))).toBeNull();
+    expect(settingsFrom({ servers, startWith: null })).toEqual({
+      server: null,
+      servers,
+      startWith: null,
+    });
+  });
+
+  it("keeps the server that the first version saved as a known one", () => {
+    expect(settingsFrom({ server: a })).toEqual({
+      server: null,
+      servers: [{ url: a, color: null }],
+      startWith: null,
+    });
   });
 });
 

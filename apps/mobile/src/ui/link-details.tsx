@@ -3,9 +3,11 @@ import * as Haptics from "expo-haptics";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Share, Text, View } from "react-native";
+import { useConfigOf } from "@/lib/config";
 import { formatBytes, hostOf, timeLeft } from "@/lib/format";
 import type { SavedLink } from "@/lib/links";
 import { Button, icons, Txt } from "./index";
+import { PairSend } from "./pair-send";
 import { Qr } from "./qr";
 import { isIOS, useColors } from "./theme";
 
@@ -26,6 +28,8 @@ export function LinkDetails({ link }: { link: SavedLink }) {
   const colors = useColors();
   const nameOf = useLinkName();
   const [copied, setCopied] = useState(false);
+  const [pairing, setPairing] = useState(false);
+  const canPair = useConfigOf(link.server)?.pairEnabled ?? false;
   useEffect(() => {
     if (!copied) return;
     const timer = setTimeout(() => setCopied(false), 2000);
@@ -40,6 +44,16 @@ export function LinkDetails({ link }: { link: SavedLink }) {
       ? t("link.limitTime", { time })
       : t(link.type === "file" ? "link.limitFiles" : "link.limitNote", { time, count: link.limit });
 
+  if (pairing) {
+    return (
+      <PairSend
+        server={link.server}
+        link={link.url}
+        hasPassword={link.hasPassword}
+        onClose={() => setPairing(false)}
+      />
+    );
+  }
   return (
     <View style={{ gap: 16 }}>
       <View style={{ alignSelf: "center" }}>
@@ -59,7 +73,7 @@ export function LinkDetails({ link }: { link: SavedLink }) {
           paddingVertical: 14,
         }}
       >
-        {address}#<Text style={{ color: colors.accent, fontWeight: "600" }}>{key}</Text>
+        {address}#<Text style={{ color: colors.accentText, fontWeight: "600" }}>{key}</Text>
       </Text>
       <View style={{ gap: 10 }}>
         <Button
@@ -78,6 +92,14 @@ export function LinkDetails({ link }: { link: SavedLink }) {
             });
           }}
         />
+        {canPair && time !== null && (
+          <Button
+            kind="plain"
+            title={t("pair.send")}
+            icon={icons.devices}
+            onPress={() => setPairing(true)}
+          />
+        )}
       </View>
       <Txt kind="label" color="muted">
         {t("link.summary", { what: nameOf(link), size: formatBytes(link.size) })} {limit}

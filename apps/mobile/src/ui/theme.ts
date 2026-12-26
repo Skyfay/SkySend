@@ -1,41 +1,20 @@
 import { Platform, useColorScheme } from "react-native";
+import { palettesFor, type Colors } from "@/lib/palette";
+import { colorOf, settings } from "@/lib/settings";
+import { useStore } from "@/lib/store";
 
-/** The Aurora theme of the web app, without its transparency. */
-const light = {
-  page: "#eef0f6",
-  card: "#ffffff",
-  text: "#0b0d17",
-  muted: "#555a6e",
-  line: "#e2e4ec",
-  accent: "#207f62",
-  onAccent: "#ffffff",
-  soft: "#dff1eb",
-  fill: "#e0e3ec",
-  danger: "#b91c1c",
-};
+export type { Colors };
 
-const dark: typeof light = {
-  page: "#06070c",
-  card: "#14151d",
-  text: "#f4f5fa",
-  muted: "#a3a7b8",
-  line: "#262833",
-  accent: "#46c89d",
-  onAccent: "#000000",
-  soft: "#12342a",
-  fill: "#23252f",
-  danger: "#f87171",
-};
-
-export type Colors = typeof light;
-
-export const palettes = { light, dark };
-
+/** SkySend green, or the color of the chosen instance. */
 export function useColors(): Colors {
-  return useColorScheme() === "dark" ? dark : light;
+  const palettes = palettesFor(colorOf(useStore(settings)));
+  return useColorScheme() === "dark" ? palettes.dark : palettes.light;
 }
 
 export const isIOS = Platform.OS === "ios";
 
 /** Space at the sides of every screen. */
 export const GUTTER = 16;
+
+/** The font for code and keys. */
+export const MONO = isIOS ? "Menlo" : "monospace";

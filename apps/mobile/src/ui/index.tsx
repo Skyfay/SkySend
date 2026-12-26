@@ -41,6 +41,15 @@ export const icons = {
   eyeOff: { ios: "eye.slash", android: "visibility_off" },
   trash: { ios: "trash", android: "delete" },
   open: { ios: "eye", android: "open_in_new" },
+  key: { ios: "key.fill", android: "key" },
+  code: { ios: "chevron.left.forwardslash.chevron.right", android: "code" },
+  terminal: { ios: "terminal", android: "terminal" },
+  more: { ios: "ellipsis.circle", android: "more_horiz" },
+  devices: { ios: "laptopcomputer.and.iphone", android: "devices" },
+  shield: { ios: "checkmark.shield.fill", android: "verified_user" },
+  warning: { ios: "exclamationmark.triangle.fill", android: "warning" },
+  wand: { ios: "wand.and.stars", android: "auto_fix_high" },
+  refresh: { ios: "arrow.clockwise", android: "refresh" },
 } satisfies Record<string, IconName>;
 
 export function Icon({ name, size = 22, color }: { name: IconName; size?: number; color: string }) {
@@ -174,7 +183,7 @@ export function ItemRow({
       style={({ pressed }) => [styles.item, pressed && isIOS && { backgroundColor: colors.fill }]}
     >
       <View style={[styles.badge, { backgroundColor: colors.soft }]}>
-        <Icon name={icon} size={21} color={colors.accent} />
+        <Icon name={icon} size={21} color={colors.accentText} />
       </View>
       <View style={styles.grow}>
         <Txt lines={1}>{title}</Txt>
@@ -258,6 +267,22 @@ export function Hint({ children, danger }: { children: ReactNode; danger?: boole
     <Txt kind="small" color={danger ? "danger" : "muted"} style={styles.hint}>
       {children}
     </Txt>
+  );
+}
+
+/** A message in its own box: a warning, or how something ended. */
+export function Notice({ children }: { children: ReactNode }) {
+  const colors = useColors();
+  return (
+    <View
+      style={[styles.notice, { backgroundColor: colors.warningSoft }]}
+      accessibilityRole="alert"
+    >
+      <Icon name={icons.warning} size={18} color={colors.warning} />
+      <Txt kind="label" color="warning" style={styles.grow}>
+        {children}
+      </Txt>
+    </View>
   );
 }
 
@@ -364,4 +389,12 @@ export const styles = StyleSheet.create({
     fontSize: 17,
   },
   password: { flexDirection: "row", alignItems: "center" },
+  notice: {
+    flexDirection: "row",
+    gap: 10,
+    borderRadius: 18,
+    borderCurve: "continuous",
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
 });

@@ -9,6 +9,26 @@ const ID = "app.skysend.prototype";
 /** Lets an Android build talk to a dev server without TLS. Never set it for a real build. */
 const devHttp = process.env.SKYSEND_DEV_HTTP === "1";
 
+/** The languages of the web app, `src/i18n` holds their texts. */
+const LANGUAGES = [
+  "en",
+  "de",
+  "es",
+  "fr",
+  "fi",
+  "sv",
+  "nb",
+  "nl",
+  "it",
+  "pl",
+  "pt-BR",
+  "zh-Hans",
+  "zh-Hant",
+  "ja",
+  "ru",
+  "uk",
+];
+
 const config: ExpoConfig = {
   name: "SkySend",
   slug: "skysend",
@@ -44,7 +64,8 @@ const config: ExpoConfig = {
       },
     ],
     ["expo-secure-store", { faceIDPermission: false }],
-    "expo-localization",
+    // Lists the languages in the settings of the system, where each app can have its own.
+    ["expo-localization", { supportedLocales: { ios: LANGUAGES, android: LANGUAGES } }],
     // The photo picker of the system needs no permission, and nothing takes pictures.
     [
       "expo-image-picker",

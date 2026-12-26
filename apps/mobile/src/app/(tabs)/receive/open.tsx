@@ -1,16 +1,16 @@
-import * as Clipboard from "expo-clipboard";
 import { Stack, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Text, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
+import type { ReadBlock } from "@skysend/note-format";
 import { formatBytes, hostOf, timeLeft } from "@/lib/format";
 import { startReceive } from "@/lib/job";
 import { opened as openedShare } from "@/lib/opened";
 import { problemText } from "@/lib/problems";
 import { useStore } from "@/lib/store";
-import { readNoteText, unlockFile, type FoundShare, type OpenedFile } from "@/lib/transfer";
+import { readNoteBlocks, unlockFile, type FoundShare, type OpenedFile } from "@/lib/transfer";
 import { Button, Card, Hint, icons, ItemRow, Page, PasswordField, Row, Rows, styles } from "@/ui";
-import { useColors } from "@/ui/theme";
+import { NoteBlocks } from "@/ui/note-blocks";
 
 export default function Open() {
   const found = useStore(openedShare);
@@ -126,7 +126,7 @@ function FileShare({ found }: { found: Extract<FoundShare, { kind: "file" }> }) 
       </Rows>
       <Limits
         until={info.expiresAt}
-        label={t("receive.downloads")}
+        label={t("send.downloads")}
         used={info.downloadCount}
         max={info.maxDownloads}
       />
@@ -138,17 +138,15 @@ function FileShare({ found }: { found: Extract<FoundShare, { kind: "file" }> }) 
 
 function NoteShare({ found }: { found: Extract<FoundShare, { kind: "note" }> }) {
   const { t } = useTranslation();
-  const colors = useColors();
   const { link, info } = found;
-  const [text, setText] = useState<string | null>(null);
+  const [blocks, setBlocks] = useState<ReadBlock[] | null>(null);
   const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [problem, setProblem] = useState("");
   const show = async (password: string) => {
     setBusy(true);
     setProblem("");
     try {
-      setText(await readNoteText(link, info, password));
+      setBlocks(await readNoteBlocks(link, info, password));
     } catch (err) {
       setProblem(problemText(err));
     } finally {
@@ -156,21 +154,11 @@ function NoteShare({ found }: { found: Extract<FoundShare, { kind: "note" }> }) 
     }
   };
   const last = info.maxViews > 0 && info.maxViews - info.viewCount <= 1;
-  if (text !== null) {
+  if (blocks) {
     return (
       <Page>
         <Stack.Screen options={{ title: t("common.note") }} />
-        <Card style={styles.padded}>
-          <Text selectable style={{ fontSize: 17, lineHeight: 24, color: colors.text }}>
-            {text}
-          </Text>
-        </Card>
-        <Button
-          kind="plain"
-          title={t(copied ? "common.copied" : "receive.copyNote")}
-          icon={copied ? icons.check : icons.copy}
-          onPress={() => void Clipboard.setStringAsync(text).then(() => setCopied(true))}
-        />
+        <NoteBlocks blocks={blocks} />
       </Page>
     );
   }
@@ -182,7 +170,7 @@ function NoteShare({ found }: { found: Extract<FoundShare, { kind: "note" }> }) 
       <Hint>{t("receive.fromNote", { host: hostOf(link.server) })}</Hint>
       <Limits
         until={info.expiresAt}
-        label={t("receive.views")}
+        label={t("send.views")}
         used={info.viewCount}
         max={info.maxViews}
       />

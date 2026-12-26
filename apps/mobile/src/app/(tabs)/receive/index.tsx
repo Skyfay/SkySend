@@ -1,12 +1,18 @@
+import { SegmentedControl } from "@expo/ui/community/segmented-control";
 import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { StyleSheet, View } from "react-native";
 import { parseShareLink } from "@skysend/transfer";
+import { useServer } from "@/lib/config";
+import { hostOf } from "@/lib/format";
 import { opened } from "@/lib/opened";
 import { problemText } from "@/lib/problems";
 import { findShare } from "@/lib/transfer";
-import { Button, Card, Field, Hint, icons, Page, styles, Txt } from "@/ui";
+import { Button, Card, Field, Hint, icons, Page, styles, tap, Txt } from "@/ui";
+import { PairReceive } from "@/ui/pair-receive";
+import { isIOS, useColors } from "@/ui/theme";
 
 function isShareLink(text: string): boolean {
   try {
@@ -20,6 +26,9 @@ function isShareLink(text: string): boolean {
 export default function Receive() {
   const { t } = useTranslation();
   const router = useRouter();
+  const colors = useColors();
+  const { server, config, failed } = useServer();
+  const [tab, setTab] = useState(0);
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
@@ -50,26 +59,57 @@ export default function Receive() {
   const typed = link.trim() !== "";
   return (
     <Page>
-      <Card style={styles.padded}>
-        <Txt kind="headline">{t("receive.label")}</Txt>
-        <Field
-          label={t("receive.label")}
-          placeholder={t("receive.placeholder")}
-          keyboardType="url"
-          returnKeyType="go"
-          value={link}
-          onChangeText={setLink}
-          onSubmitEditing={() => typed && void open(link)}
-        />
-        <Button
-          title={t(typed ? "receive.open" : "receive.paste")}
-          icon={typed ? icons.receive : icons.paste}
-          busy={busy}
-          onPress={() => void (typed ? open(link) : paste())}
-        />
-      </Card>
+      <SegmentedControl
+        values={[t("receive.byLink"), t("receive.byCode")]}
+        selectedIndex={tab}
+        tintColor={isIOS ? undefined : colors.soft}
+        onChange={({ nativeEvent }) => {
+          tap();
+          setProblem("");
+          setTab(nativeEvent.selectedSegmentIndex);
+        }}
+      />
+      {tab === 0 && (
+        <Card style={styles.padded}>
+          <Txt kind="headline">{t("receive.label")}</Txt>
+          <Field
+            label={t("receive.label")}
+            placeholder={t("receive.placeholder")}
+            keyboardType="url"
+            returnKeyType="go"
+            value={link}
+            onChangeText={setLink}
+            onSubmitEditing={() => typed && void open(link)}
+          />
+          <Button
+            title={t(typed ? "receive.open" : "receive.paste")}
+            icon={typed ? icons.receive : icons.paste}
+            busy={busy}
+            onPress={() => void (typed ? open(link) : paste())}
+          />
+        </Card>
+      )}
+      {/* Stays mounted, so a look at the other half does not end a pairing that runs. */}
+      <View style={[local.pane, tab !== 1 && local.hidden]}>
+        {server && config ? (
+          <PairReceive
+            key={server}
+            server={server}
+            config={config}
+            opening={busy}
+            onOpen={(url) => void open(url)}
+          />
+        ) : (
+          server && failed && <Hint danger>{t("send.offline", { host: hostOf(server) })}</Hint>
+        )}
+      </View>
       {problem !== "" && <Hint danger>{problem}</Hint>}
-      <Hint>{t("receive.hint")}</Hint>
+      {tab === 0 && <Hint>{t("receive.hint")}</Hint>}
     </Page>
   );
 }
+
+const local = StyleSheet.create({
+  pane: { gap: 16 },
+  hidden: { display: "none" },
+});

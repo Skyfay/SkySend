@@ -8,7 +8,7 @@ export default function Tabs() {
   const colors = useColors();
   return (
     <NativeTabs
-      tintColor={colors.accent}
+      tintColor={colors.accentText}
       backgroundColor={colors.card}
       indicatorColor={colors.soft}
       minimizeBehavior="onScrollDown"

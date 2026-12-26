@@ -9,8 +9,10 @@ const instanceSchema = z.object({
     .string()
     .url()
     .refine((value) => value.startsWith("https://")),
+  country: z.string().max(60).optional().catch(undefined),
   online: z.boolean().catch(false),
   fileMaxSize: z.number().nonnegative().optional().catch(undefined),
+  fileUploadQuotaBytes: z.number().nonnegative().optional().catch(undefined),
 });
 export type PublicInstance = z.infer<typeof instanceSchema>;
 

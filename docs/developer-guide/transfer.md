@@ -32,7 +32,7 @@ The package uses only standard APIs: Web Crypto, Web Streams, `fetch`, `WebSocke
 | `chunkBody`, the body of a chunk request | The default, a `Blob` | The default, a `Blob` | One `Uint8Array`, since React Native cannot make a `Blob` from bytes |
 | `argon2id` | hash-wasm in the browser | hash-wasm in Node or Bun | `react-native-quick-crypto` |
 | A file, `SourceFile` | A `File` of the file input | `fs.openAsBlob`, which reads only what the upload takes | An open file handle, read piece by piece |
-| ML-KEM-1024 for pairing, `kem` | `@noble/post-quantum`, loaded only when a pairing starts | The same, in Node or Bun | Not built yet |
+| ML-KEM-1024 for pairing, `kem` | `@noble/post-quantum`, loaded only when a pairing starts | The same, in Node or Bun | The same, in Hermes |
 | Where a download goes | The four download tiers of the browser | A hidden `.part` file next to the target, renamed at the end | The system downloads the ciphertext to disk, then it is decrypted from there |
 
 Streams are read with `getReader()`, never with `for await` or `ReadableStream.from`, which Safari does not have.

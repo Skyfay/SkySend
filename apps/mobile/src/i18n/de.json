@@ -54,7 +54,6 @@
     "offFiles": "Dieser Server nimmt keine Dateien an.",
     "offNote": "Dieser Server nimmt keine Notizen an.",
     "chooseServer": "Server wählen",
-    "chooseServerText": "Dateien gehen an einen SkySend-Server deiner Wahl, deinen eigenen oder einen öffentlichen.",
     "offline": "{{host}} antwortet nicht"
   },
   "transfer": {
@@ -72,7 +71,6 @@
   },
   "link": {
     "ready": "Link ist bereit",
-    "title": "Link",
     "share": "Link teilen",
     "copy": "Kopieren",
     "qr": "QR-Code des Links",
@@ -99,8 +97,6 @@
     "fromNote": "Von {{host}}",
     "expiresIn": "Läuft ab",
     "in": "in {{time}}",
-    "downloads": "Downloads",
-    "views": "Ansichten",
     "used": "{{used}} von {{max}}",
     "download": "Herunterladen",
     "asZip": "Kommt als eine ZIP-Datei.",
@@ -112,9 +108,10 @@
     "done": "Entschlüsselt",
     "preview": "Datei öffnen",
     "save": "Sichern oder teilen",
-    "copyNote": "Text kopieren",
     "cannotOpen": "Keine App auf diesem Gerät öffnet diese Art von Datei.",
-    "noClipboard": "In der Zwischenablage ist kein SkySend-Link."
+    "noClipboard": "In der Zwischenablage ist kein SkySend-Link.",
+    "byLink": "Link",
+    "byCode": "Code"
   },
   "links": {
     "active": "Aktiv",
@@ -130,11 +127,22 @@
     "use": "Diesen Server verwenden",
     "public": "Öffentliche Server",
     "upTo": "bis {{size}}",
-    "checking": "Wird geprüft",
     "invalid": "Das ist keine Adresse eines Servers.",
-    "notSkySend": "Unter dieser Adresse antwortet kein SkySend-Server.",
+    "notSkySend": "Unter {{host}} antwortet kein SkySend-Server.",
     "loadFailed": "Die Liste der öffentlichen Server lässt sich nicht laden.",
-    "privacy": "Ein Server speichert nur, was er nicht lesen kann. Nimm trotzdem einen, der morgen noch da ist."
+    "privacy": "Ein Server speichert nur, was er nicht lesen kann. Nimm trotzdem einen, der morgen noch da ist.",
+    "welcome": "Wohin mit deinen Dateien?",
+    "welcomeText": "SkySend verschlüsselt auf diesem Gerät. Wähle den Server, der die verschlüsselten Dateien und Notizen aufbewahrt.",
+    "always": "Immer mit diesem Server starten",
+    "alwaysThis": "Die App startet mit {{host}}.",
+    "alwaysNext": "Der Server, den du jetzt wählst, bleibt eingestellt.",
+    "asks": "Die App fragt bei jedem Start nach dem Server.",
+    "yours": "Deine Server",
+    "fixed": "Startet mit der App",
+    "used": "Schon verwendet",
+    "own": "Dein eigener Server",
+    "noMore": "Im Moment gibt es keine weiteren öffentlichen Server.",
+    "perDay": "{{size}} pro Tag"
   },
   "problem": {
     "tooMany_one": "Dieser Server nimmt {{count}} Datei auf einmal.",
@@ -146,11 +154,161 @@
     "oldServer": "Dieser Server ist zu alt für Notizen aus der App.",
     "gone": "Dieser Link ist abgelaufen oder wurde gelöscht.",
     "limited": "Zu viele Versuche. Warte einige Minuten und versuche es nochmals.",
-    "signIn": "Dieser Server verlangt eine Anmeldung. Das kann diese Version der App noch nicht.",
     "quota": "Dein Upload-Kontingent auf diesem Server ist im Moment aufgebraucht.",
     "invalidLink": "Das ist kein vollständiger SkySend-Link.",
     "network": "Keine Verbindung zum Server.",
     "decrypt": "Das lässt sich nicht entschlüsseln. Der Link ist vielleicht unvollständig, oder die Datei wurde verändert.",
     "unknown": "Etwas ging schief: {{message}}"
+  },
+  "note": {
+    "types": {
+      "text": "Text",
+      "password": "Passwort",
+      "code": "Code",
+      "sshkey": "SSH-Schlüssel"
+    },
+    "about": {
+      "text": "Einfach oder mit Markdown",
+      "password": "Passwörter, Benutzernamen und mehr",
+      "code": "In einer von über 40 Sprachen",
+      "sshkey": "Paar erzeugen oder einfügen"
+    },
+    "startHint": "Wähle, womit du anfängst. Weitere Bausteine können folgen.",
+    "add": "Baustein hinzufügen",
+    "blockTitle": "Titel (optional)",
+    "blockMenu": "Optionen des Bausteins {{type}}",
+    "moveUp": "Nach oben",
+    "moveDown": "Nach unten",
+    "removeBlock": "Baustein entfernen",
+    "size": "{{size}} von {{max}}",
+    "tooLarge": "{{size}} sind zu viel, dieser Server nimmt Notizen bis {{max}}.",
+    "plain": "Einfach",
+    "markdown": "Markdown",
+    "preview": "Vorschau",
+    "previewEmpty": "Noch nichts zum Anzeigen",
+    "passwordNumber": "Passwort {{number}}",
+    "fieldNumber": "Feld {{number}}",
+    "fields": "Angaben",
+    "entryLabel": "Bezeichnung {{number}} (optional)",
+    "entryMenu": "Optionen von {{name}}",
+    "value": "Wert",
+    "makePlain": "Offen anzeigen",
+    "makeSecret": "Als Geheimnis verbergen",
+    "removeEntry": "Entfernen",
+    "addEntry": "Weiterer Eintrag",
+    "generator": "Passwort-Generator",
+    "length": "{{count}} Zeichen",
+    "entropy": "etwa {{bits}} Bit",
+    "generate": "Passwort erzeugen",
+    "fileName": "Dateiname (optional)",
+    "language": "Sprache",
+    "languageAuto": "Erkennen",
+    "codePlaceholder": "Code hier einfügen",
+    "codeNumber": "Code {{number}}",
+    "keyGenerate": "Erzeugen",
+    "keyPaste": "Einfügen",
+    "keyMake": "Schlüsselpaar erzeugen",
+    "keyAgain": "Anderes Schlüsselpaar",
+    "keyParts": "Das kommt in die Notiz",
+    "publicKey": "Öffentlicher Schlüssel",
+    "privateKey": "Privater Schlüssel",
+    "passphrase": "Passphrase",
+    "passphraseOptional": "Passphrase (optional)",
+    "comment": "Kommentar (optional)",
+    "copy": "{{what}} kopieren",
+    "hidden": "{{name}}, verborgen",
+    "unsupported": "Diese Version der App kann diesen Baustein nicht anzeigen."
+  },
+  "pair": {
+    "send": "An anderes Gerät senden",
+    "starting": "Code wird vorbereitet",
+    "sending": "Link wird gesendet",
+    "enter": "Diesen Code auf dem anderen Gerät eingeben",
+    "code": "Code",
+    "valid": "Noch {{time}} gültig",
+    "connecting": "Ein Gerät verbindet sich",
+    "codeHint": "Öffne auf dem anderen Gerät {{address}} oder in der App «Empfangen» und tippe den Code ein. Du bestätigst hier, bevor etwas gesendet wird.",
+    "passwordHint": "Das Passwort geht nicht mit. Teile es dem anderen Gerät separat mit.",
+    "wrongAttempt": "Jemand hat einen falschen Code eingegeben, darum gilt jetzt ein neuer. Fehlversuch {{count}} von {{max}}.",
+    "newCode": "Neuer Code",
+    "back": "Zurück zum Link",
+    "again": "Neu starten",
+    "secure": "Der Link geht Ende-zu-Ende verschlüsselt an das andere Gerät. Der Server sieht weder Code noch Link.",
+    "confirmTitle": "Ein Gerät möchte den Link empfangen",
+    "confirmText": "Es hat den richtigen Code eingegeben und nennt sich {{device}}. Sende nur, wenn du das bist oder der Person vertraust.",
+    "sendLink": "Link senden",
+    "reject": "Ablehnen",
+    "autoReject": "Wird in {{time}} abgelehnt",
+    "deviceOn": "{{browser}} auf {{system}}",
+    "browsers": {
+      "other": "ein Browser oder die App",
+      "firefox": "Firefox",
+      "chrome": "Chrome",
+      "safari": "Safari",
+      "edge": "Edge",
+      "cli": "das SkySend CLI"
+    },
+    "systems": {
+      "other": "einem unbekannten System",
+      "windows": "Windows",
+      "macos": "macOS",
+      "linux": "Linux",
+      "android": "Android",
+      "ios": "iOS"
+    },
+    "end": {
+      "sent": {
+        "title": "Link gesendet",
+        "text": "Der Code ist jetzt ungültig."
+      },
+      "rejected": {
+        "title": "Abgelehnt",
+        "text": "Das andere Gerät hat nichts erhalten."
+      },
+      "expired": {
+        "title": "Code abgelaufen",
+        "text": "Niemand hat den Code rechtzeitig eingegeben."
+      },
+      "too_many_failures": {
+        "title": "Zu viele Fehlversuche",
+        "text": "Der Code wurde zu oft falsch eingegeben. Starte neu, wenn du es selbst warst."
+      },
+      "cancelled": {
+        "title": "Abgebrochen",
+        "text": "Das andere Gerät hat nichts erhalten."
+      },
+      "unavailable": {
+        "title": "Im Moment nicht möglich",
+        "text": "Der Server antwortet nicht oder bietet das nicht an."
+      }
+    },
+    "off": "{{host}} bietet das Senden von Links zwischen Geräten nicht an.",
+    "codeLabel": "Code vom anderen Gerät",
+    "connect": "Verbinden",
+    "receiveHint": "Das andere Gerät zeigt den Code unter «An anderes Gerät senden». Beide müssen {{host}} verwenden.",
+    "connectTitle": "Verbindung wird aufgebaut",
+    "connectText": "Der Code wird geprüft, ohne dieses Gerät zu verlassen.",
+    "waitTitle": "Auf dem anderen Gerät bestätigen",
+    "waitText": "Der Code stimmt. Das andere Gerät fragt jetzt, ob es den Link senden soll.",
+    "received": "Link empfangen",
+    "another": "Anderen Code eingeben",
+    "problems": {
+      "incomplete": "Ein Code hat {{digits}} Ziffern.",
+      "too_long": "Ein Code hat nur {{digits}} Ziffern. Prüfe, welche doppelt ist.",
+      "checksum": "Im Code ist ein Tippfehler. Prüfe ihn bitte nochmals.",
+      "invalid": "Ein Code hat nur Ziffern, etwa {{example}}.",
+      "code_invalid": "Dieser Code ist nicht aktiv. Prüfe die erste Zahl oder erzeuge einen neuen Code.",
+      "busy": "Gerade verbindet sich ein anderes Gerät mit diesem Code. Versuche es gleich nochmals.",
+      "new_code": "Das andere Gerät zeigt jetzt einen neuen Code. Gib diesen ein.",
+      "wrong_code": "Falscher Code. Das andere Gerät zeigt jetzt einen neuen.",
+      "rejected": "Das andere Gerät hat abgelehnt.",
+      "expired": "Der Code ist abgelaufen. Erzeuge auf dem anderen Gerät einen neuen.",
+      "timeout": "Das andere Gerät hat nicht rechtzeitig geantwortet. Der Code gilt noch, versuche es nochmals.",
+      "origin_mismatch": "Das andere Gerät verwendet {{host}}. Wähle diesen Server auch hier.",
+      "suite_mismatch": "Die beiden Geräte haben verschiedene Versionen von SkySend.",
+      "rate_limited": "Zu viele Versuche. Warte einige Minuten.",
+      "invalid_link": "Was ankam, ist kein Link dieses Servers.",
+      "unavailable": "Der Server antwortet nicht."
+    }
   }
 }

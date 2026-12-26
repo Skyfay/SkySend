@@ -54,7 +54,6 @@
     "offFiles": "This server takes no files.",
     "offNote": "This server takes no notes.",
     "chooseServer": "Choose a server",
-    "chooseServerText": "Your files go to a SkySend server you trust, your own or a public one.",
     "offline": "{{host}} does not answer"
   },
   "transfer": {
@@ -72,7 +71,6 @@
   },
   "link": {
     "ready": "Link is ready",
-    "title": "Link",
     "share": "Share link",
     "copy": "Copy",
     "qr": "QR code of the link",
@@ -99,8 +97,6 @@
     "fromNote": "From {{host}}",
     "expiresIn": "Expires",
     "in": "in {{time}}",
-    "downloads": "Downloads",
-    "views": "Views",
     "used": "{{used}} of {{max}}",
     "download": "Download",
     "asZip": "Arrives as one ZIP file.",
@@ -112,9 +108,10 @@
     "done": "Decrypted",
     "preview": "Open file",
     "save": "Save or share",
-    "copyNote": "Copy text",
     "cannotOpen": "No app on this device opens this kind of file.",
-    "noClipboard": "There is no SkySend link in the clipboard."
+    "noClipboard": "There is no SkySend link in the clipboard.",
+    "byLink": "Link",
+    "byCode": "Code"
   },
   "links": {
     "active": "Active",
@@ -130,11 +127,22 @@
     "use": "Use this server",
     "public": "Public servers",
     "upTo": "up to {{size}}",
-    "checking": "Checking",
     "invalid": "That is not an address of a server.",
-    "notSkySend": "No SkySend server answers at this address.",
+    "notSkySend": "No SkySend server answers at {{host}}.",
     "loadFailed": "The list of public servers cannot be loaded.",
-    "privacy": "A server only stores what it cannot read. Still pick one you trust to be there tomorrow."
+    "privacy": "A server only stores what it cannot read. Still pick one you trust to be there tomorrow.",
+    "welcome": "Where to with your files?",
+    "welcomeText": "SkySend encrypts on this device. Choose the server that keeps the encrypted files and notes.",
+    "always": "Always start with this server",
+    "alwaysThis": "The app starts with {{host}}.",
+    "alwaysNext": "The server you choose now stays set.",
+    "asks": "The app asks for the server on every start.",
+    "yours": "Your servers",
+    "fixed": "Starts with the app",
+    "used": "Used before",
+    "own": "Your own server",
+    "noMore": "There are no other public servers right now.",
+    "perDay": "{{size}} per day"
   },
   "problem": {
     "tooMany_one": "This server takes {{count}} file at once.",
@@ -146,11 +154,161 @@
     "oldServer": "This server is too old for notes of the app.",
     "gone": "This link has expired or was deleted.",
     "limited": "Too many attempts. Wait a few minutes and try again.",
-    "signIn": "This server asks for a sign-in, which this version of the app cannot do yet.",
     "quota": "Your upload quota on this server is used up for now.",
     "invalidLink": "That is not a complete SkySend link.",
     "network": "No connection to the server.",
     "decrypt": "This cannot be decrypted. The link may be incomplete, or the file was changed.",
     "unknown": "Something went wrong: {{message}}"
+  },
+  "note": {
+    "types": {
+      "text": "Text",
+      "password": "Password",
+      "code": "Code",
+      "sshkey": "SSH key"
+    },
+    "about": {
+      "text": "Plain or with Markdown",
+      "password": "Passwords, user names and more",
+      "code": "In one of over 40 languages",
+      "sshkey": "Create a pair or paste one"
+    },
+    "startHint": "Pick what to start with. More blocks can follow.",
+    "add": "Add a block",
+    "blockTitle": "Title (optional)",
+    "blockMenu": "Options of the block {{type}}",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "removeBlock": "Remove block",
+    "size": "{{size}} of {{max}}",
+    "tooLarge": "{{size}} is too much, this server takes notes of up to {{max}}.",
+    "plain": "Plain",
+    "markdown": "Markdown",
+    "preview": "Preview",
+    "previewEmpty": "Nothing to show yet",
+    "passwordNumber": "Password {{number}}",
+    "fieldNumber": "Field {{number}}",
+    "fields": "Details",
+    "entryLabel": "Label {{number}} (optional)",
+    "entryMenu": "Options of {{name}}",
+    "value": "Value",
+    "makePlain": "Show in clear",
+    "makeSecret": "Hide as a secret",
+    "removeEntry": "Remove",
+    "addEntry": "Add another entry",
+    "generator": "Password generator",
+    "length": "{{count}} characters",
+    "entropy": "about {{bits}} bits",
+    "generate": "Generate password",
+    "fileName": "File name (optional)",
+    "language": "Language",
+    "languageAuto": "Detect",
+    "codePlaceholder": "Paste your code here",
+    "codeNumber": "Code {{number}}",
+    "keyGenerate": "Create",
+    "keyPaste": "Paste",
+    "keyMake": "Create key pair",
+    "keyAgain": "Another key pair",
+    "keyParts": "This goes into the note",
+    "publicKey": "Public key",
+    "privateKey": "Private key",
+    "passphrase": "Passphrase",
+    "passphraseOptional": "Passphrase (optional)",
+    "comment": "Comment (optional)",
+    "copy": "Copy {{what}}",
+    "hidden": "{{name}}, hidden",
+    "unsupported": "This version of the app cannot show this block."
+  },
+  "pair": {
+    "send": "Send to another device",
+    "starting": "Preparing a code",
+    "sending": "Sending the link",
+    "enter": "Enter this code on the other device",
+    "code": "Code",
+    "valid": "Valid for {{time}}",
+    "connecting": "A device is connecting",
+    "codeHint": "On the other device, open {{address}}, or Receive in the app, and type in the code. You confirm here before anything is sent.",
+    "passwordHint": "The password is not sent along. Tell it to the other device separately.",
+    "wrongAttempt": "Someone entered a wrong code, so a new one applies now. Failed attempt {{count}} of {{max}}.",
+    "newCode": "New code",
+    "back": "Back to the link",
+    "again": "Start again",
+    "secure": "The link goes to the other device end-to-end encrypted. The server sees neither the code nor the link.",
+    "confirmTitle": "A device wants to receive the link",
+    "confirmText": "It entered the right code and says it is {{device}}. Only send if that is you or someone you trust.",
+    "sendLink": "Send link",
+    "reject": "Reject",
+    "autoReject": "Rejected in {{time}}",
+    "deviceOn": "{{browser}} on {{system}}",
+    "browsers": {
+      "other": "a browser or the app",
+      "firefox": "Firefox",
+      "chrome": "Chrome",
+      "safari": "Safari",
+      "edge": "Edge",
+      "cli": "the SkySend CLI"
+    },
+    "systems": {
+      "other": "an unknown system",
+      "windows": "Windows",
+      "macos": "macOS",
+      "linux": "Linux",
+      "android": "Android",
+      "ios": "iOS"
+    },
+    "end": {
+      "sent": {
+        "title": "Link sent",
+        "text": "The code is no longer valid."
+      },
+      "rejected": {
+        "title": "Rejected",
+        "text": "The other device received nothing."
+      },
+      "expired": {
+        "title": "Code expired",
+        "text": "Nobody entered the code in time."
+      },
+      "too_many_failures": {
+        "title": "Too many failed attempts",
+        "text": "The code was entered wrong too often. Start again if that was you."
+      },
+      "cancelled": {
+        "title": "Cancelled",
+        "text": "The other device received nothing."
+      },
+      "unavailable": {
+        "title": "Not possible right now",
+        "text": "The server does not answer or does not offer this."
+      }
+    },
+    "off": "{{host}} does not offer sending links between devices.",
+    "codeLabel": "Code from the other device",
+    "connect": "Connect",
+    "receiveHint": "The other device shows the code under Send to another device. Both have to use {{host}}.",
+    "connectTitle": "Connecting",
+    "connectText": "The code is checked without leaving this device.",
+    "waitTitle": "Confirm on the other device",
+    "waitText": "The code is right. The other device now asks whether to send the link.",
+    "received": "Link received",
+    "another": "Enter another code",
+    "problems": {
+      "incomplete": "A code has {{digits}} digits.",
+      "too_long": "A code has only {{digits}} digits. Check which one is there twice.",
+      "checksum": "There is a typo in the code. Please check it again.",
+      "invalid": "A code has only digits, like {{example}}.",
+      "code_invalid": "This code is not active. Check the first number or make a new code.",
+      "busy": "Another device is connecting with this code. Try again in a moment.",
+      "new_code": "The other device now shows a new code. Enter that one.",
+      "wrong_code": "Wrong code. The other device now shows a new one.",
+      "rejected": "The other device declined.",
+      "expired": "The code has expired. Make a new one on the other device.",
+      "timeout": "The other device did not answer in time. The code still works, try again.",
+      "origin_mismatch": "The other device uses {{host}}. Choose this server here too.",
+      "suite_mismatch": "The two devices run different versions of SkySend.",
+      "rate_limited": "Too many attempts. Wait a few minutes.",
+      "invalid_link": "What arrived is not a link of this server.",
+      "unavailable": "The server does not answer."
+    }
   }
 }

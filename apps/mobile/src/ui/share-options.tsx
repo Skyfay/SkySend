@@ -1,22 +1,24 @@
 import { MenuView } from "@expo/ui/community/menu";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Switch, useWindowDimensions, View } from "react-native";
-import { MIN_PASSWORD_LENGTH } from "@skysend/crypto";
+import { meetsPasswordMinimum, MIN_PASSWORD_LENGTH } from "@skysend/crypto";
 import { formatSpanAfter } from "@/lib/format";
+import type { ShareOptions } from "@/lib/transfer";
 import { Hint, Icon, icons, PasswordField, Row, Rows, tap } from "./index";
-import { GUTTER, useColors } from "./theme";
+import { isIOS, GUTTER, useColors } from "./theme";
 
 /** A row that opens the menu of the system with its choices. */
-function ChoiceRow({
+export function ChoiceRow<T extends string | number>({
   label,
   value,
   choices,
   onChange,
 }: {
   label: string;
-  value: number;
-  choices: ReadonlyArray<{ value: number; label: string }>;
-  onChange: (value: number) => void;
+  value: T;
+  choices: ReadonlyArray<{ value: T; label: string }>;
+  onChange: (value: T) => void;
 }) {
   const colors = useColors();
   // The menu is as wide as what it holds, so the row says how wide it is.
@@ -31,7 +33,8 @@ function ChoiceRow({
       }))}
       onPressAction={({ nativeEvent }) => {
         tap();
-        onChange(Number(nativeEvent.event));
+        const picked = choices.find((choice) => String(choice.value) === nativeEvent.event);
+        if (picked) onChange(picked.value);
       }}
     >
       <Row
@@ -49,6 +52,25 @@ export interface OptionValues {
   limit: number;
   usePassword: boolean;
   password: string;
+}
+
+/** The options of a share, starting at the defaults of the instance. */
+export function useOptions(expireSec: number, limit: number, forcePassword: boolean) {
+  const [values, setValues] = useState<OptionValues>({
+    expireSec,
+    limit,
+    usePassword: false,
+    password: "",
+  });
+  const password = forcePassword || values.usePassword ? values.password : "";
+  const ready = forcePassword || values.usePassword ? meetsPasswordMinimum(password) : true;
+  const options: ShareOptions = { expireSec: values.expireSec, limit: values.limit, password };
+  return {
+    values,
+    change: (change: Partial<OptionValues>) => setValues((old) => ({ ...old, ...change })),
+    options,
+    ready,
+  };
 }
 
 export function ShareOptionRows({
@@ -102,6 +124,7 @@ export function ShareOptionRows({
               disabled={forcePassword}
               onValueChange={(usePassword) => onChange({ usePassword })}
               trackColor={{ true: colors.accent }}
+              thumbColor={isIOS || !withPassword ? undefined : colors.onAccent}
             />
           }
         />
