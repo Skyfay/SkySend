@@ -86,7 +86,7 @@ pnpm test:e2e     # Run end-to-end tests in Chromium, Firefox and WebKit (pnpm t
 
 ### Commits
 
-- Use conventional commits: `feat:`, `fix:`, `docs:`, `chore:`, etc.
+- Write the subject in imperative English without a type prefix, like `Show the upload progress per file`. Commits never reach the release notes, the pull request title does
 - Keep commits focused on a single change
 
 ### Pull Requests
@@ -95,8 +95,54 @@ pnpm test:e2e     # Run end-to-end tests in Chromium, Firefox and WebKit (pnpm t
 - One feature/fix per PR
 - Include tests for new functionality
 - Update documentation if relevant
-- Write the changelog entry into a file of its own under `changelog/unreleased/`, named after your branch, never into `docs/changelog.md`. An entry for a change that resolves an issue ends with the link to that issue, if there is one. Do not open an issue only to link it. The release collects those files, see [changelog/unreleased/README.md](changelog/unreleased/README.md)
+- Title it as the line of the release notes, see [Pull request titles](#pull-request-titles)
 - Ensure all CI checks pass. Every pull request into `dev` or `main` runs lint, type check, unit tests and the builds of the docs and the website
+
+## Pull request titles
+
+The title of a pull request is copied into the release notes, so it describes the change for someone who uses SkySend or runs it. There is no changelog file to edit. It has two parts, `<scope>: <Text>`, like `web: Show the upload progress per file`. The scope tells which part changed and groups the lines of the notes. A maintainer adds one `changelog: …` label, which says what kind of change it is (feature, fix, ...).
+
+### Scopes
+
+| Scope | What it covers |
+| :--- | :--- |
+| `web` | The web app: uploads, notes, downloads, the share and admin pages |
+| `server` | The server: API, storage, limits, sign-in and its configuration |
+| `cli` | The skysend command line client and the admin CLI |
+| `crypto` | Encryption, key derivation and the transfer format |
+| `self-hosting` | Docker image, deploy, reverse proxies and operator settings |
+| `docs` | Documentation site |
+| `website` | The website skysend.app |
+
+Only with the label `changelog: internal`, for changes nobody using SkySend notices:
+
+| Scope | What it covers |
+| :--- | :--- |
+| `ci` | GitHub Actions |
+| `tests` | Unit and end-to-end tests |
+| `release` | Release notes and tooling |
+| `repo` | README, CONTRIBUTING and other repository files |
+| `refactor` | Code changes nobody notices |
+
+The scope `deps` belongs to `changelog: dependencies` only. Pick the scope where a user notices the change. When it touches several, take the main one, or split the pull request. The list lives in [`.github/release.json`](.github/release.json).
+
+### The text
+
+- Imperative English starting with a capital letter, like a commit subject: "Add …", "Show …", "Fix …", "Let …".
+- Say what a user notices, not how it is built (files, functions, workflows, libraries).
+- No type prefix (`feat:`), no tag in brackets, no full stop. The `Changelog` check refuses these and unknown scopes.
+- For a fix, name what was wrong from the user's side.
+- If one line cannot say it, keep the title short and add a `## Changelog` section with one bullet per change to the description. Its bullets replace the title in the notes.
+- An issue the pull request resolves goes on a line `Issue: #123` in the description, never `Fixes #123`. Issues are closed by hand.
+
+| Instead of | Write |
+| :--- | :--- |
+| `feat: upload progress` | `web: Show the upload progress per file` |
+| Refactor download stream | `web: Resume a download that broke off halfway` |
+| Fix bug in cli | `cli: Keep the original file name when uploading a folder` |
+| Update compose | `self-hosting: Add a health check to the compose file` |
+
+Maintainers adjust the title or add the `## Changelog` section of a contributor's pull request before merging it. The full rules are in the [AGENTS.md of Skyfay Workflows](https://github.com/Skyfay/Workflows/blob/v1/AGENTS.md).
 
 ## AI-assisted contributions
 

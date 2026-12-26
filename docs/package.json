@@ -9,6 +9,8 @@
     "preview": "vitepress preview"
   },
   "devDependencies": {
+    "@types/markdown-it": "^14.2.0",
+    "markdown-it": "^14.3.4",
     "vitepress": "^1.6.4",
     "vue": "^3.5.48"
   }

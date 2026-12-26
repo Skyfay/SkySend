@@ -1,16 +1,16 @@
 # ─── PR Build ────────────────────────────────────────────────
 # On a pull request into dev or main, builds what the release ships, without
 # publishing any of it, so a broken build shows up before the merge instead
-# of after the tag:
-#   - the Docker image for both platforms, started once and checked through
-#     the health endpoint like the Build Test of the release
+# of after the release:
+#   - the Docker image for both platforms, built and started once like the
+#     release does it (Skyfay Workflows' image-pr-build.yml)
 #   - the CLI binaries for all five targets, signed like the release and
 #     each started once with --version where the runner can execute it
 #
 # A pull request into dev builds what its changes reach: the image when a file
 # it is built from changed, the binaries when a file of the CLI changed. A
-# pull request into main, the release about to be tagged, builds both always.
-# Nothing waits for an approval. v3.1.0 was tagged with a Windows build that
+# pull request into main, the release about to be published, builds both always.
+# All Builds sums them up. Nothing waits for an approval. v3.1.0 was tagged with a Windows build that
 # failed, because this workflow used to wait for one that nobody gave.
 #
 # Its own workflow rather than jobs of Validate, since the release calls
@@ -32,10 +32,15 @@ permissions:
   contents: read
 
 jobs:
+  # Every job with the `if:` on skyfay/release-next skips the release preparation pull request of
+  # the release bot, which only sets the version and the preview. A skipped job
+  # counts as passed. A push by anyone else to that branch runs everything, and the release pull
+  # request into main checks it all again.
   # What a pull request into dev touches, like the Changes job of validate.yml. Compares the
   # merge commit with its base, which takes the last two commits only.
   changes:
     name: Changes
+    if: ${{ !(github.head_ref == 'skyfay/release-next' && github.actor == 'skyfay-secretary[bot]') }}
     runs-on: ubuntu-latest
     outputs:
       docker: ${{ steps.check.outputs.docker }}
@@ -74,66 +79,19 @@ jobs:
             fi
           done
 
+  # The image as the release builds it (Skyfay Workflows' image-pr-build.yml), on a native runner
+  # per platform, started once with BASE_URL and checked through /api/health. Nothing is pushed.
   docker:
-    name: Docker (${{ matrix.suffix }})
+    name: Docker
     needs: changes
     if: needs.changes.outputs.docker == 'true'
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: linux/amd64
-            runner: ubuntu-latest
-            suffix: amd64
-          - platform: linux/arm64
-            runner: ubuntu-24.04-arm
-            suffix: arm64
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: docker/setup-buildx-action@v4
-
-      - name: Build (${{ matrix.suffix }})
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          platforms: ${{ matrix.platform }}
-          push: false
-          load: true
-          tags: skysend:pr-${{ matrix.suffix }}
-          # A pull request reads its own cache from earlier pushes, and writes
-          # it under a scope of its own so the release cache stays untouched.
-          cache-from: |
-            type=gha,scope=build-${{ matrix.suffix }}
-            type=gha,scope=pr-build-${{ matrix.suffix }}
-          cache-to: type=gha,scope=pr-build-${{ matrix.suffix }},mode=max
-
-      - name: Start container
-        run: |
-          docker run -d --name smoke \
-            -p 3000:3000 \
-            -e BASE_URL=http://localhost:3000 \
-            "skysend:pr-${{ matrix.suffix }}"
-
-      - name: Wait for healthy
-        run: |
-          echo "Waiting for container to become healthy..."
-          for i in $(seq 1 60); do
-            if curl -sf http://localhost:3000/api/health > /dev/null 2>&1; then
-              echo "Health check passed after ${i}s"
-              exit 0
-            fi
-            sleep 1
-          done
-          echo "Container failed to start within 60s"
-          echo "--- Container logs ---"
-          docker logs smoke
-          exit 1
-
-      - name: Cleanup
-        if: always()
-        run: docker rm -f smoke || true
+    uses: Skyfay/Workflows/.github/workflows/image-pr-build.yml@v1
+    with:
+      tool-ref: v1
+      images: >-
+        [{"name": "skysend", "health": "/api/health", "port": 3000,
+          "env": {"BASE_URL": "http://localhost:3000"}}]
+      platforms: '["linux/amd64","linux/arm64"]'
 
   cli:
     name: CLI (${{ matrix.target }})
@@ -219,3 +177,21 @@ jobs:
           name: cli-${{ matrix.target }}
           path: apps/client/dist/${{ matrix.binary }}
           retention-days: 7
+
+  # The one check of this workflow the rulesets require: red when the image or a binary failed or
+  # was cancelled. Builds the Changes job skipped count as passed, since a skipped matrix job shows
+  # up under its unresolved name and could never be required itself.
+  all-builds:
+    name: All Builds
+    needs: [changes, docker, cli]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Results
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results of the jobs: $RESULTS"
+          case " $RESULTS " in
+            *" failure "*|*" cancelled "*) exit 1 ;;
+          esac

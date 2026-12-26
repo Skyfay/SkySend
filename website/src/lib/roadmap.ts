@@ -61,8 +61,9 @@ export interface ShippedItem {
 }
 
 // Bigger releases and community milestones, newest first. A release takes its
-// date and its link from docs/changelog.md, so the newest one appears with its
-// date as soon as `pnpm version:bump` writes it.
+// date and its link from docs/changelog.md or, after v3.5.0, from its GitHub
+// release (src/lib/releases.ts). Until the site is built after the release, it
+// shows as New.
 export const SHIPPED_ITEMS: ShippedItem[] = [
   {
     slug: "version-3",

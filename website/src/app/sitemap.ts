@@ -24,10 +24,10 @@ function entries(path: string, locales: readonly Locale[], rest: Omit<Entry, "ur
  * the blog, the newest release for the home page and the roadmap. Google
  * ignores a lastmod that changes with every build.
  */
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const posts = getAllPosts();
   const newestPost = posts[0] ? new Date(posts[0].date) : undefined;
-  const newestRelease = getReleases().find((r) => r.date)?.date;
+  const newestRelease = (await getReleases()).find((r) => r.date)?.date;
   const released = newestRelease ? new Date(newestRelease) : undefined;
   return [
     ...entries("/", LOCALES, { lastModified: released, changeFrequency: "weekly", priority: 1.0 }),

@@ -250,7 +250,7 @@ Clients should treat the following as fallback triggers (retry via HTTP chunks u
 - Handshake timeout (recommended: 10 s)
 - Initial `{"type":"error"}` response to `init`
 
-Once the client has begun sending binary frames the encrypted stream has been consumed; failures after that point are fatal and must be surfaced to the user.
+Once the client has begun sending binary frames the encrypted stream has been consumed, failures after that point are fatal and must be surfaced to the user.
 
 ## POST /api/meta/:id
 

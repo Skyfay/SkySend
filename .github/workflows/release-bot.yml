@@ -1,0 +1,37 @@
+# The release bot (Skyfay Workflows' release-pr.yml, https://github.com/Skyfay/Workflows): after every merge
+# into dev it keeps the release preparation pull request (skyfay/release-next → dev) at the version
+# of the next release, with the notes as its description. Merging that one opens the release pull
+# request dev → main. A `release: major`, `release: minor`, `release: patch` or `release: beta`
+# label on the preparation pull request chooses the version. Actions > Release bot > Run workflow
+# runs a dry run: it checks the app and prints what the bot would do.
+# Needs the GitHub App of the bot: the variable RELEASE_BOT_CLIENT_ID (its client ID) and the
+# secret RELEASE_BOT_PRIVATE_KEY.
+name: Release bot
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    types: [labeled, unlabeled]
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Check the app and print what the bot would do, change nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  release-pr:
+    name: Release bot
+    # On pull requests only for the `release: …` labels of the preparation pull request.
+    if: github.event_name != 'pull_request' || (github.head_ref == 'skyfay/release-next' && startsWith(github.event.label.name, 'release:'))
+    uses: Skyfay/Workflows/.github/workflows/release-pr.yml@v1
+    with:
+      tool-ref: v1
+      client-id: ${{ vars.RELEASE_BOT_CLIENT_ID }}
+      dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
+    secrets:
+      app-private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
