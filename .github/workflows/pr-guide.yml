@@ -1,0 +1,26 @@
+# The comment for contributors (Skyfay Workflows' pr-guide.yml, https://github.com/Skyfay/Workflows):
+# on a pull request of someone who is not the owner, a collaborator or a bot, the release bot writes
+# one comment that says what is missing for the release notes (a title like `scope: What changed`,
+# the changelog label, which the owner adds) and updates it until all is set.
+# It runs on pull_request_target, so pull requests from forks get the bot's token. The reusable
+# workflow never checks out or runs the code of the pull request. GitHub runs it from the default
+# branch, so a change here works once it is on main.
+# Needs the GitHub App of the bot: the variable RELEASE_BOT_CLIENT_ID and the secret RELEASE_BOT_PRIVATE_KEY.
+name: Contributor guide
+
+on:
+  pull_request_target:
+    types: [opened, reopened, edited, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  guide:
+    name: Contributor guide
+    uses: Skyfay/Workflows/.github/workflows/pr-guide.yml@v1
+    with:
+      tool-ref: v1
+      client-id: ${{ vars.RELEASE_BOT_CLIENT_ID }}
+    secrets:
+      app-private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
