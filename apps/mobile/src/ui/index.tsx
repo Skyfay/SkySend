@@ -1,0 +1,367 @@
+/** The few building blocks every screen is made of. */
+import * as Haptics from "expo-haptics";
+import { SymbolView, type SymbolViewProps } from "expo-symbols";
+import { Children, Fragment, isValidElement, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type StyleProp,
+  type TextInputProps,
+  type TextStyle,
+  type ViewStyle,
+} from "react-native";
+import { GUTTER, isIOS, useColors, type Colors } from "./theme";
+
+export type IconName = Exclude<SymbolViewProps["name"], string>;
+
+/** SF Symbols on iOS, Material Symbols on Android. */
+export const icons = {
+  send: { ios: "paperplane.fill", android: "send" },
+  receive: { ios: "arrow.down.circle.fill", android: "download" },
+  server: { ios: "server.rack", android: "dns" },
+  file: { ios: "doc", android: "draft" },
+  photo: { ios: "photo", android: "image" },
+  note: { ios: "note.text", android: "notes" },
+  plus: { ios: "plus", android: "add" },
+  remove: { ios: "xmark", android: "close" },
+  choose: { ios: "chevron.up.chevron.down", android: "unfold_more" },
+  next: { ios: "chevron.right", android: "chevron_right" },
+  share: { ios: "square.and.arrow.up", android: "share" },
+  copy: { ios: "doc.on.doc", android: "content_copy" },
+  paste: { ios: "doc.on.clipboard", android: "content_paste" },
+  check: { ios: "checkmark", android: "check" },
+  lock: { ios: "lock.fill", android: "lock" },
+  eye: { ios: "eye", android: "visibility" },
+  eyeOff: { ios: "eye.slash", android: "visibility_off" },
+  trash: { ios: "trash", android: "delete" },
+  open: { ios: "eye", android: "open_in_new" },
+} satisfies Record<string, IconName>;
+
+export function Icon({ name, size = 22, color }: { name: IconName; size?: number; color: string }) {
+  return (
+    // On Android a symbol is a letter of a font, which a screen reader should not spell.
+    <View importantForAccessibility="no-hide-descendants">
+      <SymbolView name={name} size={size} tintColor={color} style={{ width: size, height: size }} />
+    </View>
+  );
+}
+
+/** A light tap for a choice, the way system controls answer. */
+export const tap = () => void Haptics.selectionAsync();
+
+type TextKind = "title" | "headline" | "body" | "label" | "small";
+
+const textStyles = StyleSheet.create({
+  title: { fontSize: 28, lineHeight: 34, fontWeight: "700", letterSpacing: isIOS ? 0.3 : 0 },
+  headline: { fontSize: 17, lineHeight: 22, fontWeight: "600" },
+  body: { fontSize: 17, lineHeight: 22 },
+  label: { fontSize: 15, lineHeight: 20 },
+  small: { fontSize: 13, lineHeight: 18 },
+});
+
+export function Txt({
+  kind = "body",
+  color = "text",
+  style,
+  lines,
+  children,
+  heading,
+}: {
+  kind?: TextKind;
+  color?: keyof Colors;
+  style?: StyleProp<TextStyle>;
+  lines?: number;
+  heading?: boolean;
+  children: ReactNode;
+}) {
+  const colors = useColors();
+  return (
+    <Text
+      numberOfLines={lines}
+      accessibilityRole={heading ? "header" : undefined}
+      style={[textStyles[kind], { color: colors[color] }, style]}
+    >
+      {children}
+    </Text>
+  );
+}
+
+/** A scrolling page below the native header. */
+export function Page({ children }: { children: ReactNode }) {
+  const colors = useColors();
+  return (
+    <ScrollView
+      style={{ backgroundColor: colors.page }}
+      contentContainerStyle={styles.page}
+      contentInsetAdjustmentBehavior="automatic"
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="interactive"
+      automaticallyAdjustKeyboardInsets
+    >
+      {children}
+    </ScrollView>
+  );
+}
+
+export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const colors = useColors();
+  return <View style={[styles.card, { backgroundColor: colors.card }, style]}>{children}</View>;
+}
+
+/** Rows in one card with a line between them. */
+export function Rows({ children }: { children: ReactNode }) {
+  const colors = useColors();
+  const rows = Children.toArray(children).filter(isValidElement);
+  return (
+    <Card>
+      {rows.map((row, i) => (
+        <Fragment key={row.key}>
+          {i > 0 && <View style={[styles.line, { backgroundColor: colors.line }]} />}
+          {row}
+        </Fragment>
+      ))}
+    </Card>
+  );
+}
+
+export function Row({
+  label,
+  value,
+  after,
+  width,
+}: {
+  label: string;
+  value?: string;
+  after?: ReactNode;
+  width?: number;
+}) {
+  return (
+    <View style={[styles.row, { width }]}>
+      <Txt style={styles.grow}>{label}</Txt>
+      {value !== undefined && <Txt color="muted">{value}</Txt>}
+      {after}
+    </View>
+  );
+}
+
+/** A file or link with its icon, two lines of text and something at the end. */
+export function ItemRow({
+  icon,
+  title,
+  detail,
+  after,
+  onPress,
+}: {
+  icon: IconName;
+  title: string;
+  detail: string;
+  after?: ReactNode;
+  onPress?: () => void;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole={onPress ? "button" : undefined}
+      android_ripple={onPress ? { color: colors.fill } : undefined}
+      style={({ pressed }) => [styles.item, pressed && isIOS && { backgroundColor: colors.fill }]}
+    >
+      <View style={[styles.badge, { backgroundColor: colors.soft }]}>
+        <Icon name={icon} size={21} color={colors.accent} />
+      </View>
+      <View style={styles.grow}>
+        <Txt lines={1}>{title}</Txt>
+        <Txt kind="label" color="muted" lines={1}>
+          {detail}
+        </Txt>
+      </View>
+      {after}
+    </Pressable>
+  );
+}
+
+export function IconButton({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+    >
+      <Icon name={icon} size={18} color={colors.muted} />
+    </Pressable>
+  );
+}
+
+export function Button({
+  title,
+  icon,
+  onPress,
+  kind = "main",
+  disabled = false,
+  busy = false,
+}: {
+  title: string;
+  icon?: IconName;
+  onPress: () => void;
+  kind?: "main" | "plain" | "danger";
+  disabled?: boolean;
+  busy?: boolean;
+}) {
+  const colors = useColors();
+  const background = kind === "main" ? colors.accent : colors.fill;
+  const color = kind === "main" ? colors.onAccent : kind === "danger" ? colors.danger : colors.text;
+  return (
+    <Pressable
+      onPress={() => {
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        onPress();
+      }}
+      disabled={disabled || busy}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: disabled || busy, busy }}
+      style={({ pressed }) => [
+        styles.button,
+        { backgroundColor: background },
+        pressed && styles.pressed,
+        disabled && styles.disabled,
+      ]}
+    >
+      {busy ? (
+        <ActivityIndicator color={color} />
+      ) : (
+        icon && <Icon name={icon} size={19} color={color} />
+      )}
+      <Text style={[textStyles.headline, { color }]}>{title}</Text>
+    </Pressable>
+  );
+}
+
+export function Hint({ children, danger }: { children: ReactNode; danger?: boolean }) {
+  return (
+    <Txt kind="small" color={danger ? "danger" : "muted"} style={styles.hint}>
+      {children}
+    </Txt>
+  );
+}
+
+export function SectionTitle({ children }: { children: ReactNode }) {
+  return (
+    <Txt kind="label" color="muted" heading style={styles.section}>
+      {children}
+    </Txt>
+  );
+}
+
+/** One line of input on a tinted field. */
+export function Field(props: TextInputProps & { label: string }) {
+  const colors = useColors();
+  const { label, style, ...input } = props;
+  return (
+    <TextInput
+      accessibilityLabel={label}
+      placeholderTextColor={colors.muted}
+      selectionColor={colors.accent}
+      autoCapitalize="none"
+      autoCorrect={false}
+      spellCheck={false}
+      {...input}
+      style={[styles.field, { backgroundColor: colors.page, color: colors.text }, style]}
+    />
+  );
+}
+
+export function PasswordField(props: TextInputProps) {
+  const { t } = useTranslation();
+  const [shown, setShown] = useState(false);
+  return (
+    <View style={styles.password}>
+      <Field
+        label={t("common.password")}
+        placeholder={t("common.password")}
+        secureTextEntry={!shown}
+        // A password of a share is not an account of this app, so no keychain offers.
+        textContentType="oneTimeCode"
+        autoComplete="off"
+        {...props}
+        style={styles.grow}
+      />
+      <IconButton
+        icon={shown ? icons.eyeOff : icons.eye}
+        label={t(shown ? "common.hidePassword" : "common.showPassword")}
+        onPress={() => setShown(!shown)}
+      />
+    </View>
+  );
+}
+
+export const styles = StyleSheet.create({
+  page: { paddingHorizontal: GUTTER, paddingTop: 8, paddingBottom: 32, gap: 16 },
+  card: { borderRadius: 24, borderCurve: "continuous", overflow: "hidden" },
+  padded: { padding: 16, gap: 14 },
+  line: { height: StyleSheet.hairlineWidth, marginLeft: 16 },
+  row: {
+    minHeight: 52,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  item: {
+    minHeight: 64,
+    paddingLeft: 12,
+    paddingRight: 8,
+    paddingVertical: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  badge: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    borderCurve: "continuous",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  grow: { flex: 1 },
+  iconButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  button: {
+    minHeight: 54,
+    borderRadius: 27,
+    paddingHorizontal: 20,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  pressed: { opacity: 0.6 },
+  disabled: { opacity: 0.4 },
+  hint: { paddingHorizontal: 16 },
+  section: { paddingHorizontal: 16, marginBottom: -8, marginTop: 4, fontWeight: "600" },
+  field: {
+    minHeight: 50,
+    borderRadius: 16,
+    borderCurve: "continuous",
+    paddingHorizontal: 16,
+    fontSize: 17,
+  },
+  password: { flexDirection: "row", alignItems: "center" },
+});

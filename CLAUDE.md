@@ -22,6 +22,7 @@ Claude Code loads the nearest `CLAUDE.md` when you touch files in a directory. R
 | Note content format, legacy notes | [packages/note-format/CLAUDE.md](packages/note-format/CLAUDE.md) |
 | Shared transfer core, API client, zip | [packages/transfer/CLAUDE.md](packages/transfer/CLAUDE.md) |
 | End-user CLI and the Ink TUI | [apps/client/CLAUDE.md](apps/client/CLAUDE.md) |
+| Mobile app, Expo prototype | [apps/mobile/CLAUDE.md](apps/mobile/CLAUDE.md) |
 | Admin CLI (runs on the server, direct DB access) | [apps/cli/CLAUDE.md](apps/cli/CLAUDE.md) |
 | Docs site | [docs/CLAUDE.md](docs/CLAUDE.md) |
 | Marketing website (skysend.app) | [website/CLAUDE.md](website/CLAUDE.md) |
@@ -47,10 +48,11 @@ Claude Code loads the nearest `CLAUDE.md` when you touch files in a directory. R
 apps/server/     Hono API + static SPA serving + SQLite. The only long-running process.
 apps/web/        React 19 SPA. Owns all encryption and decryption in the browser.
 apps/client/     End-user CLI + Ink TUI. Talks to the API the same way a browser does.
+apps/mobile/     Expo app for iOS and Android, a prototype. Not part of a release.
 apps/cli/        Admin CLI. Runs beside the server, reads the DB directly.
 packages/crypto/ Shared Web Crypto library. Imported by web, client, and server.
-packages/note-format/ What a note holds before encryption. Imported by web and client.
-packages/transfer/ API client, zip and the transfer pipelines, shared by web and client (and the server's tests).
+packages/note-format/ What a note holds before encryption. Imported by web, client and mobile.
+packages/transfer/ API client, zip and the transfer pipelines, shared by web, client and mobile (and the server's tests).
 docs/            VitePress docs site (docs.skysend.app).
 website/         Next.js marketing site (skysend.app).
 workers/         Cloudflare Workers: instance registry and abuse reports.

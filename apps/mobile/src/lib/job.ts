@@ -1,0 +1,123 @@
+/** The one transfer that runs, followed by the transfer sheet. */
+import * as Haptics from "expo-haptics";
+import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
+import type { File } from "expo-file-system";
+import type { ServerConfig } from "@skysend/transfer";
+import { createSpeedMeter } from "./bytes";
+import { clearDownloads, type PickedFile } from "./files";
+import type { SavedLink } from "./links";
+import { isCancelled, problemText } from "./problems";
+import { createStore } from "./store";
+import {
+  receiveFile,
+  sendFiles,
+  type FoundShare,
+  type OpenedFile,
+  type ShareOptions,
+} from "./transfer";
+
+export type Job = {
+  kind: "send" | "receive";
+  title: string;
+  phase: "preparing" | "moving" | "finishing" | "done" | "failed";
+  loaded: number;
+  total: number;
+  /** Bytes per second. */
+  speed: number;
+  link?: SavedLink;
+  file?: File;
+  problem?: string;
+};
+
+export const job = createStore<Job | null>(null);
+
+let running: AbortController | null = null;
+
+export const cancelJob = () => running?.abort();
+
+/** The bar moves at most this often, more would only keep the screen busy. */
+const PROGRESS_INTERVAL_MS = 100;
+
+type Work = (
+  events: { onProgress: (loaded: number, total: number) => void; onFinishing: () => void },
+  signal: AbortSignal,
+) => Promise<Partial<Job>>;
+
+/** Runs `work` as the current job. True when it is done, false when it was cancelled or failed. */
+async function run(kind: Job["kind"], title: string, total: number, work: Work): Promise<boolean> {
+  running?.abort();
+  const controller = new AbortController();
+  running = controller;
+  const update = (change: Partial<Job>) => {
+    const current = job.get();
+    if (running === controller && current) job.set({ ...current, ...change });
+  };
+  job.set({ kind, title, phase: "preparing", loaded: 0, total, speed: 0 });
+  const speedAt = createSpeedMeter();
+  let shownAt = 0;
+  void activateKeepAwakeAsync("transfer").catch(() => {});
+  try {
+    const result = await work(
+      {
+        onProgress(loaded, size) {
+          const now = Date.now();
+          if (now - shownAt < PROGRESS_INTERVAL_MS && loaded < size) return;
+          shownAt = now;
+          update({ phase: "moving", loaded, total: size, speed: speedAt(loaded, now) });
+        },
+        onFinishing: () => update({ phase: "finishing" }),
+      },
+      controller.signal,
+    );
+    update({ ...result, phase: "done" });
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    return true;
+  } catch (err) {
+    if (isCancelled(err) || controller.signal.aborted) {
+      if (running === controller) job.set(null);
+      return false;
+    }
+    update({ phase: "failed", problem: problemText(err) });
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    return false;
+  } finally {
+    if (running === controller) void deactivateKeepAwake("transfer").catch(() => {});
+  }
+}
+
+export function startSend(
+  server: string,
+  config: ServerConfig,
+  files: readonly PickedFile[],
+  title: string,
+  options: ShareOptions,
+): Promise<boolean> {
+  const total = files.reduce((sum, file) => sum + file.size, 0);
+  return run("send", title, total, async (events, signal) => ({
+    link: await sendFiles(
+      server,
+      config,
+      files,
+      options,
+      { onProgress: events.onProgress, onSaving: events.onFinishing },
+      signal,
+    ),
+  }));
+}
+
+export function startReceive(
+  found: Extract<FoundShare, { kind: "file" }>,
+  opened: OpenedFile,
+  title: string,
+): Promise<boolean> {
+  clearDownloads();
+  return run("receive", title, found.info.size, async (events, signal) => ({
+    file: await receiveFile(
+      found.link,
+      found.info,
+      opened,
+      { onProgress: events.onProgress, onDecrypting: events.onFinishing },
+      signal,
+    ),
+  }));
+}

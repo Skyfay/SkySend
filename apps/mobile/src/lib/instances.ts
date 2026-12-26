@@ -1,0 +1,28 @@
+import { z } from "zod";
+
+/** The list of public instances, the same the website and the CLI show. */
+const INSTANCES_URL = "https://instances.skysend.app/";
+
+const instanceSchema = z.object({
+  name: z.string().min(1).max(100),
+  url: z
+    .string()
+    .url()
+    .refine((value) => value.startsWith("https://")),
+  online: z.boolean().catch(false),
+  fileMaxSize: z.number().nonnegative().optional().catch(undefined),
+});
+export type PublicInstance = z.infer<typeof instanceSchema>;
+
+const listSchema = z.object({ instances: z.array(z.unknown()) });
+
+/** The public instances that are online. An entry that does not parse is left out. */
+export async function fetchPublicInstances(): Promise<PublicInstance[]> {
+  const res = await fetch(INSTANCES_URL);
+  if (!res.ok) throw new Error(`The list of servers answered with ${res.status}`);
+  const { instances } = listSchema.parse(await res.json());
+  return instances.flatMap((entry) => {
+    const parsed = instanceSchema.safeParse(entry);
+    return parsed.success && parsed.data.online ? [parsed.data] : [];
+  });
+}
