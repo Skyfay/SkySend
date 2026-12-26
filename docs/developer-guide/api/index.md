@@ -16,6 +16,7 @@ http://localhost:3000/api
 | --- | --- | --- | --- |
 | `GET` | `/api/config` | Server configuration (limits) | - |
 | `GET` | `/api/quota` | Upload quota status for the client IP | - |
+| `GET` | `/api/quota/note` | Note quota status for the client IP, same response as `/api/quota` | - |
 | `POST` | `/api/upload` | Upload encrypted file stream | - |
 | `POST` | `/api/upload/init` | Initialize chunked upload session | - |
 | `POST` | `/api/upload/:id/chunk` | Append chunk (with `?index=N`) | - |
@@ -143,6 +144,9 @@ Returns server limits and options for the client UI. Each field comes from the [
   "fileRequestDownloadOptions": [1, 2, 3, 5, 10, 20],
   "fileRequestDefaultDownloads": 5,
   "noteMaxSize": 1048576,
+  "noteUploadQuotaBytes": 0,
+  "noteUploadQuotaWindow": 86400,
+  "noteStorageLow": false,
   "noteExpireOptions": [300, 3600, 86400, 604800],
   "noteDefaultExpire": 86400,
   "noteViewOptions": [0, 1, 2, 3, 5, 10, 20, 50, 100],
@@ -171,7 +175,9 @@ Returns server limits and options for the client UI. Each field comes from the [
 
 `noteBlocks` is `true` on servers that accept notes made of blocks, which is every server since v3. A client checks it before it creates such a note and falls back to a legacy content type on an older server, where the field is missing.
 
-`storageLow` is `true` while [`STORAGE_MAX_SIZE`](/user-guide/configuration/environment-variables#storage-backend) has less room left than `fileMaxSize`, counting the stored files and the uploads still running. An upload of the advertised size may then be refused with `507`, and the web app shows a notice on the upload page and on the page for sending files into a file request. The field is the only thing the server says about its storage. It never reports the used or free space, and it is always `false` without a storage limit or on a server that predates it.
+`storageLow` is `true` while [`STORAGE_MAX_SIZE`](/user-guide/configuration/environment-variables#storage-backend) has less room left than `fileMaxSize`, counting the stored files and the uploads still running. An upload of the advertised size may then be refused with `507`, and the web app shows a notice on the upload page and on the page for sending files into a file request. This field and `noteStorageLow` are the only things the server says about its storage. It never reports the used or free space, and it is always `false` without a storage limit or on a server that predates it.
+
+`noteStorageLow` is the same for notes: `true` while [`NOTE_STORAGE_MAX_SIZE`](/user-guide/configuration/environment-variables#notes) has less room left than a note of `noteMaxSize` takes. The web app then shows a notice above the note editor.
 
 ## Health Check
 

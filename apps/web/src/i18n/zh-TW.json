@@ -51,6 +51,7 @@
     "unlimited": "無限制",
     "creating": "加密中…",
     "tooLarge": "筆記超過大小上限 {{size}}",
+    "storageLow": "此伺服器用於筆記的儲存空間即將不足。即使筆記小於 {{size}}，目前較大的筆記仍可能遭到拒絕。",
     "plainText": "純文字",
     "edit": "編輯",
     "preview": "預覽",
@@ -215,6 +216,7 @@
     "remaining": "剩餘 {{size}}",
     "exceeded": "已超過上傳配額",
     "fileTooLarge": "檔案超過剩餘配額（僅剩 {{remaining}}）",
+    "noteTooLarge": "筆記超過剩餘配額（僅剩 {{remaining}}）",
     "resetsIn": "將於 {{time}} 後重設"
   },
   "colorScheme": {
@@ -314,6 +316,7 @@
     "originNotAllowed": "伺服器已封鎖此來源",
     "s3CorsError": "尚未設定 S3 CORS",
     "storageFull": "此伺服器目前沒有足夠的可用儲存空間完成這次上傳。請稍後再試。",
+    "noteStorageFull": "此伺服器目前沒有足夠的可用儲存空間存放這則筆記。筆記內容仍保留在此，請稍後再試。",
     "linkRewritten": "連結在傳輸途中遭到修改",
     "linkRewrittenDesc": "郵件安全篩選器改寫了此連結，因此解密金鑰曾被伺服器看見。如果內容屬於機密，請在取得內容後要求寄件者將其刪除。",
     "linkRewrittenInboxDesc": "郵件安全篩選器改寫了此連結，因此此收件匣的金鑰曾被伺服器看見。請下載所需內容，然後刪除此請求。",

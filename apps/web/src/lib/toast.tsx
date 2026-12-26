@@ -58,6 +58,11 @@ export function isStorageFullError(message: string): boolean {
   return message.includes("not have enough free storage");
 }
 
+/** The same for a note (NOTE_STORAGE_MAX_SIZE), matches the server's NOTE_STORAGE_FULL_MESSAGE. */
+export function isNoteStorageFullError(message: string): boolean {
+  return message.includes("enough free storage for this note");
+}
+
 /**
  * Show a toast for an error, enriching known error types with a docs link
  * and a copy button. Falls back to a plain toast.error() for unrecognised
@@ -99,6 +104,10 @@ export function showKnownErrorToast(message: string): void {
   }
   // Only the operator can make room, so the sender gets the sentence in their language and
   // no docs link.
+  if (isNoteStorageFullError(message)) {
+    toast.error(i18n.t("errors.noteStorageFull"));
+    return;
+  }
   if (isStorageFullError(message)) {
     toast.error(i18n.t("errors.storageFull"));
     return;

@@ -8,6 +8,7 @@ import {
   randomText,
   readLink,
   shareFiles,
+  shareNote,
   unlock,
 } from "./support/flows.js";
 import { createRequest } from "./support/requests.js";
@@ -202,6 +203,32 @@ test.describe("[storage-limit]", () => {
     await expect(page.getByText(toast)).toBeVisible();
     await expect(page.getByText(raw)).toHaveCount(0);
     await expect(page.getByText("Delivered", { exact: true })).toHaveCount(0);
+  });
+
+  test("notes have limits of their own, and a refused note keeps its text", async ({
+    page,
+    guard,
+  }) => {
+    const noteNotice = "This server is running low on storage for notes";
+    const long = (label: string) => `${randomText(label)} ${"x".repeat(60_000)}`;
+    const [first, second] = [long("First"), long("Second")];
+    guard.text(first);
+    guard.text(second);
+
+    guard.secretOf(await shareNote(page, [{ type: "Text", text: first }]));
+    await page.goto("/");
+    await page.getByRole("tab", { name: /^Note/ }).click();
+    await expect(page.getByText(noteNotice)).toBeVisible();
+    await expect(page.getByText("Upload Quota")).toBeVisible();
+    await page.getByRole("button", { name: /^Text/ }).click();
+    const editor = page.getByRole("textbox", { name: "Text" });
+    await editor.fill(second);
+    await page.getByRole("button", { name: "Encrypt and share" }).click();
+    await expect(
+      page.getByText("This server does not have enough free storage for this note right now."),
+    ).toBeVisible();
+    await expect(page.getByText(raw)).toHaveCount(0);
+    await expect(editor).toHaveValue(second);
   });
 });
 

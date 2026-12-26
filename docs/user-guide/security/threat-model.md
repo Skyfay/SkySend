@@ -50,11 +50,11 @@ An attacker who gains access to the server's filesystem or database.
 **Result**: Online brute-force is impractical due to the lockout and rate limiting. Offline brute-force needs the link and the server's database together, and even then costs one Argon2id run per guess, which puts 8 random characters out of reach for years.
 
 ### Upload Abuse (Storage Exhaustion)
-**Threat**: An attacker uploads large amounts of data to fill the server's disk.
+**Threat**: An attacker uploads large amounts of files or notes to fill the server's disk.
 
-**Mitigation**: Upload quotas (HMAC-hashed IPs with daily rotation), maximum file size limits, rate limiting, and automatic expiry/cleanup.
+**Mitigation**: Quotas per sender for files and notes (`FILE_UPLOAD_QUOTA_BYTES`, `NOTE_UPLOAD_QUOTA_BYTES`, HMAC-hashed IPs with daily rotation), limits for everything stored (`STORAGE_MAX_SIZE` for files, `NOTE_STORAGE_MAX_SIZE` for notes), maximum file and note sizes, rate limiting, and automatic expiry/cleanup.
 
-**Result**: Storage abuse is bounded by configured limits.
+**Result**: Notes take at most 10 GB unless the operator changes that. Files are bounded only once the operator sets a limit, since both quotas and `STORAGE_MAX_SIZE` are off by default. A public instance should set all of them. A storage limit protects the disk, not the service: someone who fills it keeps others from sharing until space is freed, which the quotas make harder.
 
 ### IP Tracking via Quotas
 **Threat**: The quota system could be used to track users by IP.

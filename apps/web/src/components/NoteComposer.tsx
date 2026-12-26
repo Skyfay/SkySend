@@ -3,16 +3,21 @@ import { useTranslation } from "react-i18next";
 import { Send } from "lucide-react";
 import { padNote, serializeNote, type NoteBlockType } from "@skysend/note-format";
 import { BLOCK_TYPES, BlockListEditor, addDraft } from "@/components/BlockListEditor";
+import { QuotaBar } from "@/components/QuotaBar";
 import { ShareFooter } from "@/components/ShareFooter";
 import { ShareLink } from "@/components/ShareLink";
 import { ShareOptions } from "@/components/ShareOptions";
+import { StorageLowNotice } from "@/components/StorageLowNotice";
 import { useNoteUpload } from "@/hooks/useNoteUpload";
-import type { ServerConfig } from "@/lib/api";
+import { fetchNoteQuota, type QuotaStatus, type ServerConfig } from "@/lib/api";
 import { noteStart } from "@/lib/defaults";
 import { blocksToSend, emptyBlock, type DraftBlock } from "@/lib/note-editor";
 import { showKnownErrorToast } from "@/lib/toast";
 import { cn, formatBytes } from "@/lib/utils";
 import { meetsPasswordMinimum } from "@skysend/crypto";
+
+/** The tag AES-GCM adds to the padded note. */
+const GCM_TAG_BYTES = 16;
 
 /** The start of an empty note: one card per block type. A click starts the note with it. */
 export function BlockCards({
@@ -75,18 +80,35 @@ export function NoteComposer({ config, startWith }: NoteComposerProps) {
   }, [noteHook.phase, noteHook.error]);
 
   const busy = noteHook.phase === "encrypting";
+
+  // Read again after every note, stored or refused.
+  const [quota, setQuota] = useState<QuotaStatus | null>(null);
+  const quotaEnabled = config.noteUploadQuotaBytes > 0;
+  useEffect(() => {
+    if (!quotaEnabled || busy) return;
+    fetchNoteQuota()
+      .then(setQuota)
+      .catch(() => {});
+  }, [quotaEnabled, busy]);
+
   const toSend = blocksToSend(drafts);
   const serialized = toSend.length > 0 ? serializeNote(toSend) : "";
   const encoder = new TextEncoder();
   const bytes = encoder.encode(serialized).length;
   // The server checks the encrypted document, which is padded to whole blocks and gets a
   // 16-byte tag. The padded size has to fit, so the note fits any version of the server.
-  const tooLarge =
-    serialized !== "" && encoder.encode(padNote(serialized)).length > config.noteMaxSize;
+  const paddedBytes = serialized === "" ? 0 : encoder.encode(padNote(serialized)).length;
+  const tooLarge = paddedBytes > config.noteMaxSize;
+  const overQuota =
+    paddedBytes > 0 && quota?.enabled === true && paddedBytes + GCM_TAG_BYTES > quota.remaining;
   // A password that is switched on has to be typed, or the link would go out without one, and
   // long enough to hold against guessing with the link and the server's database.
   const canSubmit =
-    toSend.length > 0 && !tooLarge && !busy && (!passwordEnabled || meetsPasswordMinimum(password));
+    toSend.length > 0 &&
+    !tooLarge &&
+    !overQuota &&
+    !busy &&
+    (!passwordEnabled || meetsPasswordMinimum(password));
 
   const add = (type: NoteBlockType) => setDrafts((current) => addDraft(current, type));
 
@@ -106,10 +128,25 @@ export function NoteComposer({ config, startWith }: NoteComposerProps) {
     );
   }
 
-  if (drafts.length === 0) return <BlockCards onPick={add} />;
+  const limits = (
+    <>
+      <QuotaBar quota={quota} />
+      {config.noteStorageLow && <StorageLowNotice kind="note" maxSize={config.noteMaxSize} />}
+    </>
+  );
+
+  if (drafts.length === 0) {
+    return (
+      <div className="space-y-5">
+        {limits}
+        <BlockCards onPick={add} />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">
+      {limits}
       <BlockListEditor
         drafts={drafts}
         onChange={setDrafts}
@@ -125,6 +162,12 @@ export function NoteComposer({ config, startWith }: NoteComposerProps) {
       {tooLarge && (
         <p className="px-2 text-sm text-destructive-text" role="alert">
           {t("note.tooLarge", { size: formatBytes(config.noteMaxSize) })}
+        </p>
+      )}
+
+      {overQuota && !tooLarge && (
+        <p className="px-2 text-sm text-destructive-text" role="alert">
+          {t("quota.noteTooLarge", { remaining: formatBytes(quota?.remaining ?? 0) })}
         </p>
       )}
 

@@ -13,11 +13,12 @@ import {
   TOKEN_LENGTH,
 } from "@skysend/crypto";
 import { getClientIp } from "../middleware/rate-limit.js";
+import { NOTE_OVERHEAD_BYTES, type NoteQuota } from "../middleware/note-quota.js";
 import { requireJson } from "../middleware/require-json.js";
 import { lockedResponse, type PasswordLockout } from "../lib/password-lockout.js";
 import { hashEncodedToken, storedTokenMatches } from "../lib/request-validation.js";
 
-export function createNoteRoute(lockout: PasswordLockout) {
+export function createNoteRoute(lockout: PasswordLockout, quota: NoteQuota) {
 const noteRoute = new Hono();
 
 // ── Validation Schemas ─────────────────────────────────
@@ -50,7 +51,8 @@ const createNoteSchema = z.object({
   expireSec: z.number().int().positive(),
   hasPassword: z.boolean().default(false),
   passwordSalt: z.string().optional(),
-  passwordAlgo: z.string().optional(),
+  // Stored as sent and not counted by the limits of notes, so it has to stay a short label.
+  passwordAlgo: z.string().max(32).optional(),
 });
 
 const viewNoteSchema = z.object({
@@ -104,7 +106,7 @@ noteRoute.post(
       return c.json({ error: "Invalid encryptedContent encoding" }, 400);
     }
 
-    if (contentBytes.length > config.NOTE_MAX_SIZE + 256) {
+    if (contentBytes.length > config.NOTE_MAX_SIZE + NOTE_OVERHEAD_BYTES) {
       // Allow some overhead for GCM tag + padding
       return c.json({ error: `Note content exceeds maximum size` }, 413);
     }
@@ -177,6 +179,10 @@ noteRoute.post(
       return c.json({ error: "Password is required by server policy" }, 400);
     }
 
+    // No await from here to the insert, so no other note passes the check in between.
+    const decision = quota.check(getClientIp(c, config.TRUST_PROXY), contentBytes.length);
+    if (!decision.ok) return c.json({ error: decision.reason }, decision.status);
+
     const id = crypto.randomUUID();
     const expiresAt = new Date(Date.now() + data.expireSec * 1000);
 
@@ -200,6 +206,7 @@ noteRoute.post(
         expiresAt,
       })
       .run();
+    decision.commit();
 
     return c.json({ id, expiresAt: expiresAt.toISOString() }, 201);
   },
