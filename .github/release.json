@@ -18,6 +18,7 @@
     "apps/web/package.json",
     "apps/cli/package.json",
     "apps/client/package.json",
+    "apps/mobile/package.json",
     "packages/crypto/package.json",
     "packages/note-format/package.json",
     "packages/transfer/package.json",
