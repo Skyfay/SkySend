@@ -6,14 +6,20 @@ import {
   withDangerousMod,
   withPodfile,
   withProjectBuildGradle,
+  withXcodeProject,
   type ConfigPlugin,
 } from "expo/config-plugins";
 
 /**
- * The prototype has an identifier of its own. A bundle ID that a free Apple account registers
- * stays with that account, so the final one is kept for the store.
+ * Final, on iOS and Android. With another one both systems see another app, nobody gets an update
+ * any more, and people lose their list of links.
  */
-const ID = "app.skysend.prototype";
+const ID = "app.skysend";
+
+/** The version of the server and the CLI, set by the release tool. */
+const { version } = JSON.parse(readFileSync(join(__dirname, "package.json"), "utf8")) as {
+  version: string;
+};
 
 /** Lets an Android build talk to a dev server without TLS. Never set it for a real build. */
 const devHttp = process.env.SKYSEND_DEV_HTTP === "1";
@@ -78,16 +84,67 @@ const TAKE_PHOTO: Record<string, string> = {
   uk: "SkySend використовує камеру лише для фото, яке ви робите для надсилання.",
 };
 
-/** The share menu of iOS shows the name of the extension, which Expo calls like its folder. */
-const withShareName: ConfigPlugin = (config) =>
-  withDangerousMod(config, [
+/** Why the app and its share extension use the settings store of iOS, for the check of the store. */
+const USER_DEFAULTS = {
+  NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryUserDefaults",
+  // Their own values, and the ones they hand to each other in the App Group.
+  NSPrivacyAccessedAPITypeReasons: ["CA92.1", "1C8F.1"],
+};
+
+/** The extension is a bundle of its own, so Apple wants a privacy manifest in it as well. */
+const SHARE_PRIVACY = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSPrivacyTracking</key>
+  <false/>
+  <key>NSPrivacyCollectedDataTypes</key>
+  <array/>
+  <key>NSPrivacyAccessedAPITypes</key>
+  <array>
+    <dict>
+      <key>NSPrivacyAccessedAPIType</key>
+      <string>${USER_DEFAULTS.NSPrivacyAccessedAPIType}</string>
+      <key>NSPrivacyAccessedAPITypeReasons</key>
+      <array>
+${USER_DEFAULTS.NSPrivacyAccessedAPITypeReasons.map((reason) => `        <string>${reason}</string>`).join("\n")}
+      </array>
+    </dict>
+  </array>
+</dict>
+</plist>
+`;
+
+/** How expo-sharing calls the folder and the target of the extension. */
+const SHARE = "expo-sharing-extension";
+
+/** Completes the extension of expo-sharing: its name in the share menu and its privacy manifest. */
+const withShareExtension: ConfigPlugin = (config) => {
+  config = withXcodeProject(config, (config) => {
+    const project = config.modResults;
+    const target = project.pbxNativeTargetSection()[project.findTargetKey(SHARE) ?? ""];
+    const group = project.findPBXGroupKey({ name: SHARE });
+    // Not by its name, the package calls every build phase of the extension the same.
+    const resources = project.hash.project.objects.PBXResourcesBuildPhase;
+    const phase = target?.buildPhases
+      .map(({ value }: { value: string }) => resources[value])
+      .find(Boolean);
+    if (!group || !phase) throw new Error("Found no share extension for the privacy manifest");
+    const file = project.addFile("PrivacyInfo.xcprivacy", group);
+    if (!file) return config;
+    file.uuid = project.generateUuid();
+    file.group = "Resources";
+    project.addToPbxBuildFileSection(file);
+    phase.files.push({ value: file.uuid, comment: "PrivacyInfo.xcprivacy in Resources" });
+    return config;
+  });
+  return withDangerousMod(config, [
     "ios",
     (config) => {
-      const file = join(
-        config.modRequest.platformProjectRoot,
-        "expo-sharing-extension",
-        "Info.plist",
-      );
+      const folder = join(config.modRequest.platformProjectRoot, SHARE);
+      writeFileSync(join(folder, "PrivacyInfo.xcprivacy"), SHARE_PRIVACY);
+      const file = join(folder, "Info.plist");
+      // The share menu shows the name of the extension, which Expo calls like its folder.
       const name = /(<key>CFBundleDisplayName<\/key>\s*<string>)[^<]*/;
       const plist = readFileSync(file, "utf8");
       if (!name.test(plist)) throw new Error("The share extension has no name to replace");
@@ -95,6 +152,7 @@ const withShareName: ConfigPlugin = (config) =>
       return config;
     },
   ]);
+};
 
 /** Packages ask for these on Android, and nothing in the app uses them. */
 const UNUSED_PERMISSIONS = [
@@ -182,7 +240,8 @@ const MAX_SHARED = 1000;
 const config: ExpoConfig = {
   name: "SkySend",
   slug: "skysend",
-  version: "0.1.0",
+  // Apple takes only the three numbers, for the app and its extension alike.
+  version: version.replace(/-.*/, ""),
   orientation: "portrait",
   icon: "./assets/icon.png",
   scheme: "skysend",
@@ -207,11 +266,24 @@ const config: ExpoConfig = {
       tinted: "./assets/icon-tinted.png",
     },
     supportsTablet: true,
+    // What the packages need is added by `pod install`.
+    privacyManifests: {
+      NSPrivacyTracking: false,
+      // What the official server keeps for the daily limit: a hash of the address, sizes and times.
+      // The same as in App Store Connect.
+      NSPrivacyCollectedDataTypes: [
+        {
+          NSPrivacyCollectedDataType: "NSPrivacyCollectedDataTypeOtherDataTypes",
+          NSPrivacyCollectedDataTypeLinked: false,
+          NSPrivacyCollectedDataTypeTracking: false,
+          NSPrivacyCollectedDataTypePurposes: ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
+        },
+      ],
+      NSPrivacyAccessedAPITypes: [USER_DEFAULTS],
+    },
     infoPlist: {
       // To add a received photo or video. The app never asks to see the others.
       NSPhotoLibraryAddUsageDescription: SAVE_PHOTOS.en!,
-      // The app brings its own encryption (OpenSSL, ML-KEM in JavaScript) and not the one of iOS.
-      ITSAppUsesNonExemptEncryption: true,
       // A transfer that goes on in the background, see modules/keep-running.
       BGTaskSchedulerPermittedIdentifiers: [`${ID}.transfer`],
       UIBackgroundModes: ["processing"],
@@ -219,6 +291,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: ID,
+    version,
     adaptiveIcon: {
       foregroundImage: "./assets/icon-foreground.png",
       monochromeImage: "./assets/icon-monochrome.png",
@@ -256,7 +329,7 @@ const config: ExpoConfig = {
     "react-native-quick-crypto",
     withOpenSsl as unknown as string,
     // Runs after the next one, the last plugin comes first.
-    withShareName as unknown as string,
+    withShareExtension as unknown as string,
     // SkySend in the share menu of the system, see src/lib/incoming.ts.
     [
       "expo-sharing",
