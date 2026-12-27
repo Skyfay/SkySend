@@ -2,7 +2,6 @@ import { useLocales } from "expo-localization";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, type ComponentProps } from "react";
-import { useTranslation } from "react-i18next";
 import { useColorScheme } from "react-native";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import i18n, { pickLanguage } from "@/i18n";
@@ -15,7 +14,6 @@ import { useStore } from "@/lib/store";
 import { isIOS, useColors } from "@/ui/theme";
 
 export default function RootLayout() {
-  const { t } = useTranslation();
   const dark = useColorScheme() === "dark";
   const colors = useColors();
   const chosen = useStore(settings).server !== null;
@@ -68,7 +66,10 @@ export default function RootLayout() {
             <Stack.Screen name="link/[id]" options={sheet} />
             <Stack.Screen
               name="server"
-              options={{ presentation: "modal", headerShown: true, title: t("server.title") }}
+              options={{
+                ...sheet,
+                contentStyle: { backgroundColor: dark ? colors.card : colors.page },
+              }}
             />
           </Stack.Protected>
         </Stack>

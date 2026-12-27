@@ -43,6 +43,7 @@ export default function LinkSheet() {
 
   return (
     <ScrollView
+      showsVerticalScrollIndicator={false}
       contentContainerStyle={{
         padding: 20,
         paddingTop: 28,

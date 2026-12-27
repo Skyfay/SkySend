@@ -36,7 +36,10 @@ export default function Transfer() {
         : t(current.kind === "send" ? "transfer.sending" : "transfer.receiving");
 
   return (
-    <ScrollView contentContainerStyle={[styles.sheet, { paddingBottom: insets.bottom + 24 }]}>
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={[styles.sheet, { paddingBottom: insets.bottom + 24 }]}
+    >
       <Txt kind="title" heading>
         {title}
       </Txt>

@@ -124,6 +124,7 @@ export function Page({
   return (
     <KeyboardAwareScrollView
       bottomOffset={KEYBOARD_GAP}
+      showsVerticalScrollIndicator={false}
       refreshControl={
         onRefresh && (
           <RefreshControl
