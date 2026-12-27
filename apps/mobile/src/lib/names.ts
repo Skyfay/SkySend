@@ -17,6 +17,12 @@ export const isImage = (name: string): boolean => IMAGE.test(name);
 /** Whether a file of this name is a video. */
 export const isVideo = (name: string): boolean => /\.(mov|mp4|m4v)$/i.test(name);
 
+/**
+ * Whether one picture can stand for all of these files: a photo does for an album, but not for a
+ * mix with documents.
+ */
+export const isAlbum = (names: readonly string[]): boolean => names.every(isMedia);
+
 /** The ending of a name for its sign, like "PDF". Empty when there is none worth showing. */
 export function kindOf(name: string): string {
   const ending = /[^.]\.([a-z0-9]{1,5})$/i.exec(name)?.[1];

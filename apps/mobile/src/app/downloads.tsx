@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert } from "react-native";
 import { received } from "@/lib/received";
 import { useStore } from "@/lib/store";
 import { Action, Actions, Card, Hint, icons, Pill, styles, Txt } from "@/ui";
@@ -26,11 +25,7 @@ export default function Downloads() {
       return next;
     });
   const keep = (where: "folder" | "photos") => () =>
-    void save(where, files).then((text) => {
-      if (!text) return;
-      setChosen(null);
-      Alert.alert(text);
-    });
+    void save(where, files).then((saved) => saved && setChosen(null));
 
   return (
     <Page

@@ -128,7 +128,10 @@
     "enterCode": "输入配对码",
     "enterCodeText": "来自另一台设备",
     "unpacked": "多个文件会在这台设备上解压。",
-    "title": "接收内容"
+    "title": "接收内容",
+    "notSaved": "未保存",
+    "photosRefused": "照片不接受这些文件。请改用“{{action}}”保存。",
+    "photosSome": "已添加 {{total}} 个文件中的 {{saved}} 个。其余请用“{{action}}”保存。"
   },
   "links": {
     "expired": "已过期",
@@ -423,5 +426,11 @@
     "deleteText": "这会释放 {{size}}，并且只删除此设备上的文件。你的链接和服务器上的所有内容都会保留。",
     "nothing": "没有可删除的下载。",
     "hint": "不包含应用本身。SkySend 会自动清除临时文件。"
+  },
+  "support": {
+    "title": "支持",
+    "noMail": "未设置邮件应用",
+    "writeTo": "请用任意邮件程序写信到 {{address}}。",
+    "copy": "复制地址"
   }
 }

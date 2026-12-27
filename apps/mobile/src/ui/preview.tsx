@@ -2,14 +2,14 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
-import { isImage, isVideo, kindOf } from "@/lib/names";
+import { isAlbum, isImage, isVideo, kindOf } from "@/lib/names";
 import { videoFrame } from "@/lib/preview";
 import { Icon, icons, Txt } from "./index";
 import { useColors } from "./theme";
 
 /** The picture of a file, null while it is made or when there is none. */
 function usePicture(uri: string | undefined, name: string, image: boolean): string | null {
-  const video = isVideo(name);
+  const video = isVideo(name) && !image;
   const [frame, setFrame] = useState<{ uri: string; picture: string | null } | null>(null);
   useEffect(() => {
     if (!video || !uri) return;
@@ -30,6 +30,7 @@ export function Preview({
   name,
   image = false,
   large = false,
+  many = false,
   style,
   children,
 }: {
@@ -39,6 +40,8 @@ export function Preview({
   /** Known to be a picture, whatever its name says. */
   image?: boolean;
   large?: boolean;
+  /** Stands for several files, this one is the first of them. */
+  many?: boolean;
   style?: StyleProp<ViewStyle>;
   children?: ReactNode;
 }) {
@@ -48,8 +51,12 @@ export function Preview({
   return (
     <View style={[local.preview, { backgroundColor: colors.control }, style]}>
       {/* Stays visible below a picture this device cannot read. */}
-      <Paper kind={kindOf(name)} size={large ? 64 : 30} />
-      {large && picture === null && !video && (
+      {many ? (
+        <Papers size={large ? 64 : 30} />
+      ) : (
+        <Paper kind={kindOf(name)} size={large ? 64 : 30} />
+      )}
+      {large && !many && picture === null && !video && (
         <Txt kind="small" lines={2} style={local.name}>
           {name}
         </Txt>
@@ -64,9 +71,15 @@ export function Preview({
           style={StyleSheet.absoluteFill}
         />
       )}
-      {video && (
+      {/* Only on a picture, on the sheet of paper it would hide the kind of the file. */}
+      {video && !many && picture !== null && (
         <View style={[local.play, large && local.playLarge]}>
           <Icon name={icons.play} size={large ? 22 : 11} color="#ffffff" />
+        </View>
+      )}
+      {many && !large && picture !== null && (
+        <View style={local.badge}>
+          <Icon name={icons.several} size={11} color="#ffffff" />
         </View>
       )}
       {children}
@@ -75,9 +88,29 @@ export function Preview({
 }
 
 /** The preview of an entry in a list. */
-export const SmallPreview = (file: { uri?: string; name: string; image?: boolean }) => (
-  <Preview {...file} style={local.small} />
-);
+export const SmallPreview = (file: {
+  uri?: string;
+  name: string;
+  image?: boolean;
+  many?: boolean;
+}) => <Preview {...file} style={local.small} />;
+
+/** One small preview for all files that belong together. */
+export function FilesPreview({
+  files,
+  picture,
+}: {
+  files: ReadonlyArray<{ uri?: string; name: string; image?: boolean }>;
+  /** The picture that was made of them, for files that are not on this device. */
+  picture?: string;
+}) {
+  const first = files[0];
+  if (!first) return null;
+  const many = files.length > 1;
+  const hidden = many && !isAlbum(files.map(({ name }) => name));
+  const shown = picture ? { ...first, uri: picture, image: true } : first;
+  return <SmallPreview {...shown} uri={hidden ? undefined : shown.uri} many={many} />;
+}
 
 /** A sheet of paper that says what kind of file it is. */
 function Paper({ kind, size }: { kind: string; size: number }) {
@@ -108,6 +141,35 @@ function Paper({ kind, size }: { kind: string; size: number }) {
           {kind}
         </Text>
       )}
+    </View>
+  );
+}
+
+/** Several files as a stack of sheets, called ZIP, since that is what they travel as. */
+function Papers({ size }: { size: number }) {
+  const colors = useColors();
+  const behind = (offset: number, opacity: number) => (
+    <View
+      style={{
+        position: "absolute",
+        top: -offset,
+        left: offset,
+        width: size,
+        height: size * 1.25,
+        borderRadius: size / 6,
+        backgroundColor: colors.muted,
+        opacity,
+      }}
+    />
+  );
+  return (
+    <View style={{ transform: [{ translateX: -size * 0.1 }, { translateY: size * 0.1 }] }}>
+      {behind(size * 0.2, 0.2)}
+      {behind(size * 0.1, 0.3)}
+      {/* Hides the sheets behind the first one, which is see-through. */}
+      <View style={{ backgroundColor: colors.control, borderRadius: size / 6 }}>
+        <Paper kind="ZIP" size={size} />
+      </View>
     </View>
   );
 }
@@ -145,14 +207,14 @@ export function Mosaic({
 }
 
 /** Makes a picture run into the page below it, so text on it reads well. */
-export function Fade({ color, from = 0.35 }: { color: string; from?: number }) {
+export function Fade({ color, from, to = 1 }: { color: string; from: number; to?: number }) {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <Svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100">
         <Defs>
           <LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
             <Stop offset={from} stopColor={color} stopOpacity={0} />
-            <Stop offset="1" stopColor={color} stopOpacity={1} />
+            <Stop offset={to} stopColor={color} stopOpacity={1} />
           </LinearGradient>
         </Defs>
         <Rect width={100} height={100} fill="url(#fade)" />
@@ -175,8 +237,11 @@ export function Hero({
   const colors = useColors();
   return (
     <View style={local.hero}>
-      <View style={[StyleSheet.absoluteFill, local.heroPicture]}>{picture}</View>
-      <Fade color={colors.page} />
+      {/* The words stand below the picture, never on it, since a screenshot has words itself. */}
+      <View style={local.heroPicture}>
+        {picture}
+        <Fade color={colors.page} from={0.7} />
+      </View>
       <Txt kind="title" heading lines={2} style={local.center}>
         {title}
       </Txt>
@@ -214,6 +279,17 @@ const local = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  badge: {
+    position: "absolute",
+    right: 4,
+    bottom: 4,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: "rgba(0,0,0,0.55)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   playLarge: { width: 52, height: 52, borderRadius: 26 },
   mosaic: { flexDirection: "row", gap: 8 },
   first: { flex: 2 },
@@ -221,14 +297,14 @@ const local = StyleSheet.create({
   one: { flex: 1 },
   more: { backgroundColor: "rgba(0,0,0,0.5)", alignItems: "center", justifyContent: "center" },
   white: { color: "#ffffff" },
-  hero: {
-    height: 330,
-    paddingHorizontal: 24,
-    justifyContent: "flex-end",
-    gap: 4,
+  hero: { gap: 4 },
+  heroPicture: {
+    height: 250,
+    marginBottom: 8,
+    alignItems: "center",
+    justifyContent: "center",
     overflow: "hidden",
   },
-  heroPicture: { alignItems: "center", justifyContent: "center" },
   heroSign: {
     width: 112,
     height: 112,
@@ -236,7 +312,6 @@ const local = StyleSheet.create({
     borderCurve: "continuous",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 24,
   },
-  center: { textAlign: "center" },
+  center: { textAlign: "center", paddingHorizontal: 24 },
 });

@@ -137,7 +137,10 @@
     "enterCode": "Inserisci codice",
     "enterCodeText": "Da un altro dispositivo",
     "unpacked": "Più file vengono estratti su questo dispositivo.",
-    "title": "Ricevi qualcosa"
+    "title": "Ricevi qualcosa",
+    "notSaved": "Non salvato",
+    "photosRefused": "Foto non accetta questi file. Salvali invece con «{{action}}».",
+    "photosSome": "Aggiunti {{saved}} file su {{total}}. Salva gli altri con «{{action}}»."
   },
   "links": {
     "expired": "Scaduti",
@@ -433,5 +436,11 @@
     "deleteText": "Libera {{size}} ed elimina solo i file su questo dispositivo. I tuoi link e tutto ciò che è sul server restano.",
     "nothing": "Non ci sono download da eliminare.",
     "hint": "L'app stessa non è inclusa. SkySend rimuove i file temporanei da solo."
+  },
+  "support": {
+    "title": "Assistenza",
+    "noMail": "Nessuna app di posta configurata",
+    "writeTo": "Scrivi a {{address}} da qualsiasi programma di posta.",
+    "copy": "Copia indirizzo"
   }
 }

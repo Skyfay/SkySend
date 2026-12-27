@@ -137,7 +137,10 @@
     "enterCode": "Digitar código",
     "enterCodeText": "De outro dispositivo",
     "unpacked": "Vários arquivos são descompactados neste dispositivo.",
-    "title": "Receber algo"
+    "title": "Receber algo",
+    "notSaved": "Não salvo",
+    "photosRefused": "O Fotos não aceita estes arquivos. Salve-os com “{{action}}”.",
+    "photosSome": "{{saved}} de {{total}} arquivos foram adicionados. Salve os outros com “{{action}}”."
   },
   "links": {
     "expired": "Expirados",
@@ -433,5 +436,11 @@
     "deleteText": "Isso libera {{size}} e exclui apenas os arquivos neste dispositivo. Seus links e tudo no servidor permanecem.",
     "nothing": "Não há downloads para excluir.",
     "hint": "O próprio aplicativo não é contado. O SkySend limpa os arquivos temporários sozinho."
+  },
+  "support": {
+    "title": "Suporte",
+    "noMail": "Nenhum app de e-mail configurado",
+    "writeTo": "Escreva para {{address}} em qualquer programa de e-mail.",
+    "copy": "Copiar endereço"
   }
 }

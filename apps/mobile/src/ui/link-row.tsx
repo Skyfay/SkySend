@@ -1,10 +1,9 @@
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Image } from "react-native";
 import { formatBytes, timeLeft } from "@/lib/format";
 import type { SavedLink } from "@/lib/links";
-import { icons, INSET, ItemRow, Rows, Sign, styles } from "./index";
-import { SmallPreview } from "./preview";
+import { icons, INSET, ItemRow, Rows, Sign } from "./index";
+import { FilesPreview } from "./preview";
 
 /** The name of a link in lists and titles. */
 export function useLinkName() {
@@ -18,13 +17,8 @@ export function useLinkName() {
 }
 
 function LinkSign({ link }: { link: SavedLink }) {
-  if (link.preview) {
-    return (
-      <Image source={{ uri: link.preview }} style={styles.sign} accessibilityIgnoresInvertColors />
-    );
-  }
   if (link.type === "note") return <Sign icon={icons.note} />;
-  return <SmallPreview name={link.names[0] ?? ""} />;
+  return <FilesPreview files={link.names.map((name) => ({ name }))} picture={link.preview} />;
 }
 
 /** Links with what is in them, and how much of each is left. */

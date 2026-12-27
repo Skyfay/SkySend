@@ -137,7 +137,10 @@
     "enterCode": "Syötä koodi",
     "enterCodeText": "Toiselta laitteelta",
     "unpacked": "Useat tiedostot puretaan tällä laitteella.",
-    "title": "Vastaanota jotain"
+    "title": "Vastaanota jotain",
+    "notSaved": "Ei tallennettu",
+    "photosRefused": "Kuvat ei hyväksy näitä tiedostoja. Tallenna ne valinnalla ”{{action}}”.",
+    "photosSome": "{{saved}}/{{total}} tiedostoa lisättiin. Tallenna muut valinnalla ”{{action}}”."
   },
   "links": {
     "expired": "Vanhentuneet",
@@ -433,5 +436,11 @@
     "deleteText": "Tämä vapauttaa {{size}} ja poistaa vain tämän laitteen tiedostot. Linkkisi ja kaikki palvelimella oleva säilyvät.",
     "nothing": "Poistettavia latauksia ei ole.",
     "hint": "Itse sovellusta ei lasketa mukaan. SkySend siivoaa väliaikaiset tiedostot itse."
+  },
+  "support": {
+    "title": "Tuki",
+    "noMail": "Sähköpostisovellusta ei ole määritetty",
+    "writeTo": "Kirjoita osoitteeseen {{address}} millä tahansa sähköpostiohjelmalla.",
+    "copy": "Kopioi osoite"
   }
 }

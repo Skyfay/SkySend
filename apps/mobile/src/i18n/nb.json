@@ -137,7 +137,10 @@
     "enterCode": "Skriv inn kode",
     "enterCodeText": "Fra en annen enhet",
     "unpacked": "Flere filer pakkes ut på denne enheten.",
-    "title": "Motta noe"
+    "title": "Motta noe",
+    "notSaved": "Ikke lagret",
+    "photosRefused": "Bilder tar ikke imot disse filene. Lagre dem med «{{action}}» i stedet.",
+    "photosSome": "{{saved}} av {{total}} filer ble lagt til. Lagre de andre med «{{action}}»."
   },
   "links": {
     "expired": "Utløpte",
@@ -433,5 +436,11 @@
     "deleteText": "Dette frigjør {{size}} og sletter bare filene på denne enheten. Lenkene dine og alt på serveren blir værende.",
     "nothing": "Det er ingen nedlastinger å slette.",
     "hint": "Selve appen er ikke regnet med. SkySend rydder midlertidige filer selv."
+  },
+  "support": {
+    "title": "Kundestøtte",
+    "noMail": "Ingen e-postapp er satt opp",
+    "writeTo": "Skriv til {{address}} fra et hvilket som helst e-postprogram.",
+    "copy": "Kopier adressen"
   }
 }

@@ -2,19 +2,33 @@
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { File } from "expo-file-system";
 import { getThumbnailAsync } from "expo-video-thumbnails";
-import { isImage, isVideo } from "./names";
+import { isAlbum, isImage, isVideo } from "./names";
 
 /** One request per video, kept for as long as the app runs. */
 const frames = new Map<string, Promise<string | null>>();
 
-/** The first frame of a video as a picture in the cache, null when this device cannot read it. */
+/**
+ * Where to look for a frame, in milliseconds. iOS takes only the frame at exactly this time, and
+ * a video whose picture starts a little later has none at zero. Beyond the end it takes the last.
+ */
+const FRAME_TIMES = [0, 1000, 24 * 3_600_000];
+
+async function makeFrame(uri: string): Promise<string | null> {
+  for (const time of FRAME_TIMES) {
+    try {
+      return (await getThumbnailAsync(uri, { time, quality: 0.7 })).uri;
+    } catch {
+      // The next time may have one.
+    }
+  }
+  return null;
+}
+
+/** An early frame of a video as a picture in the cache, null when this device cannot read it. */
 export function videoFrame(uri: string): Promise<string | null> {
   let frame = frames.get(uri);
   if (!frame) {
-    frame = getThumbnailAsync(uri, { time: 0, quality: 0.7 }).then(
-      (picture) => picture.uri,
-      () => null,
-    );
+    frame = makeFrame(uri);
     frames.set(uri, frame);
   }
   return frame;
@@ -39,17 +53,24 @@ export function dropFrames(uris: Iterable<string>): void {
 const WIDTH = 480;
 
 /**
- * A small version of the first photo or video for the list of links. Undefined without one, or
- * when it does not work, since nothing depends on it.
+ * A small version of the first photo or video for the list of links. Undefined when no picture
+ * can stand for the files, or when it does not work, since nothing depends on it.
  */
 export async function smallPicture(
   files: ReadonlyArray<{ uri: string; name: string; image: boolean }>,
 ): Promise<string | undefined> {
-  const file = files.find(({ name, image }) => image || isImage(name) || isVideo(name));
-  if (!file) return undefined;
-  try {
+  if (files.length > 1 && !isAlbum(files.map(({ name }) => name))) return undefined;
+  for (const file of files) {
+    if (!file.image && !isImage(file.name) && !isVideo(file.name)) continue;
     const source = isVideo(file.name) ? await videoFrame(file.uri) : file.uri;
-    if (!source) return undefined;
+    const small = source && (await shrink(source));
+    if (small) return small;
+  }
+  return undefined;
+}
+
+async function shrink(source: string): Promise<string | undefined> {
+  try {
     const picture = await ImageManipulator.manipulate(source)
       .resize({ width: WIDTH })
       .renderAsync();

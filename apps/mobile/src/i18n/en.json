@@ -137,7 +137,10 @@
     "enterCode": "Enter code",
     "enterCodeText": "From another device",
     "unpacked": "Several files are unpacked on this device.",
-    "title": "Receive something"
+    "title": "Receive something",
+    "notSaved": "Not saved",
+    "photosRefused": "Photos does not take these files. Keep them with “{{action}}” instead.",
+    "photosSome": "{{saved}} of {{total}} files were added. Keep the others with “{{action}}”."
   },
   "links": {
     "expired": "Expired",
@@ -433,5 +436,11 @@
     "deleteText": "This frees {{size}} and only deletes the files on this device. Your links and everything on the server stay.",
     "nothing": "There are no downloads to delete.",
     "hint": "The app itself is not counted. SkySend clears temporary files on its own."
+  },
+  "support": {
+    "title": "Support",
+    "noMail": "No mail app is set up",
+    "writeTo": "Write to {{address}} from any mail program.",
+    "copy": "Copy address"
   }
 }

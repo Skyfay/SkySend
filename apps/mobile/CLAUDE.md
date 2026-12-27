@@ -22,6 +22,8 @@ Expo app for iOS and Android on the shared core. It sends files and notes, opens
 - What new links start with is saved per server, for files and notes apart. A value the server no longer offers goes back to its suggestion (`defaultsThatFit`), and a password the server requires cannot be switched off.
 - A row that was moved by hand must not animate to its new place again. `useBlockDrag` gives a dropped row a new key for that.
 - The frame of a video lies decrypted in the cache like the video, so it goes with it (`dropFrames`).
+- A picture stands for several files only when all of them are photos or videos (`isAlbum`), otherwise they show as a stack called ZIP. Words never lie on a picture that may have words itself, so `Hero` puts them below it.
+- What someone saved is confirmed by an alert, like an error. A mail to the support (`src/lib/support.ts`) names only the app, the system and the model of the device, never a link, a file or a server.
 - Previews of sent files are small pictures in the encrypted list of links (`src/lib/preview.ts`). They never leave the device.
 - The camera takes photos only, so the app asks for no microphone. The photo picker needs no permission.
 - Text fields sit in `Page` or `Sheet`, whose `KeyboardAwareScrollView` moves a field only as far as the keyboard needs. Never add `automaticallyAdjustKeyboardInsets`, it pushes the field to the top on iOS.

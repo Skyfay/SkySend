@@ -14,7 +14,7 @@ import { sendNote } from "@/lib/transfer";
 import { Button, Card, Hint, icons, ItemRow, Sign } from "@/ui";
 import { useBlockText } from "@/ui/note-types";
 import { Sheet } from "@/ui/page";
-import { SmallPreview } from "@/ui/preview";
+import { FilesPreview } from "@/ui/preview";
 import { ShareOptionRows, useOptions } from "@/ui/share-options";
 
 /** The last step before sending: how long the link works, how often, and with which password. */
@@ -50,7 +50,7 @@ function FileOptions({ server, config }: Props) {
       {files[0] && (
         <Card>
           <ItemRow
-            sign={<SmallPreview {...files[0]} />}
+            sign={<FilesPreview files={files} />}
             title={title}
             detail={files.length > 1 ? t("send.asZip", { size }) : size}
           />

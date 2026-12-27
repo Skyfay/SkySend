@@ -3,50 +3,61 @@ import * as Haptics from "expo-haptics";
 import * as Sharing from "expo-sharing";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, StyleSheet, View } from "react-native";
+import { Alert, StyleSheet } from "react-native";
 import { formatBytes } from "@/lib/format";
-import { isMedia } from "@/lib/names";
+import { isAlbum, isMedia } from "@/lib/names";
 import { deleteReceived, type Received, type ReceivedFile } from "@/lib/received";
 import { PhotosDeniedError, saveToFolder, saveToPhotos } from "@/lib/save";
 import { useDownloadDetail, useDownloadName } from "./download-card";
 import { Action, Actions, Button, Hint, icons, INSET, ItemRow, RoundButton, Rows } from "./index";
 import { Sheet } from "./page";
-import { Hero, HeroSign, Preview, SmallPreview } from "./preview";
+import { FilesPreview, Hero, HeroSign, Preview, SmallPreview } from "./preview";
 import { isIOS } from "./theme";
 
 /** Whether the photo library takes one of them. Only iOS lets the app add without looking. */
 export const fitPhotos = (files: readonly ReceivedFile[]) =>
   isIOS && files.some(({ name }) => isMedia(name));
 
-/** The ways out of the app, each with its answer in the words of the person. */
+/** The ways out of the app. Each says how it went in an alert, which nobody overlooks. */
 export function useSaving() {
   const { t } = useTranslation();
   const [busy, setBusy] = useState<"folder" | "photos" | null>(null);
 
-  /** The sentence that says where the files are now, null when nothing was saved. */
+  const failed = (text: string) => {
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    Alert.alert(t("receive.notSaved"), text);
+    return false;
+  };
+
+  /** True when something was saved. */
   const save = async (
     where: "folder" | "photos",
     files: readonly ReceivedFile[],
-  ): Promise<string | null> => {
+  ): Promise<boolean> => {
     setBusy(where);
     try {
-      let text: string;
+      let title: string;
+      let text: string | undefined;
       if (where === "photos") {
-        await saveToPhotos(files.filter(({ name }) => isMedia(name)));
-        text = t("receive.savedPhotos");
+        const saved = await saveToPhotos(files.filter(({ name }) => isMedia(name)));
+        const action = t("downloads.toFiles");
+        if (saved === 0) return failed(t("receive.photosRefused", { action }));
+        title = t("receive.savedPhotos");
+        if (saved < files.length) {
+          text = t("receive.photosSome", { saved, total: files.length, action });
+        }
       } else {
         const result = await saveToFolder(files);
-        if (!result) return null;
-        text = result.place ? t("receive.savedIn", { place: result.place }) : t("receive.saved");
+        if (!result) return false;
+        title = result.place ? t("receive.savedIn", { place: result.place }) : t("receive.saved");
       }
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      return text;
+      Alert.alert(title, text);
+      return true;
     } catch (err) {
-      Alert.alert(
-        t("transfer.failed"),
+      return failed(
         t(err instanceof PhotosDeniedError ? "receive.noPhotos" : "receive.saveFailed"),
       );
-      return null;
     } finally {
       setBusy(null);
     }
@@ -90,13 +101,11 @@ export function DownloadSheet({ item, onDeleted }: { item: Received; onDeleted: 
   const askToDelete = useDeleting();
   const title = useDownloadName()(item);
   const detail = useDownloadDetail()(item);
-  const [saved, setSaved] = useState<string | null>(null);
   const { files } = item;
   const single = files.length === 1 ? files[0]! : null;
   const photos = fitPhotos(files);
-  const shown = files.find(({ name }) => isMedia(name));
-  const keep = (where: "folder" | "photos") => () =>
-    void save(where, files).then((text) => text && setSaved(text));
+  const shown = isAlbum(files.map(({ name }) => name)) ? files[0] : undefined;
+  const keep = (where: "folder" | "photos") => () => void save(where, files);
 
   return (
     <Sheet
@@ -109,7 +118,7 @@ export function DownloadSheet({ item, onDeleted }: { item: Received; onDeleted: 
               <Preview uri={shown.id} name={shown.name} large style={local.hero} />
             ) : (
               <HeroSign>
-                <SmallPreview name={files[0]!.name} />
+                <FilesPreview files={files} />
               </HeroSign>
             )
           }
@@ -180,9 +189,7 @@ export function DownloadSheet({ item, onDeleted }: { item: Received; onDeleted: 
           ))}
         </Rows>
       )}
-      <View accessibilityLiveRegion="polite">
-        <Hint>{saved ?? t("downloads.kept")}</Hint>
-      </View>
+      <Hint>{t("downloads.kept")}</Hint>
     </Sheet>
   );
 }

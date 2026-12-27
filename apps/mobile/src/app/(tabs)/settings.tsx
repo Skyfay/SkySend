@@ -5,6 +5,7 @@ import { Linking } from "react-native";
 import { useServer } from "@/lib/config";
 import { hostOf } from "@/lib/format";
 import { GITHUB_URL, PRIVACY_URL, reportAbuse } from "@/lib/report";
+import { SUPPORT_ADDRESS, writeToSupport } from "@/lib/support";
 import { setStartWith, settings } from "@/lib/settings";
 import { useStore } from "@/lib/store";
 import { Hint, icons, Row, Rows, SwitchRow } from "@/ui";
@@ -75,6 +76,13 @@ export default function Settings() {
         />
       </Rows>
       <Rows>
+        <Row
+          key="support"
+          icon={icons.mail}
+          label={t("support.title")}
+          value={SUPPORT_ADDRESS}
+          onPress={() => void writeToSupport()}
+        />
         <Row
           key="github"
           sign={<GitHubMark size={22} />}

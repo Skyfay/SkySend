@@ -137,7 +137,10 @@
     "enterCode": "Code invoeren",
     "enterCodeText": "Van een ander apparaat",
     "unpacked": "Meerdere bestanden worden op dit apparaat uitgepakt.",
-    "title": "Iets ontvangen"
+    "title": "Iets ontvangen",
+    "notSaved": "Niet bewaard",
+    "photosRefused": "Foto's accepteert deze bestanden niet. Bewaar ze met ‘{{action}}’.",
+    "photosSome": "{{saved}} van {{total}} bestanden zijn toegevoegd. Bewaar de andere met ‘{{action}}’."
   },
   "links": {
     "expired": "Verlopen",
@@ -433,5 +436,11 @@
     "deleteText": "Dit maakt {{size}} vrij en verwijdert alleen de bestanden op dit apparaat. Je links en alles op de server blijven.",
     "nothing": "Er zijn geen downloads om te verwijderen.",
     "hint": "De app zelf telt niet mee. SkySend ruimt tijdelijke bestanden vanzelf op."
+  },
+  "support": {
+    "title": "Ondersteuning",
+    "noMail": "Er is geen mailapp ingesteld",
+    "writeTo": "Schrijf vanuit een willekeurig mailprogramma naar {{address}}.",
+    "copy": "Adres kopiëren"
   }
 }

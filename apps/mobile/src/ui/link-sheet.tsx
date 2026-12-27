@@ -7,13 +7,14 @@ import { copyText } from "@/lib/clipboard";
 import { useConfigOf } from "@/lib/config";
 import { formatBytes, hostOf, timeLeft } from "@/lib/format";
 import { isOver, removeLink, type SavedLink } from "@/lib/links";
+import { isAlbum } from "@/lib/names";
 import { problemText } from "@/lib/problems";
 import { deleteShare } from "@/lib/transfer";
 import { Action, Actions, Button, Hint, Icon, icons, Row, Rows, Txt } from "./index";
 import { useLinkName } from "./link-row";
 import { Sheet } from "./page";
 import { PairSend } from "./pair-send";
-import { Hero, HeroSign, SmallPreview } from "./preview";
+import { FilesPreview, Hero, HeroSign } from "./preview";
 import { Qr } from "./qr";
 import { LIMITS } from "./share-options";
 import { isIOS, useColors } from "./theme";
@@ -82,22 +83,23 @@ export function LinkSheet({ link, fresh = false }: { link: SavedLink; fresh?: bo
   const { label, icon } = LIMITS[link.type];
   const time = timeLeft(link.expiresAt, openedAt);
   const used = link.used ?? 0;
-  const picture = link.preview ? (
-    <Image
-      source={{ uri: link.preview }}
-      resizeMode="cover"
-      style={StyleSheet.absoluteFill}
-      accessibilityIgnoresInvertColors
-    />
-  ) : (
-    <HeroSign>
-      {link.type === "note" ? (
-        <Icon name={icons.note} size={48} color={colors.accentText} />
-      ) : (
-        <SmallPreview name={link.names[0] ?? ""} />
-      )}
-    </HeroSign>
-  );
+  const picture =
+    link.preview && (link.names.length === 1 || isAlbum(link.names)) ? (
+      <Image
+        source={{ uri: link.preview }}
+        resizeMode="cover"
+        style={StyleSheet.absoluteFill}
+        accessibilityIgnoresInvertColors
+      />
+    ) : (
+      <HeroSign>
+        {link.type === "note" ? (
+          <Icon name={icons.note} size={48} color={colors.accentText} />
+        ) : (
+          <FilesPreview files={link.names.map((name) => ({ name }))} />
+        )}
+      </HeroSign>
+    );
   return (
     <Sheet
       hero={

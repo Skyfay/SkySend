@@ -5,7 +5,7 @@ vi.mock("expo-file-system", () => ({}));
 import type { ServerConfig } from "@skysend/transfer";
 import type { DraftBlock } from "@web/note-editor";
 import { defaultsThatFit, startingOptions } from "@/lib/defaults";
-import { kindOf, photoName } from "@/lib/names";
+import { isAlbum, kindOf, photoName } from "@/lib/names";
 import { placeDraft } from "@/lib/notes";
 import { passwordLines, strengthOf } from "@/lib/password-parts";
 
@@ -127,5 +127,12 @@ describe("passwordLines", () => {
 describe("strengthOf", () => {
   it("rises with the bits", () => {
     expect([40, 60, 80, 130].map(strengthOf)).toEqual(["weak", "fair", "strong", "veryStrong"]);
+  });
+});
+
+describe("isAlbum", () => {
+  it("lets a picture stand only for photos and videos", () => {
+    expect(isAlbum(["a.jpg", "b.MP4"])).toBe(true);
+    expect(isAlbum(["a.jpg", "b.pdf"])).toBe(false);
   });
 });

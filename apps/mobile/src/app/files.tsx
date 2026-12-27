@@ -51,7 +51,7 @@ export default function Files() {
       {first ? (
         <>
           <Preview {...first} large style={local.first}>
-            <Fade color="#000000" from={0.45} />
+            <Fade color="#000000" from={0.3} to={0.75} />
             <View style={local.about}>
               <Txt kind="title" heading lines={2} style={local.white}>
                 {files.length === 1 ? first.name : t("common.files", { count: files.length })}

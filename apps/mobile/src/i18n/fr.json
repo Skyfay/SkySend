@@ -137,7 +137,10 @@
     "enterCode": "Saisir le code",
     "enterCodeText": "D'un autre appareil",
     "unpacked": "Plusieurs fichiers sont décompressés sur cet appareil.",
-    "title": "Recevoir quelque chose"
+    "title": "Recevoir quelque chose",
+    "notSaved": "Non enregistré",
+    "photosRefused": "Photos n'accepte pas ces fichiers. Enregistrez-les plutôt avec « {{action}} ».",
+    "photosSome": "{{saved}} fichiers sur {{total}} ont été ajoutés. Enregistrez les autres avec « {{action}} »."
   },
   "links": {
     "expired": "Expirés",
@@ -433,5 +436,11 @@
     "deleteText": "Cela libère {{size}} et ne supprime que les fichiers sur cet appareil. Vos liens et tout ce qui est sur le serveur restent.",
     "nothing": "Il n'y a aucun téléchargement à supprimer.",
     "hint": "L'application elle-même n'est pas comptée. SkySend supprime les fichiers temporaires tout seul."
+  },
+  "support": {
+    "title": "Assistance",
+    "noMail": "Aucune app de messagerie n'est configurée",
+    "writeTo": "Écrivez à {{address}} depuis n'importe quel logiciel de messagerie.",
+    "copy": "Copier l'adresse"
   }
 }

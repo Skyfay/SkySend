@@ -11,7 +11,7 @@ import { Hint, icons, ItemRow, Rows, SectionTitle, styles, Tile } from "@/ui";
 import { LinkRows } from "@/ui/link-row";
 import { NoServer, OfflineNotice } from "@/ui/no-server";
 import { TabPage } from "@/ui/page";
-import { SmallPreview } from "@/ui/preview";
+import { FilesPreview } from "@/ui/preview";
 import { useSignIn } from "@/ui/sign-in";
 import { useColors } from "@/ui/theme";
 import { useAddFiles } from "@/ui/use-add-files";
@@ -119,7 +119,7 @@ function Start({ services }: { services: readonly string[] }) {
       {picked.length > 0 && (
         <Rows>
           <ItemRow
-            sign={<SmallPreview {...picked[0]!} />}
+            sign={<FilesPreview files={picked} />}
             title={t("send.selection")}
             detail={t("common.files", { count: picked.length })}
             onPress={() => router.push("/files")}

@@ -155,7 +155,10 @@
     "enterCode": "Wpisz kod",
     "enterCodeText": "Z innego urządzenia",
     "unpacked": "Wiele plików zostanie rozpakowanych na tym urządzeniu.",
-    "title": "Odbierz coś"
+    "title": "Odbierz coś",
+    "notSaved": "Nie zapisano",
+    "photosRefused": "Zdjęcia nie przyjmują tych plików. Zapisz je za pomocą „{{action}}”.",
+    "photosSome": "Dodano {{saved}} z {{total}} plików. Pozostałe zapisz za pomocą „{{action}}”."
   },
   "links": {
     "expired": "Wygasłe",
@@ -453,5 +456,11 @@
     "deleteText": "To zwolni {{size}} i usunie tylko pliki na tym urządzeniu. Twoje linki i wszystko na serwerze pozostaną.",
     "nothing": "Nie ma pobranych plików do usunięcia.",
     "hint": "Sama aplikacja nie jest wliczona. SkySend sam usuwa pliki tymczasowe."
+  },
+  "support": {
+    "title": "Pomoc",
+    "noMail": "Nie skonfigurowano aplikacji pocztowej",
+    "writeTo": "Napisz na {{address}} z dowolnego programu pocztowego.",
+    "copy": "Kopiuj adres"
   }
 }

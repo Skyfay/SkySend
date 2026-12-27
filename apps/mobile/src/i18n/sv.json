@@ -137,7 +137,10 @@
     "enterCode": "Ange kod",
     "enterCodeText": "Från en annan enhet",
     "unpacked": "Flera filer packas upp på den här enheten.",
-    "title": "Ta emot något"
+    "title": "Ta emot något",
+    "notSaved": "Inte sparat",
+    "photosRefused": "Bilder tar inte emot de här filerna. Spara dem med ”{{action}}” i stället.",
+    "photosSome": "{{saved}} av {{total}} filer lades till. Spara de andra med ”{{action}}”."
   },
   "links": {
     "expired": "Utgångna",
@@ -433,5 +436,11 @@
     "deleteText": "Det frigör {{size}} och raderar bara filerna på den här enheten. Dina länkar och allt på servern finns kvar.",
     "nothing": "Det finns inga nedladdningar att radera.",
     "hint": "Själva appen räknas inte med. SkySend rensar tillfälliga filer på egen hand."
+  },
+  "support": {
+    "title": "Support",
+    "noMail": "Ingen mejlapp är konfigurerad",
+    "writeTo": "Skriv till {{address}} från valfritt mejlprogram.",
+    "copy": "Kopiera adressen"
   }
 }

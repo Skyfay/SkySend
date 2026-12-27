@@ -28,6 +28,8 @@ export const icons = {
   person: { ios: "person.fill", android: "person" },
   signOut: { ios: "rectangle.portrait.and.arrow.right", android: "logout" },
   file: { ios: "doc", android: "draft" },
+  several: { ios: "square.on.square", android: "filter_none" },
+  mail: { ios: "envelope", android: "mail" },
   folder: { ios: "folder", android: "folder" },
   offline: { ios: "wifi.slash", android: "wifi_off" },
   photo: { ios: "photo", android: "image" },
