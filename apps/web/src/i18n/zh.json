@@ -1316,7 +1316,13 @@
     "refusedTitle": "已拒绝登录",
     "refusedText": "命令行客户端未登录。你可以关闭此标签页。",
     "goneTitle": "登录请求已过期",
-    "goneText": "它已被使用或等待时间过长。请重新运行 skysend auth login。"
+    "goneText": "它已被使用或等待过久。请重新开始登录。",
+    "appTitle": "登录 SkySend 应用？",
+    "appText": "此设备上的 SkySend 应用想以 {{account}} 的身份登录。",
+    "appWarning": "仅当您刚刚亲自在应用中点按了“登录”时才允许。",
+    "appAllowedText": "应用已登录。您可以返回应用。",
+    "appRefusedText": "应用未登录。您可以返回应用。",
+    "openApp": "返回应用"
   },
   "pair": {
     "send": "发送到其他设备",

@@ -106,6 +106,11 @@ export interface RequestTarget {
   hold?: string;
 }
 
+/** Turns the pieces of one chunk, `size` bytes in all, into the body of its request. */
+export type ChunkBody = (parts: Uint8Array[], size: number) => Blob | Uint8Array;
+
+const blobBody: ChunkBody = (parts) => new Blob(parts as BlobPart[]);
+
 export interface UploadOptions extends UploadEvents {
   api: ApiClient;
   /** Without it, or when the server offers no WebSocket, the upload goes over HTTP chunks. */
@@ -123,6 +128,11 @@ export interface UploadOptions extends UploadEvents {
   /** The password of the share, "" for none. */
   password: string;
   argon2id: Argon2idHashFn;
+  /**
+   * Makes the body of a chunk request from its pieces, a Blob by default. React Native cannot
+   * make a Blob from bytes, so the mobile app joins them into one array.
+   */
+  chunkBody?: ChunkBody;
   maxDownloads: number;
   expireSec: number;
   fileCount: number;
@@ -131,6 +141,12 @@ export interface UploadOptions extends UploadEvents {
   /** The plaintext: one file, or the zip of several, of exactly `size` bytes. */
   plaintext: { stream: ReadableStream<Uint8Array>; size: number };
   request?: RequestTarget;
+  /**
+   * Cancels a share that goes over HTTP chunks, at any moment until it is returned: the open
+   * requests end, the server drops what it has, and the upload fails. A client that uploads over
+   * the WebSocket or into a file request ends its worker or its process instead.
+   */
+  signal?: AbortSignal;
 }
 
 /** A share: the link is `/file/<id>#<effectiveSecret>`, the owner token deletes it. */
@@ -205,6 +221,10 @@ async function asRequestError<T>(call: () => Promise<T>): Promise<T> {
     }
     throw err;
   }
+}
+
+function throwIfCancelled(signal: AbortSignal | undefined): void {
+  if (signal?.aborted) throw new Error("Upload cancelled");
 }
 
 export async function uploadEncrypted(
@@ -330,6 +350,7 @@ export async function uploadEncrypted(
       encryptedStream,
       encryptedSize,
       maxConcurrentUploads,
+      chunkBody: options.chunkBody ?? blobBody,
       events: options,
     });
     return { kind: "delivered", ...delivered };
@@ -338,6 +359,16 @@ export async function uploadEncrypted(
   // ── A normal upload ──
   const authToken = toBase64url(await computeAuthToken(keys.authKey));
   const ownerToken = toBase64url(await computeOwnerToken(effectiveSecret, options.salt));
+
+  /**
+   * Leaves nothing of a cancelled upload on the server. Finalize ends its session: one that
+   * lacks bytes is refused and dropped, a complete one is stored, and then deleted.
+   */
+  const discard = async (id: string) => {
+    const headers = { "X-Owner-Token": ownerToken };
+    await api.uploadFinalize(id, { headers }).catch(() => {});
+    await api.deleteUpload(id, ownerToken).catch(() => {});
+  };
 
   let uploadId: string;
   const ws = await socketFor("/api/upload/ws");
@@ -386,7 +417,10 @@ export async function uploadEncrypted(
       encryptedStream,
       encryptedSize,
       maxConcurrentUploads,
+      chunkBody: options.chunkBody ?? blobBody,
       events: options,
+      signal: options.signal,
+      discard,
     }));
   }
 
@@ -396,7 +430,12 @@ export async function uploadEncrypted(
   try {
     await api.saveMeta(uploadId, ownerToken, toBase64(encMeta.ciphertext), toBase64(encMeta.iv));
   } catch (err) {
+    if (options.signal?.aborted) await discard(uploadId);
     throw new Error("Failed to save metadata", { cause: err });
+  }
+  if (options.signal?.aborted) {
+    await discard(uploadId);
+    throwIfCancelled(options.signal);
   }
 
   return { kind: "share", id: uploadId, ownerToken, effectiveSecret: toBase64url(effectiveSecret) };
@@ -415,13 +454,17 @@ interface HttpUploadOptions {
   encryptedStream: ReadableStream<Uint8Array>;
   encryptedSize: number;
   maxConcurrentUploads: number;
+  chunkBody: ChunkBody;
   events: UploadEvents;
+  signal?: AbortSignal;
+  /** Removes what the server has of the upload, once it was cancelled. */
+  discard?: (uploadId: string) => Promise<void>;
 }
 
 async function uploadViaHttpChunks(
   opts: HttpUploadOptions,
 ): Promise<{ id: string; hold?: string }> {
-  const { api, target, encryptedSize, maxConcurrentUploads, events } = opts;
+  const { api, target, encryptedSize, maxConcurrentUploads, events, signal } = opts;
   const named = <T>(call: () => Promise<T>) => (opts.mapErrors ? asRequestError(call) : call());
 
   const reader = opts.encryptedStream.getReader();
@@ -436,9 +479,9 @@ async function uploadViaHttpChunks(
   /** Requests in flight, and the index of each. */
   const active = new Map<number, Promise<void>>();
 
-  const send = (index: number, body: Blob, size: number) => {
+  const send = (index: number, body: Blob | Uint8Array, size: number) => {
     const request = api
-      .uploadChunk(uploadId, index, body, target)
+      .uploadChunk(uploadId, index, body, target, signal)
       .then(() => {
         loaded += size;
         events.onProgress?.(loaded, encryptedSize);
@@ -464,29 +507,41 @@ async function uploadViaHttpChunks(
   const flush = async () => {
     const index = nextIndex++;
     await room(index);
-    send(index, new Blob(parts as BlobPart[]), partsSize);
+    throwIfCancelled(signal);
+    send(index, opts.chunkBody(parts, partsSize), partsSize);
     parts = [];
     partsSize = 0;
     if (uploadError) throw uploadError;
   };
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    parts.push(value);
-    partsSize += value.byteLength;
-    if (partsSize >= CHUNK_UPLOAD_SIZE) await flush();
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      parts.push(value);
+      partsSize += value.byteLength;
+      if (partsSize >= CHUNK_UPLOAD_SIZE) await flush();
+    }
+    if (partsSize > 0) await flush();
+
+    await Promise.all(active.values());
+    if (uploadError) throw uploadError;
+    throwIfCancelled(signal);
+
+    // Every chunk is in, the server may still be writing them to storage.
+    events.onPhase?.("saving-meta");
+    const init = await opts.finalizeRequest(uploadId);
+    const { hold } = await named(() => api.uploadFinalize(uploadId, init, target));
+    throwIfCancelled(signal);
+    return hold ? { id: uploadId, hold } : { id: uploadId };
+  } catch (err) {
+    if (signal?.aborted) {
+      void reader.cancel().catch(() => {});
+      await Promise.all(active.values());
+      await opts.discard?.(uploadId);
+    }
+    throw err;
   }
-  if (partsSize > 0) await flush();
-
-  await Promise.all(active.values());
-  if (uploadError) throw uploadError;
-
-  // Every chunk is in, the server may still be writing them to storage.
-  events.onPhase?.("saving-meta");
-  const init = await opts.finalizeRequest(uploadId);
-  const { hold } = await named(() => api.uploadFinalize(uploadId, init, target));
-  return hold ? { id: uploadId, hold } : { id: uploadId };
 }
 
 // ── WebSocket ──────────────────────────────────────────

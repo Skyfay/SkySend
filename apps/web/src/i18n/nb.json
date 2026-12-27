@@ -826,7 +826,13 @@
     "refusedTitle": "Innlogging avvist",
     "refusedText": "Kommandolinjeklienten ble ikke logget inn. Du kan lukke denne fanen.",
     "goneTitle": "Innloggingsforespørselen er utløpt",
-    "goneText": "Den er allerede brukt eller ventet for lenge. Kjør skysend auth login på nytt."
+    "goneText": "Den er allerede brukt eller ventet for lenge. Start innloggingen på nytt.",
+    "appTitle": "Logge inn SkySend-appen?",
+    "appText": "SkySend-appen på denne enheten vil logge inn som {{account}}.",
+    "appWarning": "Tillat dette bare hvis du selv nettopp trykket på Logg inn i appen.",
+    "appAllowedText": "Appen er logget inn. Du kan gå tilbake til den.",
+    "appRefusedText": "Appen ble ikke logget inn. Du kan gå tilbake til den.",
+    "openApp": "Tilbake til appen"
   },
   "pair": {
     "send": "Send til en annen enhet",

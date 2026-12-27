@@ -2,6 +2,7 @@
   "$comment": "The release flow of SkySend: Skyfay Workflows' shared defaults (https://github.com/Skyfay/Workflows, release-tool/defaults.json) plus what is listed here. Every title starts with a scope (`web: Show ...`); `scopes` appear in the notes in this order. The shared internal scopes (ci, tests, release, repo, refactor) go only with `changelog: internal`, the scope deps only with `changelog: dependencies`.",
   "scopes": [
     {"id": "web", "description": "the web app: uploads, notes, downloads, the share and admin pages"},
+    {"id": "mobile", "description": "the mobile app for iOS and Android"},
     {"id": "server", "description": "the server: API, storage, limits, sign-in and its configuration"},
     {"id": "cli", "description": "the skysend command line client and the admin CLI"},
     {"id": "crypto", "description": "encryption, key derivation and the transfer format"},

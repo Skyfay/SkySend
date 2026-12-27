@@ -9,7 +9,8 @@ import { ReceiveShell } from "@/components/ReceiveShell";
 import { LinkGone } from "@/components/LinkGone";
 import { SplitLink } from "@/components/SplitLink";
 import { useServerConfig } from "@/hooks/useServerConfig";
-import { nextCodeInput, usePairReceiver, type PairReceiveProblem } from "@/hooks/usePairReceiver";
+import { usePairReceiver, type PairReceiveProblem } from "@/hooks/usePairReceiver";
+import { nextCodeInput } from "@/lib/pair-code-input";
 import { cn } from "@/lib/utils";
 
 /** Problems the person can fix right here, shown as a warning, not an error. */

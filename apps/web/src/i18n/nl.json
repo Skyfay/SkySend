@@ -826,7 +826,13 @@
     "refusedTitle": "Aanmelding geweigerd",
     "refusedText": "De command-line client is niet aangemeld. Je kunt dit tabblad sluiten.",
     "goneTitle": "Aanmeldverzoek verlopen",
-    "goneText": "Het is al gebruikt of wachtte te lang. Voer skysend auth login opnieuw uit."
+    "goneText": "Het is al gebruikt of heeft te lang gewacht. Start het aanmelden opnieuw.",
+    "appTitle": "SkySend-app aanmelden?",
+    "appText": "De SkySend-app op dit apparaat wil zich aanmelden als {{account}}.",
+    "appWarning": "Sta dit alleen toe als je zelf net op Aanmelden hebt getikt in de app.",
+    "appAllowedText": "De app is aangemeld. Je kunt ernaar terugkeren.",
+    "appRefusedText": "De app is niet aangemeld. Je kunt ernaar terugkeren.",
+    "openApp": "Terug naar de app"
   },
   "pair": {
     "send": "Naar ander apparaat sturen",

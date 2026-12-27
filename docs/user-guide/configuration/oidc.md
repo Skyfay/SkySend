@@ -16,7 +16,7 @@ https://skysend.example.com/auth/callback
 
 Replace `skysend.example.com` with your actual domain (the value of `BASE_URL`).
 
-**No additional URLs are needed for the CLI.** The CLI piggybacks on the same server callback - SkySend handles the provider redirect first and then forwards the session token to the CLI's temporary local listener. The provider never talks to the CLI directly.
+**No additional URLs are needed for the CLI.** The CLI piggybacks on the same server callback - SkySend handles the provider redirect first and then forwards the session token to the CLI's temporary local listener. The provider never talks to the CLI directly. The same holds for the mobile app, whose login runs in a browser window of the phone and returns to the app through SkySend.
 
 ::: tip Grant type
 Register the application as a **confidential client** with the **authorization code** grant type and PKCE support. You need both a client ID and a client secret.

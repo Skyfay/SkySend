@@ -90,6 +90,8 @@ const configResponseSchema = z.object({
   oidcProtectFiles: z.boolean().optional().default(false),
   oidcProtectNotes: z.boolean().optional().default(false),
   oidcProtectRequests: z.boolean().optional().default(false),
+  /** Whether the mobile app can sign in. A server from before it does not say so. */
+  oidcAppLogin: z.boolean().optional().default(false),
 });
 
 export type ServerConfig = z.infer<typeof configResponseSchema>;
@@ -102,6 +104,8 @@ export function parseServerConfig(value: unknown): ServerConfig | null {
   const parsed = configResponseSchema.safeParse(value);
   return parsed.success ? parsed.data : null;
 }
+
+const healthResponseSchema = z.object({ version: z.string().max(64) });
 
 const quotaResponseSchema = z.object({
   enabled: z.boolean(),
@@ -326,19 +330,29 @@ const okResponseSchema = z.object({ ok: z.literal(true) });
 
 const oidcUserSchema = z.object({ sub: z.string(), name: z.string(), email: z.string() });
 
-/** A CLI login that waits for the user to allow it on the instance. */
-const cliLoginSchema = z.object({ name: z.string(), email: z.string(), port: z.string() });
+/** A login of the CLI or the app that waits for the user to allow it on the instance. */
+const cliLoginSchema = z.object({
+  name: z.string(),
+  email: z.string(),
+  client: z.enum(["cli", "app"]).optional().default("cli"),
+  /** Where a CLI waits. */
+  port: z.string().optional(),
+});
 
 export type CliLogin = z.infer<typeof cliLoginSchema>;
 
-/** Where the browser goes to hand an allowed login to the CLI, a loopback URL only. */
+/** Where the browser goes to hand a login over: a loopback URL of the CLI, or the app. */
 const cliLoginRedirectSchema = z.object({
   redirect: z
     .string()
     .url()
-    .refine((value) => /^http:\/\/(localhost|127\.0\.0\.1):\d+\//.test(value))
+    .refine((value) =>
+      /^(http:\/\/(localhost|127\.0\.0\.1):\d+\/|skysend:\/\/auth(\?|$))/.test(value),
+    )
     .optional(),
 });
+
+const appTokenSchema = z.object({ token: z.string().min(1) });
 
 export type OidcUser = z.infer<typeof oidcUserSchema>;
 
@@ -483,6 +497,13 @@ export function createApiClient(options: ApiClientOptions) {
     return schema.parse(await response.json());
   }
 
+  /** Another site at the address of a server that is gone answers with 200 too, but not with this. */
+  async function confirmDeleted(response: Response): Promise<void> {
+    if (!response.ok) await failWith(response, "Delete failed");
+    const answer = okResponseSchema.safeParse(await response.json().catch(() => null));
+    if (!answer.success) throw new Error("Delete failed");
+  }
+
   /** A JSON POST, with the pairing token in its header when there is one. */
   function postJson(
     path: string,
@@ -575,6 +596,11 @@ export function createApiClient(options: ApiClientOptions) {
       return handleResponse(await call("/api/config"), configResponseSchema);
     },
 
+    /** The version the server runs, for a report of a problem. */
+    async fetchVersion(): Promise<string> {
+      return (await handleResponse(await call("/api/health"), healthResponseSchema)).version;
+    },
+
     async fetchQuota(): Promise<QuotaStatus> {
       return handleResponse(await call("/api/quota"), quotaResponseSchema);
     },
@@ -616,7 +642,7 @@ export function createApiClient(options: ApiClientOptions) {
         method: "DELETE",
         headers: { "X-Owner-Token": ownerToken },
       });
-      if (!res.ok) await failWith(res, "Delete failed");
+      await confirmDeleted(res);
     },
 
     /** Stores the encrypted metadata of an upload, base64 as the server takes it. */
@@ -649,10 +675,12 @@ export function createApiClient(options: ApiClientOptions) {
       index: number,
       body: Blob | Uint8Array,
       target: UploadTarget = {},
+      signal?: AbortSignal,
     ) {
       const res = await call(`${uploadBase(target)}/${id(uploadId)}/chunk?index=${index}`, {
         method: "POST",
         body: body as BodyInit,
+        ...(signal ? { signal } : {}),
       });
       if (!res.ok) await failWith(res, "Chunk upload failed");
       // Reading the body lets Chrome release the HTTP/2 stream.
@@ -712,7 +740,7 @@ export function createApiClient(options: ApiClientOptions) {
         method: "DELETE",
         headers: { "X-Owner-Token": ownerToken },
       });
-      if (!res.ok) await failWith(res, "Delete failed");
+      await confirmDeleted(res);
     },
 
     // ── File requests ──
@@ -854,7 +882,22 @@ export function createApiClient(options: ApiClientOptions) {
 
     // ── OIDC ──
 
-    /** Who a waiting CLI login signs in, or null when it expired or was used. */
+    /** Exchanges the code of an allowed login of the app for its session. */
+    async redeemAppLogin(code: string, verifier: string): Promise<string> {
+      const res = await call("/auth/app/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, verifier }),
+      });
+      return (await handleResponse(res, appTokenSchema)).token;
+    },
+
+    /** Ends the session of the app on the server, a copy of its token included. */
+    async endAppSession(): Promise<void> {
+      await call("/auth/app/logout", { method: "POST", headers: guarded({}) });
+    },
+
+    /** Who a waiting login of the CLI or the app signs in, or null when it expired or was used. */
     async describeCliLogin(code: string): Promise<CliLogin | null> {
       const res = await call("/auth/cli/describe", {
         method: "POST",
@@ -865,7 +908,7 @@ export function createApiClient(options: ApiClientOptions) {
       return handleResponse(res, cliLoginSchema);
     },
 
-    /** Allows or refuses a waiting CLI login. Allowed, it returns where the token goes. */
+    /** Allows or refuses a waiting login. Returns where the browser goes next, if anywhere. */
     async confirmCliLogin(code: string, allow: boolean): Promise<string | null> {
       const res = await call("/auth/cli/confirm", {
         method: "POST",

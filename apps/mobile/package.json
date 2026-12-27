@@ -1,0 +1,87 @@
+{
+  "name": "@skysend/mobile",
+  "version": "3.6.0",
+  "private": true,
+  "main": "index.ts",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "ios:device": "expo run:ios --device --configuration Release",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@expo/ui": "~58.2.1",
+    "@noble/post-quantum": "0.8.0",
+    "@skysend/crypto": "workspace:*",
+    "@skysend/note-format": "workspace:*",
+    "@skysend/transfer": "workspace:*",
+    "expo": "~58.1.5",
+    "expo-application": "~58.1.2",
+    "expo-build-properties": "~58",
+    "expo-clipboard": "~58.0.4",
+    "expo-constants": "~58.0.16",
+    "expo-dev-client": "~58.0.23",
+    "expo-device": "~58.0.5",
+    "expo-document-picker": "~58.0.5",
+    "expo-file-system": "~58.0.18",
+    "expo-font": "~58",
+    "expo-glass-effect": "~58.0.6",
+    "expo-haptics": "~58.0.8",
+    "expo-image-manipulator": "~58.0.16",
+    "expo-image-picker": "~58.0.10",
+    "expo-keep-awake": "~58.0.4",
+    "expo-linking": "~58.0.18",
+    "expo-localization": "~58.0.5",
+    "expo-mail-composer": "~58.0.4",
+    "expo-media-library": "~58.0.15",
+    "expo-network": "~58.0.6",
+    "expo-router": "~58.1.2",
+    "expo-secure-store": "~58.0.4",
+    "expo-sharing": "~58.0.25",
+    "expo-splash-screen": "~58.0.16",
+    "expo-status-bar": "~58.0.6",
+    "expo-symbols": "~58.0.5",
+    "expo-system-ui": "~58.0.7",
+    "expo-video-thumbnails": "~58.0.3",
+    "expo-web-browser": "~58.1.0",
+    "fflate": "^0.8.4",
+    "i18next": "^27.2.15",
+    "mdast-util-from-markdown": "^2.1.0",
+    "mdast-util-gfm": "^3.1.0",
+    "micromark-extension-gfm": "^3.0.0",
+    "qrcode": "^1.5.4",
+    "react": "19.3.0",
+    "react-i18next": "^18.0.3",
+    "react-native": "0.88.2",
+    "react-native-gesture-handler": "~3.3.0",
+    "react-native-keyboard-controller": "1.22.7",
+    "react-native-nitro-modules": "^0.37.2",
+    "react-native-quick-base64": "^3.0.3",
+    "react-native-quick-crypto": "^1.1.12",
+    "react-native-reanimated": "4.7.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0",
+    "react-native-svg": "15.16.0",
+    "react-native-worklets": "0.13.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.29.21",
+    "@types/mdast": "^4.0.4",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "~19.3.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "expo": {
+    "autolinking": {
+      "android": {
+        "exclude": [
+          "expo-media-library"
+        ]
+      }
+    }
+  }
+}

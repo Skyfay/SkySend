@@ -826,7 +826,13 @@
     "refusedTitle": "Inicio de sesión rechazado",
     "refusedText": "El cliente de línea de comandos no ha iniciado sesión. Puedes cerrar esta pestaña.",
     "goneTitle": "La solicitud de inicio de sesión ha caducado",
-    "goneText": "Ya se usó o esperó demasiado. Vuelve a ejecutar skysend auth login."
+    "goneText": "Ya se usó o esperó demasiado. Vuelve a iniciar la sesión.",
+    "appTitle": "¿Iniciar sesión en la app de SkySend?",
+    "appText": "La app de SkySend de este dispositivo quiere iniciar sesión como {{account}}.",
+    "appWarning": "Permítelo solo si acabas de pulsar Iniciar sesión en la app.",
+    "appAllowedText": "La app ha iniciado sesión. Puedes volver a ella.",
+    "appRefusedText": "La app no ha iniciado sesión. Puedes volver a ella.",
+    "openApp": "Volver a la app"
   },
   "pair": {
     "send": "Enviar a otro dispositivo",

@@ -890,7 +890,13 @@
     "refusedTitle": "Logowanie odrzucone",
     "refusedText": "Klient wiersza poleceń nie został zalogowany. Możesz zamknąć tę kartę.",
     "goneTitle": "Żądanie logowania wygasło",
-    "goneText": "Zostało już użyte lub czekało zbyt długo. Uruchom ponownie skysend auth login."
+    "goneText": "Zostało już użyte lub czekało zbyt długo. Rozpocznij logowanie ponownie.",
+    "appTitle": "Zalogować aplikację SkySend?",
+    "appText": "Aplikacja SkySend na tym urządzeniu chce zalogować się jako {{account}}.",
+    "appWarning": "Zezwól tylko wtedy, gdy przed chwilą samodzielnie wybrano Zaloguj się w aplikacji.",
+    "appAllowedText": "Aplikacja jest zalogowana. Możesz do niej wrócić.",
+    "appRefusedText": "Aplikacja nie została zalogowana. Możesz do niej wrócić.",
+    "openApp": "Wróć do aplikacji"
   },
   "pair": {
     "send": "Wyślij na inne urządzenie",
