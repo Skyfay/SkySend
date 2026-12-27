@@ -2,7 +2,8 @@
   "tab": {
     "send": "Senden",
     "receive": "Empfangen",
-    "links": "Meine Links"
+    "links": "Meine Links",
+    "settings": "Einstellungen"
   },
   "time": {
     "seconds_one": "{{count}} Sekunde",
@@ -27,15 +28,15 @@
     "note": "Notiz",
     "password": "Passwort",
     "showPassword": "Passwort anzeigen",
-    "hidePassword": "Passwort verbergen"
+    "hidePassword": "Passwort verbergen",
+    "done": "Fertig",
+    "next": "Weiter"
   },
   "send": {
     "files": "Dateien",
-    "note": "Notiz",
     "filesHint": "Von diesem Gerät",
     "photos": "Fotos",
     "photosHint": "Aus der Mediathek",
-    "more": "Weitere hinzufügen",
     "remove": "{{name}} entfernen",
     "expires": "Läuft ab",
     "after": "nach {{time}}",
@@ -45,16 +46,22 @@
     "sendFiles_one": "Datei senden",
     "sendFiles_other": "{{count}} Dateien senden",
     "sendNote": "Notiz senden",
-    "notePlaceholder": "Text, den nur der Empfänger lesen kann",
     "privacy": "Alles wird auf diesem Gerät verschlüsselt. Der Schlüssel steht nur im Link.",
-    "zip": "{{size}}, der Empfänger bekommt eine ZIP-Datei.",
-    "single": "{{size}}, verschlüsselt, bevor sie dieses Gerät verlässt.",
     "passwordHint": "Mindestens {{count}} Zeichen. Der Empfänger braucht es separat.",
     "signIn": "Dieser Server verlangt eine Anmeldung. Das kann diese Version der App noch nicht.",
     "offFiles": "Dieser Server nimmt keine Dateien an.",
     "offNote": "Dieser Server nimmt keine Notizen an.",
     "chooseServer": "Server wählen",
-    "offline": "{{host}} antwortet nicht"
+    "offline": "{{host}} antwortet nicht",
+    "picked": "Ausgewählt: {{what}}",
+    "filesUpTo": "Fotos, Videos und mehr, bis {{size}}",
+    "noteText": "Text, Passwörter, Code",
+    "draft": "Entwurf weiterschreiben",
+    "recent": "Zuletzt",
+    "moreFiles": "Weitere Dateien",
+    "arrivesAsZip": "{{size}}, kommt als ZIP an",
+    "asZip": "{{size}}, als ZIP",
+    "encrypted": "Verschlüsselt, bevor es dieses Gerät verlässt."
   },
   "transfer": {
     "sending": "Wird gesendet",
@@ -67,7 +74,13 @@
     "left": "noch {{time}}",
     "keepOpen": "Lass die App offen, bis der Upload fertig ist.",
     "background": "Der Download läuft auch im Hintergrund weiter.",
-    "failed": "Das hat nicht geklappt"
+    "failed": "Das hat nicht geklappt",
+    "busyTitle": "Eine Übertragung läuft noch",
+    "busyText": "Wenn du fortfährst, wird sie abgebrochen.",
+    "busyStop": "Fortfahren",
+    "stopTitle": "Übertragung abbrechen?",
+    "goOn": "Weiterlaufen lassen",
+    "stop": "Abbrechen"
   },
   "link": {
     "ready": "Link ist bereit",
@@ -91,7 +104,7 @@
   "receive": {
     "label": "SkySend-Link",
     "placeholder": "https://…/file/…#…",
-    "paste": "Link einfügen",
+    "paste": "Link einsetzen",
     "open": "Öffnen",
     "hint": "Öffnet Dateien und Notizen von jedem SkySend-Server. Entschlüsselt wird erst auf diesem Gerät.",
     "from": "{{size}} von {{host}}",
@@ -100,7 +113,6 @@
     "in": "in {{time}}",
     "used": "{{used}} von {{max}}",
     "download": "Herunterladen",
-    "asZip": "Kommt als eine ZIP-Datei.",
     "protected": "Geschützte Datei",
     "protectedNote": "Geschützte Notiz",
     "unlock": "Entsperren",
@@ -109,21 +121,18 @@
     "done": "Entschlüsselt",
     "preview": "Datei öffnen",
     "cannotOpen": "Keine App auf diesem Gerät öffnet diese Art von Datei.",
-    "noClipboard": "In der Zwischenablage ist kein SkySend-Link.",
-    "byLink": "Link",
-    "byCode": "Code",
     "savePhotos": "In Fotos sichern",
     "saveFolder": "Speicherort wählen",
     "share": "Teilen",
-    "notSaved": "Noch nicht gespeichert. Bis du einen Ort wählst, wartet die Datei bis zu 24 Stunden unter Empfangen.",
     "saved": "Gespeichert.",
     "savedIn": "In «{{place}}» gespeichert.",
     "savedPhotos": "In Fotos gesichert.",
-    "waiting": "Noch nicht gespeichert",
-    "deletedIn": "wird in {{time}} gelöscht",
-    "discard": "Löschen, ohne zu speichern",
     "noPhotos": "SkySend darf nichts zu Fotos hinzufügen. Du kannst es in den Einstellungen deines Geräts erlauben.",
-    "saveFailed": "Die Datei liess sich dort nicht speichern. Wähle einen anderen Ort."
+    "saveFailed": "Die Datei liess sich dort nicht speichern. Wähle einen anderen Ort.",
+    "pasteText": "Aus der Zwischenablage",
+    "enterCode": "Code eingeben",
+    "enterCodeText": "Von einem anderen Gerät",
+    "unpacked": "Mehrere Dateien werden auf diesem Gerät entpackt."
   },
   "links": {
     "active": "Aktiv",
@@ -185,9 +194,6 @@
       "sshkey": "SSH-Schlüssel"
     },
     "about": {
-      "text": "Einfach oder mit Markdown",
-      "password": "Passwörter, Benutzernamen und mehr",
-      "code": "In einer von über 40 Sprachen",
       "sshkey": "Paar erzeugen oder einfügen"
     },
     "startHint": "Wähle, womit du anfängst. Weitere Bausteine können folgen.",
@@ -199,24 +205,16 @@
     "removeBlock": "Baustein entfernen",
     "size": "{{size}} von {{max}}",
     "tooLarge": "{{size}} sind zu viel, dieser Server nimmt Notizen bis {{max}}.",
-    "plain": "Einfach",
     "markdown": "Markdown",
     "preview": "Vorschau",
     "previewEmpty": "Noch nichts zum Anzeigen",
     "passwordNumber": "Passwort {{number}}",
     "fieldNumber": "Feld {{number}}",
     "fields": "Angaben",
-    "entryLabel": "Bezeichnung {{number}} (optional)",
     "entryMenu": "Optionen von {{name}}",
-    "value": "Wert",
-    "makePlain": "Offen anzeigen",
-    "makeSecret": "Als Geheimnis verbergen",
-    "removeEntry": "Entfernen",
-    "addEntry": "Weiterer Eintrag",
-    "generator": "Passwort-Generator",
+    "value": "Inhalt",
+    "addEntry": "Feld hinzufügen",
     "length": "{{count}} Zeichen",
-    "entropy": "etwa {{bits}} Bit",
-    "generate": "Passwort erzeugen",
     "fileName": "Dateiname (optional)",
     "language": "Sprache",
     "languageAuto": "Erkennen",
@@ -234,7 +232,32 @@
     "comment": "Kommentar (optional)",
     "copy": "{{what}} kopieren",
     "hidden": "{{name}}, verborgen",
-    "unsupported": "Diese Version der App kann diesen Baustein nicht anzeigen."
+    "unsupported": "Diese Version der App kann diesen Baustein nicht anzeigen.",
+    "title": "Titel",
+    "write": "Schreib los oder füge unten etwas ein",
+    "show": "Anzeigen",
+    "hide": "Verbergen",
+    "field": "Feld",
+    "fieldLabel": "Bezeichnung",
+    "valuePlaceholder": "Noch leer",
+    "suggest": "Starkes Passwort vorschlagen",
+    "sendHidden": "Verdeckt senden",
+    "sendHiddenText": "Sichtbar erst nach einem Tipp",
+    "removeField": "Feld löschen",
+    "lengthLabel": "Länge",
+    "uppercase": "Grossbuchstaben",
+    "numbers": "Zahlen",
+    "symbols": "Sonderzeichen",
+    "again": "Neu würfeln",
+    "usePassword": "Übernehmen",
+    "strength": {
+      "weak": "Schwach",
+      "fair": "Mittel",
+      "strong": "Stark",
+      "veryStrong": "Sehr stark"
+    },
+    "dragHint": "Halte einen Baustein gedrückt, um ihn zu verschieben.",
+    "dropHint": "Loslassen legt den Baustein hier ab."
   },
   "pair": {
     "send": "An anderes Gerät senden",
@@ -332,5 +355,36 @@
     "title": "Du bist offline",
     "text": "Es geht von selbst weiter, sobald eine Verbindung da ist. Deine Links und empfangenen Dateien bleiben hier.",
     "server": "Vielleicht ist der Server nur kurz weg. Die App fragt nochmals, wenn du zu ihr zurückkommst."
+  },
+  "downloads": {
+    "title": "Downloads",
+    "empty": "Noch keine Downloads",
+    "emptyText": "Hier erscheinen die Dateien, die du herunterlädst.",
+    "hint": "Die Dateien liegen nur auf diesem Gerät. Das System kann sie löschen, wenn der Speicher knapp wird. Sichere darum, was du behalten willst.",
+    "kept": "Du findest es unter Empfangen. Sichere es an einem eigenen Ort, wenn du es dauerhaft behalten willst.",
+    "select": "Auswählen",
+    "selectAll": "Alle auswählen",
+    "selected": "Ausgewählt: {{number}}",
+    "showAll": "Alle ansehen",
+    "toFiles": "In Dateien",
+    "toPhotos": "In Fotos",
+    "deleteTitle": "{{what}} löschen?",
+    "deleteText": "Das löscht nur auf diesem Gerät."
+  },
+  "report": {
+    "title": "Missbrauch melden",
+    "website": "Meldungen zu öffentlichen Servern gehen über die Website von SkySend. Lass den Teil des Links nach dem # weg, das ist der Schlüssel.",
+    "operator": "{{host}} steht nicht auf der Liste der öffentlichen Server. Nur wer ihn betreibt, kann dort etwas löschen. Wende dich darum an diese Person."
+  },
+  "settings": {
+    "languageName": "Deutsch",
+    "newLinks": "Für neue Links",
+    "newLinksHint": "Gilt, wo der Server es anbietet. Du kannst es bei jedem Link noch ändern.",
+    "withPassword": "Immer mit Passwort",
+    "byServer": "Wie der Server vorschlägt",
+    "app": "App",
+    "privacy": "Datenschutz",
+    "about": "Über SkySend",
+    "aboutText": "Dateien und Notizen mit Ende-zu-Ende-Verschlüsselung. Quelloffen, ohne Konto und ohne Tracking."
   }
 }

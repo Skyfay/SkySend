@@ -1,4 +1,4 @@
-/** The one transfer that runs, followed by the transfer sheet. */
+/** The one transfer that runs, followed by the transfer sheet and the tile above the tabs. */
 import * as Haptics from "expo-haptics";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import type { ServerConfig } from "@skysend/transfer";
@@ -6,8 +6,10 @@ import { createSpeedMeter } from "./bytes";
 import type { PickedFile } from "./files";
 import type { SavedLink } from "./links";
 import { isCancelled, problemText } from "./problems";
-import type { ReceivedFile } from "./received";
+import type { Received } from "./received";
 import { createStore } from "./store";
+import { Alert } from "react-native";
+import i18n from "@/i18n";
 import {
   receiveFile,
   sendFiles,
@@ -19,14 +21,13 @@ import {
 export type Job = {
   kind: "send" | "receive";
   title: string;
-  phase: "preparing" | "moving" | "finishing" | "done" | "failed";
+  phase: "preparing" | "moving" | "finishing" | "done";
   loaded: number;
   total: number;
   /** Bytes per second. */
   speed: number;
   link?: SavedLink;
-  received?: ReceivedFile;
-  problem?: string;
+  received?: Received;
 };
 
 export const job = createStore<Job | null>(null);
@@ -34,6 +35,32 @@ export const job = createStore<Job | null>(null);
 let running: AbortController | null = null;
 
 export const cancelJob = () => running?.abort();
+
+/** Takes a transfer that ended off the screen. */
+export function closeJob(): void {
+  if (job.get()?.phase === "done") job.set(null);
+}
+
+/** Starts something new at once, or asks first when that would stop a transfer that runs. */
+export function whenFree(start: () => void): void {
+  const current = job.get();
+  if (!current || current.phase === "done") {
+    start();
+    return;
+  }
+  Alert.alert(i18n.t("transfer.busyTitle"), i18n.t("transfer.busyText"), [
+    { text: i18n.t("common.cancel"), style: "cancel" },
+    { text: i18n.t("transfer.busyStop"), style: "destructive", onPress: start },
+  ]);
+}
+
+/** Asks before it stops the transfer. */
+export function askToCancel(): void {
+  Alert.alert(i18n.t("transfer.stopTitle"), undefined, [
+    { text: i18n.t("transfer.goOn"), style: "cancel" },
+    { text: i18n.t("transfer.stop"), style: "destructive", onPress: cancelJob },
+  ]);
+}
 
 /** The bar moves at most this often, more would only keep the screen busy. */
 const PROGRESS_INTERVAL_MS = 100;
@@ -77,7 +104,8 @@ async function run(kind: Job["kind"], title: string, total: number, work: Work):
       if (running === controller) job.set(null);
       return false;
     }
-    update({ phase: "failed", problem: problemText(err) });
+    if (running === controller) job.set(null);
+    Alert.alert(i18n.t("transfer.failed"), problemText(err));
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     return false;
   } finally {
@@ -119,19 +147,4 @@ export function startReceive(
       signal,
     ),
   }));
-}
-
-/** Shows a file that was downloaded before in the same sheet as a new one. */
-export function showReceived(item: ReceivedFile): void {
-  running?.abort();
-  running = null;
-  job.set({
-    kind: "receive",
-    title: item.name,
-    phase: "done",
-    loaded: item.size,
-    total: item.size,
-    speed: 0,
-    received: item,
-  });
 }

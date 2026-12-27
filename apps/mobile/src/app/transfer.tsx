@@ -1,21 +1,22 @@
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { StyleSheet, View } from "react-native";
 import { formatBytes, formatSpan } from "@/lib/format";
-import { cancelJob, job, type Job } from "@/lib/job";
+import { cancelJob, closeJob, job, type Job } from "@/lib/job";
 import { useStore } from "@/lib/store";
-import { Button, Hint, Txt } from "@/ui";
+import { Button, Hint, Sheet, Txt } from "@/ui";
 import { LinkDetails } from "@/ui/link-details";
-import { Received } from "@/ui/received";
+import { ReceivedFiles } from "@/ui/received";
 import { useColors } from "@/ui/theme";
 
-/** The sheet of the running transfer. It turns into its result in place. */
+/**
+ * The sheet of the running transfer. It turns into its result in place. Pulled down, the transfer
+ * goes on in the tile above the tabs.
+ */
 export default function Transfer() {
   const { t } = useTranslation();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const current = useStore(job);
   const close = () => {
     if (router.canGoBack()) router.back();
@@ -24,43 +25,33 @@ export default function Transfer() {
   useEffect(() => {
     if (!current && router.canGoBack()) router.back();
   }, [current, router]);
-  // Closing the sheet, by its button or by pulling it down, stops a transfer that still runs.
-  useEffect(() => () => cancelJob(), []);
+  // A result that was seen needs no tile.
+  useEffect(() => closeJob, []);
 
   if (!current) return null;
   const title =
-    current.phase === "failed"
-      ? t("transfer.failed")
-      : current.phase === "done"
-        ? t(current.kind === "send" ? "link.ready" : "receive.done")
-        : t(current.kind === "send" ? "transfer.sending" : "transfer.receiving");
+    current.phase === "done"
+      ? t(current.kind === "send" ? "link.ready" : "receive.done")
+      : t(current.kind === "send" ? "transfer.sending" : "transfer.receiving");
 
   return (
-    <ScrollView
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={[styles.sheet, { paddingBottom: insets.bottom + 24 }]}
-    >
-      <Txt kind="title" heading>
-        {title}
-      </Txt>
-      {current.phase === "failed" ? (
-        <Txt color="muted">{current.problem}</Txt>
-      ) : current.phase !== "done" ? (
+    <Sheet title={title}>
+      {current.phase !== "done" ? (
         <Progress current={current} />
       ) : current.link ? (
         <LinkDetails link={current.link} />
       ) : (
-        current.received && <Received item={current.received} onDeleted={close} />
+        current.received && <ReceivedFiles item={current.received} onDeleted={close} />
       )}
-      {current.phase === "done" || current.phase === "failed" ? (
+      {current.phase === "done" ? (
         <Button kind="plain" title={t("common.close")} onPress={close} />
       ) : (
         <>
-          <Button kind="plain" title={t("common.cancel")} onPress={close} />
+          <Button kind="plain" title={t("common.cancel")} onPress={cancelJob} />
           <Hint>{t(current.kind === "send" ? "transfer.keepOpen" : "transfer.background")}</Hint>
         </>
       )}
-    </ScrollView>
+    </Sheet>
   );
 }
 
@@ -113,7 +104,6 @@ function Progress({ current }: { current: Job }) {
 }
 
 const styles = StyleSheet.create({
-  sheet: { padding: 20, paddingTop: 28, gap: 16 },
   between: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
   percent: { fontSize: 56, lineHeight: 64, fontWeight: "700", fontVariant: ["tabular-nums"] },
   numbers: { fontVariant: ["tabular-nums"] },

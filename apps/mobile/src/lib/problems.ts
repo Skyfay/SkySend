@@ -26,7 +26,11 @@ export function problemText(err: unknown): string {
   if (/^Invalid URL|fragment|URL path must be/.test(message)) return t("problem.invalidLink");
   if (/decrypt|truncation|base64url|HTTP 410|status 410/i.test(message))
     return t("problem.decrypt");
-  if (/network|connect|resolve host|offline|timed out|unreachable/i.test(message)) {
+  if (
+    /network|connect|resolve host|offline|timed out|unreachable|fetch failed|end of stream/i.test(
+      message,
+    )
+  ) {
     return t("problem.network");
   }
   return t("problem.unknown", { message });

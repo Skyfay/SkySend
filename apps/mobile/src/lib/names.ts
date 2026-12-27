@@ -9,6 +9,11 @@ export function numberedName(name: string, number: number): string {
 
 const MEDIA = /\.(jpe?g|png|heic|heif|gif|webp|dng|mov|mp4|m4v)$/i;
 
+const IMAGE = /\.(jpe?g|png|heic|heif|gif|webp)$/i;
+
+/** Whether a file of this name shows as a picture. */
+export const isImage = (name: string): boolean => IMAGE.test(name);
+
 /** Whether the photo library takes a file of this name. */
 export const isMedia = (name: string): boolean => MEDIA.test(name);
 

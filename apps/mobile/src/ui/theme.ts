@@ -6,19 +6,22 @@ import { useStore } from "@/lib/store";
 
 export type { Colors };
 
-/** Set inside a sheet. Dark has no shadow, so a sheet needs a lighter ground than its page. */
+/** Set inside a sheet, whose ground is tinted and whose cards stand out from it. */
 export const Raised = createContext(false);
 
 /** SkySend green, or the color of the chosen instance. */
-export function useColors(): Colors {
+export function useColors(inSheet?: boolean): Colors {
   const palettes = palettesFor(colorOf(useStore(settings)));
-  const raised = use(Raised);
-  if (useColorScheme() !== "dark") return palettes.light;
-  const { dark } = palettes;
-  return raised ? { ...dark, page: dark.card, card: dark.fill } : dark;
+  const around = use(Raised);
+  const raised = inSheet ?? around;
+  const dark = useColorScheme() === "dark";
+  return palettes[dark ? (raised ? "darkSheet" : "dark") : raised ? "lightSheet" : "light"];
 }
 
 export const isIOS = Platform.OS === "ios";
+
+/** Whether the tab bar of the system has a place for the running transfer above it. */
+export const hasAccessory = isIOS && Number.parseInt(String(Platform.Version), 10) >= 26;
 
 /** Space at the sides of every screen. */
 export const GUTTER = 16;

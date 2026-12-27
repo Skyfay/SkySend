@@ -3,5 +3,5 @@ import { TabStack } from "@/ui/tab-stack";
 
 export default function Layout() {
   const { t } = useTranslation();
-  return <TabStack title={t("tab.send")} />;
+  return <TabStack title={t("tab.send")} server />;
 }

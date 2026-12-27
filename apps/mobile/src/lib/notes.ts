@@ -20,6 +20,15 @@ export function moveDraft(drafts: readonly DraftBlock[], id: number, delta: -1 |
   return next;
 }
 
+/** The drafts with one of them at another place, counted in the list it ends up in. */
+export function placeDraft(drafts: readonly DraftBlock[], id: number, index: number): DraftBlock[] {
+  const moved = drafts.find((draft) => draft.id === id);
+  if (!moved) return [...drafts];
+  const next = drafts.filter((draft) => draft !== moved);
+  next.splice(index, 0, moved);
+  return next;
+}
+
 /** The blocks that go out, and whether the note they make fits. */
 export function measureNote(
   drafts: readonly DraftBlock[],

@@ -1,20 +1,18 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, ScrollView } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Alert } from "react-native";
 import { isOver, links, removeLink } from "@/lib/links";
 import { problemText } from "@/lib/problems";
 import { useStore } from "@/lib/store";
 import { deleteShare } from "@/lib/transfer";
-import { Button, icons, Txt } from "@/ui";
+import { Button, icons, Sheet } from "@/ui";
 import { LinkDetails, useLinkName } from "@/ui/link-details";
 
 /** A link of the list, or a note that was just sent. */
 export default function LinkSheet() {
   const { t } = useTranslation();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const nameOf = useLinkName();
   const { id, fresh } = useLocalSearchParams<{ id: string; fresh?: string }>();
   const link = useStore(links).find((known) => known.id === id);
@@ -42,18 +40,7 @@ export default function LinkSheet() {
     ]);
 
   return (
-    <ScrollView
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={{
-        padding: 20,
-        paddingTop: 28,
-        paddingBottom: insets.bottom + 24,
-        gap: 16,
-      }}
-    >
-      <Txt kind="title" heading lines={2}>
-        {fresh ? t("link.ready") : nameOf(link)}
-      </Txt>
+    <Sheet title={fresh ? t("link.ready") : nameOf(link)}>
       <LinkDetails link={link} />
       {!fresh && (
         <Button
@@ -65,6 +52,6 @@ export default function LinkSheet() {
         />
       )}
       <Button kind="plain" title={t("common.close")} onPress={() => router.back()} />
-    </ScrollView>
+    </Sheet>
   );
 }

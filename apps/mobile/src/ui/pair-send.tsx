@@ -96,7 +96,7 @@ export function PairSend({
       {pair.failures > 0 && (
         <Notice>{t("pair.wrongAttempt", { count: pair.failures, max: PAIR_MAX_FAILURES })}</Notice>
       )}
-      <View style={[local.code, { backgroundColor: colors.page }]}>
+      <View style={[local.code, { backgroundColor: colors.card }]}>
         <Text
           adjustsFontSizeToFit
           numberOfLines={1}

@@ -1,10 +1,12 @@
 /** The colors of the app, derived from the one color an instance sets. */
-import { deriveAccent, type AccentShades } from "@web/accent";
+import { deriveAccent, parseHex, type AccentShades } from "@web/accent";
 
-/** The Aurora theme of the web app, without its transparency. */
+/** The page is the ground, and what lies on it is tinted. In a sheet it is the other way round. */
 const light = {
-  page: "#eef0f6",
-  card: "#ffffff",
+  page: "#ffffff",
+  card: "#f2f3f6",
+  /** What floats above the page. */
+  raised: "#ffffff",
   text: "#0b0d17",
   muted: "#555a6e",
   line: "#e2e4ec",
@@ -12,31 +14,47 @@ const light = {
   danger: "#b91c1c",
   warning: "#854d0e",
   warningSoft: "#fdf0d5",
+  /** Digits and symbols of a password, so nobody reads a zero as an O. */
+  digit: "#1d5fae",
+  symbol: "#b4400f",
 };
 
 const dark: typeof light = {
-  page: "#06070c",
-  card: "#14151d",
+  page: "#0b0c0f",
+  card: "#1a1c21",
+  raised: "#24272e",
   text: "#f4f5fa",
   muted: "#a3a7b8",
   line: "#262833",
-  fill: "#23252f",
+  fill: "#2b2e36",
   danger: "#f87171",
   warning: "#fbbf24",
   warningSoft: "#332610",
+  digit: "#8ab8f5",
+  symbol: "#f2a07b",
 };
 
-const accents = (shades: AccentShades) => ({
-  /** Fills: buttons, switches, bars. The color as the instance set it. */
-  accent: shades.base,
-  onAccent: shades.foreground,
+/**
+ * Fills are the color as it reads on white, so white text reads on them as well. In the dark they
+ * are the color as the instance set it.
+ */
+const accents = (shades: AccentShades, mode: "light" | "dark") => ({
+  accent: mode === "light" ? shades.text : shades.base,
+  onAccent: mode === "light" ? "#ffffff" : shades.foreground,
   /** The same color for text and icons, dark or light enough to read. */
   accentText: shades.text,
   soft: shades.soft,
 });
 
-export type Colors = typeof light & ReturnType<typeof accents>;
-export type Palettes = { light: Colors; dark: Colors };
+/** The large tile of the start page, always deep enough for the white text on it. */
+function tileOf(fill: string, mode: "light" | "dark"): { tile: string } {
+  if (mode === "light") return { tile: fill };
+  const channels = parseHex(fill).map((c) => Math.round(c * 0.65));
+  return { tile: `#${channels.map((c) => c.toString(16).padStart(2, "0")).join("")}` };
+}
+
+export type Colors = typeof light & ReturnType<typeof accents> & ReturnType<typeof tileOf>;
+export type Palettes = Record<"light" | "dark" | "lightSheet" | "darkSheet", Colors>;
 
 /** The color of an instance as the app takes it, null for SkySend green. It comes from outside. */
 export function instanceColor(color: string | null | undefined): string | null {
@@ -50,9 +68,21 @@ export function palettesFor(color: string | null): Palettes {
   let palettes = known.get(color);
   if (!palettes) {
     const accent = deriveAccent(color);
+    const onPage = {
+      ...light,
+      ...accents(accent.light, "light"),
+      ...tileOf(accent.light.text, "light"),
+    };
+    const inDark = {
+      ...dark,
+      ...accents(accent.dark, "dark"),
+      ...tileOf(accent.light.text, "dark"),
+    };
     palettes = {
-      light: { ...light, ...accents(accent.light) },
-      dark: { ...dark, ...accents(accent.dark) },
+      light: onPage,
+      dark: inDark,
+      lightSheet: { ...onPage, page: light.card, card: light.page },
+      darkSheet: { ...inDark, page: dark.card, card: "#262a32", fill: "#363a44" },
     };
     known.set(color, palettes);
   }

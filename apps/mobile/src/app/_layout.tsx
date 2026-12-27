@@ -3,6 +3,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, type ComponentProps } from "react";
 import { useColorScheme } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import i18n, { pickLanguage } from "@/i18n";
 import { clearPicked } from "@/lib/files";
@@ -11,11 +12,13 @@ import { watchNetwork } from "@/lib/network";
 import { loadReceived } from "@/lib/received";
 import { settings } from "@/lib/settings";
 import { useStore } from "@/lib/store";
+import { headerOptions } from "@/ui/headers";
 import { isIOS, useColors } from "@/ui/theme";
 
 export default function RootLayout() {
   const dark = useColorScheme() === "dark";
   const colors = useColors();
+  const inSheet = useColors(true);
   const chosen = useStore(settings).server !== null;
   const language = pickLanguage(useLocales());
   const base = dark ? DarkTheme : DefaultTheme;
@@ -32,14 +35,18 @@ export default function RootLayout() {
     if (i18n.language !== language) void i18n.changeLanguage(language);
   }, [language]);
 
-  const sheet: ComponentProps<typeof Stack.Screen>["options"] = {
+  type Options = ComponentProps<typeof Stack.Screen>["options"];
+  const sheet = {
     presentation: "formSheet",
     headerShown: false,
     sheetGrabberVisible: true,
     ...(isIOS ? {} : { sheetCornerRadius: 28 }),
-    sheetAllowedDetents: [0.9],
-    contentStyle: { backgroundColor: colors.card },
-  };
+    sheetAllowedDetents: [0.92],
+    contentStyle: { backgroundColor: inSheet.page },
+  } satisfies Options;
+  /** A sheet with little in it. It grows when someone pulls it up. */
+  const small = { ...sheet, sheetAllowedDetents: [0.66, 0.92] } satisfies Options;
+  const page = { ...headerOptions(colors), headerShown: true } satisfies Options;
 
   return (
     <ThemeProvider
@@ -55,25 +62,30 @@ export default function RootLayout() {
         },
       }}
     >
-      <KeyboardProvider>
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Protected guard={!chosen}>
-            <Stack.Screen name="welcome" />
-          </Stack.Protected>
-          <Stack.Protected guard={chosen}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="transfer" options={sheet} />
-            <Stack.Screen name="link/[id]" options={sheet} />
-            <Stack.Screen
-              name="server"
-              options={{
-                ...sheet,
-                contentStyle: { backgroundColor: dark ? colors.card : colors.page },
-              }}
-            />
-          </Stack.Protected>
-        </Stack>
-      </KeyboardProvider>
+      {/* Dragging in a note needs it, the stack of the system brings none. */}
+      <GestureHandlerRootView>
+        <KeyboardProvider>
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Protected guard={!chosen}>
+              <Stack.Screen name="welcome" />
+            </Stack.Protected>
+            <Stack.Protected guard={chosen}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="transfer" options={sheet} />
+              <Stack.Screen name="link/[id]" options={sheet} />
+              <Stack.Screen name="server" options={sheet} />
+              <Stack.Screen name="files" options={page} />
+              <Stack.Screen name="note" options={page} />
+              <Stack.Screen name="downloads" options={page} />
+              <Stack.Screen name="send-options" options={small} />
+              <Stack.Screen name="note-field" options={small} />
+              <Stack.Screen name="note-password" options={sheet} />
+              <Stack.Screen name="note-code" options={sheet} />
+              <Stack.Screen name="note-key" options={sheet} />
+            </Stack.Protected>
+          </Stack>
+        </KeyboardProvider>
+      </GestureHandlerRootView>
       <StatusBar style="auto" />
     </ThemeProvider>
   );

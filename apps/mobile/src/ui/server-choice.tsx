@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Switch, View } from "react-native";
+import { ActivityIndicator, Alert, View } from "react-native";
 import { apiFor } from "@/lib/api";
 import { withTimeout } from "@/lib/bytes";
 import { refreshConfig } from "@/lib/config";
@@ -18,15 +18,15 @@ import {
   IconButton,
   icons,
   ItemRow,
-  Row,
   Rows,
   SectionTitle,
   styles,
+  SwitchRow,
   tap,
   Txt,
 } from "./index";
 import { OfflineNotice } from "./no-server";
-import { isIOS, useColors } from "./theme";
+import { useColors } from "./theme";
 
 /** The servers used before, the public ones and an address of your own, like in the CLI. */
 export function ServerChoice({ onChosen }: { onChosen: () => void }) {
@@ -36,7 +36,6 @@ export function ServerChoice({ onChosen }: { onChosen: () => void }) {
   const [always, setAlways] = useState(startWith !== null);
   const [address, setAddress] = useState("");
   const [checking, setChecking] = useState<string | null>(null);
-  const [problem, setProblem] = useState<{ at: "own" | "list"; text: string } | null>(null);
   const [instances, setInstances] = useState<PublicInstance[] | "failed" | null>(null);
 
   const noNetwork = useStore(offline);
@@ -53,13 +52,12 @@ export function ServerChoice({ onChosen }: { onChosen: () => void }) {
     };
   }, [noNetwork]);
 
-  const use = async (candidate: string | null, at: "own" | "list") => {
+  const use = async (candidate: string | null) => {
     if (checking) return;
     if (!candidate) {
-      setProblem({ at, text: t("server.invalid") });
+      Alert.alert(t("transfer.failed"), t("server.invalid"));
       return;
     }
-    setProblem(null);
     const known = servers.find(({ url }) => url === candidate);
     if (noNetwork && known) {
       // It was a server before, and the list of links is there without a network as well.
@@ -75,7 +73,7 @@ export function ServerChoice({ onChosen }: { onChosen: () => void }) {
       void refreshConfig();
       onChosen();
     } catch {
-      setProblem({ at, text: t("server.notSkySend", { host: hostOf(candidate) }) });
+      Alert.alert(t("transfer.failed"), t("server.notSkySend", { host: hostOf(candidate) }));
     } finally {
       setChecking(null);
     }
@@ -122,7 +120,7 @@ export function ServerChoice({ onChosen }: { onChosen: () => void }) {
                 ]
                   .filter(Boolean)
                   .join(", ")}
-                onPress={() => void use(serverFrom(instance.url), "list")}
+                onPress={() => void use(serverFrom(instance.url))}
                 after={mark(serverFrom(instance.url) ?? "")}
               />
             ))}
@@ -131,28 +129,18 @@ export function ServerChoice({ onChosen }: { onChosen: () => void }) {
       )
     );
   };
-  const problemAt = (at: "own" | "list") =>
-    problem?.at === at && <Hint danger>{problem.text}</Hint>;
-
   return (
     <>
       <OfflineNotice />
       <Rows>
-        <Row
+        <SwitchRow
           label={t("server.always")}
-          after={
-            <Switch
-              accessibilityLabel={t("server.always")}
-              value={always}
-              trackColor={{ true: colors.accent }}
-              thumbColor={isIOS || !always ? undefined : colors.onAccent}
-              onValueChange={(on) => {
-                setAlways(on);
-                // Without a server in use it counts for the one that is chosen next.
-                if (server) setStartWith(on ? server : null);
-              }}
-            />
-          }
+          value={always}
+          onChange={(on) => {
+            setAlways(on);
+            // Without a server in use it counts for the one that is chosen next.
+            if (server) setStartWith(on ? server : null);
+          }}
         />
       </Rows>
       <Hint>
@@ -160,7 +148,6 @@ export function ServerChoice({ onChosen }: { onChosen: () => void }) {
           host: server ? hostOf(server) : "",
         })}
       </Hint>
-      {problemAt("list")}
       {servers.length > 0 && (
         <>
           <SectionTitle>{t("server.yours")}</SectionTitle>
@@ -172,7 +159,7 @@ export function ServerChoice({ onChosen }: { onChosen: () => void }) {
                 flag={flagOf(url)}
                 title={hostOf(url)}
                 detail={t(url === startWith ? "server.fixed" : "server.used")}
-                onPress={() => void use(url, "list")}
+                onPress={() => void use(url)}
                 after={
                   mark(url) ?? (
                     <IconButton
@@ -216,16 +203,15 @@ export function ServerChoice({ onChosen }: { onChosen: () => void }) {
           returnKeyType="go"
           value={address}
           onChangeText={setAddress}
-          onSubmitEditing={() => void use(serverFrom(address), "own")}
+          onSubmitEditing={() => void use(serverFrom(address))}
         />
         <Button
           title={t("server.use")}
           busy={checking !== null && checking === serverFrom(address)}
           disabled={address.trim() === "" || checking !== null}
-          onPress={() => void use(serverFrom(address), "own")}
+          onPress={() => void use(serverFrom(address))}
         />
       </Card>
-      {problemAt("own")}
       <Hint>{t("server.privacy")}</Hint>
     </>
   );

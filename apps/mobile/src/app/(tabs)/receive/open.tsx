@@ -1,15 +1,28 @@
 import { Stack, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, Alert, View } from "react-native";
 import type { ReadBlock } from "@skysend/note-format";
 import { formatBytes, hostOf, timeLeft } from "@/lib/format";
-import { startReceive } from "@/lib/job";
+import { startReceive, whenFree } from "@/lib/job";
+import { reportAbuse } from "@/lib/report";
 import { opened as openedShare } from "@/lib/opened";
 import { problemText } from "@/lib/problems";
 import { useStore } from "@/lib/store";
 import { readNoteBlocks, unlockFile, type FoundShare, type OpenedFile } from "@/lib/transfer";
-import { Button, Card, Hint, icons, ItemRow, Page, PasswordField, Row, Rows, styles } from "@/ui";
+import {
+  Button,
+  Card,
+  Hint,
+  icons,
+  ItemRow,
+  Page,
+  PasswordField,
+  Row,
+  Rows,
+  styles,
+  TextButton,
+} from "@/ui";
 import { NoteBlocks } from "@/ui/note-blocks";
 
 export default function Open() {
@@ -18,39 +31,41 @@ export default function Open() {
   return found.kind === "file" ? <FileShare found={found} /> : <NoteShare found={found} />;
 }
 
-/** The password of a share and what went wrong with it. */
-function Unlock({
-  busy,
-  problem,
-  onUnlock,
-}: {
-  busy: boolean;
-  problem: string;
-  onUnlock: (password: string) => void;
-}) {
+/** Reports what a server holds. The link stays here, since it holds the key. */
+function Report({ server }: { server: string }) {
+  const { t } = useTranslation();
+  return (
+    <TextButton
+      color="muted"
+      icon={icons.report}
+      title={t("report.title")}
+      onPress={() => void reportAbuse(server)}
+    />
+  );
+}
+
+/** The password of a share. */
+function Unlock({ busy, onUnlock }: { busy: boolean; onUnlock: (password: string) => void }) {
   const { t } = useTranslation();
   const [password, setPassword] = useState("");
   const go = () => password !== "" && onUnlock(password);
   return (
-    <>
-      <Card style={styles.padded}>
-        <PasswordField
-          autoFocus
-          value={password}
-          onChangeText={setPassword}
-          returnKeyType="go"
-          onSubmitEditing={go}
-        />
-        <Button
-          title={t("receive.unlock")}
-          icon={icons.lock}
-          busy={busy}
-          disabled={password === ""}
-          onPress={go}
-        />
-      </Card>
-      {problem !== "" && <Hint danger>{problem}</Hint>}
-    </>
+    <Card style={styles.padded}>
+      <PasswordField
+        autoFocus
+        value={password}
+        onChangeText={setPassword}
+        returnKeyType="go"
+        onSubmitEditing={go}
+      />
+      <Button
+        title={t("receive.unlock")}
+        icon={icons.lock}
+        busy={busy}
+        disabled={password === ""}
+        onPress={go}
+      />
+    </Card>
   );
 }
 
@@ -64,11 +79,10 @@ function FileShare({ found }: { found: Extract<FoundShare, { kind: "file" }> }) 
 
   const unlock = async (password: string) => {
     setBusy(true);
-    setProblem("");
     try {
       setShare(await unlockFile(link, info, password));
     } catch (err) {
-      setProblem(problemText(err));
+      Alert.alert(t("transfer.failed"), problemText(err));
     } finally {
       setBusy(false);
     }
@@ -92,7 +106,7 @@ function FileShare({ found }: { found: Extract<FoundShare, { kind: "file" }> }) 
       <Page>
         <Stack.Screen options={{ title: info.hasPassword ? t("receive.protected") : "" }} />
         {info.hasPassword ? (
-          <Unlock busy={busy} problem={problem} onUnlock={(password) => void unlock(password)} />
+          <Unlock busy={busy} onUnlock={(password) => void unlock(password)} />
         ) : problem ? (
           <Hint danger>{problem}</Hint>
         ) : (
@@ -106,10 +120,11 @@ function FileShare({ found }: { found: Extract<FoundShare, { kind: "file" }> }) 
     metadata.type === "single" ? [{ name: metadata.name, size: metadata.size }] : metadata.files;
   const title = t("common.files", { count: files.length });
   const size = metadata.type === "single" ? metadata.size : metadata.totalSize;
-  const download = () => {
-    void startReceive(found, share, files.length === 1 ? files[0]!.name : title);
-    router.push("/transfer");
-  };
+  const download = () =>
+    whenFree(() => {
+      void startReceive(found, share, files.length === 1 ? files[0]!.name : title);
+      router.push("/transfer");
+    });
   return (
     <Page>
       <Stack.Screen options={{ title }} />
@@ -131,7 +146,8 @@ function FileShare({ found }: { found: Extract<FoundShare, { kind: "file" }> }) 
         max={info.maxDownloads}
       />
       <Button title={t("receive.download")} icon={icons.receive} onPress={download} />
-      {metadata.type === "archive" && <Hint>{t("receive.asZip")}</Hint>}
+      {metadata.type === "archive" && <Hint center>{t("receive.unpacked")}</Hint>}
+      <Report server={link.server} />
     </Page>
   );
 }
@@ -141,14 +157,12 @@ function NoteShare({ found }: { found: Extract<FoundShare, { kind: "note" }> }) 
   const { link, info } = found;
   const [blocks, setBlocks] = useState<ReadBlock[] | null>(null);
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState("");
   const show = async (password: string) => {
     setBusy(true);
-    setProblem("");
     try {
       setBlocks(await readNoteBlocks(link, info, password));
     } catch (err) {
-      setProblem(problemText(err));
+      Alert.alert(t("transfer.failed"), problemText(err));
     } finally {
       setBusy(false);
     }
@@ -159,6 +173,7 @@ function NoteShare({ found }: { found: Extract<FoundShare, { kind: "note" }> }) 
       <Page>
         <Stack.Screen options={{ title: t("common.note") }} />
         <NoteBlocks blocks={blocks} />
+        <Report server={link.server} />
       </Page>
     );
   }
@@ -175,17 +190,14 @@ function NoteShare({ found }: { found: Extract<FoundShare, { kind: "note" }> }) 
         max={info.maxViews}
       />
       {info.hasPassword ? (
-        <Unlock busy={busy} problem={problem} onUnlock={(password) => void show(password)} />
+        <Unlock busy={busy} onUnlock={(password) => void show(password)} />
       ) : (
-        <>
-          <Button
-            title={t("receive.showNote")}
-            icon={icons.note}
-            busy={busy}
-            onPress={() => void show("")}
-          />
-          {problem !== "" && <Hint danger>{problem}</Hint>}
-        </>
+        <Button
+          title={t("receive.showNote")}
+          icon={icons.note}
+          busy={busy}
+          onPress={() => void show("")}
+        />
       )}
       {last && <Hint>{t("receive.lastView")}</Hint>}
     </Page>

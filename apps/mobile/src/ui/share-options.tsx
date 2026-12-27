@@ -1,20 +1,34 @@
 import { MenuView } from "@expo/ui/community/menu";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Switch, useWindowDimensions, View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import { meetsPasswordMinimum, MIN_PASSWORD_LENGTH } from "@skysend/crypto";
 import { formatSpanAfter } from "@/lib/format";
+import { startingOptions, type Offered } from "@/lib/defaults";
+import { settings } from "@/lib/settings";
 import type { ShareOptions } from "@/lib/transfer";
-import { Hint, Icon, icons, PasswordField, Row, Rows, tap } from "./index";
-import { isIOS, GUTTER, useColors } from "./theme";
+import {
+  Hint,
+  Icon,
+  icons,
+  PasswordField,
+  Row,
+  Rows,
+  SwitchRow,
+  tap,
+  type IconName,
+} from "./index";
+import { GUTTER, useColors } from "./theme";
 
 /** A row that opens the menu of the system with its choices. */
 export function ChoiceRow<T extends string | number>({
   label,
   value,
   choices,
+  icon,
   onChange,
 }: {
+  icon?: IconName;
   label: string;
   value: T;
   choices: ReadonlyArray<{ value: T; label: string }>;
@@ -39,6 +53,7 @@ export function ChoiceRow<T extends string | number>({
     >
       <Row
         width={width}
+        icon={icon}
         label={label}
         value={chosen?.label ?? ""}
         after={<Icon name={icons.choose} size={15} color={colors.muted} />}
@@ -54,14 +69,12 @@ export interface OptionValues {
   password: string;
 }
 
-/** The options of a share, starting at the defaults of the instance. */
-export function useOptions(expireSec: number, limit: number, forcePassword: boolean) {
-  const [values, setValues] = useState<OptionValues>({
-    expireSec,
-    limit,
-    usePassword: false,
+/** The options of a share. They start with the wish of the person, or what the server suggests. */
+export function useOptions(offered: Offered, forcePassword: boolean) {
+  const [values, setValues] = useState<OptionValues>(() => ({
+    ...startingOptions(settings.get().defaults, offered),
     password: "",
-  });
+  }));
   const password = forcePassword || values.usePassword ? values.password : "";
   const ready = forcePassword || values.usePassword ? meetsPasswordMinimum(password) : true;
   const options: ShareOptions = { expireSec: values.expireSec, limit: values.limit, password };
@@ -78,6 +91,7 @@ export function ShareOptionRows({
   expireOptions,
   limitOptions,
   limitLabel,
+  limitIcon,
   forcePassword,
   onChange,
 }: {
@@ -85,17 +99,18 @@ export function ShareOptionRows({
   expireOptions: readonly number[];
   limitOptions: readonly number[];
   limitLabel: string;
+  limitIcon: IconName;
   forcePassword: boolean;
   onChange: (change: Partial<OptionValues>) => void;
 }) {
   const { t } = useTranslation();
-  const colors = useColors();
   const withPassword = forcePassword || values.usePassword;
   return (
     <>
       <Rows>
         <ChoiceRow
           key="expires"
+          icon={icons.clock}
           label={t("send.expires")}
           value={values.expireSec}
           choices={expireOptions.map((value) => ({
@@ -106,6 +121,7 @@ export function ShareOptionRows({
         />
         <ChoiceRow
           key="limit"
+          icon={limitIcon}
           label={limitLabel}
           value={values.limit}
           choices={limitOptions.map((value) => ({
@@ -114,19 +130,13 @@ export function ShareOptionRows({
           }))}
           onChange={(limit) => onChange({ limit })}
         />
-        <Row
+        <SwitchRow
           key="password"
+          icon={icons.lock}
           label={t("common.password")}
-          after={
-            <Switch
-              accessibilityLabel={t("common.password")}
-              value={withPassword}
-              disabled={forcePassword}
-              onValueChange={(usePassword) => onChange({ usePassword })}
-              trackColor={{ true: colors.accent }}
-              thumbColor={isIOS || !withPassword ? undefined : colors.onAccent}
-            />
-          }
+          value={withPassword}
+          disabled={forcePassword}
+          onChange={(usePassword) => onChange({ usePassword })}
         />
         {withPassword && (
           <View key="field" style={{ padding: 10, paddingRight: 2 }}>

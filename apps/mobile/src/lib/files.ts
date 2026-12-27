@@ -9,6 +9,8 @@ export interface PickedFile extends SourceFile {
   uri: string;
   name: string;
   image: boolean;
+  /** From the photo library, so it shows as a preview. */
+  photo: boolean;
 }
 
 /** The bytes of a file, read from disk piece by piece as the reader asks for them. */
@@ -38,9 +40,13 @@ export function streamFile(file: File): ReadableStream<Uint8Array> {
   );
 }
 
-export function pickedFile(uri: string, name: string, image: boolean): PickedFile {
+export function pickedFile(
+  uri: string,
+  name: string,
+  { image, photo }: { image: boolean; photo: boolean },
+): PickedFile {
   const file = new File(uri);
-  return { uri, name, image, size: file.size, stream: () => streamFile(file) };
+  return { uri, name, image, photo, size: file.size, stream: () => streamFile(file) };
 }
 
 /**

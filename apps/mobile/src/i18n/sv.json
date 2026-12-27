@@ -2,7 +2,8 @@
   "tab": {
     "send": "Skicka",
     "receive": "Ta emot",
-    "links": "Mina länkar"
+    "links": "Mina länkar",
+    "settings": "Inställningar"
   },
   "time": {
     "seconds_one": "{{count}} sekund",
@@ -27,15 +28,15 @@
     "note": "Anteckning",
     "password": "Lösenord",
     "showPassword": "Visa lösenord",
-    "hidePassword": "Dölj lösenord"
+    "hidePassword": "Dölj lösenord",
+    "done": "Klar",
+    "next": "Nästa"
   },
   "send": {
     "files": "Filer",
-    "note": "Anteckning",
     "filesHint": "Från den här enheten",
     "photos": "Bilder",
     "photosHint": "Från biblioteket",
-    "more": "Lägg till fler",
     "remove": "Ta bort {{name}}",
     "expires": "Går ut",
     "after": "efter {{time}}",
@@ -45,16 +46,22 @@
     "sendFiles_one": "Skicka fil",
     "sendFiles_other": "Skicka {{count}} filer",
     "sendNote": "Skicka anteckning",
-    "notePlaceholder": "Text som bara mottagaren kan läsa",
     "privacy": "Allt krypteras på den här enheten. Nyckeln finns bara i länken.",
-    "zip": "{{size}}, mottagaren får en enda ZIP-fil.",
-    "single": "{{size}}, krypteras innan det lämnar den här enheten.",
     "passwordHint": "Minst {{count}} tecken. Berätta det separat för mottagaren.",
     "signIn": "Den här servern kräver inloggning, vilket den här versionen av appen inte klarar än.",
     "offFiles": "Den här servern tar inte emot filer.",
     "offNote": "Den här servern tar inte emot anteckningar.",
     "chooseServer": "Välj en server",
-    "offline": "{{host}} svarar inte"
+    "offline": "{{host}} svarar inte",
+    "picked": "Valda: {{what}}",
+    "filesUpTo": "Bilder, videor och mer, upp till {{size}}",
+    "noteText": "Text, lösenord, kod",
+    "draft": "Fortsätt på utkastet",
+    "recent": "Senaste",
+    "moreFiles": "Fler filer",
+    "arrivesAsZip": "{{size}}, kommer fram som ZIP",
+    "asZip": "{{size}}, som ZIP",
+    "encrypted": "Krypterat innan det lämnar den här enheten."
   },
   "transfer": {
     "sending": "Skickar",
@@ -67,7 +74,13 @@
     "left": "{{time}} kvar",
     "keepOpen": "Håll appen öppen tills uppladdningen är klar.",
     "background": "Nedladdningen fortsätter i bakgrunden.",
-    "failed": "Det gick inte"
+    "failed": "Det gick inte",
+    "busyTitle": "En överföring pågår fortfarande",
+    "busyText": "Den avbryts om du fortsätter.",
+    "busyStop": "Fortsätt",
+    "stopTitle": "Avbryta överföringen?",
+    "goOn": "Låt den fortsätta",
+    "stop": "Avbryt"
   },
   "link": {
     "ready": "Länken är klar",
@@ -100,7 +113,6 @@
     "in": "om {{time}}",
     "used": "{{used}} av {{max}}",
     "download": "Ladda ner",
-    "asZip": "Kommer som en enda ZIP-fil.",
     "protected": "Skyddad fil",
     "protectedNote": "Skyddad anteckning",
     "unlock": "Lås upp",
@@ -109,21 +121,18 @@
     "done": "Dekrypterat",
     "preview": "Öppna fil",
     "cannotOpen": "Ingen app på den här enheten öppnar den här filtypen.",
-    "noClipboard": "Det finns ingen SkySend-länk i urklipp.",
-    "byLink": "Länk",
-    "byCode": "Kod",
     "savePhotos": "Spara i Bilder",
     "saveFolder": "Välj var du sparar",
     "share": "Dela",
-    "notSaved": "Inte sparad än. Tills du väljer en plats väntar filen under Ta emot i upp till 24 timmar.",
     "saved": "Sparad.",
     "savedIn": "Sparad i ”{{place}}”.",
     "savedPhotos": "Sparad i Bilder.",
-    "waiting": "Inte sparade än",
-    "deletedIn": "raderas om {{time}}",
-    "discard": "Radera utan att spara",
     "noPhotos": "SkySend får inte lägga till i Bilder. Du kan tillåta det i enhetens inställningar.",
-    "saveFailed": "Filen kunde inte sparas där. Välj en annan plats."
+    "saveFailed": "Filen kunde inte sparas där. Välj en annan plats.",
+    "pasteText": "Från urklipp",
+    "enterCode": "Ange kod",
+    "enterCodeText": "Från en annan enhet",
+    "unpacked": "Flera filer packas upp på den här enheten."
   },
   "links": {
     "active": "Aktiva",
@@ -185,9 +194,6 @@
       "sshkey": "SSH-nyckel"
     },
     "about": {
-      "text": "Vanlig eller med Markdown",
-      "password": "Lösenord, användarnamn och mer",
-      "code": "På ett av över 40 språk",
       "sshkey": "Skapa ett par eller klistra in ett"
     },
     "startHint": "Välj vad du vill börja med. Fler block kan läggas till sedan.",
@@ -199,24 +205,16 @@
     "removeBlock": "Ta bort block",
     "size": "{{size}} av {{max}}",
     "tooLarge": "{{size}} är för mycket, den här servern tar emot anteckningar på upp till {{max}}.",
-    "plain": "Vanlig",
     "markdown": "Markdown",
     "preview": "Förhandsvisning",
     "previewEmpty": "Inget att visa än",
     "passwordNumber": "Lösenord {{number}}",
     "fieldNumber": "Fält {{number}}",
     "fields": "Uppgifter",
-    "entryLabel": "Etikett {{number}} (valfritt)",
     "entryMenu": "Alternativ för {{name}}",
-    "value": "Värde",
-    "makePlain": "Visa öppet",
-    "makeSecret": "Dölj som hemlighet",
-    "removeEntry": "Ta bort",
-    "addEntry": "Lägg till en uppgift",
-    "generator": "Lösenordsgenerator",
+    "value": "Innehåll",
+    "addEntry": "Lägg till fält",
     "length": "{{count}} tecken",
-    "entropy": "ungefär {{bits}} bitar",
-    "generate": "Generera lösenord",
     "fileName": "Filnamn (valfritt)",
     "language": "Språk",
     "languageAuto": "Identifiera",
@@ -234,7 +232,32 @@
     "comment": "Kommentar (valfritt)",
     "copy": "Kopiera {{what}}",
     "hidden": "{{name}}, dold",
-    "unsupported": "Den här versionen av appen kan inte visa det här blocket."
+    "unsupported": "Den här versionen av appen kan inte visa det här blocket.",
+    "title": "Titel",
+    "write": "Börja skriva eller lägg till något nedan",
+    "show": "Visa",
+    "hide": "Dölj",
+    "field": "Fält",
+    "fieldLabel": "Namn",
+    "valuePlaceholder": "Inte ifyllt än",
+    "suggest": "Föreslå ett starkt lösenord",
+    "sendHidden": "Skicka dolt",
+    "sendHiddenText": "Syns först efter ett tryck",
+    "removeField": "Radera fält",
+    "lengthLabel": "Längd",
+    "uppercase": "Versaler",
+    "numbers": "Siffror",
+    "symbols": "Symboler",
+    "again": "Nytt",
+    "usePassword": "Använd lösenord",
+    "strength": {
+      "weak": "Svagt",
+      "fair": "Medel",
+      "strong": "Starkt",
+      "veryStrong": "Mycket starkt"
+    },
+    "dragHint": "Håll på ett block för att flytta det.",
+    "dropHint": "Släpp för att lägga det här."
   },
   "pair": {
     "send": "Skicka till en annan enhet",
@@ -332,5 +355,36 @@
     "title": "Du är offline",
     "text": "Det fortsätter av sig självt så snart det finns en anslutning. Dina länkar och mottagna filer finns kvar här.",
     "server": "Servern kan vara nere en stund. Appen frågar igen när du kommer tillbaka till den."
+  },
+  "downloads": {
+    "title": "Hämtade filer",
+    "empty": "Inga hämtade filer än",
+    "emptyText": "Filer du hämtar visas här.",
+    "hint": "Filerna finns bara på den här enheten. Systemet kan rensa dem när utrymmet tar slut, så spara det du vill behålla.",
+    "kept": "Du hittar det under Ta emot. Spara det på en egen plats om du vill behålla det för gott.",
+    "select": "Välj",
+    "selectAll": "Välj alla",
+    "selected": "Valda: {{number}}",
+    "showAll": "Visa alla",
+    "toFiles": "Till Filer",
+    "toPhotos": "Till Bilder",
+    "deleteTitle": "Radera {{what}}?",
+    "deleteText": "Detta raderar bara från den här enheten."
+  },
+  "report": {
+    "title": "Anmäl missbruk",
+    "website": "Anmälningar om offentliga servrar går via SkySends webbplats. Utelämna delen av länken efter #, det är nyckeln.",
+    "operator": "{{host}} finns inte på listan över offentliga servrar. Bara de som driver den kan radera något där, så kontakta dem."
+  },
+  "settings": {
+    "languageName": "Svenska",
+    "newLinks": "För nya länkar",
+    "newLinksHint": "Gäller där servern erbjuder det. Du kan fortfarande ändra det för varje länk.",
+    "withPassword": "Alltid med lösenord",
+    "byServer": "Som servern föreslår",
+    "app": "App",
+    "privacy": "Integritet",
+    "about": "Om SkySend",
+    "aboutText": "Filer och anteckningar med end-to-end-kryptering. Öppen källkod, utan konto och utan spårning."
   }
 }

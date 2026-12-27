@@ -2,7 +2,8 @@
   "tab": {
     "send": "傳送",
     "receive": "接收",
-    "links": "我的連結"
+    "links": "我的連結",
+    "settings": "設定"
   },
   "time": {
     "seconds_other": "{{count}} 秒",
@@ -21,15 +22,15 @@
     "note": "筆記",
     "password": "密碼",
     "showPassword": "顯示密碼",
-    "hidePassword": "隱藏密碼"
+    "hidePassword": "隱藏密碼",
+    "done": "完成",
+    "next": "下一步"
   },
   "send": {
     "files": "檔案",
-    "note": "筆記",
     "filesHint": "來自此裝置",
     "photos": "照片",
     "photosHint": "來自圖庫",
-    "more": "繼續新增",
     "remove": "移除 {{name}}",
     "expires": "有效期限",
     "after": "{{time}}後",
@@ -38,16 +39,22 @@
     "unlimited": "不限",
     "sendFiles_other": "傳送 {{count}} 個檔案",
     "sendNote": "傳送筆記",
-    "notePlaceholder": "只有收件者能讀到的文字",
     "privacy": "所有內容都在此裝置上加密。金鑰只在連結中。",
-    "zip": "{{size}}，收件者會收到一個 ZIP 檔案。",
-    "single": "{{size}}，離開此裝置前已加密。",
     "passwordHint": "至少 {{count}} 個字元。請另行告知收件者。",
     "signIn": "此伺服器要求登入，此版本的 App 尚不支援。",
     "offFiles": "此伺服器不接收檔案。",
     "offNote": "此伺服器不接收筆記。",
     "chooseServer": "選擇伺服器",
-    "offline": "{{host}} 沒有回應"
+    "offline": "{{host}} 沒有回應",
+    "picked": "已選取：{{what}}",
+    "filesUpTo": "照片、影片等，最大 {{size}}",
+    "noteText": "文字、密碼、程式碼",
+    "draft": "繼續寫草稿",
+    "recent": "最近",
+    "moreFiles": "更多檔案",
+    "arrivesAsZip": "{{size}}，以 ZIP 送達",
+    "asZip": "{{size}}，ZIP 格式",
+    "encrypted": "在離開這部裝置之前已加密。"
   },
   "transfer": {
     "sending": "正在傳送",
@@ -60,7 +67,13 @@
     "left": "剩餘 {{time}}",
     "keepOpen": "上傳完成前請保持 App 開啟。",
     "background": "下載會在背景繼續。",
-    "failed": "操作失敗"
+    "failed": "操作失敗",
+    "busyTitle": "仍有傳輸正在進行",
+    "busyText": "如果繼續，它將停止。",
+    "busyStop": "停止並繼續",
+    "stopTitle": "停止傳輸？",
+    "goOn": "繼續傳輸",
+    "stop": "停止"
   },
   "link": {
     "ready": "連結已就緒",
@@ -91,7 +104,6 @@
     "in": "{{time}}後",
     "used": "{{used}} / {{max}}",
     "download": "下載",
-    "asZip": "將以一個 ZIP 檔案送達。",
     "protected": "受保護的檔案",
     "protectedNote": "受保護的筆記",
     "unlock": "解鎖",
@@ -100,21 +112,18 @@
     "done": "已解密",
     "preview": "開啟檔案",
     "cannotOpen": "此裝置上沒有可開啟此類檔案的 App。",
-    "noClipboard": "剪貼簿中沒有 SkySend 連結。",
-    "byLink": "連結",
-    "byCode": "配對碼",
     "savePhotos": "儲存到照片",
     "saveFolder": "選擇儲存位置",
     "share": "分享",
-    "notSaved": "尚未儲存。在你選擇位置之前，檔案會在「接收」中最多保留 24 小時。",
     "saved": "已儲存。",
     "savedIn": "已儲存到「{{place}}」。",
     "savedPhotos": "已儲存到照片。",
-    "waiting": "尚未儲存",
-    "deletedIn": "{{time}}後刪除",
-    "discard": "不儲存並刪除",
     "noPhotos": "SkySend 無法加入照片。你可以在裝置的設定中允許。",
-    "saveFailed": "無法儲存到該位置。請選擇其他位置。"
+    "saveFailed": "無法儲存到該位置。請選擇其他位置。",
+    "pasteText": "來自剪貼簿",
+    "enterCode": "輸入配對碼",
+    "enterCodeText": "來自另一部裝置",
+    "unpacked": "多個檔案會在這部裝置上解壓縮。"
   },
   "links": {
     "active": "有效",
@@ -175,9 +184,6 @@
       "sshkey": "SSH 金鑰"
     },
     "about": {
-      "text": "純文字或 Markdown",
-      "password": "密碼、使用者名稱等",
-      "code": "支援 40 多種語言",
       "sshkey": "建立金鑰對或貼上"
     },
     "startHint": "選擇從什麼開始。之後可以新增更多區塊。",
@@ -189,24 +195,16 @@
     "removeBlock": "移除區塊",
     "size": "{{size}} / {{max}}",
     "tooLarge": "{{size}} 太大，此伺服器的筆記上限為 {{max}}。",
-    "plain": "純文字",
     "markdown": "Markdown",
     "preview": "預覽",
     "previewEmpty": "尚無可顯示的內容",
     "passwordNumber": "密碼 {{number}}",
     "fieldNumber": "欄位 {{number}}",
     "fields": "資訊",
-    "entryLabel": "標籤 {{number}}（選填）",
     "entryMenu": "{{name}} 的選項",
-    "value": "值",
-    "makePlain": "以明文顯示",
-    "makeSecret": "作為機密隱藏",
-    "removeEntry": "移除",
-    "addEntry": "再新增一項",
-    "generator": "密碼產生器",
+    "value": "內容",
+    "addEntry": "新增欄位",
     "length": "{{count}} 個字元",
-    "entropy": "約 {{bits}} 位元",
-    "generate": "產生密碼",
     "fileName": "檔案名稱（選填）",
     "language": "語言",
     "languageAuto": "自動偵測",
@@ -224,7 +222,32 @@
     "comment": "備註（選填）",
     "copy": "複製{{what}}",
     "hidden": "{{name}}，已隱藏",
-    "unsupported": "此版本的 App 無法顯示此區塊。"
+    "unsupported": "此版本的 App 無法顯示此區塊。",
+    "title": "標題",
+    "write": "開始書寫，或在下方加入內容",
+    "show": "顯示",
+    "hide": "隱藏",
+    "field": "欄位",
+    "fieldLabel": "名稱",
+    "valuePlaceholder": "尚未填寫",
+    "suggest": "建議高強度密碼",
+    "sendHidden": "隱藏傳送",
+    "sendHiddenText": "點按後才可見",
+    "removeField": "刪除欄位",
+    "lengthLabel": "長度",
+    "uppercase": "大寫字母",
+    "numbers": "數字",
+    "symbols": "符號",
+    "again": "換一個",
+    "usePassword": "使用密碼",
+    "strength": {
+      "weak": "弱",
+      "fair": "普通",
+      "strong": "強",
+      "veryStrong": "非常強"
+    },
+    "dragHint": "按住區塊即可移動。",
+    "dropHint": "放開即可放在這裡。"
   },
   "pair": {
     "send": "傳送到另一部裝置",
@@ -322,5 +345,36 @@
     "title": "你已離線",
     "text": "恢復連線後會自動繼續。你的連結和收到的檔案都保留在這裡。",
     "server": "伺服器可能暫時無法使用。返回 App 時會再次嘗試。"
+  },
+  "downloads": {
+    "title": "下載項目",
+    "empty": "還沒有下載項目",
+    "emptyText": "你下載的檔案會顯示在這裡。",
+    "hint": "檔案只存在這部裝置上。空間不足時系統可能會清除它們，請儲存你想保留的內容。",
+    "kept": "你可以在「接收」中找到它。如果想長期保留，請儲存到其他位置。",
+    "select": "選取",
+    "selectAll": "全選",
+    "selected": "已選取：{{number}}",
+    "showAll": "顯示全部",
+    "toFiles": "到檔案",
+    "toPhotos": "到照片",
+    "deleteTitle": "刪除{{what}}？",
+    "deleteText": "只會從這部裝置刪除。"
+  },
+  "report": {
+    "title": "檢舉濫用",
+    "website": "有關公開伺服器的檢舉透過 SkySend 網站提交。請不要包含連結中 # 之後的部分，那是金鑰。",
+    "operator": "{{host}} 不在公開伺服器清單中。只有其營運者才能刪除那裡的內容，請聯絡他們。"
+  },
+  "settings": {
+    "languageName": "繁體中文",
+    "newLinks": "新連結",
+    "newLinksHint": "在伺服器支援時生效。你仍可為每個連結更改。",
+    "withPassword": "一律使用密碼",
+    "byServer": "依伺服器建議",
+    "app": "App",
+    "privacy": "隱私權",
+    "about": "關於 SkySend",
+    "aboutText": "端對端加密的檔案和筆記。開放原始碼，無需帳號，沒有追蹤。"
   }
 }

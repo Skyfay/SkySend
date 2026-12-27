@@ -73,7 +73,7 @@ export function LinkDetails({ link }: { link: SavedLink }) {
           fontSize: 15,
           lineHeight: 21,
           color: colors.muted,
-          backgroundColor: colors.page,
+          backgroundColor: colors.card,
           borderRadius: 18,
           borderCurve: "continuous",
           overflow: "hidden",

@@ -1,67 +1,29 @@
-import { SegmentedControl } from "@expo/ui/community/segmented-control";
-import * as DocumentPicker from "expo-document-picker";
-import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from "react-native";
-import type { ServerConfig } from "@skysend/transfer";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { useServer } from "@/lib/config";
-import { discardPicked, pickedFile, type PickedFile } from "@/lib/files";
-import { formatBytes } from "@/lib/format";
-import { startSend } from "@/lib/job";
-import { problemText } from "@/lib/problems";
-import {
-  Button,
-  Card,
-  Hint,
-  Icon,
-  IconButton,
-  icons,
-  ItemRow,
-  Page,
-  Rows,
-  styles,
-  tap,
-  Txt,
-  type IconName,
-} from "@/ui";
+import { formatBytes, timeLeft } from "@/lib/format";
+import { isOver, links, type SavedLink } from "@/lib/links";
+import { addBlock, noteDrafts, pickedFiles } from "@/lib/outgoing";
+import { blocksToSend } from "@web/note-editor";
+import { useStore } from "@/lib/store";
+import { Hint, Icon, icons, Page, styles, tap, Txt } from "@/ui";
+import { LinesArt, PhotosArt, Ring } from "@/ui/art";
+import { useLinkName } from "@/ui/link-details";
 import { NoServer, OfflineNotice } from "@/ui/no-server";
-import { NotePane } from "@/ui/note-pane";
-import { ShareOptionRows, useOptions } from "@/ui/share-options";
-import { isIOS, useColors } from "@/ui/theme";
+import { useColors } from "@/ui/theme";
+import { useNow } from "@/ui/use-now";
 
-async function pickDocuments(): Promise<PickedFile[]> {
-  const result = await DocumentPicker.getDocumentAsync({
-    multiple: true,
-    copyToCacheDirectory: true,
-  });
-  if (result.canceled) return [];
-  return result.assets.map((asset) =>
-    pickedFile(asset.uri, asset.name, asset.mimeType?.startsWith("image/") ?? false),
-  );
-}
-
-async function pickPhotos(): Promise<PickedFile[]> {
-  const result = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: ["images", "videos"],
-    allowsMultipleSelection: true,
-    // The original as it is, nothing is converted or made smaller.
-    quality: 1,
-    preferredAssetRepresentationMode:
-      ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Current,
-  });
-  if (result.canceled) return [];
-  return result.assets.map((asset) =>
-    pickedFile(asset.uri, asset.fileName ?? asset.uri.split("/").pop()!, asset.type === "image"),
-  );
-}
-
+/** The start page: what to send, and the link that was made last. */
 export default function Send() {
   const { t } = useTranslation();
+  const router = useRouter();
   const colors = useColors();
   const { server, config, failed } = useServer();
-  const [tab, setTab] = useState(0);
+  const picked = useStore(pickedFiles).length;
+  const drafts = blocksToSend(useStore(noteDrafts)).length;
+  const now = useNow(30_000);
+  const last = useStore(links).find((link) => !isOver(link, now));
 
   if (!server) return null;
   if (failed) {
@@ -71,234 +33,143 @@ export default function Send() {
       </Page>
     );
   }
+  if (!config) {
+    return (
+      <Page>
+        <ActivityIndicator color={colors.accentText} style={{ padding: 32 }} />
+      </Page>
+    );
+  }
+  const open = (path: "/files" | "/note") => () => {
+    tap();
+    // A note starts with a text, so someone can type at once.
+    if (path === "/note" && noteDrafts.get().length === 0) addBlock("text");
+    router.push(path);
+  };
+  const { enabledServices } = config;
   return (
     <Page>
       <OfflineNotice />
-      <SegmentedControl
-        values={[t("send.files"), t("send.note")]}
-        selectedIndex={tab}
-        // Android colors the chosen half, iOS keeps the look of the system.
-        tintColor={isIOS ? undefined : colors.soft}
-        onChange={({ nativeEvent }) => {
-          tap();
-          setTab(nativeEvent.selectedSegmentIndex);
-        }}
-      />
-      {config ? (
-        // Both stay mounted, so switching over loses neither the files nor the text.
-        <>
-          <View key={`files-${server}`} style={[local.pane, tab !== 0 && local.hidden]}>
-            <FilesPane server={server} config={config} />
+      {enabledServices.includes("file") ? (
+        <Pressable
+          onPress={open("/files")}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            local.files,
+            { backgroundColor: colors.tile },
+            pressed && styles.pressed,
+          ]}
+        >
+          <View style={local.photos}>
+            <PhotosArt size={196} stroke={colors.tile} />
           </View>
-          <View key={`note-${server}`} style={[local.pane, tab !== 1 && local.hidden]}>
-            <NotePane server={server} config={config} />
-          </View>
-        </>
+          <Txt kind="title" style={local.onTile}>
+            {t("send.files")}
+          </Txt>
+          <Txt kind="label" style={local.onTile}>
+            {picked > 0
+              ? t("send.picked", { what: t("common.files", { count: picked }) })
+              : t("send.filesUpTo", { size: formatBytes(config.fileMaxSize) })}
+          </Txt>
+        </Pressable>
       ) : (
-        <ActivityIndicator color={colors.accentText} style={local.loading} />
+        <Hint>{t("send.offFiles")}</Hint>
       )}
+      {enabledServices.includes("note") ? (
+        <Pressable
+          onPress={open("/note")}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            local.note,
+            { backgroundColor: colors.soft },
+            pressed && styles.pressed,
+          ]}
+        >
+          <View style={styles.grow}>
+            <Txt kind="title">{t("common.note")}</Txt>
+            <Txt kind="label" color="muted">
+              {t(drafts > 0 ? "send.draft" : "send.noteText")}
+            </Txt>
+          </View>
+          <LinesArt size={88} line={colors.fill} accent={colors.accentText} />
+        </Pressable>
+      ) : (
+        <Hint>{t("send.offNote")}</Hint>
+      )}
+      {last && <Last link={last} now={now} />}
     </Page>
   );
 }
 
-function FilesPane({ server, config }: { server: string; config: ServerConfig }) {
+function Last({ link, now }: { link: SavedLink; now: number }) {
   const { t } = useTranslation();
   const router = useRouter();
   const colors = useColors();
-  const [files, setFiles] = useState<PickedFile[]>([]);
-  const { values, change, options, ready } = useOptions(
-    config.fileDefaultExpire,
-    config.fileDefaultDownload,
-    config.forceFilePassword,
-  );
-
-  if (!config.enabledServices.includes("file")) return <Hint>{t("send.offFiles")}</Hint>;
-
-  const add = async (pick: () => Promise<PickedFile[]>) => {
-    try {
-      const picked = await pick();
-      setFiles((old) => [
-        ...old,
-        ...picked.filter((file) => !old.some((known) => known.uri === file.uri)),
-      ]);
-    } catch (err) {
-      Alert.alert(t("transfer.failed"), problemText(err));
-    }
-  };
-  const size = formatBytes(files.reduce((sum, file) => sum + file.size, 0));
-
-  const send = async () => {
-    const title = files.length === 1 ? files[0]!.name : t("common.files", { count: files.length });
-    const sending = startSend(server, config, files, title, options);
-    router.push("/transfer");
-    if (await sending) {
-      setFiles([]);
-      discardPicked(files);
-      change({ password: "", usePassword: false });
-    }
-  };
-
+  const nameOf = useLinkName();
+  const used = link.used ?? 0;
+  const time = timeLeft(link.expiresAt, now);
+  const count = link.limit > 0 ? t("receive.used", { used, max: link.limit }) : `${used}`;
   return (
-    <>
-      {files.length === 0 ? (
-        <Card style={local.pickers}>
-          <Picker
-            icon={icons.file}
-            title={t("send.files")}
-            detail={t("send.filesHint")}
-            onPress={() => void add(pickDocuments)}
+    <View style={{ gap: 4, paddingTop: 4 }}>
+      <Txt kind="section" heading>
+        {t("send.recent")}
+      </Txt>
+      <Pressable
+        onPress={() => router.push({ pathname: "/link/[id]", params: { id: link.id } })}
+        accessibilityRole="button"
+        style={({ pressed }) => [local.last, pressed && styles.pressed]}
+      >
+        <View>
+          <Ring
+            part={link.limit > 0 ? used / link.limit : 0}
+            track={colors.line}
+            color={colors.accent}
           />
-          <Picker
-            icon={icons.photo}
-            title={t("send.photos")}
-            detail={t("send.photosHint")}
-            onPress={() => void add(pickPhotos)}
-          />
-        </Card>
-      ) : (
-        <Rows>
-          {files.map((file) => (
-            <ItemRow
-              key={file.uri}
-              icon={file.image ? icons.photo : icons.file}
-              title={file.name}
-              detail={formatBytes(file.size)}
-              after={
-                <IconButton
-                  icon={icons.remove}
-                  label={t("send.remove", { name: file.name })}
-                  onPress={() => {
-                    setFiles((old) => old.filter((known) => known !== file));
-                    discardPicked([file]);
-                  }}
-                />
-              }
-            />
-          ))}
-          <View key="more" style={local.more}>
-            <MoreButton
-              icon={icons.file}
-              title={t("send.files")}
-              onPress={() => void add(pickDocuments)}
-            />
-            <View style={{ width: StyleSheet.hairlineWidth, backgroundColor: colors.line }} />
-            <MoreButton
-              icon={icons.photo}
-              title={t("send.photos")}
-              onPress={() => void add(pickPhotos)}
-            />
+          <View style={local.used}>
+            <Txt kind="small" style={local.number}>
+              {used}
+            </Txt>
           </View>
-        </Rows>
-      )}
-      <ShareOptionRows
-        values={values}
-        expireOptions={config.fileExpireOptions}
-        limitOptions={config.fileDownloadOptions}
-        limitLabel={t("send.downloads")}
-        forcePassword={config.forceFilePassword}
-        onChange={change}
-      />
-      {files.length > 0 && (
-        <Button
-          title={t("send.sendFiles", { count: files.length })}
-          icon={icons.send}
-          disabled={!ready || config.oidcProtectFiles}
-          onPress={() => void send()}
-        />
-      )}
-      {config.oidcProtectFiles ? (
-        <Hint danger>{t("send.signIn")}</Hint>
-      ) : (
-        <Hint>
-          {files.length === 0
-            ? t("send.privacy")
-            : t(files.length > 1 ? "send.zip" : "send.single", { size })}
-        </Hint>
-      )}
-    </>
-  );
-}
-
-function Picker({
-  icon,
-  title,
-  detail,
-  onPress,
-}: {
-  icon: IconName;
-  title: string;
-  detail: string;
-  onPress: () => void;
-}) {
-  const colors = useColors();
-  return (
-    <Pressable
-      onPress={() => {
-        tap();
-        onPress();
-      }}
-      accessibilityRole="button"
-      style={({ pressed }) => [
-        local.picker,
-        { backgroundColor: colors.soft },
-        pressed && styles.pressed,
-      ]}
-    >
-      <Icon name={icon} size={30} color={colors.accentText} />
-      <View>
-        <Txt kind="headline">{title}</Txt>
-        <Txt kind="small" color="muted">
-          {detail}
-        </Txt>
-      </View>
-    </Pressable>
-  );
-}
-
-function MoreButton({
-  icon,
-  title,
-  onPress,
-}: {
-  icon: IconName;
-  title: string;
-  onPress: () => void;
-}) {
-  const { t } = useTranslation();
-  const colors = useColors();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${t("send.more")}: ${title}`}
-      style={({ pressed }) => [local.moreButton, pressed && styles.pressed]}
-    >
-      <Icon name={icon} size={18} color={colors.accentText} />
-      <Txt color="accentText">{title}</Txt>
-    </Pressable>
+        </View>
+        <View style={styles.grow}>
+          <Txt lines={1}>{nameOf(link)}</Txt>
+          <Txt kind="label" color="muted" lines={2}>
+            {[
+              `${t(link.type === "file" ? "send.downloads" : "send.views")}: ${count}`,
+              time && t("links.left", { time }),
+            ]
+              .filter(Boolean)
+              .join(", ")}
+          </Txt>
+        </View>
+        <Icon name={icons.next} size={14} color={colors.muted} />
+      </Pressable>
+    </View>
   );
 }
 
 const local = StyleSheet.create({
-  loading: { padding: 32 },
-  pane: { gap: 16 },
-  hidden: { display: "none" },
-  pickers: { padding: 10, flexDirection: "row", gap: 10 },
-  picker: {
-    flex: 1,
-    minHeight: 132,
-    borderRadius: 18,
+  files: {
+    minHeight: 232,
+    borderRadius: 34,
     borderCurve: "continuous",
-    padding: 16,
-    justifyContent: "space-between",
+    padding: 22,
+    justifyContent: "flex-end",
+    overflow: "hidden",
   },
-  more: { flexDirection: "row" },
-  moreButton: {
-    flex: 1,
-    minHeight: 52,
+  photos: { position: "absolute", right: -8, top: 6 },
+  onTile: { color: "#ffffff" },
+  note: {
+    minHeight: 112,
+    borderRadius: 34,
+    borderCurve: "continuous",
+    paddingHorizontal: 22,
+    paddingVertical: 18,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
+    gap: 12,
   },
+  last: { minHeight: 64, flexDirection: "row", alignItems: "center", gap: 14, paddingRight: 4 },
+  used: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
+  number: { fontWeight: "700" },
 });

@@ -62,11 +62,13 @@ describe("serverFrom", () => {
   });
 });
 
+const defaults = { expireSec: null, limit: null, password: false };
+
 describe("settings", () => {
   const [a, b] = ["https://a.example", "https://b.example"];
 
   it("starts without a server", () => {
-    expect(settings.get()).toEqual({ server: null, servers: [], startWith: null });
+    expect(settings.get()).toEqual({ server: null, servers: [], startWith: null, defaults });
     expect(settingsFrom("nonsense")).toEqual(settings.get());
   });
 
@@ -82,6 +84,7 @@ describe("settings", () => {
       server: null,
       servers,
       startWith: null,
+      defaults,
     });
   });
 
@@ -90,6 +93,7 @@ describe("settings", () => {
       server: null,
       servers: [{ url: a, color: null }],
       startWith: null,
+      defaults,
     });
   });
 });

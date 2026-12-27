@@ -1,42 +1,21 @@
-import { Stack, useRouter } from "expo-router";
-import { useTranslation } from "react-i18next";
-import { Pressable } from "react-native";
-import { Icon, icons, styles } from "./index";
+import { Stack } from "expo-router";
+import { headerOptions, ServerPill } from "./headers";
 import { isIOS, useColors } from "./theme";
 
-/** Opens the choice of the server, a button of the system on iOS. */
-function ServerButton() {
-  const { t } = useTranslation();
-  const router = useRouter();
+/** The stack of one tab with its large title, and the server in use where it matters. */
+export function TabStack({ title, server = false }: { title: string; server?: boolean }) {
   const colors = useColors();
+  const pill = server ? () => <ServerPill /> : undefined;
   return (
-    <Pressable
-      onPress={() => router.push("/server")}
-      accessibilityRole="button"
-      accessibilityLabel={t("server.title")}
-      style={styles.iconButton}
-    >
-      <Icon name={icons.server} size={22} color={colors.text} />
-    </Pressable>
-  );
-}
-
-/** The stack of one tab: a large title that shrinks while scrolling, and the server button. */
-export function TabStack({ title }: { title: string }) {
-  const colors = useColors();
-  return (
-    <Stack
-      screenOptions={{
-        contentStyle: { backgroundColor: colors.page },
-        headerShadowVisible: false,
-        headerTintColor: colors.text,
-        headerBackButtonDisplayMode: "minimal",
-        ...(isIOS ? {} : { headerStyle: { backgroundColor: colors.page } }),
-      }}
-    >
+    <Stack screenOptions={headerOptions(colors)}>
       <Stack.Screen
         name="index"
-        options={{ title, headerLargeTitleEnabled: true, headerRight: () => <ServerButton /> }}
+        options={{
+          title,
+          ...(isIOS
+            ? { headerLargeTitleEnabled: true, headerLeft: pill }
+            : { headerTitleStyle: { fontSize: 28, fontWeight: "700" }, headerRight: pill }),
+        }}
       />
     </Stack>
   );

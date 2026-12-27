@@ -2,7 +2,8 @@
   "tab": {
     "send": "送信",
     "receive": "受信",
-    "links": "マイリンク"
+    "links": "マイリンク",
+    "settings": "設定"
   },
   "time": {
     "seconds_other": "{{count}}秒",
@@ -21,15 +22,15 @@
     "note": "ノート",
     "password": "パスワード",
     "showPassword": "パスワードを表示",
-    "hidePassword": "パスワードを隠す"
+    "hidePassword": "パスワードを隠す",
+    "done": "完了",
+    "next": "次へ"
   },
   "send": {
     "files": "ファイル",
-    "note": "ノート",
     "filesHint": "このデバイスから",
     "photos": "写真",
     "photosHint": "ライブラリから",
-    "more": "さらに追加",
     "remove": "{{name}}を外す",
     "expires": "有効期限",
     "after": "{{time}}後",
@@ -38,16 +39,22 @@
     "unlimited": "無制限",
     "sendFiles_other": "{{count}}個のファイルを送信",
     "sendNote": "ノートを送信",
-    "notePlaceholder": "受信者だけが読めるテキスト",
     "privacy": "すべてこのデバイスで暗号化されます。鍵はリンクの中にしかありません。",
-    "zip": "{{size}}、受信者には1つのZIPファイルが届きます。",
-    "single": "{{size}}、このデバイスを離れる前に暗号化されます。",
     "passwordHint": "{{count}}文字以上。受信者には別の方法で伝えてください。",
     "signIn": "このサーバーはログインが必要ですが、このバージョンのアプリはまだ対応していません。",
     "offFiles": "このサーバーはファイルを受け付けていません。",
     "offNote": "このサーバーはノートを受け付けていません。",
     "chooseServer": "サーバーを選択",
-    "offline": "{{host}}が応答しません"
+    "offline": "{{host}}が応答しません",
+    "picked": "選択中: {{what}}",
+    "filesUpTo": "写真、ビデオなど、最大{{size}}",
+    "noteText": "テキスト、パスワード、コード",
+    "draft": "下書きを続ける",
+    "recent": "最近",
+    "moreFiles": "ファイルを追加",
+    "arrivesAsZip": "{{size}}、ZIPで届きます",
+    "asZip": "{{size}}、ZIP",
+    "encrypted": "このデバイスを離れる前に暗号化されます。"
   },
   "transfer": {
     "sending": "送信中",
@@ -60,7 +67,13 @@
     "left": "残り{{time}}",
     "keepOpen": "アップロードが終わるまでアプリを開いたままにしてください。",
     "background": "ダウンロードはバックグラウンドで続きます。",
-    "failed": "うまくいきませんでした"
+    "failed": "うまくいきませんでした",
+    "busyTitle": "転送がまだ進行中です",
+    "busyText": "続けると転送は中止されます。",
+    "busyStop": "中止して続ける",
+    "stopTitle": "転送を中止しますか？",
+    "goOn": "続行する",
+    "stop": "中止"
   },
   "link": {
     "ready": "リンクの準備ができました",
@@ -91,7 +104,6 @@
     "in": "{{time}}後",
     "used": "{{used}} / {{max}}",
     "download": "ダウンロード",
-    "asZip": "1つのZIPファイルとして届きます。",
     "protected": "保護されたファイル",
     "protectedNote": "保護されたノート",
     "unlock": "ロック解除",
@@ -100,21 +112,18 @@
     "done": "復号しました",
     "preview": "ファイルを開く",
     "cannotOpen": "この種類のファイルを開けるアプリがこのデバイスにありません。",
-    "noClipboard": "クリップボードにSkySendリンクがありません。",
-    "byLink": "リンク",
-    "byCode": "コード",
     "savePhotos": "写真に保存",
     "saveFolder": "保存先を選択",
     "share": "共有",
-    "notSaved": "まだ保存されていません。保存先を選ぶまで、ファイルは「受信」に最大24時間残ります。",
     "saved": "保存しました。",
     "savedIn": "「{{place}}」に保存しました。",
     "savedPhotos": "写真に保存しました。",
-    "waiting": "未保存",
-    "deletedIn": "{{time}}後に削除",
-    "discard": "保存せずに削除",
     "noPhotos": "SkySendは写真に追加できません。デバイスの設定で許可できます。",
-    "saveFailed": "そこには保存できませんでした。別の場所を選んでください。"
+    "saveFailed": "そこには保存できませんでした。別の場所を選んでください。",
+    "pasteText": "クリップボードから",
+    "enterCode": "コードを入力",
+    "enterCodeText": "別のデバイスから",
+    "unpacked": "複数のファイルはこのデバイスで展開されます。"
   },
   "links": {
     "active": "有効",
@@ -175,9 +184,6 @@
       "sshkey": "SSH鍵"
     },
     "about": {
-      "text": "通常またはMarkdown",
-      "password": "パスワードやユーザー名など",
-      "code": "40以上の言語に対応",
       "sshkey": "鍵ペアを作成または貼り付け"
     },
     "startHint": "最初のブロックを選んでください。あとから追加できます。",
@@ -189,24 +195,16 @@
     "removeBlock": "ブロックを削除",
     "size": "{{size}} / {{max}}",
     "tooLarge": "{{size}}は大きすぎます。このサーバーのノートは最大{{max}}です。",
-    "plain": "通常",
     "markdown": "Markdown",
     "preview": "プレビュー",
     "previewEmpty": "表示するものがまだありません",
     "passwordNumber": "パスワード{{number}}",
     "fieldNumber": "項目{{number}}",
     "fields": "情報",
-    "entryLabel": "ラベル{{number}}（任意）",
     "entryMenu": "{{name}}のオプション",
-    "value": "値",
-    "makePlain": "そのまま表示",
-    "makeSecret": "秘密として隠す",
-    "removeEntry": "削除",
+    "value": "内容",
     "addEntry": "項目を追加",
-    "generator": "パスワード生成",
     "length": "{{count}}文字",
-    "entropy": "約{{bits}}ビット",
-    "generate": "パスワードを生成",
     "fileName": "ファイル名（任意）",
     "language": "言語",
     "languageAuto": "自動検出",
@@ -224,7 +222,32 @@
     "comment": "コメント（任意）",
     "copy": "{{what}}をコピー",
     "hidden": "{{name}}、非表示",
-    "unsupported": "このバージョンのアプリではこのブロックを表示できません。"
+    "unsupported": "このバージョンのアプリではこのブロックを表示できません。",
+    "title": "タイトル",
+    "write": "書き始めるか、下から追加してください",
+    "show": "表示",
+    "hide": "隠す",
+    "field": "項目",
+    "fieldLabel": "名前",
+    "valuePlaceholder": "未入力",
+    "suggest": "強力なパスワードを提案",
+    "sendHidden": "隠して送信",
+    "sendHiddenText": "タップするまで表示されません",
+    "removeField": "項目を削除",
+    "lengthLabel": "長さ",
+    "uppercase": "大文字",
+    "numbers": "数字",
+    "symbols": "記号",
+    "again": "作り直す",
+    "usePassword": "使用する",
+    "strength": {
+      "weak": "弱い",
+      "fair": "普通",
+      "strong": "強い",
+      "veryStrong": "とても強い"
+    },
+    "dragHint": "ブロックを長押しすると移動できます。",
+    "dropHint": "指を離すとここに置きます。"
   },
   "pair": {
     "send": "別のデバイスに送る",
@@ -322,5 +345,36 @@
     "title": "オフラインです",
     "text": "接続が戻ると自動で続きます。リンクと受信したファイルはここに残ります。",
     "server": "サーバーが一時的に停止しているかもしれません。アプリに戻ると、もう一度確認します。"
+  },
+  "downloads": {
+    "title": "ダウンロード",
+    "empty": "ダウンロードはまだありません",
+    "emptyText": "ダウンロードしたファイルがここに表示されます。",
+    "hint": "ファイルはこのデバイスにだけあります。空き容量が足りなくなるとシステムが削除することがあるため、残したいものは保存してください。",
+    "kept": "「受信」から開けます。ずっと残したい場合は、別の場所に保存してください。",
+    "select": "選択",
+    "selectAll": "すべて選択",
+    "selected": "選択中: {{number}}",
+    "showAll": "すべて表示",
+    "toFiles": "ファイルへ",
+    "toPhotos": "写真へ",
+    "deleteTitle": "{{what}}を削除しますか？",
+    "deleteText": "このデバイスからだけ削除されます。"
+  },
+  "report": {
+    "title": "不正利用を報告",
+    "website": "公開サーバーに関する報告はSkySendのウェブサイトで受け付けています。リンクの#より後ろは鍵なので、含めないでください。",
+    "operator": "{{host}}は公開サーバーの一覧にありません。削除できるのは運営者だけなので、運営者に連絡してください。"
+  },
+  "settings": {
+    "languageName": "日本語",
+    "newLinks": "新しいリンク",
+    "newLinksHint": "サーバーが対応している場合に適用されます。リンクごとに変更できます。",
+    "withPassword": "常にパスワードを付ける",
+    "byServer": "サーバーの推奨",
+    "app": "アプリ",
+    "privacy": "プライバシー",
+    "about": "SkySendについて",
+    "aboutText": "エンドツーエンド暗号化のファイルとメモ。オープンソースで、アカウントも追跡もありません。"
   }
 }

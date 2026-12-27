@@ -2,7 +2,8 @@
   "tab": {
     "send": "Versturen",
     "receive": "Ontvangen",
-    "links": "Mijn links"
+    "links": "Mijn links",
+    "settings": "Instellingen"
   },
   "time": {
     "seconds_one": "{{count}} seconde",
@@ -27,15 +28,15 @@
     "note": "Notitie",
     "password": "Wachtwoord",
     "showPassword": "Wachtwoord tonen",
-    "hidePassword": "Wachtwoord verbergen"
+    "hidePassword": "Wachtwoord verbergen",
+    "done": "Gereed",
+    "next": "Volgende"
   },
   "send": {
     "files": "Bestanden",
-    "note": "Notitie",
     "filesHint": "Van dit apparaat",
     "photos": "Foto's",
     "photosHint": "Uit de bibliotheek",
-    "more": "Meer toevoegen",
     "remove": "{{name}} verwijderen",
     "expires": "Verloopt",
     "after": "na {{time}}",
@@ -45,16 +46,22 @@
     "sendFiles_one": "Bestand versturen",
     "sendFiles_other": "{{count}} bestanden versturen",
     "sendNote": "Notitie versturen",
-    "notePlaceholder": "Tekst die alleen de ontvanger kan lezen",
     "privacy": "Alles wordt op dit apparaat versleuteld. De sleutel staat alleen in de link.",
-    "zip": "{{size}}, de ontvanger krijgt één ZIP-bestand.",
-    "single": "{{size}}, versleuteld voordat het dit apparaat verlaat.",
     "passwordHint": "Minstens {{count}} tekens. Geef het apart door aan de ontvanger.",
     "signIn": "Deze server vraagt om in te loggen, dat kan deze versie van de app nog niet.",
     "offFiles": "Deze server neemt geen bestanden aan.",
     "offNote": "Deze server neemt geen notities aan.",
     "chooseServer": "Kies een server",
-    "offline": "{{host}} antwoordt niet"
+    "offline": "{{host}} antwoordt niet",
+    "picked": "Geselecteerd: {{what}}",
+    "filesUpTo": "Foto's, video's en meer, tot {{size}}",
+    "noteText": "Tekst, wachtwoorden, code",
+    "draft": "Verder met je concept",
+    "recent": "Recent",
+    "moreFiles": "Meer bestanden",
+    "arrivesAsZip": "{{size}}, komt aan als ZIP",
+    "asZip": "{{size}}, als ZIP",
+    "encrypted": "Versleuteld voordat het dit apparaat verlaat."
   },
   "transfer": {
     "sending": "Bezig met versturen",
@@ -67,7 +74,13 @@
     "left": "nog {{time}}",
     "keepOpen": "Houd de app open tot het uploaden klaar is.",
     "background": "De download gaat op de achtergrond verder.",
-    "failed": "Dat is niet gelukt"
+    "failed": "Dat is niet gelukt",
+    "busyTitle": "Er loopt nog een overdracht",
+    "busyText": "Die stopt als je doorgaat.",
+    "busyStop": "Stoppen en doorgaan",
+    "stopTitle": "Overdracht stoppen?",
+    "goOn": "Laten doorgaan",
+    "stop": "Stoppen"
   },
   "link": {
     "ready": "Link is klaar",
@@ -100,7 +113,6 @@
     "in": "over {{time}}",
     "used": "{{used}} van {{max}}",
     "download": "Downloaden",
-    "asZip": "Komt aan als één ZIP-bestand.",
     "protected": "Beveiligd bestand",
     "protectedNote": "Beveiligde notitie",
     "unlock": "Ontgrendelen",
@@ -109,21 +121,18 @@
     "done": "Ontsleuteld",
     "preview": "Bestand openen",
     "cannotOpen": "Geen app op dit apparaat opent dit soort bestand.",
-    "noClipboard": "Er staat geen SkySend-link op het klembord.",
-    "byLink": "Link",
-    "byCode": "Code",
     "savePhotos": "Bewaar in Foto's",
     "saveFolder": "Kies waar je bewaart",
     "share": "Delen",
-    "notSaved": "Nog niet bewaard. Tot je een plek kiest, wacht het bestand maximaal 24 uur onder Ontvangen.",
     "saved": "Bewaard.",
     "savedIn": "Bewaard in ‘{{place}}’.",
     "savedPhotos": "Bewaard in Foto's.",
-    "waiting": "Nog niet bewaard",
-    "deletedIn": "wordt over {{time}} verwijderd",
-    "discard": "Verwijderen zonder te bewaren",
     "noPhotos": "SkySend mag niets aan Foto's toevoegen. Je kunt dat toestaan in de instellingen van je apparaat.",
-    "saveFailed": "Het bestand kon daar niet worden bewaard. Kies een andere plek."
+    "saveFailed": "Het bestand kon daar niet worden bewaard. Kies een andere plek.",
+    "pasteText": "Van het klembord",
+    "enterCode": "Code invoeren",
+    "enterCodeText": "Van een ander apparaat",
+    "unpacked": "Meerdere bestanden worden op dit apparaat uitgepakt."
   },
   "links": {
     "active": "Actief",
@@ -185,9 +194,6 @@
       "sshkey": "SSH-sleutel"
     },
     "about": {
-      "text": "Gewoon of met Markdown",
-      "password": "Wachtwoorden, gebruikersnamen en meer",
-      "code": "In een van ruim 40 talen",
       "sshkey": "Maak een paar of plak er een"
     },
     "startHint": "Kies waarmee je begint. Daarna kunnen er meer blokken bij.",
@@ -199,24 +205,16 @@
     "removeBlock": "Blok verwijderen",
     "size": "{{size}} van {{max}}",
     "tooLarge": "{{size}} is te veel, deze server neemt notities tot {{max}} aan.",
-    "plain": "Gewoon",
     "markdown": "Markdown",
     "preview": "Voorbeeld",
     "previewEmpty": "Nog niets te tonen",
     "passwordNumber": "Wachtwoord {{number}}",
     "fieldNumber": "Veld {{number}}",
     "fields": "Gegevens",
-    "entryLabel": "Label {{number}} (optioneel)",
     "entryMenu": "Opties van {{name}}",
-    "value": "Waarde",
-    "makePlain": "Leesbaar tonen",
-    "makeSecret": "Als geheim verbergen",
-    "removeEntry": "Verwijderen",
-    "addEntry": "Nog een gegeven toevoegen",
-    "generator": "Wachtwoordgenerator",
+    "value": "Inhoud",
+    "addEntry": "Veld toevoegen",
     "length": "{{count}} tekens",
-    "entropy": "ongeveer {{bits}} bits",
-    "generate": "Wachtwoord genereren",
     "fileName": "Bestandsnaam (optioneel)",
     "language": "Taal",
     "languageAuto": "Herkennen",
@@ -234,7 +232,32 @@
     "comment": "Opmerking (optioneel)",
     "copy": "{{what}} kopiëren",
     "hidden": "{{name}}, verborgen",
-    "unsupported": "Deze versie van de app kan dit blok niet tonen."
+    "unsupported": "Deze versie van de app kan dit blok niet tonen.",
+    "title": "Titel",
+    "write": "Begin te schrijven of voeg hieronder iets toe",
+    "show": "Tonen",
+    "hide": "Verbergen",
+    "field": "Veld",
+    "fieldLabel": "Naam",
+    "valuePlaceholder": "Nog leeg",
+    "suggest": "Sterk wachtwoord voorstellen",
+    "sendHidden": "Verborgen versturen",
+    "sendHiddenText": "Pas zichtbaar na een tik",
+    "removeField": "Veld verwijderen",
+    "lengthLabel": "Lengte",
+    "uppercase": "Hoofdletters",
+    "numbers": "Cijfers",
+    "symbols": "Symbolen",
+    "again": "Nieuw",
+    "usePassword": "Overnemen",
+    "strength": {
+      "weak": "Zwak",
+      "fair": "Redelijk",
+      "strong": "Sterk",
+      "veryStrong": "Zeer sterk"
+    },
+    "dragHint": "Houd een blok vast om het te verplaatsen.",
+    "dropHint": "Laat los om het hier neer te zetten."
   },
   "pair": {
     "send": "Naar een ander apparaat sturen",
@@ -332,5 +355,36 @@
     "title": "Je bent offline",
     "text": "Het gaat vanzelf verder zodra er verbinding is. Je links en de ontvangen bestanden blijven hier.",
     "server": "De server is misschien even weg. De app vraagt het opnieuw als je ernaar terugkeert."
+  },
+  "downloads": {
+    "title": "Downloads",
+    "empty": "Nog geen downloads",
+    "emptyText": "Hier verschijnen de bestanden die je downloadt.",
+    "hint": "De bestanden staan alleen op dit apparaat. Het systeem kan ze wissen als er te weinig ruimte is, dus bewaar wat je wilt houden.",
+    "kept": "Je vindt het onder Ontvangen. Bewaar het op een eigen plek als je het voorgoed wilt houden.",
+    "select": "Selecteren",
+    "selectAll": "Alles selecteren",
+    "selected": "Geselecteerd: {{number}}",
+    "showAll": "Alles tonen",
+    "toFiles": "Naar Bestanden",
+    "toPhotos": "Naar Foto's",
+    "deleteTitle": "{{what}} verwijderen?",
+    "deleteText": "Dit verwijdert alleen van dit apparaat."
+  },
+  "report": {
+    "title": "Misbruik melden",
+    "website": "Meldingen over openbare servers gaan via de website van SkySend. Laat het deel van de link na het # weg, dat is de sleutel.",
+    "operator": "{{host}} staat niet op de lijst van openbare servers. Alleen wie hem beheert kan daar iets verwijderen, neem dus contact op met die persoon."
+  },
+  "settings": {
+    "languageName": "Nederlands",
+    "newLinks": "Voor nieuwe links",
+    "newLinksHint": "Geldt waar de server het aanbiedt. Je kunt het per link nog wijzigen.",
+    "withPassword": "Altijd met wachtwoord",
+    "byServer": "Zoals de server voorstelt",
+    "app": "App",
+    "privacy": "Privacy",
+    "about": "Over SkySend",
+    "aboutText": "Bestanden en notities met end-to-end-versleuteling. Open source, zonder account en zonder tracking."
   }
 }

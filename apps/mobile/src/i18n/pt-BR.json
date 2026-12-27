@@ -2,7 +2,8 @@
   "tab": {
     "send": "Enviar",
     "receive": "Receber",
-    "links": "Meus links"
+    "links": "Meus links",
+    "settings": "Ajustes"
   },
   "time": {
     "seconds_one": "{{count}} segundo",
@@ -27,15 +28,15 @@
     "note": "Nota",
     "password": "Senha",
     "showPassword": "Mostrar senha",
-    "hidePassword": "Ocultar senha"
+    "hidePassword": "Ocultar senha",
+    "done": "Concluído",
+    "next": "Avançar"
   },
   "send": {
     "files": "Arquivos",
-    "note": "Nota",
     "filesHint": "Deste dispositivo",
     "photos": "Fotos",
     "photosHint": "Da galeria",
-    "more": "Adicionar mais",
     "remove": "Remover {{name}}",
     "expires": "Expira",
     "after": "após {{time}}",
@@ -45,16 +46,22 @@
     "sendFiles_one": "Enviar arquivo",
     "sendFiles_other": "Enviar {{count}} arquivos",
     "sendNote": "Enviar nota",
-    "notePlaceholder": "Texto que só o destinatário pode ler",
     "privacy": "Tudo é criptografado neste dispositivo. A chave está apenas no link.",
-    "zip": "{{size}}, o destinatário recebe um único arquivo ZIP.",
-    "single": "{{size}}, criptografado antes de sair deste dispositivo.",
     "passwordHint": "Pelo menos {{count}} caracteres. Informe o destinatário separadamente.",
     "signIn": "Este servidor exige login, o que esta versão do app ainda não permite.",
     "offFiles": "Este servidor não aceita arquivos.",
     "offNote": "Este servidor não aceita notas.",
     "chooseServer": "Escolher servidor",
-    "offline": "{{host}} não responde"
+    "offline": "{{host}} não responde",
+    "picked": "Seleção: {{what}}",
+    "filesUpTo": "Fotos, vídeos e mais, até {{size}}",
+    "noteText": "Texto, senhas, código",
+    "draft": "Continuar o rascunho",
+    "recent": "Recente",
+    "moreFiles": "Mais arquivos",
+    "arrivesAsZip": "{{size}}, chega como ZIP",
+    "asZip": "{{size}}, como ZIP",
+    "encrypted": "Criptografado antes de sair deste dispositivo."
   },
   "transfer": {
     "sending": "Enviando",
@@ -67,7 +74,13 @@
     "left": "faltam {{time}}",
     "keepOpen": "Mantenha o app aberto até o envio terminar.",
     "background": "O download continua em segundo plano.",
-    "failed": "Não funcionou"
+    "failed": "Não funcionou",
+    "busyTitle": "Uma transferência ainda está em andamento",
+    "busyText": "Ela para se você continuar.",
+    "busyStop": "Parar e continuar",
+    "stopTitle": "Parar a transferência?",
+    "goOn": "Deixar continuar",
+    "stop": "Parar"
   },
   "link": {
     "ready": "O link está pronto",
@@ -100,7 +113,6 @@
     "in": "em {{time}}",
     "used": "{{used}} de {{max}}",
     "download": "Baixar",
-    "asZip": "Chega como um único arquivo ZIP.",
     "protected": "Arquivo protegido",
     "protectedNote": "Nota protegida",
     "unlock": "Desbloquear",
@@ -109,21 +121,18 @@
     "done": "Descriptografado",
     "preview": "Abrir arquivo",
     "cannotOpen": "Nenhum app neste dispositivo abre este tipo de arquivo.",
-    "noClipboard": "Não há nenhum link do SkySend na área de transferência.",
-    "byLink": "Link",
-    "byCode": "Código",
     "savePhotos": "Salvar no Fotos",
     "saveFolder": "Escolher onde salvar",
     "share": "Compartilhar",
-    "notSaved": "Ainda não salvo. Até você escolher um local, o arquivo aguarda em Receber por até 24 horas.",
     "saved": "Salvo.",
     "savedIn": "Salvo em “{{place}}”.",
     "savedPhotos": "Salvo no Fotos.",
-    "waiting": "Ainda não salvos",
-    "deletedIn": "excluído em {{time}}",
-    "discard": "Excluir sem salvar",
     "noPhotos": "O SkySend não pode adicionar ao Fotos. Você pode permitir isso nos ajustes do dispositivo.",
-    "saveFailed": "Não foi possível salvar o arquivo ali. Escolha outro local."
+    "saveFailed": "Não foi possível salvar o arquivo ali. Escolha outro local.",
+    "pasteText": "Da área de transferência",
+    "enterCode": "Digitar código",
+    "enterCodeText": "De outro dispositivo",
+    "unpacked": "Vários arquivos são descompactados neste dispositivo."
   },
   "links": {
     "active": "Ativos",
@@ -185,9 +194,6 @@
       "sshkey": "Chave SSH"
     },
     "about": {
-      "text": "Simples ou com Markdown",
-      "password": "Senhas, nomes de usuário e mais",
-      "code": "Em mais de 40 linguagens",
       "sshkey": "Criar um par ou colar um"
     },
     "startHint": "Escolha com o que começar. Mais blocos podem vir depois.",
@@ -199,24 +205,16 @@
     "removeBlock": "Remover bloco",
     "size": "{{size}} de {{max}}",
     "tooLarge": "{{size}} é demais, este servidor aceita notas de até {{max}}.",
-    "plain": "Simples",
     "markdown": "Markdown",
     "preview": "Prévia",
     "previewEmpty": "Ainda não há nada para mostrar",
     "passwordNumber": "Senha {{number}}",
     "fieldNumber": "Campo {{number}}",
     "fields": "Dados",
-    "entryLabel": "Rótulo {{number}} (opcional)",
     "entryMenu": "Opções de {{name}}",
-    "value": "Valor",
-    "makePlain": "Mostrar abertamente",
-    "makeSecret": "Ocultar como segredo",
-    "removeEntry": "Remover",
-    "addEntry": "Adicionar outra entrada",
-    "generator": "Gerador de senhas",
+    "value": "Conteúdo",
+    "addEntry": "Adicionar campo",
     "length": "{{count}} caracteres",
-    "entropy": "cerca de {{bits}} bits",
-    "generate": "Gerar senha",
     "fileName": "Nome do arquivo (opcional)",
     "language": "Linguagem",
     "languageAuto": "Detectar",
@@ -234,7 +232,32 @@
     "comment": "Comentário (opcional)",
     "copy": "Copiar {{what}}",
     "hidden": "{{name}}, oculto",
-    "unsupported": "Esta versão do app não consegue mostrar este bloco."
+    "unsupported": "Esta versão do app não consegue mostrar este bloco.",
+    "title": "Título",
+    "write": "Comece a escrever ou adicione algo abaixo",
+    "show": "Mostrar",
+    "hide": "Ocultar",
+    "field": "Campo",
+    "fieldLabel": "Nome",
+    "valuePlaceholder": "Ainda vazio",
+    "suggest": "Sugerir uma senha forte",
+    "sendHidden": "Enviar oculto",
+    "sendHiddenText": "Visível somente após um toque",
+    "removeField": "Apagar campo",
+    "lengthLabel": "Comprimento",
+    "uppercase": "Maiúsculas",
+    "numbers": "Números",
+    "symbols": "Símbolos",
+    "again": "Outra",
+    "usePassword": "Usar senha",
+    "strength": {
+      "weak": "Fraca",
+      "fair": "Média",
+      "strong": "Forte",
+      "veryStrong": "Muito forte"
+    },
+    "dragHint": "Segure um bloco para movê-lo.",
+    "dropHint": "Solte para colocar aqui."
   },
   "pair": {
     "send": "Enviar para outro dispositivo",
@@ -332,5 +355,36 @@
     "title": "Você está offline",
     "text": "Tudo continua sozinho assim que houver conexão. Seus links e os arquivos recebidos ficam aqui.",
     "server": "O servidor pode estar fora do ar por um momento. O app tenta de novo quando você voltar a ele."
+  },
+  "downloads": {
+    "title": "Downloads",
+    "empty": "Nenhum download ainda",
+    "emptyText": "Os arquivos que você baixar aparecem aqui.",
+    "hint": "Os arquivos estão somente neste dispositivo. O sistema pode apagá-los se faltar espaço, então salve o que quiser guardar.",
+    "kept": "Você o encontra em Receber. Salve em um lugar seu se quiser guardar para sempre.",
+    "select": "Selecionar",
+    "selectAll": "Selecionar tudo",
+    "selected": "Seleção: {{number}}",
+    "showAll": "Ver tudo",
+    "toFiles": "Para Arquivos",
+    "toPhotos": "Para Fotos",
+    "deleteTitle": "Apagar {{what}}?",
+    "deleteText": "Isso apaga somente deste dispositivo."
+  },
+  "report": {
+    "title": "Denunciar abuso",
+    "website": "As denúncias sobre servidores públicos são feitas no site do SkySend. Deixe de fora a parte do link depois do #, ela é a chave.",
+    "operator": "{{host}} não está na lista de servidores públicos. Somente quem o administra pode apagar algo lá, então fale com essa pessoa."
+  },
+  "settings": {
+    "languageName": "Português",
+    "newLinks": "Para novos links",
+    "newLinksHint": "Vale onde o servidor oferece. Você ainda pode mudar em cada link.",
+    "withPassword": "Sempre com senha",
+    "byServer": "Como o servidor sugere",
+    "app": "App",
+    "privacy": "Privacidade",
+    "about": "Sobre o SkySend",
+    "aboutText": "Arquivos e notas com criptografia de ponta a ponta. Código aberto, sem conta e sem rastreamento."
   }
 }

@@ -8,6 +8,7 @@ import {
   Pressable,
   RefreshControl,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
@@ -17,7 +18,11 @@ import {
   type ViewStyle,
 } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
-import { GUTTER, isIOS, useColors, type Colors } from "./theme";
+import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { job } from "@/lib/job";
+import { useStore } from "@/lib/store";
+import { GUTTER, hasAccessory, isIOS, Raised, useColors, type Colors } from "./theme";
 
 export type IconName = Exclude<SymbolViewProps["name"], string>;
 
@@ -53,6 +58,13 @@ export const icons = {
   warning: { ios: "exclamationmark.triangle.fill", android: "warning" },
   wand: { ios: "wand.and.stars", android: "auto_fix_high" },
   refresh: { ios: "arrow.clockwise", android: "refresh" },
+  down: { ios: "chevron.down", android: "keyboard_arrow_down" },
+  video: { ios: "play.rectangle", android: "movie" },
+  language: { ios: "globe", android: "language" },
+  report: { ios: "exclamationmark.bubble", android: "flag" },
+  info: { ios: "info.circle", android: "info" },
+  clock: { ios: "clock", android: "schedule" },
+  grip: { ios: "line.3.horizontal", android: "drag_indicator" },
 } satisfies Record<string, IconName>;
 
 export function Icon({ name, size = 22, color }: { name: IconName; size?: number; color: string }) {
@@ -67,9 +79,10 @@ export function Icon({ name, size = 22, color }: { name: IconName; size?: number
 /** A light tap for a choice, the way system controls answer. */
 export const tap = () => void Haptics.selectionAsync();
 
-type TextKind = "title" | "headline" | "body" | "label" | "small";
+type TextKind = "title" | "section" | "headline" | "body" | "label" | "small";
 
 const textStyles = StyleSheet.create({
+  section: { fontSize: 20, lineHeight: 25, fontWeight: "700" },
   title: { fontSize: 28, lineHeight: 34, fontWeight: "700", letterSpacing: isIOS ? 0.3 : 0 },
   headline: { fontSize: 17, lineHeight: 22, fontWeight: "600" },
   body: { fontSize: 17, lineHeight: 22 },
@@ -104,6 +117,9 @@ export function Txt({
   );
 }
 
+/** What the tile of a running transfer covers where the app draws it itself. */
+const TILE_SPACE = 72;
+
 /** The space between the keyboard and the field that has the focus. */
 const KEYBOARD_GAP = 24;
 
@@ -121,6 +137,7 @@ export function Page({
   onRefresh?: () => void;
 }) {
   const colors = useColors();
+  const covered = useStore(job) !== null && !hasAccessory;
   return (
     <KeyboardAwareScrollView
       bottomOffset={KEYBOARD_GAP}
@@ -137,13 +154,86 @@ export function Page({
         )
       }
       style={{ backgroundColor: colors.page }}
-      contentContainerStyle={styles.page}
+      contentContainerStyle={[styles.page, covered && { paddingBottom: 32 + TILE_SPACE }]}
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="interactive"
     >
       {children}
     </KeyboardAwareScrollView>
+  );
+}
+
+/** The content of a sheet: its title, a button to leave it and tinted ground below its cards. */
+export function Sheet({
+  title,
+  done,
+  children,
+}: {
+  title: string;
+  /** The label of the button on top, for a sheet that has no other way on. */
+  done?: string;
+  children: ReactNode;
+}) {
+  return (
+    <Raised value={true}>
+      <SheetBody title={title} done={done}>
+        {children}
+      </SheetBody>
+    </Raised>
+  );
+}
+
+function SheetBody({ title, done, children }: Parameters<typeof Sheet>[0]) {
+  const colors = useColors();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  return (
+    <KeyboardAwareScrollView
+      bottomOffset={KEYBOARD_GAP}
+      showsVerticalScrollIndicator={false}
+      style={{ backgroundColor: colors.page }}
+      contentContainerStyle={[styles.sheet, { paddingBottom: insets.bottom + 24 }]}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="interactive"
+    >
+      <View style={styles.sheetHead}>
+        <Txt kind="title" heading lines={2} style={styles.grow}>
+          {title}
+        </Txt>
+        {done !== undefined && <Pill title={done} onPress={() => router.back()} />}
+      </View>
+      {children}
+    </KeyboardAwareScrollView>
+  );
+}
+
+/** A short button in a header. */
+export function Pill({
+  title,
+  onPress,
+  disabled = false,
+}: {
+  title: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      style={({ pressed }) => [
+        styles.pill,
+        { backgroundColor: colors.accent },
+        pressed && styles.pressed,
+        disabled && styles.disabled,
+      ]}
+    >
+      <Text style={[textStyles.headline, { color: colors.onAccent }]}>{title}</Text>
+    </Pressable>
   );
 }
 
@@ -173,18 +263,104 @@ export function Row({
   value,
   after,
   width,
+  icon,
+  onPress,
 }: {
+  icon?: IconName;
+  onPress?: () => void;
   label: string;
   value?: string;
   after?: ReactNode;
   width?: number;
 }) {
-  return (
-    <View style={[styles.row, { width }]}>
+  const colors = useColors();
+  const content = (
+    <>
+      {icon && <Icon name={icon} size={20} color={colors.muted} />}
       <Txt style={styles.grow}>{label}</Txt>
-      {value !== undefined && <Txt color="muted">{value}</Txt>}
-      {after}
+      {value !== undefined && (
+        <Txt color="muted" lines={1} style={styles.value}>
+          {value}
+        </Txt>
+      )}
+      {after ?? (onPress && <Icon name={icons.next} size={14} color={colors.muted} />)}
+    </>
+  );
+  if (!onPress) return <View style={[styles.row, { width }]}>{content}</View>;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      android_ripple={{ color: colors.fill }}
+      style={({ pressed }) => [styles.row, pressed && isIOS && { backgroundColor: colors.fill }]}
+    >
+      {content}
+    </Pressable>
+  );
+}
+
+/** A row with a switch. */
+export function SwitchRow({
+  label,
+  detail,
+  icon,
+  value,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  detail?: string;
+  icon?: IconName;
+  value: boolean;
+  disabled?: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  const colors = useColors();
+  return (
+    <View style={styles.row}>
+      {icon && <Icon name={icon} size={20} color={colors.muted} />}
+      <View style={styles.grow}>
+        <Txt>{label}</Txt>
+        {detail && (
+          <Txt kind="small" color="muted">
+            {detail}
+          </Txt>
+        )}
+      </View>
+      <Switch
+        accessibilityLabel={label}
+        value={value}
+        disabled={disabled}
+        onValueChange={onChange}
+        trackColor={{ true: colors.accent, ...(isIOS ? {} : { false: colors.fill }) }}
+        thumbColor={isIOS || !value ? undefined : colors.onAccent}
+      />
     </View>
+  );
+}
+
+/** A button of text only, for what matters less than the rest of the page. */
+export function TextButton({
+  title,
+  icon,
+  color = "accentText",
+  onPress,
+}: {
+  title: string;
+  icon?: IconName;
+  color?: "accentText" | "danger" | "muted";
+  onPress: () => void;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.textButton, pressed && styles.pressed]}
+    >
+      {icon && <Icon name={icon} size={18} color={colors[color]} />}
+      <Text style={[textStyles.headline, { color: colors[color] }]}>{title}</Text>
+    </Pressable>
   );
 }
 
@@ -300,9 +476,21 @@ export function Button({
   );
 }
 
-export function Hint({ children, danger }: { children: ReactNode; danger?: boolean }) {
+export function Hint({
+  children,
+  danger,
+  center,
+}: {
+  children: ReactNode;
+  danger?: boolean;
+  center?: boolean;
+}) {
   return (
-    <Txt kind="small" color={danger ? "danger" : "muted"} style={styles.hint}>
+    <Txt
+      kind="small"
+      color={danger ? "danger" : "muted"}
+      style={[styles.hint, center && { textAlign: "center" }]}
+    >
       {children}
     </Txt>
   );
@@ -376,7 +564,10 @@ export function PasswordField(props: TextInputProps) {
 
 export const styles = StyleSheet.create({
   page: { paddingHorizontal: GUTTER, paddingTop: 8, paddingBottom: 32, gap: 16 },
-  card: { borderRadius: 24, borderCurve: "continuous", overflow: "hidden" },
+  sheet: { paddingHorizontal: GUTTER, paddingTop: 24, gap: 16 },
+  sheetHead: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44 },
+  pill: { minHeight: 40, borderRadius: 20, paddingHorizontal: 18, justifyContent: "center" },
+  card: { borderRadius: 26, borderCurve: "continuous", overflow: "hidden" },
   padded: { padding: 16, gap: 14 },
   line: { height: StyleSheet.hairlineWidth, marginLeft: 16 },
   row: {
@@ -404,6 +595,14 @@ export const styles = StyleSheet.create({
     borderCurve: "continuous",
     alignItems: "center",
     justifyContent: "center",
+  },
+  value: { flexShrink: 1 },
+  textButton: {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
   },
   grow: { flex: 1 },
   iconButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },

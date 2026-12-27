@@ -2,7 +2,8 @@
   "tab": {
     "send": "Lähetä",
     "receive": "Vastaanota",
-    "links": "Omat linkit"
+    "links": "Omat linkit",
+    "settings": "Asetukset"
   },
   "time": {
     "seconds_one": "{{count}} s",
@@ -27,15 +28,15 @@
     "note": "Muistiinpano",
     "password": "Salasana",
     "showPassword": "Näytä salasana",
-    "hidePassword": "Piilota salasana"
+    "hidePassword": "Piilota salasana",
+    "done": "Valmis",
+    "next": "Seuraava"
   },
   "send": {
     "files": "Tiedostot",
-    "note": "Muistiinpano",
     "filesHint": "Tältä laitteelta",
     "photos": "Kuvat",
     "photosHint": "Kuvakirjastosta",
-    "more": "Lisää muita",
     "remove": "Poista {{name}}",
     "expires": "Vanhenee",
     "after": "{{time}} kuluttua",
@@ -45,16 +46,22 @@
     "sendFiles_one": "Lähetä tiedosto",
     "sendFiles_other": "Lähetä {{count}} tiedostoa",
     "sendNote": "Lähetä muistiinpano",
-    "notePlaceholder": "Teksti, jonka vain vastaanottaja voi lukea",
     "privacy": "Kaikki salataan tällä laitteella. Avain on vain linkissä.",
-    "zip": "{{size}}, vastaanottaja saa yhden ZIP-tiedoston.",
-    "single": "{{size}}, salataan ennen kuin se lähtee tältä laitteelta.",
     "passwordHint": "Vähintään {{count}} merkkiä. Kerro se vastaanottajalle erikseen.",
     "signIn": "Tämä palvelin vaatii kirjautumisen, jota tämä sovelluksen versio ei vielä tue.",
     "offFiles": "Tämä palvelin ei ota vastaan tiedostoja.",
     "offNote": "Tämä palvelin ei ota vastaan muistiinpanoja.",
     "chooseServer": "Valitse palvelin",
-    "offline": "{{host}} ei vastaa"
+    "offline": "{{host}} ei vastaa",
+    "picked": "Valittu: {{what}}",
+    "filesUpTo": "Kuvia, videoita ja muuta, enintään {{size}}",
+    "noteText": "Tekstiä, salasanoja, koodia",
+    "draft": "Jatka luonnosta",
+    "recent": "Viimeisin",
+    "moreFiles": "Lisää tiedostoja",
+    "arrivesAsZip": "{{size}}, saapuu ZIP-tiedostona",
+    "asZip": "{{size}}, ZIP-tiedostona",
+    "encrypted": "Salataan ennen kuin se lähtee tältä laitteelta."
   },
   "transfer": {
     "sending": "Lähetetään",
@@ -67,7 +74,13 @@
     "left": "{{time}} jäljellä",
     "keepOpen": "Pidä sovellus auki, kunnes lähetys on valmis.",
     "background": "Lataus jatkuu taustalla.",
-    "failed": "Se ei onnistunut"
+    "failed": "Se ei onnistunut",
+    "busyTitle": "Siirto on vielä kesken",
+    "busyText": "Se keskeytyy, jos jatkat.",
+    "busyStop": "Keskeytä ja jatka",
+    "stopTitle": "Keskeytetäänkö siirto?",
+    "goOn": "Anna jatkua",
+    "stop": "Keskeytä"
   },
   "link": {
     "ready": "Linkki on valmis",
@@ -100,7 +113,6 @@
     "in": "{{time}} kuluttua",
     "used": "{{used}} / {{max}}",
     "download": "Lataa",
-    "asZip": "Saapuu yhtenä ZIP-tiedostona.",
     "protected": "Suojattu tiedosto",
     "protectedNote": "Suojattu muistiinpano",
     "unlock": "Avaa lukitus",
@@ -109,21 +121,18 @@
     "done": "Salaus purettu",
     "preview": "Avaa tiedosto",
     "cannotOpen": "Mikään tämän laitteen sovellus ei avaa tällaista tiedostoa.",
-    "noClipboard": "Leikepöydällä ei ole SkySend-linkkiä.",
-    "byLink": "Linkki",
-    "byCode": "Koodi",
     "savePhotos": "Tallenna Kuviin",
     "saveFolder": "Valitse tallennuspaikka",
     "share": "Jaa",
-    "notSaved": "Ei vielä tallennettu. Kunnes valitset paikan, tiedosto odottaa Vastaanota-välilehdellä enintään 24 tuntia.",
     "saved": "Tallennettu.",
     "savedIn": "Tallennettu kansioon ”{{place}}”.",
     "savedPhotos": "Tallennettu Kuviin.",
-    "waiting": "Ei vielä tallennettu",
-    "deletedIn": "poistetaan {{time}} kuluttua",
-    "discard": "Poista tallentamatta",
     "noPhotos": "SkySend ei saa lisätä Kuviin. Voit sallia sen laitteesi asetuksissa.",
-    "saveFailed": "Tiedostoa ei voitu tallentaa sinne. Valitse toinen paikka."
+    "saveFailed": "Tiedostoa ei voitu tallentaa sinne. Valitse toinen paikka.",
+    "pasteText": "Leikepöydältä",
+    "enterCode": "Syötä koodi",
+    "enterCodeText": "Toiselta laitteelta",
+    "unpacked": "Useat tiedostot puretaan tällä laitteella."
   },
   "links": {
     "active": "Voimassa",
@@ -185,9 +194,6 @@
       "sshkey": "SSH-avain"
     },
     "about": {
-      "text": "Tavallinen tai Markdown",
-      "password": "Salasanat, käyttäjänimet ja muuta",
-      "code": "Yli 40 kielellä",
       "sshkey": "Luo avainpari tai liitä sellainen"
     },
     "startHint": "Valitse, mistä aloitat. Voit lisätä lohkoja myöhemmin.",
@@ -199,24 +205,16 @@
     "removeBlock": "Poista lohko",
     "size": "{{size}} / {{max}}",
     "tooLarge": "{{size}} on liikaa, tämä palvelin ottaa vastaan enintään {{max}} muistiinpanoja.",
-    "plain": "Tavallinen",
     "markdown": "Markdown",
     "preview": "Esikatselu",
     "previewEmpty": "Ei vielä näytettävää",
     "passwordNumber": "Salasana {{number}}",
     "fieldNumber": "Kenttä {{number}}",
     "fields": "Tiedot",
-    "entryLabel": "Nimike {{number}} (valinnainen)",
     "entryMenu": "Valinnat: {{name}}",
-    "value": "Arvo",
-    "makePlain": "Näytä avoimena",
-    "makeSecret": "Piilota salaisuutena",
-    "removeEntry": "Poista",
-    "addEntry": "Lisää toinen tieto",
-    "generator": "Salasanageneraattori",
+    "value": "Sisältö",
+    "addEntry": "Lisää kenttä",
     "length": "{{count}} merkkiä",
-    "entropy": "noin {{bits}} bittiä",
-    "generate": "Luo salasana",
     "fileName": "Tiedostonimi (valinnainen)",
     "language": "Kieli",
     "languageAuto": "Tunnista",
@@ -234,7 +232,32 @@
     "comment": "Kommentti (valinnainen)",
     "copy": "Kopioi {{what}}",
     "hidden": "{{name}}, piilotettu",
-    "unsupported": "Tämä sovelluksen versio ei voi näyttää tätä lohkoa."
+    "unsupported": "Tämä sovelluksen versio ei voi näyttää tätä lohkoa.",
+    "title": "Otsikko",
+    "write": "Ala kirjoittaa tai lisää jotain alhaalta",
+    "show": "Näytä",
+    "hide": "Piilota",
+    "field": "Kenttä",
+    "fieldLabel": "Nimi",
+    "valuePlaceholder": "Vielä tyhjä",
+    "suggest": "Ehdota vahvaa salasanaa",
+    "sendHidden": "Lähetä piilotettuna",
+    "sendHiddenText": "Näkyy vasta napautuksen jälkeen",
+    "removeField": "Poista kenttä",
+    "lengthLabel": "Pituus",
+    "uppercase": "Isot kirjaimet",
+    "numbers": "Numerot",
+    "symbols": "Erikoismerkit",
+    "again": "Uusi",
+    "usePassword": "Käytä salasanaa",
+    "strength": {
+      "weak": "Heikko",
+      "fair": "Kohtalainen",
+      "strong": "Vahva",
+      "veryStrong": "Erittäin vahva"
+    },
+    "dragHint": "Siirrä lohkoa pitämällä sitä painettuna.",
+    "dropHint": "Päästä irti, niin lohko jää tähän."
   },
   "pair": {
     "send": "Lähetä toiselle laitteelle",
@@ -332,5 +355,36 @@
     "title": "Olet offline-tilassa",
     "text": "Kaikki jatkuu itsestään, kun yhteys palaa. Linkkisi ja vastaanotetut tiedostot säilyvät täällä.",
     "server": "Palvelin voi olla hetken poissa. Sovellus yrittää uudelleen, kun palaat siihen."
+  },
+  "downloads": {
+    "title": "Ladatut",
+    "empty": "Ei vielä ladattuja tiedostoja",
+    "emptyText": "Lataamasi tiedostot näkyvät tässä.",
+    "hint": "Tiedostot ovat vain tällä laitteella. Järjestelmä voi poistaa ne, jos tila loppuu, joten tallenna se, minkä haluat säilyttää.",
+    "kept": "Löydät sen kohdasta Vastaanota. Tallenna se omaan paikkaan, jos haluat säilyttää sen pysyvästi.",
+    "select": "Valitse",
+    "selectAll": "Valitse kaikki",
+    "selected": "Valittu: {{number}}",
+    "showAll": "Näytä kaikki",
+    "toFiles": "Tiedostoihin",
+    "toPhotos": "Kuviin",
+    "deleteTitle": "Poistetaanko {{what}}?",
+    "deleteText": "Tämä poistaa vain tältä laitteelta."
+  },
+  "report": {
+    "title": "Ilmoita väärinkäytöstä",
+    "website": "Ilmoitukset julkisista palvelimista tehdään SkySendin verkkosivulla. Jätä pois linkin osa #-merkin jälkeen, se on avain.",
+    "operator": "{{host}} ei ole julkisten palvelinten luettelossa. Vain sen ylläpitäjä voi poistaa sieltä jotain, joten ota yhteyttä ylläpitäjään."
+  },
+  "settings": {
+    "languageName": "Suomi",
+    "newLinks": "Uusille linkeille",
+    "newLinksHint": "Koskee palvelimia, jotka tarjoavat sen. Voit silti muuttaa sitä joka linkille.",
+    "withPassword": "Aina salasanalla",
+    "byServer": "Palvelimen ehdotus",
+    "app": "Sovellus",
+    "privacy": "Tietosuoja",
+    "about": "Tietoja SkySendistä",
+    "aboutText": "Tiedostoja ja muistiinpanoja päästä päähän salattuna. Avointa lähdekoodia, ilman tiliä ja ilman seurantaa."
   }
 }

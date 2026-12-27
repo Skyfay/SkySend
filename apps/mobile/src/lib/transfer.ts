@@ -40,7 +40,7 @@ import { apiFor } from "./api";
 import { abortable, CancelledError, joinParts, zipName } from "./bytes";
 import { streamFile, writeStream, type PickedFile } from "./files";
 import { addLink, type SavedLink } from "./links";
-import { keepReceived, newDownloadFolder, type ReceivedFile } from "./received";
+import { keepFile, keepUnzipped, newDownloadFolder, type Received } from "./received";
 
 /** A problem the app has a sentence for, `problem.<code>` in the translations. */
 export class AppError extends Error {
@@ -277,7 +277,8 @@ async function fetchToDisk(
 /**
  * Downloads an upload and decrypts it into the cache. The system fetches the ciphertext to disk,
  * which goes on while the app is in the background and needs no memory, then it is decrypted
- * from there. The file only gets its name once every check of the stream has passed.
+ * from there. A file only gets its name once every check of the stream has passed. Several files
+ * come as a zip, which is unpacked right away.
  */
 export async function receiveFile(
   link: ShareLink,
@@ -285,7 +286,7 @@ export async function receiveFile(
   opened: OpenedFile,
   events: { onProgress: (loaded: number, total: number) => void; onDecrypting: () => void },
   signal: AbortSignal,
-): Promise<ReceivedFile> {
+): Promise<Received> {
   const folder: Directory = newDownloadFolder();
   try {
     const sealed = new File(folder, "sealed");
@@ -305,8 +306,17 @@ export async function receiveFile(
     const partial = new File(folder, "partial");
     await writeStream(abortable(plain, signal), partial, () => {});
     sealed.delete();
-    const name = metadata.type === "single" ? sanitizeFilename(metadata.name) : zipName(new Date());
-    return await keepReceived(folder, partial, name);
+    if (metadata.type === "single") {
+      return await keepFile(folder, partial, sanitizeFilename(metadata.name));
+    }
+    const announced = { files: metadata.files.length, bytes: metadata.totalSize };
+    try {
+      return await keepUnzipped(folder, partial, announced, signal);
+    } catch (err) {
+      if (signal.aborted) throw err;
+      // Whatever the app cannot unpack is still worth having.
+      return await keepFile(folder, partial, zipName(new Date()));
+    }
   } catch (err) {
     folder.delete();
     throw err;

@@ -2,7 +2,8 @@
   "tab": {
     "send": "Send",
     "receive": "Receive",
-    "links": "My links"
+    "links": "My links",
+    "settings": "Settings"
   },
   "time": {
     "seconds_one": "{{count}} second",
@@ -27,15 +28,15 @@
     "note": "Note",
     "password": "Password",
     "showPassword": "Show password",
-    "hidePassword": "Hide password"
+    "hidePassword": "Hide password",
+    "done": "Done",
+    "next": "Next"
   },
   "send": {
     "files": "Files",
-    "note": "Note",
     "filesHint": "From this device",
     "photos": "Photos",
     "photosHint": "From the library",
-    "more": "Add more",
     "remove": "Remove {{name}}",
     "expires": "Expires",
     "after": "after {{time}}",
@@ -45,16 +46,22 @@
     "sendFiles_one": "Send file",
     "sendFiles_other": "Send {{count}} files",
     "sendNote": "Send note",
-    "notePlaceholder": "Text that only the recipient can read",
     "privacy": "Everything is encrypted on this device. The key is only in the link.",
-    "zip": "{{size}}, the recipient gets one ZIP file.",
-    "single": "{{size}}, encrypted before it leaves this device.",
     "passwordHint": "At least {{count}} characters. Tell the recipient separately.",
     "signIn": "This server asks for a sign-in, which this version of the app cannot do yet.",
     "offFiles": "This server takes no files.",
     "offNote": "This server takes no notes.",
     "chooseServer": "Choose a server",
-    "offline": "{{host}} does not answer"
+    "offline": "{{host}} does not answer",
+    "picked": "Selected: {{what}}",
+    "filesUpTo": "Photos, videos and more, up to {{size}}",
+    "noteText": "Text, passwords, code",
+    "draft": "Continue your draft",
+    "recent": "Recent",
+    "moreFiles": "More files",
+    "arrivesAsZip": "{{size}}, arrives as a ZIP",
+    "asZip": "{{size}}, as a ZIP",
+    "encrypted": "Encrypted before it leaves this device."
   },
   "transfer": {
     "sending": "Sending",
@@ -67,7 +74,13 @@
     "left": "{{time}} left",
     "keepOpen": "Keep the app open until the upload is done.",
     "background": "The download goes on in the background.",
-    "failed": "That did not work"
+    "failed": "That did not work",
+    "busyTitle": "A transfer is still running",
+    "busyText": "It stops if you go on.",
+    "busyStop": "Stop it and go on",
+    "stopTitle": "Stop the transfer?",
+    "goOn": "Keep going",
+    "stop": "Stop"
   },
   "link": {
     "ready": "Link is ready",
@@ -100,7 +113,6 @@
     "in": "in {{time}}",
     "used": "{{used}} of {{max}}",
     "download": "Download",
-    "asZip": "Arrives as one ZIP file.",
     "protected": "Protected file",
     "protectedNote": "Protected note",
     "unlock": "Unlock",
@@ -109,21 +121,18 @@
     "done": "Decrypted",
     "preview": "Open file",
     "cannotOpen": "No app on this device opens this kind of file.",
-    "noClipboard": "There is no SkySend link in the clipboard.",
-    "byLink": "Link",
-    "byCode": "Code",
     "savePhotos": "Save to Photos",
     "saveFolder": "Choose where to save",
     "share": "Share",
-    "notSaved": "Not saved yet. Until you choose a place, the file waits under Receive for up to 24 hours.",
     "saved": "Saved.",
     "savedIn": "Saved in “{{place}}”.",
     "savedPhotos": "Saved in Photos.",
-    "waiting": "Not saved yet",
-    "deletedIn": "deleted in {{time}}",
-    "discard": "Delete without saving",
     "noPhotos": "SkySend may not add to Photos. You can allow it in the settings of your device.",
-    "saveFailed": "The file could not be saved there. Choose another place."
+    "saveFailed": "The file could not be saved there. Choose another place.",
+    "pasteText": "From the clipboard",
+    "enterCode": "Enter code",
+    "enterCodeText": "From another device",
+    "unpacked": "Several files are unpacked on this device."
   },
   "links": {
     "active": "Active",
@@ -185,9 +194,6 @@
       "sshkey": "SSH key"
     },
     "about": {
-      "text": "Plain or with Markdown",
-      "password": "Passwords, user names and more",
-      "code": "In one of over 40 languages",
       "sshkey": "Create a pair or paste one"
     },
     "startHint": "Pick what to start with. More blocks can follow.",
@@ -199,24 +205,16 @@
     "removeBlock": "Remove block",
     "size": "{{size}} of {{max}}",
     "tooLarge": "{{size}} is too much, this server takes notes of up to {{max}}.",
-    "plain": "Plain",
     "markdown": "Markdown",
     "preview": "Preview",
     "previewEmpty": "Nothing to show yet",
     "passwordNumber": "Password {{number}}",
     "fieldNumber": "Field {{number}}",
     "fields": "Details",
-    "entryLabel": "Label {{number}} (optional)",
     "entryMenu": "Options of {{name}}",
-    "value": "Value",
-    "makePlain": "Show in clear",
-    "makeSecret": "Hide as a secret",
-    "removeEntry": "Remove",
-    "addEntry": "Add another entry",
-    "generator": "Password generator",
+    "value": "Content",
+    "addEntry": "Add field",
     "length": "{{count}} characters",
-    "entropy": "about {{bits}} bits",
-    "generate": "Generate password",
     "fileName": "File name (optional)",
     "language": "Language",
     "languageAuto": "Detect",
@@ -234,7 +232,32 @@
     "comment": "Comment (optional)",
     "copy": "Copy {{what}}",
     "hidden": "{{name}}, hidden",
-    "unsupported": "This version of the app cannot show this block."
+    "unsupported": "This version of the app cannot show this block.",
+    "title": "Title",
+    "write": "Start writing or add something below",
+    "show": "Show",
+    "hide": "Hide",
+    "field": "Field",
+    "fieldLabel": "Label",
+    "valuePlaceholder": "Not filled in yet",
+    "suggest": "Suggest a strong password",
+    "sendHidden": "Send hidden",
+    "sendHiddenText": "Visible only after a tap",
+    "removeField": "Delete field",
+    "lengthLabel": "Length",
+    "uppercase": "Capital letters",
+    "numbers": "Numbers",
+    "symbols": "Symbols",
+    "again": "New one",
+    "usePassword": "Use password",
+    "strength": {
+      "weak": "Weak",
+      "fair": "Fair",
+      "strong": "Strong",
+      "veryStrong": "Very strong"
+    },
+    "dragHint": "Hold a block to move it.",
+    "dropHint": "Let go to put it here."
   },
   "pair": {
     "send": "Send to another device",
@@ -332,5 +355,36 @@
     "title": "You are offline",
     "text": "It goes on by itself as soon as there is a connection. Your links and the files you received stay here.",
     "server": "The server may be down for a moment. The app asks again when you come back to it."
+  },
+  "downloads": {
+    "title": "Downloads",
+    "empty": "No downloads yet",
+    "emptyText": "Files you download show up here.",
+    "hint": "The files are only on this device. The system may clear them when it runs out of space, so save what you want to keep.",
+    "kept": "You find it under Receive. Save it to a place of your own if you want to keep it for good.",
+    "select": "Select",
+    "selectAll": "Select all",
+    "selected": "Selected: {{number}}",
+    "showAll": "Show all",
+    "toFiles": "To Files",
+    "toPhotos": "To Photos",
+    "deleteTitle": "Delete {{what}}?",
+    "deleteText": "This only deletes from this device."
+  },
+  "report": {
+    "title": "Report abuse",
+    "website": "Reports about public servers go through the SkySend website. Leave out the part of the link after the #, it is the key.",
+    "operator": "{{host}} is not on the list of public servers. Only the people who run it can delete something there, so contact them."
+  },
+  "settings": {
+    "languageName": "English",
+    "newLinks": "For new links",
+    "newLinksHint": "Applies where the server offers it. You can still change it for every link.",
+    "withPassword": "Always with a password",
+    "byServer": "As the server suggests",
+    "app": "App",
+    "privacy": "Privacy",
+    "about": "About SkySend",
+    "aboutText": "Files and notes with end-to-end encryption. Open source, without an account and without tracking."
   }
 }

@@ -2,7 +2,8 @@
   "tab": {
     "send": "Wyślij",
     "receive": "Odbierz",
-    "links": "Moje linki"
+    "links": "Moje linki",
+    "settings": "Ustawienia"
   },
   "time": {
     "seconds_one": "{{count}} s",
@@ -39,15 +40,15 @@
     "note": "Notatka",
     "password": "Hasło",
     "showPassword": "Pokaż hasło",
-    "hidePassword": "Ukryj hasło"
+    "hidePassword": "Ukryj hasło",
+    "done": "Gotowe",
+    "next": "Dalej"
   },
   "send": {
     "files": "Pliki",
-    "note": "Notatka",
     "filesHint": "Z tego urządzenia",
     "photos": "Zdjęcia",
     "photosHint": "Z biblioteki",
-    "more": "Dodaj więcej",
     "remove": "Usuń {{name}}",
     "expires": "Wygasa",
     "after": "za {{time}}",
@@ -59,16 +60,22 @@
     "sendFiles_many": "Wyślij {{count}} plików",
     "sendFiles_other": "Wyślij {{count}} pliku",
     "sendNote": "Wyślij notatkę",
-    "notePlaceholder": "Tekst, który przeczyta tylko odbiorca",
     "privacy": "Wszystko jest szyfrowane na tym urządzeniu. Klucz jest tylko w linku.",
-    "zip": "{{size}}, odbiorca dostanie jeden plik ZIP.",
-    "single": "{{size}}, szyfrowane, zanim opuści to urządzenie.",
     "passwordHint": "Minimalna liczba znaków: {{count}}. Przekaż hasło odbiorcy osobno.",
     "signIn": "Ten serwer wymaga logowania, którego ta wersja aplikacji jeszcze nie obsługuje.",
     "offFiles": "Ten serwer nie przyjmuje plików.",
     "offNote": "Ten serwer nie przyjmuje notatek.",
     "chooseServer": "Wybierz serwer",
-    "offline": "{{host}} nie odpowiada"
+    "offline": "{{host}} nie odpowiada",
+    "picked": "Wybrano: {{what}}",
+    "filesUpTo": "Zdjęcia, filmy i inne, do {{size}}",
+    "noteText": "Tekst, hasła, kod",
+    "draft": "Wróć do szkicu",
+    "recent": "Ostatnie",
+    "moreFiles": "Więcej plików",
+    "arrivesAsZip": "{{size}}, dotrze jako ZIP",
+    "asZip": "{{size}}, jako ZIP",
+    "encrypted": "Szyfrowane, zanim opuści to urządzenie."
   },
   "transfer": {
     "sending": "Wysyłanie",
@@ -81,7 +88,13 @@
     "left": "zostało {{time}}",
     "keepOpen": "Nie zamykaj aplikacji, dopóki wysyłanie się nie skończy.",
     "background": "Pobieranie trwa dalej w tle.",
-    "failed": "Nie udało się"
+    "failed": "Nie udało się",
+    "busyTitle": "Przesyłanie jeszcze trwa",
+    "busyText": "Zostanie przerwane, jeśli przejdziesz dalej.",
+    "busyStop": "Przerwij i przejdź dalej",
+    "stopTitle": "Przerwać przesyłanie?",
+    "goOn": "Kontynuuj",
+    "stop": "Przerwij"
   },
   "link": {
     "ready": "Link jest gotowy",
@@ -118,7 +131,6 @@
     "in": "za {{time}}",
     "used": "{{used}} z {{max}}",
     "download": "Pobierz",
-    "asZip": "Przyjdzie jako jeden plik ZIP.",
     "protected": "Plik chroniony",
     "protectedNote": "Notatka chroniona",
     "unlock": "Odblokuj",
@@ -127,21 +139,18 @@
     "done": "Odszyfrowano",
     "preview": "Otwórz plik",
     "cannotOpen": "Żadna aplikacja na tym urządzeniu nie otwiera takich plików.",
-    "noClipboard": "W schowku nie ma linku SkySend.",
-    "byLink": "Link",
-    "byCode": "Kod",
     "savePhotos": "Zachowaj w Zdjęciach",
     "saveFolder": "Wybierz miejsce zapisu",
     "share": "Udostępnij",
-    "notSaved": "Jeszcze nie zapisano. Dopóki nie wybierzesz miejsca, plik czeka w sekcji Odbierz do 24 godzin.",
     "saved": "Zapisano.",
     "savedIn": "Zapisano w „{{place}}”.",
     "savedPhotos": "Zachowano w Zdjęciach.",
-    "waiting": "Jeszcze niezapisane",
-    "deletedIn": "usunięcie za {{time}}",
-    "discard": "Usuń bez zapisywania",
     "noPhotos": "SkySend nie może dodawać do Zdjęć. Możesz na to zezwolić w ustawieniach urządzenia.",
-    "saveFailed": "Nie udało się tam zapisać pliku. Wybierz inne miejsce."
+    "saveFailed": "Nie udało się tam zapisać pliku. Wybierz inne miejsce.",
+    "pasteText": "Ze schowka",
+    "enterCode": "Wpisz kod",
+    "enterCodeText": "Z innego urządzenia",
+    "unpacked": "Wiele plików zostanie rozpakowanych na tym urządzeniu."
   },
   "links": {
     "active": "Aktywne",
@@ -205,9 +214,6 @@
       "sshkey": "Klucz SSH"
     },
     "about": {
-      "text": "Zwykły lub z Markdown",
-      "password": "Hasła, nazwy użytkowników i inne",
-      "code": "W jednym z ponad 40 języków",
       "sshkey": "Utwórz parę lub ją wklej"
     },
     "startHint": "Wybierz, od czego zacząć. Potem możesz dodać kolejne bloki.",
@@ -219,24 +225,16 @@
     "removeBlock": "Usuń blok",
     "size": "{{size}} z {{max}}",
     "tooLarge": "{{size}} to za dużo, ten serwer przyjmuje notatki do {{max}}.",
-    "plain": "Zwykły",
     "markdown": "Markdown",
     "preview": "Podgląd",
     "previewEmpty": "Nie ma jeszcze czego pokazać",
     "passwordNumber": "Hasło {{number}}",
     "fieldNumber": "Pole {{number}}",
     "fields": "Dane",
-    "entryLabel": "Etykieta {{number}} (opcjonalnie)",
     "entryMenu": "Opcje: {{name}}",
-    "value": "Wartość",
-    "makePlain": "Pokaż jawnie",
-    "makeSecret": "Ukryj jako tajne",
-    "removeEntry": "Usuń",
-    "addEntry": "Dodaj kolejny wpis",
-    "generator": "Generator haseł",
+    "value": "Treść",
+    "addEntry": "Dodaj pole",
     "length": "Liczba znaków: {{count}}",
-    "entropy": "około {{bits}} bitów",
-    "generate": "Wygeneruj hasło",
     "fileName": "Nazwa pliku (opcjonalnie)",
     "language": "Język",
     "languageAuto": "Wykryj",
@@ -254,7 +252,32 @@
     "comment": "Komentarz (opcjonalnie)",
     "copy": "Kopiuj: {{what}}",
     "hidden": "{{name}}, ukryte",
-    "unsupported": "Ta wersja aplikacji nie może pokazać tego bloku."
+    "unsupported": "Ta wersja aplikacji nie może pokazać tego bloku.",
+    "title": "Tytuł",
+    "write": "Zacznij pisać lub dodaj coś poniżej",
+    "show": "Pokaż",
+    "hide": "Ukryj",
+    "field": "Pole",
+    "fieldLabel": "Nazwa",
+    "valuePlaceholder": "Jeszcze puste",
+    "suggest": "Zaproponuj silne hasło",
+    "sendHidden": "Wyślij ukryte",
+    "sendHiddenText": "Widoczne dopiero po dotknięciu",
+    "removeField": "Usuń pole",
+    "lengthLabel": "Długość",
+    "uppercase": "Wielkie litery",
+    "numbers": "Cyfry",
+    "symbols": "Symbole",
+    "again": "Nowe",
+    "usePassword": "Użyj hasła",
+    "strength": {
+      "weak": "Słabe",
+      "fair": "Średnie",
+      "strong": "Silne",
+      "veryStrong": "Bardzo silne"
+    },
+    "dragHint": "Przytrzymaj blok, aby go przenieść.",
+    "dropHint": "Puść, aby umieścić go tutaj."
   },
   "pair": {
     "send": "Wyślij na inne urządzenie",
@@ -352,5 +375,36 @@
     "title": "Jesteś offline",
     "text": "Wszystko ruszy dalej samo, gdy pojawi się połączenie. Twoje linki i odebrane pliki pozostają tutaj.",
     "server": "Serwer może być chwilowo niedostępny. Aplikacja zapyta ponownie, gdy do niej wrócisz."
+  },
+  "downloads": {
+    "title": "Pobrane",
+    "empty": "Nic jeszcze nie pobrano",
+    "emptyText": "Tutaj pojawią się pobrane pliki.",
+    "hint": "Pliki są tylko na tym urządzeniu. System może je usunąć, gdy zabraknie miejsca, więc zapisz to, co chcesz zachować.",
+    "kept": "Znajdziesz to w zakładce Odbierz. Zapisz we własnym miejscu, jeśli chcesz zachować to na stałe.",
+    "select": "Wybierz",
+    "selectAll": "Wybierz wszystko",
+    "selected": "Wybrano: {{number}}",
+    "showAll": "Pokaż wszystko",
+    "toFiles": "Do Plików",
+    "toPhotos": "Do Zdjęć",
+    "deleteTitle": "Usunąć {{what}}?",
+    "deleteText": "Usuwa tylko z tego urządzenia."
+  },
+  "report": {
+    "title": "Zgłoś nadużycie",
+    "website": "Zgłoszenia dotyczące publicznych serwerów przyjmuje strona SkySend. Pomiń część linku po znaku #, to jest klucz.",
+    "operator": "{{host}} nie jest na liście publicznych serwerów. Tylko jego operator może tam coś usunąć, więc skontaktuj się z nim."
+  },
+  "settings": {
+    "languageName": "Polski",
+    "newLinks": "Dla nowych linków",
+    "newLinksHint": "Działa tam, gdzie serwer to oferuje. Nadal możesz to zmienić przy każdym linku.",
+    "withPassword": "Zawsze z hasłem",
+    "byServer": "Jak proponuje serwer",
+    "app": "Aplikacja",
+    "privacy": "Prywatność",
+    "about": "O SkySend",
+    "aboutText": "Pliki i notatki z szyfrowaniem end-to-end. Otwarte oprogramowanie, bez konta i bez śledzenia."
   }
 }

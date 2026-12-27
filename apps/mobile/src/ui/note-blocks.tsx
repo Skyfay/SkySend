@@ -8,7 +8,7 @@ import { languageLabel } from "@web/code-languages";
 import { markdownBlocks } from "@/lib/notes";
 import { Card, Icon, IconButton, icons, Txt } from "./index";
 import { CodeText, Markdown } from "./markdown";
-import { iconOf } from "./note-editor";
+import { iconOf } from "./note-types";
 import { MONO, useColors } from "./theme";
 
 function CopyButton({ text, what }: { text: string; what: string }) {
