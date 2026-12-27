@@ -5,7 +5,8 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, Text, View } from "react-native";
 import { calculateEntropy, generatePassword } from "@web/password-generator";
 import { passwordLines, strengthOf } from "@/lib/password-parts";
-import { Button, Card, Icon, icons, Rows, Sheet, styles, SwitchRow, TextButton, Txt } from "@/ui";
+import { Button, Card, Icon, icons, INSET, Rows, styles, SwitchRow, TextButton, Txt } from "@/ui";
+import { Sheet } from "@/ui/page";
 import { MONO, useColors } from "@/ui/theme";
 import { useDraft } from "@/ui/use-draft";
 
@@ -46,7 +47,7 @@ export default function NotePassword() {
           />
         </View>
       </Card>
-      <Rows>
+      <Rows inset={INSET.plain}>
         <View key="length" style={local.length}>
           <View style={local.line}>
             <Txt>{t("note.lengthLabel")}</Txt>
@@ -86,7 +87,7 @@ function Length({ value, onChange }: { value: number; onChange: (length: number)
       minimumValue={8}
       maximumValue={64}
       minimumTrackTintColor={colors.accent}
-      maximumTrackTintColor={colors.fill}
+      maximumTrackTintColor={colors.control}
       thumbTintColor={colors.accent}
       onValueChange={(length) => {
         const whole = Math.round(length);

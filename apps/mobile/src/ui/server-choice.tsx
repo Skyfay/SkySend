@@ -18,9 +18,11 @@ import {
   Icon,
   IconButton,
   icons,
+  INSET,
   ItemRow,
   Rows,
   SectionTitle,
+  Sign,
   styles,
   SwitchRow,
   tap,
@@ -103,12 +105,11 @@ export function ServerChoice({ onChosen }: { onChosen: () => void }) {
       list.length > 0 && (
         <>
           <SectionTitle>{title}</SectionTitle>
-          <Rows>
+          <Rows inset={INSET.item}>
             {list.map((instance) => (
               <ItemRow
                 key={instance.url}
-                icon={icons.server}
-                flag={instance.flag}
+                sign={<Sign icon={icons.server} flag={instance.flag} />}
                 title={instance.name}
                 detail={[
                   instance.name === hostOf(instance.url) ? null : hostOf(instance.url),
@@ -122,7 +123,7 @@ export function ServerChoice({ onChosen }: { onChosen: () => void }) {
                   .filter(Boolean)
                   .join(", ")}
                 onPress={() => void use(serverFrom(instance.url))}
-                after={mark(serverFrom(instance.url) ?? "")}
+                after={mark(serverFrom(instance.url) ?? "") ?? null}
               />
             ))}
           </Rows>
@@ -135,6 +136,7 @@ export function ServerChoice({ onChosen }: { onChosen: () => void }) {
       <OfflineNotice />
       <Rows>
         <SwitchRow
+          icon={icons.check}
           label={t("server.always")}
           value={always}
           onChange={(on) => {
@@ -152,12 +154,11 @@ export function ServerChoice({ onChosen }: { onChosen: () => void }) {
       {servers.length > 0 && (
         <>
           <SectionTitle>{t("server.yours")}</SectionTitle>
-          <Rows>
+          <Rows inset={INSET.item}>
             {servers.map(({ url }) => (
               <ItemRow
                 key={url}
-                icon={icons.server}
-                flag={flagOf(url)}
+                sign={<Sign icon={icons.server} flag={flagOf(url)} />}
                 title={hostOf(url)}
                 detail={t(url === startWith ? "server.fixed" : "server.used")}
                 onPress={() => void use(url)}

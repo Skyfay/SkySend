@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { ReadBlock } from "@skysend/note-format";
+import type { DraftBlock } from "@web/note-editor";
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { gfmFromMarkdown } from "mdast-util-gfm";
 import { gfm } from "micromark-extension-gfm";
 import {
   addDraft,
+  isBlank,
   markdownBlocks,
   measureNote,
-  moveDraft,
+  reportPage,
   safeUrl,
   tablesThatFit,
 } from "@/lib/notes";
@@ -21,15 +23,9 @@ describe("drafts", () => {
     expect(drafts.map(({ type }) => type)).toEqual(["text", "password", "code"]);
   });
 
-  it("moves a block by one and stops at the ends", () => {
-    const [first, , last] = drafts;
-    expect(moveDraft(drafts, last!.id, -1).map(({ type }) => type)).toEqual([
-      "text",
-      "code",
-      "password",
-    ]);
-    expect(moveDraft(drafts, first!.id, -1)).toEqual(drafts);
-    expect(moveDraft(drafts, last!.id, 1)).toEqual(drafts);
+  it("knows a text nobody has started", () => {
+    expect(drafts.map(isBlank)).toEqual([true, false, false]);
+    expect(isBlank({ ...drafts[0]!, label: "Title" } as DraftBlock)).toBe(false);
   });
 
   it("counts empty blocks as nothing to send", () => {
@@ -54,6 +50,16 @@ describe("safeUrl", () => {
     expect(safeUrl("mailto:a@example.com")).toBe("mailto:a@example.com");
     for (const address of ["javascript:alert(1)", "file:///etc/passwd", "tel:117", "/a", ""]) {
       expect(safeUrl(address)).toBeNull();
+    }
+  });
+});
+
+describe("reportPage", () => {
+  it("opens only what the operator may ask for", () => {
+    expect(reportPage("https://example.com/report")).toBe("https://example.com/report");
+    expect(reportPage("mailto:abuse@example.com")).toBe("mailto:abuse@example.com");
+    for (const address of [null, undefined, "", "javascript:alert(1)", "app-settings:"]) {
+      expect(reportPage(address)).toBeNull();
     }
   });
 });

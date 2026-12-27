@@ -189,6 +189,9 @@ importers:
       expo-haptics:
         specifier: ~58.0.8
         version: 58.0.8(expo@58.1.5)
+      expo-image-manipulator:
+        specifier: ~58.0.16
+        version: 58.0.16(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
       expo-image-picker:
         specifier: ~58.0.10
         version: 58.0.10(expo@58.1.5)
@@ -228,6 +231,9 @@ importers:
       expo-system-ui:
         specifier: ~58.0.7
         version: 58.0.7(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))
+      expo-video-thumbnails:
+        specifier: ~58.0.3
+        version: 58.0.3(expo@58.1.5)
       expo-web-browser:
         specifier: ~58.1.0
         version: 58.1.0(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))
@@ -5740,6 +5746,13 @@ packages:
     peerDependencies:
       expo: '*'
 
+  expo-image-manipulator@58.0.16:
+    resolution: {integrity: sha512-KY4Y4GjyaPuvRrZWQ2qDDPC0+q4xOpz9rydrK8/jexU+zwCMHsQGalOPjFwZrC0QhvGxfvvG9H/Qwv6Yh9vlOg==}
+    peerDependencies:
+      expo: '*'
+      react: '*'
+      react-native: '*'
+
   expo-image-picker@58.0.10:
     resolution: {integrity: sha512-yqQC9UYMWSUxk6U0jaS1vE1w+b9Ru0FJmQ3KjUf9Q9oVg5xBxmg8+Ts+usazMAuPoskNIXJ++VZ+uK6br9yUGQ==}
     peerDependencies:
@@ -5903,6 +5916,12 @@ packages:
 
   expo-updates-interface@58.0.1:
     resolution: {integrity: sha512-OF+3BtMXtUsXWDfpHVNus9yHpx7WjMwjxDfeeN9LQBYSq/UtYmNNHBSfzChYTuqljWFSOAHRfsDykV9EB73Wlg==}
+    peerDependencies:
+      expo: '*'
+
+  expo-video-thumbnails@58.0.3:
+    resolution: {integrity: sha512-gYWxxEyrRyXQpiUOmiffnBmnfNrbpY0M4djNaLft1ue4k0r8OgC4bQgJhYv+Y+XNsyaoVIlNT3bd61pJqr9pDA==}
+    deprecated: expo-video-thumbnails is deprecated. Use generateThumbnailsAsync from expo-video instead.
     peerDependencies:
       expo: '*'
 
@@ -14597,6 +14616,13 @@ snapshots:
     dependencies:
       expo: 58.1.5(@babel/core@7.29.21)(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.19)(expo-router@58.1.2)(react-dom@19.3.1(react@19.3.0))(react-native-worklets@0.13.3(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
 
+  expo-image-manipulator@58.0.16(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0):
+    dependencies:
+      expo: 58.1.5(@babel/core@7.29.21)(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.19)(expo-router@58.1.2)(react-dom@19.3.1(react@19.3.0))(react-native-worklets@0.13.3(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
+      expo-image-loader: 58.0.3(expo@58.1.5)
+      react: 19.3.0
+      react-native: 0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0)
+
   expo-image-picker@58.0.10(expo@58.1.5):
     dependencies:
       expo: 58.1.5(@babel/core@7.29.21)(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.19)(expo-router@58.1.2)(react-dom@19.3.1(react@19.3.0))(react-native-worklets@0.13.3(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
@@ -14768,6 +14794,10 @@ snapshots:
       - supports-color
 
   expo-updates-interface@58.0.1(expo@58.1.5):
+    dependencies:
+      expo: 58.1.5(@babel/core@7.29.21)(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.19)(expo-router@58.1.2)(react-dom@19.3.1(react@19.3.0))(react-native-worklets@0.13.3(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
+
+  expo-video-thumbnails@58.0.3(expo@58.1.5):
     dependencies:
       expo: 58.1.5(@babel/core@7.29.21)(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.19)(expo-router@58.1.2)(react-dom@19.3.1(react@19.3.0))(react-native-worklets@0.13.3(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
 

@@ -24,7 +24,10 @@
     "showPassword": "显示密码",
     "hidePassword": "隐藏密码",
     "done": "完成",
-    "next": "下一步"
+    "next": "下一步",
+    "back": "返回",
+    "photos_other": "{{count}} 张照片",
+    "videos_other": "{{count}} 个视频"
   },
   "send": {
     "files": "文件",
@@ -49,11 +52,17 @@
     "filesUpTo": "照片、视频等，最大 {{size}}",
     "noteText": "文本、密码、代码",
     "draft": "继续写草稿",
-    "recent": "最近",
+    "recent": "最近发送",
     "moreFiles": "更多文件",
     "arrivesAsZip": "{{size}}，以 ZIP 送达",
     "asZip": "{{size}}，ZIP 格式",
-    "encrypted": "在离开这台设备之前已加密。"
+    "encrypted": "在离开这台设备之前已加密。",
+    "camera": "相机",
+    "cameraHint": "现在拍照",
+    "noCamera": "SkySend 无法使用相机。你可以在设备的设置中允许。",
+    "options": "设置链接",
+    "selection": "你的选择",
+    "what": "你想发送什么？"
   },
   "transfer": {
     "sending": "正在发送",
@@ -78,18 +87,14 @@
     "ready": "链接已就绪",
     "share": "分享链接",
     "copy": "复制",
-    "qr": "链接的二维码",
-    "summary": "{{what}}，{{size}}。",
-    "limitFiles_other": "{{time}}后或下载 {{count}} 次后过期。",
-    "limitNote_other": "{{time}}后或查看 {{count}} 次后过期。",
-    "limitTime": "{{time}}后过期。",
+    "qr": "二维码",
     "expired": "已过期。",
     "withPassword": "接收者还需要密码。",
-    "delete": "从服务器删除",
     "deleteTitle": "删除此链接？",
     "deleteText": "删除后任何人都无法再打开。",
     "forget": "从列表中移除",
-    "gone": "已不可用，次数已用完或已被删除。"
+    "gone": "已不可用，次数已用完或已被删除。",
+    "toDevice": "到设备"
   },
   "receive": {
     "label": "SkySend 链接",
@@ -122,10 +127,10 @@
     "pasteText": "来自剪贴板",
     "enterCode": "输入配对码",
     "enterCodeText": "来自另一台设备",
-    "unpacked": "多个文件会在这台设备上解压。"
+    "unpacked": "多个文件会在这台设备上解压。",
+    "title": "接收内容"
   },
   "links": {
-    "active": "有效",
     "expired": "已过期",
     "left": "{{time}}后过期",
     "empty": "还没有链接",
@@ -187,15 +192,14 @@
       "sshkey": "SSH 密钥"
     },
     "about": {
-      "sshkey": "创建密钥对或粘贴"
+      "text": "自由文本，可选 Markdown",
+      "password": "密码、用户名等",
+      "code": "支持 40 多种语言的高亮",
+      "sshkey": "生成密钥对或粘贴已有密钥"
     },
     "startHint": "选择从什么开始。之后可以添加更多内容块。",
-    "add": "添加内容块",
     "blockTitle": "标题（可选）",
     "blockMenu": "{{type}}内容块的选项",
-    "moveUp": "上移",
-    "moveDown": "下移",
-    "removeBlock": "移除内容块",
     "size": "{{size}} / {{max}}",
     "tooLarge": "{{size}} 太大，此服务器的笔记上限为 {{max}}。",
     "markdown": "Markdown",
@@ -203,7 +207,6 @@
     "previewEmpty": "暂无可显示的内容",
     "passwordNumber": "密码 {{number}}",
     "fieldNumber": "字段 {{number}}",
-    "fields": "信息",
     "entryMenu": "{{name}} 的选项",
     "value": "内容",
     "addEntry": "添加字段",
@@ -226,16 +229,12 @@
     "copy": "复制{{what}}",
     "hidden": "{{name}}，已隐藏",
     "unsupported": "此版本的应用无法显示此内容块。",
-    "title": "标题",
-    "write": "开始书写，或在下方添加内容",
     "show": "显示",
     "hide": "隐藏",
-    "field": "字段",
     "fieldLabel": "名称",
     "valuePlaceholder": "尚未填写",
     "suggest": "建议一个强密码",
     "sendHidden": "隐藏发送",
-    "sendHiddenText": "点按后才可见",
     "removeField": "删除字段",
     "lengthLabel": "长度",
     "uppercase": "大写字母",
@@ -249,8 +248,12 @@
       "strong": "强",
       "veryStrong": "非常强"
     },
-    "dragHint": "按住一个块即可移动它。",
-    "dropHint": "松开即可放在这里。"
+    "what": "你想分享什么？",
+    "more": "再添加内容",
+    "order": "排列",
+    "orderHint": "拖动手柄可移动内容块。向左滑动可删除。",
+    "fieldsHint": "隐藏的内容会显示为圆点，点按后才可见。",
+    "fields": "信息"
   },
   "pair": {
     "send": "发送到另一台设备",
@@ -356,7 +359,6 @@
     "hint": "文件只保存在这台设备上。空间不足时系统可能会清除它们，请保存你想保留的内容。",
     "kept": "你可以在“接收”中找到它。如果想长期保留，请保存到其他位置。",
     "select": "选择",
-    "selectAll": "全选",
     "selected": "已选择：{{number}}",
     "showAll": "查看全部",
     "toFiles": "到文件",
@@ -366,19 +368,25 @@
   },
   "report": {
     "title": "举报滥用",
-    "website": "有关公共服务器的举报通过 SkySend 网站提交。请不要包含链接中 # 之后的部分，那是密钥。",
-    "operator": "{{host}} 不在公共服务器列表中。只有其运营者才能删除那里的内容，请联系他们。"
+    "operator": "{{host}} 不在公共服务器列表中。只有其运营者才能删除那里的内容，请联系他们。",
+    "withKey": "将复制包含密钥的完整链接。没有密钥，就没有人能核实举报。收到链接的人可以打开内容。",
+    "wholeLink": "请在举报中粘贴完整链接，包括 # 之后的部分。那是密钥，没有它就没有人能核实举报。收到链接的人可以打开内容。",
+    "copyAndOpen": "复制链接并继续",
+    "copy": "复制链接"
   },
   "settings": {
     "languageName": "简体中文",
     "newLinks": "新链接",
-    "newLinksHint": "在服务器支持时生效。你仍可为每个链接更改。",
+    "newLinksHint": "你仍可为每个链接更改。如果服务器不再提供某个值，将恢复为它的建议。",
     "withPassword": "始终使用密码",
     "byServer": "按服务器建议",
-    "app": "应用",
     "privacy": "隐私",
-    "about": "关于 SkySend",
-    "aboutText": "端到端加密的文件和笔记。开源，无需账户，没有跟踪。"
+    "aboutText": "端到端加密的文件和笔记。开源，无需账户，没有跟踪。",
+    "forServer": "仅适用于 {{host}}。",
+    "forced": "此服务器要求设置密码。",
+    "notes": "笔记",
+    "github": "GitHub 上的 SkySend",
+    "fromServer": "服务器建议"
   },
   "signIn": {
     "title": "需要登录",
@@ -388,9 +396,21 @@
     "oldServer": "此服务器要求登录。服务器升级到较新版本的 SkySend 后，应用即可登录。",
     "expired": "您的登录已失效。请重新登录并再次发送，内容不会丢失。",
     "notAllowed": "此账户不能在此服务器上发送。",
-    "signedIn": "已登录",
     "out": "退出登录",
     "outTitle": "要退出登录吗？",
-    "outText": "您的链接会保留在此设备上并继续有效。要在 {{host}} 上发送，需要重新登录。"
+    "outText": "您的链接会保留在此设备上并继续有效。要在 {{host}} 上发送，需要重新登录。",
+    "signedInAt": "已登录 {{host}}"
+  },
+  "intro": {
+    "skip": "跳过",
+    "again": "简短介绍",
+    "sendTitle": "想发什么就发什么",
+    "sendText": "照片、视频、文件、笔记和密码。对方不需要应用，也不需要账户，有浏览器就够了。",
+    "keyTitle": "只有你持有密钥",
+    "keyText": "所有内容在发送前都会在这台设备上加密。密钥只在链接中，服务器永远看不到。",
+    "key": "密钥",
+    "keyNote": "连服务器也无法读取",
+    "endTitle": "之后就会消失",
+    "endText": "链接有效多久、能打开几次，都由你决定。之后服务器会删除所有内容。"
   }
 }

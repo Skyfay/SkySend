@@ -30,7 +30,12 @@
     "showPassword": "Visa lösenord",
     "hidePassword": "Dölj lösenord",
     "done": "Klar",
-    "next": "Nästa"
+    "next": "Nästa",
+    "back": "Tillbaka",
+    "photos_one": "{{count}} bild",
+    "photos_other": "{{count}} bilder",
+    "videos_one": "{{count}} video",
+    "videos_other": "{{count}} videor"
   },
   "send": {
     "files": "Filer",
@@ -56,11 +61,17 @@
     "filesUpTo": "Bilder, videor och mer, upp till {{size}}",
     "noteText": "Text, lösenord, kod",
     "draft": "Fortsätt på utkastet",
-    "recent": "Senaste",
+    "recent": "Nyligen skickat",
     "moreFiles": "Fler filer",
     "arrivesAsZip": "{{size}}, kommer fram som ZIP",
     "asZip": "{{size}}, som ZIP",
-    "encrypted": "Krypterat innan det lämnar den här enheten."
+    "encrypted": "Krypterat innan det lämnar den här enheten.",
+    "camera": "Kamera",
+    "cameraHint": "Ta en bild nu",
+    "noCamera": "SkySend får inte använda kameran. Du kan tillåta det i enhetens inställningar.",
+    "options": "Ställ in länken",
+    "selection": "Ditt urval",
+    "what": "Vad vill du skicka?"
   },
   "transfer": {
     "sending": "Skickar",
@@ -85,20 +96,14 @@
     "ready": "Länken är klar",
     "share": "Dela länk",
     "copy": "Kopiera",
-    "qr": "QR-kod för länken",
-    "summary": "{{what}}, {{size}}.",
-    "limitFiles_one": "Går ut om {{time}} eller efter {{count}} nedladdning.",
-    "limitFiles_other": "Går ut om {{time}} eller efter {{count}} nedladdningar.",
-    "limitNote_one": "Går ut om {{time}} eller efter {{count}} visning.",
-    "limitNote_other": "Går ut om {{time}} eller efter {{count}} visningar.",
-    "limitTime": "Går ut om {{time}}.",
+    "qr": "QR-kod",
     "expired": "Har gått ut.",
     "withPassword": "Mottagaren behöver också lösenordet.",
-    "delete": "Ta bort från servern",
     "deleteTitle": "Ta bort den här länken?",
     "deleteText": "Därefter kan ingen öppna den.",
     "forget": "Ta bort från listan",
-    "gone": "Inte längre tillgänglig, förbrukad eller borttagen."
+    "gone": "Inte längre tillgänglig, förbrukad eller borttagen.",
+    "toDevice": "Till en enhet"
   },
   "receive": {
     "label": "SkySend-länk",
@@ -131,10 +136,10 @@
     "pasteText": "Från urklipp",
     "enterCode": "Ange kod",
     "enterCodeText": "Från en annan enhet",
-    "unpacked": "Flera filer packas upp på den här enheten."
+    "unpacked": "Flera filer packas upp på den här enheten.",
+    "title": "Ta emot något"
   },
   "links": {
-    "active": "Aktiva",
     "expired": "Utgångna",
     "left": "går ut om {{time}}",
     "empty": "Inga länkar än",
@@ -197,15 +202,14 @@
       "sshkey": "SSH-nyckel"
     },
     "about": {
-      "sshkey": "Skapa ett par eller klistra in ett"
+      "text": "Fri text, med Markdown om du vill",
+      "password": "Lösenord, användarnamn med mera",
+      "code": "Färgmarkering för över 40 språk",
+      "sshkey": "Skapa ett nyckelpar eller klistra in ett"
     },
     "startHint": "Välj vad du vill börja med. Fler block kan läggas till sedan.",
-    "add": "Lägg till block",
     "blockTitle": "Titel (valfritt)",
     "blockMenu": "Alternativ för blocket {{type}}",
-    "moveUp": "Flytta upp",
-    "moveDown": "Flytta ner",
-    "removeBlock": "Ta bort block",
     "size": "{{size}} av {{max}}",
     "tooLarge": "{{size}} är för mycket, den här servern tar emot anteckningar på upp till {{max}}.",
     "markdown": "Markdown",
@@ -213,7 +217,6 @@
     "previewEmpty": "Inget att visa än",
     "passwordNumber": "Lösenord {{number}}",
     "fieldNumber": "Fält {{number}}",
-    "fields": "Uppgifter",
     "entryMenu": "Alternativ för {{name}}",
     "value": "Innehåll",
     "addEntry": "Lägg till fält",
@@ -236,16 +239,12 @@
     "copy": "Kopiera {{what}}",
     "hidden": "{{name}}, dold",
     "unsupported": "Den här versionen av appen kan inte visa det här blocket.",
-    "title": "Titel",
-    "write": "Börja skriva eller lägg till något nedan",
     "show": "Visa",
     "hide": "Dölj",
-    "field": "Fält",
     "fieldLabel": "Namn",
     "valuePlaceholder": "Inte ifyllt än",
     "suggest": "Föreslå ett starkt lösenord",
     "sendHidden": "Skicka dolt",
-    "sendHiddenText": "Syns först efter ett tryck",
     "removeField": "Radera fält",
     "lengthLabel": "Längd",
     "uppercase": "Versaler",
@@ -259,8 +258,12 @@
       "strong": "Starkt",
       "veryStrong": "Mycket starkt"
     },
-    "dragHint": "Håll på ett block för att flytta det.",
-    "dropHint": "Släpp för att lägga det här."
+    "what": "Vad vill du dela?",
+    "more": "Lägg till något mer",
+    "order": "Ordna",
+    "orderHint": "Dra ett block i handtaget för att flytta det. Svep åt vänster för att radera det.",
+    "fieldsHint": "Det som är dolt visas som prickar tills någon trycker på det.",
+    "fields": "Uppgifter"
   },
   "pair": {
     "send": "Skicka till en annan enhet",
@@ -366,7 +369,6 @@
     "hint": "Filerna finns bara på den här enheten. Systemet kan rensa dem när utrymmet tar slut, så spara det du vill behålla.",
     "kept": "Du hittar det under Ta emot. Spara det på en egen plats om du vill behålla det för gott.",
     "select": "Välj",
-    "selectAll": "Välj alla",
     "selected": "Valda: {{number}}",
     "showAll": "Visa alla",
     "toFiles": "Till Filer",
@@ -376,19 +378,25 @@
   },
   "report": {
     "title": "Anmäl missbruk",
-    "website": "Anmälningar om offentliga servrar går via SkySends webbplats. Utelämna delen av länken efter #, det är nyckeln.",
-    "operator": "{{host}} finns inte på listan över offentliga servrar. Bara de som driver den kan radera något där, så kontakta dem."
+    "operator": "{{host}} finns inte på listan över offentliga servrar. Bara de som driver den kan radera något där, så kontakta dem.",
+    "withKey": "Hela länken kopieras, med nyckeln. Utan den kan ingen kontrollera anmälan. Den som får länken kan öppna innehållet.",
+    "wholeLink": "Klistra in hela länken i anmälan, även delen efter #. Det är nyckeln, och utan den kan ingen kontrollera anmälan. Den som får länken kan öppna innehållet.",
+    "copyAndOpen": "Kopiera länken och fortsätt",
+    "copy": "Kopiera länk"
   },
   "settings": {
     "languageName": "Svenska",
-    "newLinks": "För nya länkar",
-    "newLinksHint": "Gäller där servern erbjuder det. Du kan fortfarande ändra det för varje länk.",
+    "newLinks": "Nya länkar",
+    "newLinksHint": "Du kan fortfarande ändra det för varje länk. När servern inte längre erbjuder ett värde gäller dess förslag igen.",
     "withPassword": "Alltid med lösenord",
     "byServer": "Som servern föreslår",
-    "app": "App",
     "privacy": "Integritet",
-    "about": "Om SkySend",
-    "aboutText": "Filer och anteckningar med end-to-end-kryptering. Öppen källkod, utan konto och utan spårning."
+    "aboutText": "Filer och anteckningar med end-to-end-kryptering. Öppen källkod, utan konto och utan spårning.",
+    "forServer": "Gäller bara för {{host}}.",
+    "forced": "Den här servern kräver ett lösenord.",
+    "notes": "Anteckningar",
+    "github": "SkySend på GitHub",
+    "fromServer": "Från servern"
   },
   "signIn": {
     "title": "Inloggning krävs",
@@ -398,9 +406,21 @@
     "oldServer": "Den här servern kräver inloggning. Appen klarar det när servern har en nyare version av SkySend.",
     "expired": "Du är inte längre inloggad. Logga in igen och skicka på nytt, inget går förlorat.",
     "notAllowed": "Det här kontot får inte skicka på den här servern.",
-    "signedIn": "Inloggad",
     "out": "Logga ut",
     "outTitle": "Logga ut?",
-    "outText": "Dina länkar finns kvar på den här enheten och fungerar fortfarande. För att skicka på {{host}} loggar du in igen."
+    "outText": "Dina länkar finns kvar på den här enheten och fungerar fortfarande. För att skicka på {{host}} loggar du in igen.",
+    "signedInAt": "Inloggad på {{host}}"
+  },
+  "intro": {
+    "skip": "Hoppa över",
+    "again": "Kort introduktion",
+    "sendTitle": "Skicka vad du vill",
+    "sendText": "Bilder, videor, filer, anteckningar och lösenord. Den andra personen behöver varken app eller konto, en webbläsare räcker.",
+    "keyTitle": "Bara du har nyckeln",
+    "keyText": "Allt krypteras på den här enheten innan det skickas. Nyckeln finns bara i länken, servern ser den aldrig.",
+    "key": "nyckel",
+    "keyNote": "Inte ens servern kan läsa det",
+    "endTitle": "Sedan är det borta",
+    "endText": "Du bestämmer hur länge en länk fungerar och hur ofta den får öppnas. Därefter raderar servern allt."
   }
 }

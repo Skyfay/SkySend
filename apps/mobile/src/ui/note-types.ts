@@ -4,11 +4,18 @@ import type { NoteBlock, NoteBlockType } from "@skysend/note-format";
 import { icons, type IconName } from "./index";
 
 export const TYPES = [
-  { type: "text", icon: icons.note },
+  { type: "text", icon: icons.text },
   { type: "password", icon: icons.key },
   { type: "code", icon: icons.code },
   { type: "sshkey", icon: icons.terminal },
 ] as const satisfies ReadonlyArray<{ type: NoteBlockType; icon: IconName }>;
+
+/** The sheet a block is edited in. Text needs none. */
+export const SHEETS = {
+  password: "/note-fields",
+  code: "/note-code",
+  sshkey: "/note-key",
+} as const;
 
 export const iconOf = (type: NoteBlockType) => TYPES.find((known) => known.type === type)!.icon;
 

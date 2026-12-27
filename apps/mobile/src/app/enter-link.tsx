@@ -1,7 +1,7 @@
-import { Stack } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Card, Field, Hint, icons, Page, styles } from "@/ui";
+import { Button, Card, Field, Hint, icons, styles } from "@/ui";
+import { Page } from "@/ui/page";
 import { useOpenLink } from "@/ui/use-open-link";
 
 /** The way in when the clipboard holds no link. */
@@ -14,8 +14,7 @@ export default function EnterLink() {
     if (typed) void open(link).then((done) => done && setLink(""));
   };
   return (
-    <Page>
-      <Stack.Screen options={{ title: t("receive.label") }} />
+    <Page title={t("receive.label")}>
       <Card style={styles.padded}>
         <Field
           autoFocus

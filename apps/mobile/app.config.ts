@@ -49,6 +49,26 @@ const SAVE_PHOTOS: Record<string, string> = {
   uk: "SkySend додає фото або відео, лише коли ви вибираєте «Зберегти у Фото».",
 };
 
+/** Why the app wants to use the camera, and it asks only for a photo to send. */
+const TAKE_PHOTO: Record<string, string> = {
+  en: "SkySend uses the camera only for the photo you take to send.",
+  de: "SkySend benutzt die Kamera nur für das Foto, das du zum Senden aufnimmst.",
+  es: "SkySend usa la cámara solo para la foto que haces para enviar.",
+  fr: "SkySend n'utilise l'appareil photo que pour la photo que vous prenez pour l'envoyer.",
+  fi: "SkySend käyttää kameraa vain kuvaan, jonka otat lähetettäväksi.",
+  sv: "SkySend använder kameran bara för bilden du tar för att skicka.",
+  nb: "SkySend bruker kameraet bare til bildet du tar for å sende.",
+  nl: "SkySend gebruikt de camera alleen voor de foto die je maakt om te versturen.",
+  it: "SkySend usa la fotocamera solo per la foto che scatti per inviarla.",
+  pl: "SkySend używa aparatu tylko do zdjęcia, które robisz, aby je wysłać.",
+  "pt-BR": "O SkySend usa a câmera só para a foto que você tira para enviar.",
+  "zh-Hans": "SkySend 仅在你拍摄要发送的照片时使用相机。",
+  "zh-Hant": "SkySend 只會在你拍攝要傳送的照片時使用相機。",
+  ja: "SkySendは、送信する写真を撮影するときにだけカメラを使用します。",
+  ru: "SkySend использует камеру только для фото, которое вы делаете для отправки.",
+  uk: "SkySend використовує камеру лише для фото, яке ви робите для надсилання.",
+};
+
 const config: ExpoConfig = {
   name: "SkySend",
   slug: "skysend",
@@ -60,7 +80,12 @@ const config: ExpoConfig = {
   locales: Object.fromEntries(
     Object.entries(SAVE_PHOTOS).map(([language, text]) => [
       language,
-      { ios: { NSPhotoLibraryAddUsageDescription: text } },
+      {
+        ios: {
+          NSPhotoLibraryAddUsageDescription: text,
+          NSCameraUsageDescription: TAKE_PHOTO[language]!,
+        },
+      },
     ]),
   ),
   ios: {
@@ -94,10 +119,11 @@ const config: ExpoConfig = {
     ["expo-secure-store", { faceIDPermission: false }],
     // Lists the languages in the settings of the system, where each app can have its own.
     ["expo-localization", { supportedLocales: { ios: LANGUAGES, android: LANGUAGES } }],
-    // The photo picker of the system needs no permission, and nothing takes pictures.
+    // The photo picker of the system needs no permission, the camera does. It takes no videos, so
+    // it needs no microphone.
     [
       "expo-image-picker",
-      { photosPermission: false, cameraPermission: false, microphonePermission: false },
+      { photosPermission: false, cameraPermission: TAKE_PHOTO.en!, microphonePermission: false },
     ],
     "react-native-quick-crypto",
     ...(devHttp

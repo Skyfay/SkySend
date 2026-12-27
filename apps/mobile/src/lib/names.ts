@@ -14,6 +14,15 @@ const IMAGE = /\.(jpe?g|png|heic|heif|gif|webp)$/i;
 /** Whether a file of this name shows as a picture. */
 export const isImage = (name: string): boolean => IMAGE.test(name);
 
+/** Whether a file of this name is a video. */
+export const isVideo = (name: string): boolean => /\.(mov|mp4|m4v)$/i.test(name);
+
+/** The ending of a name for its sign, like "PDF". Empty when there is none worth showing. */
+export function kindOf(name: string): string {
+  const ending = /[^.]\.([a-z0-9]{1,5})$/i.exec(name)?.[1];
+  return ending ? ending.toUpperCase() : "";
+}
+
 /** Whether the photo library takes a file of this name. */
 export const isMedia = (name: string): boolean => MEDIA.test(name);
 
@@ -31,4 +40,13 @@ export function folderName(uri: string): string | null {
   const name = path.replace(/\/+$/, "").split(/[/:]/).pop() ?? "";
   if (name === "com~apple~CloudDocs") return "iCloud Drive";
   return name === "" || name === "File Provider Storage" ? null : name;
+}
+
+/** The name of a photo that was just taken: "Photo 2026-12-27 14.05.09.jpg". */
+export function photoName(uri: string, at: Date): string {
+  const two = (value: number) => String(value).padStart(2, "0");
+  const day = [at.getFullYear(), two(at.getMonth() + 1), two(at.getDate())].join("-");
+  const time = [at.getHours(), at.getMinutes(), at.getSeconds()].map(two).join(".");
+  const ending = /\.(\w+)$/.exec(uri)?.[1]?.toLowerCase().replace("jpeg", "jpg") ?? "jpg";
+  return `Photo ${day} ${time}.${ending}`;
 }

@@ -20,6 +20,8 @@ const linkSchema = z.object({
   size: z.number(),
   limit: z.number(),
   hasPassword: z.boolean(),
+  /** A small version of the first picture, as a data address. It never leaves this list. */
+  preview: z.string().optional(),
   expiresAt: z.number(),
   /** How often it was opened, as the server last said. */
   used: z.number().optional(),

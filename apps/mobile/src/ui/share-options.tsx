@@ -3,9 +3,10 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useWindowDimensions, View } from "react-native";
 import { meetsPasswordMinimum, MIN_PASSWORD_LENGTH } from "@skysend/crypto";
+import type { ServerConfig } from "@skysend/transfer";
 import { formatSpanAfter } from "@/lib/format";
-import { startingOptions, type Offered } from "@/lib/defaults";
-import { settings } from "@/lib/settings";
+import { offeredBy, startingOptions, type Offered, type ShareKind } from "@/lib/defaults";
+import { defaultsOf, settings } from "@/lib/settings";
 import type { ShareOptions } from "@/lib/transfer";
 import {
   Hint,
@@ -31,7 +32,8 @@ export function ChoiceRow<T extends string | number>({
   icon?: IconName;
   label: string;
   value: T;
-  choices: ReadonlyArray<{ value: T; label: string }>;
+  /** `short` is what the row shows where the menu has more to say. */
+  choices: ReadonlyArray<{ value: T; label: string; short?: string }>;
   onChange: (value: T) => void;
 }) {
   const colors = useColors();
@@ -55,7 +57,7 @@ export function ChoiceRow<T extends string | number>({
         width={width}
         icon={icon}
         label={label}
-        value={chosen?.label ?? ""}
+        value={chosen?.short ?? chosen?.label ?? ""}
         after={<Icon name={icons.choose} size={15} color={colors.muted} />}
       />
     </MenuView>
@@ -70,41 +72,61 @@ export interface OptionValues {
 }
 
 /** The options of a share. They start with the wish of the person, or what the server suggests. */
-export function useOptions(offered: Offered, forcePassword: boolean) {
+export function useOptions(server: string, config: ServerConfig, kind: ShareKind) {
+  const offered = offeredBy(config, kind);
   const [values, setValues] = useState<OptionValues>(() => ({
-    ...startingOptions(settings.get().defaults, offered),
+    ...startingOptions(defaultsOf(settings.get(), server)[kind], offered),
     password: "",
   }));
-  const password = forcePassword || values.usePassword ? values.password : "";
-  const ready = forcePassword || values.usePassword ? meetsPasswordMinimum(password) : true;
+  const withPassword = offered.forcePassword || values.usePassword;
+  const password = withPassword ? values.password : "";
   const options: ShareOptions = { expireSec: values.expireSec, limit: values.limit, password };
   return {
+    offered,
     values,
     change: (change: Partial<OptionValues>) => setValues((old) => ({ ...old, ...change })),
     options,
-    ready,
+    ready: !withPassword || meetsPasswordMinimum(password),
+  };
+}
+
+/** How the limit of a link is called, and its sign. */
+export const LIMITS = {
+  file: { label: "send.downloads", icon: icons.receive },
+  note: { label: "send.views", icon: icons.eye },
+} as const;
+
+/** The choices of a server for one kind of link, in words. */
+export function useChoices() {
+  const { t } = useTranslation();
+  return {
+    expires: ({ expireOptions }: Offered) =>
+      expireOptions.map((value) => ({
+        value,
+        label: t("send.after", { time: formatSpanAfter(value) }),
+      })),
+    limits: ({ limitOptions }: Offered) =>
+      limitOptions.map((value) => ({
+        value,
+        label: value === 0 ? t("send.unlimited") : value.toLocaleString(),
+      })),
   };
 }
 
 export function ShareOptionRows({
+  kind,
   values,
-  expireOptions,
-  limitOptions,
-  limitLabel,
-  limitIcon,
-  forcePassword,
+  offered,
   onChange,
 }: {
+  kind: ShareKind;
   values: OptionValues;
-  expireOptions: readonly number[];
-  limitOptions: readonly number[];
-  limitLabel: string;
-  limitIcon: IconName;
-  forcePassword: boolean;
+  offered: Offered;
   onChange: (change: Partial<OptionValues>) => void;
 }) {
   const { t } = useTranslation();
-  const withPassword = forcePassword || values.usePassword;
+  const choices = useChoices();
+  const withPassword = offered.forcePassword || values.usePassword;
   return (
     <>
       <Rows>
@@ -113,21 +135,15 @@ export function ShareOptionRows({
           icon={icons.clock}
           label={t("send.expires")}
           value={values.expireSec}
-          choices={expireOptions.map((value) => ({
-            value,
-            label: t("send.after", { time: formatSpanAfter(value) }),
-          }))}
+          choices={choices.expires(offered)}
           onChange={(expireSec) => onChange({ expireSec })}
         />
         <ChoiceRow
           key="limit"
-          icon={limitIcon}
-          label={limitLabel}
+          icon={LIMITS[kind].icon}
+          label={t(LIMITS[kind].label)}
           value={values.limit}
-          choices={limitOptions.map((value) => ({
-            value,
-            label: value === 0 ? t("send.unlimited") : value.toLocaleString(),
-          }))}
+          choices={choices.limits(offered)}
           onChange={(limit) => onChange({ limit })}
         />
         <SwitchRow
@@ -135,7 +151,7 @@ export function ShareOptionRows({
           icon={icons.lock}
           label={t("common.password")}
           value={withPassword}
-          disabled={forcePassword}
+          disabled={offered.forcePassword}
           onChange={(usePassword) => onChange({ usePassword })}
         />
         {withPassword && (
@@ -147,7 +163,12 @@ export function ShareOptionRows({
           </View>
         )}
       </Rows>
-      {withPassword && <Hint>{t("send.passwordHint", { count: MIN_PASSWORD_LENGTH })}</Hint>}
+      {withPassword && (
+        <Hint>
+          {offered.forcePassword ? `${t("settings.forced")} ` : ""}
+          {t("send.passwordHint", { count: MIN_PASSWORD_LENGTH })}
+        </Hint>
+      )}
     </>
   );
 }

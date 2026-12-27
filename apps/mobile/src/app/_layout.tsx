@@ -12,13 +12,11 @@ import { watchNetwork } from "@/lib/network";
 import { loadReceived } from "@/lib/received";
 import { settings } from "@/lib/settings";
 import { useStore } from "@/lib/store";
-import { headerOptions } from "@/ui/headers";
 import { isIOS, useColors } from "@/ui/theme";
 
 export default function RootLayout() {
   const dark = useColorScheme() === "dark";
   const colors = useColors();
-  const inSheet = useColors(true);
   const chosen = useStore(settings).server !== null;
   const language = pickLanguage(useLocales());
   const base = dark ? DarkTheme : DefaultTheme;
@@ -47,14 +45,14 @@ export default function RootLayout() {
   const sheet = {
     presentation: "formSheet",
     headerShown: false,
-    sheetGrabberVisible: true,
+    // Every sheet has a button to close it, and pulling it down does the same.
+    sheetGrabberVisible: false,
     ...(isIOS ? {} : { sheetCornerRadius: 28 }),
     sheetAllowedDetents: [0.92],
-    contentStyle: { backgroundColor: inSheet.page },
+    contentStyle: { backgroundColor: colors.page },
   } satisfies Options;
   /** A sheet with little in it. It grows when someone pulls it up. */
   const small = { ...sheet, sheetAllowedDetents: [0.66, 0.92] } satisfies Options;
-  const page = { ...headerOptions(colors), headerShown: true } satisfies Options;
 
   return (
     <ThemeProvider
@@ -73,20 +71,28 @@ export default function RootLayout() {
       {/* Dragging in a note needs it, the stack of the system brings none. */}
       <GestureHandlerRootView>
         <KeyboardProvider>
-          <Stack screenOptions={{ headerShown: false }}>
+          <Stack
+            screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.page } }}
+          >
             <Stack.Protected guard={!chosen}>
               <Stack.Screen name="welcome" />
             </Stack.Protected>
             <Stack.Protected guard={chosen}>
               <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="intro" />
+              <Stack.Screen name="files" />
+              <Stack.Screen name="note" />
+              <Stack.Screen name="downloads" />
+              <Stack.Screen name="enter-link" />
+              <Stack.Screen name="enter-code" />
+              <Stack.Screen name="open" />
               <Stack.Screen name="transfer" options={sheet} />
               <Stack.Screen name="link/[id]" options={sheet} />
+              <Stack.Screen name="download/[id]" options={sheet} />
               <Stack.Screen name="server" options={sheet} />
-              <Stack.Screen name="files" options={page} />
-              <Stack.Screen name="note" options={page} />
-              <Stack.Screen name="downloads" options={page} />
+              <Stack.Screen name="link-defaults" options={sheet} />
               <Stack.Screen name="send-options" options={small} />
-              <Stack.Screen name="note-field" options={small} />
+              <Stack.Screen name="note-fields" options={sheet} />
               <Stack.Screen name="note-password" options={sheet} />
               <Stack.Screen name="note-code" options={sheet} />
               <Stack.Screen name="note-key" options={sheet} />

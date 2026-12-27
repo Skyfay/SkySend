@@ -5,9 +5,10 @@ import { StyleSheet, View } from "react-native";
 import { formatBytes, formatSpan } from "@/lib/format";
 import { cancelJob, closeJob, job, type Job } from "@/lib/job";
 import { useStore } from "@/lib/store";
-import { Button, Hint, Sheet, Txt } from "@/ui";
-import { LinkDetails } from "@/ui/link-details";
-import { ReceivedFiles } from "@/ui/received";
+import { Button, Hint, Txt } from "@/ui";
+import { LinkSheet } from "@/ui/link-sheet";
+import { Sheet } from "@/ui/page";
+import { DownloadSheet } from "@/ui/received";
 import { useColors } from "@/ui/theme";
 
 /**
@@ -29,28 +30,15 @@ export default function Transfer() {
   useEffect(() => closeJob, []);
 
   if (!current) return null;
-  const title =
-    current.phase === "done"
-      ? t(current.kind === "send" ? "link.ready" : "receive.done")
-      : t(current.kind === "send" ? "transfer.sending" : "transfer.receiving");
-
+  if (current.phase === "done" && current.link) return <LinkSheet link={current.link} fresh />;
+  if (current.phase === "done" && current.received) {
+    return <DownloadSheet item={current.received} onDeleted={close} />;
+  }
   return (
-    <Sheet title={title}>
-      {current.phase !== "done" ? (
-        <Progress current={current} />
-      ) : current.link ? (
-        <LinkDetails link={current.link} />
-      ) : (
-        current.received && <ReceivedFiles item={current.received} onDeleted={close} />
-      )}
-      {current.phase === "done" ? (
-        <Button kind="plain" title={t("common.close")} onPress={close} />
-      ) : (
-        <>
-          <Button kind="plain" title={t("common.cancel")} onPress={cancelJob} />
-          <Hint>{t(current.kind === "send" ? "transfer.keepOpen" : "transfer.background")}</Hint>
-        </>
-      )}
+    <Sheet title={t(current.kind === "send" ? "transfer.sending" : "transfer.receiving")}>
+      <Progress current={current} />
+      <Button kind="plain" title={t("common.cancel")} onPress={cancelJob} />
+      <Hint>{t(current.kind === "send" ? "transfer.keepOpen" : "transfer.background")}</Hint>
     </Sheet>
   );
 }
@@ -84,7 +72,7 @@ function Progress({ current }: { current: Job }) {
       <View
         accessibilityRole="progressbar"
         accessibilityValue={{ min: 0, max: 100, now: Math.floor(part * 100) }}
-        style={[styles.track, { backgroundColor: colors.fill }]}
+        style={[styles.track, { backgroundColor: colors.control }]}
       >
         <View style={[styles.bar, { backgroundColor: colors.accent, width: `${part * 100}%` }]} />
       </View>

@@ -43,6 +43,7 @@ import { abortable, CancelledError, joinParts, zipName } from "./bytes";
 import { refreshConfig } from "./config";
 import { streamFile, writeStream, type PickedFile } from "./files";
 import { addLink, type SavedLink } from "./links";
+import { smallPicture } from "./preview";
 import { keepFile, keepUnzipped, newDownloadFolder, type Received } from "./received";
 import { dropSession, tokenFor } from "./session";
 
@@ -163,6 +164,7 @@ export async function sendFiles(
     limit: options.limit,
     hasPassword: options.password !== "",
     expiresAt: Date.now() + options.expireSec * 1000,
+    preview: await smallPicture(files),
   };
   await addLink(link);
   return link;

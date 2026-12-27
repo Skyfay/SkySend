@@ -30,7 +30,12 @@
     "showPassword": "Show password",
     "hidePassword": "Hide password",
     "done": "Done",
-    "next": "Next"
+    "next": "Next",
+    "back": "Back",
+    "photos_one": "{{count}} photo",
+    "photos_other": "{{count}} photos",
+    "videos_one": "{{count}} video",
+    "videos_other": "{{count}} videos"
   },
   "send": {
     "files": "Files",
@@ -56,11 +61,17 @@
     "filesUpTo": "Photos, videos and more, up to {{size}}",
     "noteText": "Text, passwords, code",
     "draft": "Continue your draft",
-    "recent": "Recent",
+    "recent": "Sent recently",
     "moreFiles": "More files",
     "arrivesAsZip": "{{size}}, arrives as a ZIP",
     "asZip": "{{size}}, as a ZIP",
-    "encrypted": "Encrypted before it leaves this device."
+    "encrypted": "Encrypted before it leaves this device.",
+    "camera": "Camera",
+    "cameraHint": "Take a photo now",
+    "noCamera": "SkySend may not use the camera. You can allow it in the settings of your device.",
+    "options": "Set up the link",
+    "selection": "Your selection",
+    "what": "What do you want to send?"
   },
   "transfer": {
     "sending": "Sending",
@@ -85,20 +96,14 @@
     "ready": "Link is ready",
     "share": "Share link",
     "copy": "Copy",
-    "qr": "QR code of the link",
-    "summary": "{{what}}, {{size}}.",
-    "limitFiles_one": "Expires in {{time}} or after {{count}} download.",
-    "limitFiles_other": "Expires in {{time}} or after {{count}} downloads.",
-    "limitNote_one": "Expires in {{time}} or after {{count}} view.",
-    "limitNote_other": "Expires in {{time}} or after {{count}} views.",
-    "limitTime": "Expires in {{time}}.",
+    "qr": "QR code",
     "expired": "Expired.",
     "withPassword": "The recipient also needs the password.",
-    "delete": "Delete from the server",
     "deleteTitle": "Delete this link?",
     "deleteText": "Nobody can open it after that.",
     "forget": "Remove from the list",
-    "gone": "No longer available, it was used up or deleted."
+    "gone": "No longer available, it was used up or deleted.",
+    "toDevice": "To a device"
   },
   "receive": {
     "label": "SkySend link",
@@ -131,10 +136,10 @@
     "pasteText": "From the clipboard",
     "enterCode": "Enter code",
     "enterCodeText": "From another device",
-    "unpacked": "Several files are unpacked on this device."
+    "unpacked": "Several files are unpacked on this device.",
+    "title": "Receive something"
   },
   "links": {
-    "active": "Active",
     "expired": "Expired",
     "left": "expires in {{time}}",
     "empty": "No links yet",
@@ -197,15 +202,14 @@
       "sshkey": "SSH key"
     },
     "about": {
-      "sshkey": "Create a pair or paste one"
+      "text": "Free text, with Markdown if you like",
+      "password": "Passwords, usernames and more",
+      "code": "Highlighting for over 40 languages",
+      "sshkey": "Generate a key pair or paste one"
     },
     "startHint": "Pick what to start with. More blocks can follow.",
-    "add": "Add a block",
     "blockTitle": "Title (optional)",
     "blockMenu": "Options of the block {{type}}",
-    "moveUp": "Move up",
-    "moveDown": "Move down",
-    "removeBlock": "Remove block",
     "size": "{{size}} of {{max}}",
     "tooLarge": "{{size}} is too much, this server takes notes of up to {{max}}.",
     "markdown": "Markdown",
@@ -213,7 +217,6 @@
     "previewEmpty": "Nothing to show yet",
     "passwordNumber": "Password {{number}}",
     "fieldNumber": "Field {{number}}",
-    "fields": "Details",
     "entryMenu": "Options of {{name}}",
     "value": "Content",
     "addEntry": "Add field",
@@ -236,16 +239,12 @@
     "copy": "Copy {{what}}",
     "hidden": "{{name}}, hidden",
     "unsupported": "This version of the app cannot show this block.",
-    "title": "Title",
-    "write": "Start writing or add something below",
     "show": "Show",
     "hide": "Hide",
-    "field": "Field",
     "fieldLabel": "Label",
     "valuePlaceholder": "Not filled in yet",
     "suggest": "Suggest a strong password",
     "sendHidden": "Send hidden",
-    "sendHiddenText": "Visible only after a tap",
     "removeField": "Delete field",
     "lengthLabel": "Length",
     "uppercase": "Capital letters",
@@ -259,8 +258,12 @@
       "strong": "Strong",
       "veryStrong": "Very strong"
     },
-    "dragHint": "Hold a block to move it.",
-    "dropHint": "Let go to put it here."
+    "what": "What do you want to share?",
+    "more": "Add something else",
+    "order": "Arrange",
+    "orderHint": "Drag a block at its grip to move it. Swipe left to delete it.",
+    "fieldsHint": "What is hidden shows dots until someone taps on it.",
+    "fields": "Details"
   },
   "pair": {
     "send": "Send to another device",
@@ -366,7 +369,6 @@
     "hint": "The files are only on this device. The system may clear them when it runs out of space, so save what you want to keep.",
     "kept": "You find it under Receive. Save it to a place of your own if you want to keep it for good.",
     "select": "Select",
-    "selectAll": "Select all",
     "selected": "Selected: {{number}}",
     "showAll": "Show all",
     "toFiles": "To Files",
@@ -376,19 +378,25 @@
   },
   "report": {
     "title": "Report abuse",
-    "website": "Reports about public servers go through the SkySend website. Leave out the part of the link after the #, it is the key.",
-    "operator": "{{host}} is not on the list of public servers. Only the people who run it can delete something there, so contact them."
+    "operator": "{{host}} is not on the list of public servers. Only the people who run it can delete something there, so contact them.",
+    "withKey": "The whole link is copied, with its key. Without the key nobody can check the report. Whoever receives the link can open the content.",
+    "wholeLink": "Paste the whole link into the report, with the part after the #. That is the key, and without it nobody can check the report. Whoever receives the link can open the content.",
+    "copyAndOpen": "Copy link and go on",
+    "copy": "Copy link"
   },
   "settings": {
     "languageName": "English",
-    "newLinks": "For new links",
-    "newLinksHint": "Applies where the server offers it. You can still change it for every link.",
+    "newLinks": "New links",
+    "newLinksHint": "You can still change this for every link. When the server stops offering a value, its own suggestion applies again.",
     "withPassword": "Always with a password",
     "byServer": "As the server suggests",
-    "app": "App",
     "privacy": "Privacy",
-    "about": "About SkySend",
-    "aboutText": "Files and notes with end-to-end encryption. Open source, without an account and without tracking."
+    "aboutText": "Files and notes with end-to-end encryption. Open source, without an account and without tracking.",
+    "forServer": "Only applies to {{host}}.",
+    "forced": "This server requires a password.",
+    "notes": "Notes",
+    "github": "SkySend on GitHub",
+    "fromServer": "From the server"
   },
   "signIn": {
     "title": "Sign-in needed",
@@ -398,9 +406,21 @@
     "oldServer": "This server asks for a sign-in. The app can do that once the server runs a newer version of SkySend.",
     "expired": "You are no longer signed in. Sign in again and send once more, nothing is lost.",
     "notAllowed": "This account may not send on this server.",
-    "signedIn": "Signed in",
     "out": "Sign out",
     "outTitle": "Sign out?",
-    "outText": "Your links stay on this device and keep working. To send on {{host}} you sign in again."
+    "outText": "Your links stay on this device and keep working. To send on {{host}} you sign in again.",
+    "signedInAt": "Signed in at {{host}}"
+  },
+  "intro": {
+    "skip": "Skip",
+    "again": "Short introduction",
+    "sendTitle": "Send what you want",
+    "sendText": "Photos, videos, files, notes and passwords. The other person needs no app and no account, a browser is enough.",
+    "keyTitle": "Only you hold the key",
+    "keyText": "Everything is encrypted on this device before it is sent. The key is only in the link, the server never sees it.",
+    "key": "key",
+    "keyNote": "Not even the server can read along",
+    "endTitle": "Then it is gone",
+    "endText": "You decide how long a link works and how often it may be opened. After that the server deletes everything."
   }
 }

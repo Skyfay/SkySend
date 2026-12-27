@@ -10,9 +10,17 @@ const defaultsSchema = z.object({
   limit: z.number().nullable().catch(null).default(null),
   password: z.boolean().catch(false).default(false),
 });
-/** What new links start with. */
+/** What new links of one kind start with. */
 export type LinkDefaults = z.infer<typeof defaultsSchema>;
 const NO_DEFAULTS: LinkDefaults = { expireSec: null, limit: null, password: false };
+
+const serverDefaultsSchema = z.object({
+  file: defaultsSchema.catch(NO_DEFAULTS).default(NO_DEFAULTS),
+  note: defaultsSchema.catch(NO_DEFAULTS).default(NO_DEFAULTS),
+});
+/** The same for files and notes, since a server offers other values for each. */
+export type ServerDefaults = z.infer<typeof serverDefaultsSchema>;
+const NO_SERVER_DEFAULTS: ServerDefaults = { file: NO_DEFAULTS, note: NO_DEFAULTS };
 
 /** The settings hold no secret, so they are a plain file. */
 const savedSchema = z.object({
@@ -23,14 +31,17 @@ const savedSchema = z.object({
     .default([]),
   /** The app starts with this server. Without one it asks on every start. */
   startWith: z.string().nullable().catch(null).default(null),
-  defaults: defaultsSchema.catch(NO_DEFAULTS).default(NO_DEFAULTS),
+  /** By the address of the server they were chosen for. */
+  linkDefaults: z.record(z.string(), serverDefaultsSchema).catch({}).default({}),
+  introSeen: z.boolean().catch(false).default(false),
   /** What the first version of the prototype wrote: only the chosen server. */
   server: z.string().nullable().optional(),
 });
 export interface SavedSettings {
   servers: Array<{ url: string; color: string | null }>;
   startWith: string | null;
-  defaults: LinkDefaults;
+  linkDefaults: Record<string, ServerDefaults>;
+  introSeen: boolean;
 }
 export interface Settings extends SavedSettings {
   /** The server in use, null until one is chosen. Not saved, `startWith` is. */
@@ -43,14 +54,15 @@ const file = () => new File(Paths.document, "settings.json");
 export function settingsFrom(saved: unknown): Settings {
   const parsed = savedSchema.safeParse(saved);
   if (!parsed.success) {
-    return { server: null, servers: [], startWith: null, defaults: NO_DEFAULTS };
+    return { server: null, servers: [], startWith: null, linkDefaults: {}, introSeen: false };
   }
-  const { servers, startWith, server, defaults } = parsed.data;
+  const { servers, startWith, server, linkDefaults, introSeen } = parsed.data;
   return {
     server: startWith,
     servers: servers.length === 0 && server ? [{ url: server, color: null }] : servers,
     startWith,
-    defaults,
+    linkDefaults,
+    introSeen,
   };
 }
 
@@ -66,8 +78,10 @@ export const settings = createStore<Settings>(load());
 
 function save(change: Partial<Settings>): void {
   settings.set({ ...settings.get(), ...change });
-  const { servers, startWith, defaults } = settings.get();
-  file().writeSync(JSON.stringify({ servers, startWith, defaults } satisfies SavedSettings));
+  const { servers, startWith, linkDefaults, introSeen } = settings.get();
+  file().writeSync(
+    JSON.stringify({ servers, startWith, linkDefaults, introSeen } satisfies SavedSettings),
+  );
 }
 
 /** Uses a server from now on, and on every start if `always`. */
@@ -83,9 +97,14 @@ export function chooseServer(url: string, customColor: string | null, always: bo
 /** Starts with a server from now on, or asks on every start. */
 export const setStartWith = (url: string | null) => save({ startWith: url });
 
-/** Changes what new links start with. */
-export const setDefaults = (change: Partial<LinkDefaults>) =>
-  save({ defaults: { ...settings.get().defaults, ...change } });
+export const markIntroSeen = () => save({ introSeen: true });
+
+/** What new links on a server start with. */
+export const defaultsOf = ({ linkDefaults }: Settings, server: string): ServerDefaults =>
+  linkDefaults[server] ?? NO_SERVER_DEFAULTS;
+
+export const setDefaults = (server: string, defaults: ServerDefaults) =>
+  save({ linkDefaults: { ...settings.get().linkDefaults, [server]: defaults } });
 
 /** Keeps the color an instance has now, so the next start shows it at once. */
 export function setColor(url: string, customColor: string | null): void {
@@ -98,8 +117,10 @@ export function setColor(url: string, customColor: string | null): void {
 
 /** Takes a server off the list. The one in use stays, so the app never loses its server. */
 export function forgetServer(url: string): void {
-  const { servers, startWith } = settings.get();
+  const { servers, startWith, linkDefaults } = settings.get();
+  const { [url]: _gone, ...others } = linkDefaults;
   save({
+    linkDefaults: others,
     servers: servers.filter((known) => known.url !== url),
     startWith: startWith === url ? null : startWith,
   });

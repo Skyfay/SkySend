@@ -1,16 +1,18 @@
+import { MenuView } from "@expo/ui/community/menu";
 import * as Haptics from "expo-haptics";
-import { useRouter } from "expo-router";
 import * as Sharing from "expo-sharing";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, View } from "react-native";
+import { Alert, StyleSheet, View } from "react-native";
 import { formatBytes } from "@/lib/format";
-import { isImage, isMedia } from "@/lib/names";
+import { isMedia } from "@/lib/names";
 import { deleteReceived, type Received, type ReceivedFile } from "@/lib/received";
 import { PhotosDeniedError, saveToFolder, saveToPhotos } from "@/lib/save";
-import { Button, Icon, icons, styles, Txt } from "./index";
-import { isIOS, useColors } from "./theme";
-import { grid, Thumb } from "./thumb";
+import { useDownloadDetail, useDownloadName } from "./download-card";
+import { Action, Actions, Button, Hint, icons, INSET, ItemRow, RoundButton, Rows } from "./index";
+import { Sheet } from "./page";
+import { Hero, HeroSign, Preview, SmallPreview } from "./preview";
+import { isIOS } from "./theme";
 
 /** Whether the photo library takes one of them. Only iOS lets the app add without looking. */
 export const fitPhotos = (files: readonly ReceivedFile[]) =>
@@ -81,94 +83,108 @@ export function useDeleting() {
     );
 }
 
-/** How many previews fit in one row of the sheet. */
-const PREVIEWS = 3;
-
-/** What just arrived, and where it can go from here. */
-export function ReceivedFiles({ item, onDeleted }: { item: Received; onDeleted: () => void }) {
+/** A download: how it looks, where it can go from here, and each of its files. */
+export function DownloadSheet({ item, onDeleted }: { item: Received; onDeleted: () => void }) {
   const { t } = useTranslation();
-  const router = useRouter();
-  const colors = useColors();
   const { busy, save, preview, share } = useSaving();
   const askToDelete = useDeleting();
+  const title = useDownloadName()(item);
+  const detail = useDownloadDetail()(item);
   const [saved, setSaved] = useState<string | null>(null);
   const { files } = item;
   const single = files.length === 1 ? files[0]! : null;
   const photos = fitPhotos(files);
-  const images = files.filter(({ name }) => isImage(name)).slice(0, PREVIEWS);
+  const shown = files.find(({ name }) => isMedia(name));
   const keep = (where: "folder" | "photos") => () =>
     void save(where, files).then((text) => text && setSaved(text));
 
   return (
-    <View style={{ gap: 16 }}>
-      <Txt color="muted" lines={2}>
-        {single ? single.name : t("common.files", { count: files.length })},{" "}
-        {formatBytes(item.size)}
-      </Txt>
-      {images.length > 0 && (
-        <View style={grid.row}>
-          {images.map(({ id, name }) => (
-            <View key={id} style={grid.cell}>
-              <Thumb uri={id} image={isImage(name)} />
-            </View>
-          ))}
-        </View>
-      )}
-      <View style={{ flexDirection: "row", gap: 10 }} accessibilityRole="alert">
-        <Icon name={icons.check} size={22} color={colors.accentText} />
-        <Txt style={styles.grow}>{saved ?? t("downloads.kept")}</Txt>
-      </View>
-      <View style={{ gap: 10 }}>
-        {photos && (
-          <Button
-            title={t("receive.savePhotos")}
-            icon={icons.photo}
-            busy={busy === "photos"}
-            disabled={busy !== null}
-            onPress={keep("photos")}
-          />
-        )}
-        <Button
-          title={t("receive.saveFolder")}
-          icon={icons.folder}
-          kind={photos ? "plain" : "main"}
-          busy={busy === "folder"}
-          disabled={busy !== null}
-          onPress={keep("folder")}
+    <Sheet
+      hero={
+        <Hero
+          title={title}
+          detail={detail}
+          picture={
+            shown ? (
+              <Preview uri={shown.id} name={shown.name} large style={local.hero} />
+            ) : (
+              <HeroSign>
+                <SmallPreview name={files[0]!.name} />
+              </HeroSign>
+            )
+          }
         />
-        {single ? (
-          <>
-            <Button
-              kind="plain"
-              title={t("receive.preview")}
-              icon={icons.open}
-              onPress={() => preview(single)}
-            />
-            <Button
-              kind="plain"
-              title={t("receive.share")}
-              icon={icons.share}
-              onPress={() => share(single)}
-            />
-          </>
-        ) : (
-          <Button
-            kind="plain"
-            title={t("downloads.showAll")}
+      }
+    >
+      <Button
+        title={t(photos ? "receive.savePhotos" : "receive.saveFolder")}
+        icon={photos ? icons.photo : icons.folder}
+        busy={busy === (photos ? "photos" : "folder")}
+        disabled={busy !== null}
+        onPress={keep(photos ? "photos" : "folder")}
+      />
+      <Actions>
+        {photos && (
+          <Action
             icon={icons.folder}
-            onPress={() => {
-              router.back();
-              router.push("/downloads");
-            }}
+            label={t("downloads.toFiles")}
+            busy={busy === "folder"}
+            disabled={busy !== null}
+            onPress={keep("folder")}
           />
         )}
-        <Button
-          kind="danger"
-          title={t("common.delete")}
+        {single && (
+          <>
+            <Action icon={icons.eye} label={t("receive.preview")} onPress={() => preview(single)} />
+            <Action icon={icons.share} label={t("receive.share")} onPress={() => share(single)} />
+          </>
+        )}
+        <Action
+          danger
           icon={icons.trash}
+          label={t("common.delete")}
           onPress={() => askToDelete(files, onDeleted)}
         />
+      </Actions>
+      {!single && (
+        <Rows inset={INSET.item}>
+          {files.map((file) => (
+            <ItemRow
+              key={file.id}
+              sign={<SmallPreview uri={file.id} name={file.name} />}
+              title={file.name}
+              detail={formatBytes(file.size)}
+              onPress={() => preview(file)}
+              after={
+                <MenuView
+                  actions={[
+                    { id: "share", title: t("receive.share") },
+                    {
+                      id: "delete",
+                      title: t("common.delete"),
+                      attributes: { destructive: true },
+                    },
+                  ]}
+                  onPressAction={({ nativeEvent: { event } }) =>
+                    event === "share" ? share(file) : askToDelete([file])
+                  }
+                >
+                  <RoundButton
+                    size={40}
+                    icon={icons.more}
+                    label={t("note.entryMenu", { name: file.name })}
+                  />
+                </MenuView>
+              }
+            />
+          ))}
+        </Rows>
+      )}
+      <View accessibilityLiveRegion="polite">
+        <Hint>{saved ?? t("downloads.kept")}</Hint>
       </View>
-    </View>
+    </Sheet>
   );
 }
+
+const local = StyleSheet.create({ hero: { width: "100%", height: "100%", borderRadius: 0 } });

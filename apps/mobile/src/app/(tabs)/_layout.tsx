@@ -16,30 +16,30 @@ export default function Tabs() {
       <NativeTabs
         tintColor={colors.accentText}
         backgroundColor={colors.card}
-        indicatorColor={colors.soft}
+        indicatorColor={colors.control}
         minimizeBehavior="onScrollDown"
         // Android would show only the name of the chosen one.
         labelVisibilityMode="labeled"
       >
-        <NativeTabs.Trigger name="(send)">
+        <NativeTabs.Trigger name="index" disableAutomaticContentInsets>
           <NativeTabs.Trigger.Icon
             sf={{ default: "paperplane", selected: "paperplane.fill" }}
             md="send"
           />
           <NativeTabs.Trigger.Label>{t("tab.send")}</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
-        <NativeTabs.Trigger name="receive">
+        <NativeTabs.Trigger name="receive" disableAutomaticContentInsets>
           <NativeTabs.Trigger.Icon
             sf={{ default: "arrow.down.circle", selected: "arrow.down.circle.fill" }}
             md="download"
           />
           <NativeTabs.Trigger.Label>{t("tab.receive")}</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
-        <NativeTabs.Trigger name="links">
+        <NativeTabs.Trigger name="links" disableAutomaticContentInsets>
           <NativeTabs.Trigger.Icon sf="link" md="link" />
           <NativeTabs.Trigger.Label>{t("tab.links")}</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
-        <NativeTabs.Trigger name="settings">
+        <NativeTabs.Trigger name="settings" disableAutomaticContentInsets>
           <NativeTabs.Trigger.Icon
             sf={{ default: "gearshape", selected: "gearshape.fill" }}
             md="settings"

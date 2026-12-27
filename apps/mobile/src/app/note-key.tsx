@@ -5,9 +5,10 @@ import { Alert, View } from "react-native";
 import { MAX_LABEL_LENGTH } from "@skysend/note-format";
 import { generateEd25519KeyPair, generateRSAKeyPair, type SSHKeyPair } from "@web/ssh-keygen";
 import { problemText } from "@/lib/problems";
-import { Button, Card, icons, Rows, Sheet, styles, SwitchRow, TextButton, Txt } from "@/ui";
+import { Button, Card, icons, INSET, Pill, Rows, styles, SwitchRow, Txt } from "@/ui";
 import { Chip, chips, CodeInput, LabeledInput, Segments } from "@/ui/inputs";
 import { MONO } from "@/ui/theme";
+import { Sheet } from "@/ui/page";
 import { useDraft } from "@/ui/use-draft";
 
 const PARTS = ["publicKey", "privateKey", "passphrase"] as const;
@@ -18,7 +19,7 @@ const NO_KEY = { publicKey: "", privateKey: "", passphrase: "" };
 export default function NoteKey() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { draft, edit, remove } = useDraft("sshkey");
+  const { draft, edit } = useDraft("sshkey");
   // A key that is there already shows as it is.
   const [paste, setPaste] = useState(Boolean(draft?.publicKey || draft?.privateKey));
   const [algorithm, setAlgorithm] = useState<"ed25519" | "rsa">("ed25519");
@@ -61,8 +62,11 @@ export default function NoteKey() {
   };
 
   return (
-    <Sheet title={t("note.types.sshkey")} done={t("common.done")}>
-      <Rows>
+    <Sheet
+      title={t("note.types.sshkey")}
+      right={<Pill title={t("common.done")} onPress={() => router.back()} />}
+    >
+      <Rows inset={INSET.plain}>
         <LabeledInput
           key="label"
           label={t("note.blockTitle")}
@@ -108,7 +112,7 @@ export default function NoteKey() {
           <Txt kind="label" color="muted" style={styles.hint}>
             {t("note.keyParts")}
           </Txt>
-          <Rows>
+          <Rows inset={INSET.plain}>
             {PARTS.filter((part) => part !== "passphrase" || passphrase).map((part) => (
               <SwitchRow
                 key={part}
@@ -136,7 +140,7 @@ export default function NoteKey() {
             />
             <Chip label="RSA 4096" on={algorithm === "rsa"} onPress={() => setAlgorithm("rsa")} />
           </View>
-          <Rows>
+          <Rows inset={INSET.plain}>
             <LabeledInput
               key="comment"
               label={t("note.comment")}
@@ -164,14 +168,6 @@ export default function NoteKey() {
           />
         </>
       )}
-      <TextButton
-        color="danger"
-        title={t("note.removeBlock")}
-        onPress={() => {
-          router.back();
-          remove();
-        }}
-      />
     </Sheet>
   );
 }

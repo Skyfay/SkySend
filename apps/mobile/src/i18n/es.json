@@ -30,7 +30,12 @@
     "showPassword": "Mostrar contraseña",
     "hidePassword": "Ocultar contraseña",
     "done": "Listo",
-    "next": "Siguiente"
+    "next": "Siguiente",
+    "back": "Volver",
+    "photos_one": "{{count}} foto",
+    "photos_other": "{{count}} fotos",
+    "videos_one": "{{count}} vídeo",
+    "videos_other": "{{count}} vídeos"
   },
   "send": {
     "files": "Archivos",
@@ -56,11 +61,17 @@
     "filesUpTo": "Fotos, vídeos y más, hasta {{size}}",
     "noteText": "Texto, contraseñas, código",
     "draft": "Seguir con el borrador",
-    "recent": "Reciente",
+    "recent": "Enviado hace poco",
     "moreFiles": "Más archivos",
     "arrivesAsZip": "{{size}}, llega como ZIP",
     "asZip": "{{size}}, como ZIP",
-    "encrypted": "Cifrado antes de salir de este dispositivo."
+    "encrypted": "Cifrado antes de salir de este dispositivo.",
+    "camera": "Cámara",
+    "cameraHint": "Hacer una foto ahora",
+    "noCamera": "SkySend no puede usar la cámara. Puedes permitirlo en los ajustes de tu dispositivo.",
+    "options": "Configurar el enlace",
+    "selection": "Tu selección",
+    "what": "¿Qué quieres enviar?"
   },
   "transfer": {
     "sending": "Enviando",
@@ -85,20 +96,14 @@
     "ready": "El enlace está listo",
     "share": "Compartir enlace",
     "copy": "Copiar",
-    "qr": "Código QR del enlace",
-    "summary": "{{what}}, {{size}}.",
-    "limitFiles_one": "Caduca en {{time}} o tras {{count}} descarga.",
-    "limitFiles_other": "Caduca en {{time}} o tras {{count}} descargas.",
-    "limitNote_one": "Caduca en {{time}} o tras {{count}} visualización.",
-    "limitNote_other": "Caduca en {{time}} o tras {{count}} visualizaciones.",
-    "limitTime": "Caduca en {{time}}.",
+    "qr": "Código QR",
     "expired": "Caducado.",
     "withPassword": "El destinatario también necesita la contraseña.",
-    "delete": "Eliminar del servidor",
     "deleteTitle": "¿Eliminar este enlace?",
     "deleteText": "Después nadie podrá abrirlo.",
     "forget": "Quitar de la lista",
-    "gone": "Ya no está disponible, se agotó o se eliminó."
+    "gone": "Ya no está disponible, se agotó o se eliminó.",
+    "toDevice": "A un dispositivo"
   },
   "receive": {
     "label": "Enlace de SkySend",
@@ -131,10 +136,10 @@
     "pasteText": "Del portapapeles",
     "enterCode": "Introducir código",
     "enterCodeText": "De otro dispositivo",
-    "unpacked": "Si son varios archivos, se descomprimen en este dispositivo."
+    "unpacked": "Si son varios archivos, se descomprimen en este dispositivo.",
+    "title": "Recibir algo"
   },
   "links": {
-    "active": "Activos",
     "expired": "Caducados",
     "left": "caduca en {{time}}",
     "empty": "Aún no hay enlaces",
@@ -197,15 +202,14 @@
       "sshkey": "Clave SSH"
     },
     "about": {
-      "sshkey": "Crear un par o pegarlo"
+      "text": "Texto libre, con Markdown si quieres",
+      "password": "Contraseñas, usuarios y más",
+      "code": "Resaltado para más de 40 lenguajes",
+      "sshkey": "Genera un par de claves o pega uno"
     },
     "startHint": "Elige con qué empezar. Después puedes añadir más bloques.",
-    "add": "Añadir un bloque",
     "blockTitle": "Título (opcional)",
     "blockMenu": "Opciones del bloque {{type}}",
-    "moveUp": "Subir",
-    "moveDown": "Bajar",
-    "removeBlock": "Quitar bloque",
     "size": "{{size}} de {{max}}",
     "tooLarge": "{{size}} es demasiado, este servidor acepta notas de hasta {{max}}.",
     "markdown": "Markdown",
@@ -213,7 +217,6 @@
     "previewEmpty": "Aún no hay nada que mostrar",
     "passwordNumber": "Contraseña {{number}}",
     "fieldNumber": "Campo {{number}}",
-    "fields": "Datos",
     "entryMenu": "Opciones de {{name}}",
     "value": "Contenido",
     "addEntry": "Añadir campo",
@@ -236,16 +239,12 @@
     "copy": "Copiar {{what}}",
     "hidden": "{{name}}, oculto",
     "unsupported": "Esta versión de la app no puede mostrar este bloque.",
-    "title": "Título",
-    "write": "Escribe o añade algo abajo",
     "show": "Mostrar",
     "hide": "Ocultar",
-    "field": "Campo",
     "fieldLabel": "Nombre",
     "valuePlaceholder": "Aún vacío",
     "suggest": "Sugerir una contraseña segura",
     "sendHidden": "Enviar oculto",
-    "sendHiddenText": "Visible solo tras un toque",
     "removeField": "Eliminar campo",
     "lengthLabel": "Longitud",
     "uppercase": "Mayúsculas",
@@ -259,8 +258,12 @@
       "strong": "Fuerte",
       "veryStrong": "Muy fuerte"
     },
-    "dragHint": "Mantén pulsado un bloque para moverlo.",
-    "dropHint": "Suelta para dejarlo aquí."
+    "what": "¿Qué quieres compartir?",
+    "more": "Añadir algo más",
+    "order": "Ordenar",
+    "orderHint": "Arrastra un bloque por su asa para moverlo. Desliza a la izquierda para eliminarlo.",
+    "fieldsHint": "Lo oculto muestra puntos hasta que alguien lo toca.",
+    "fields": "Datos"
   },
   "pair": {
     "send": "Enviar a otro dispositivo",
@@ -366,7 +369,6 @@
     "hint": "Los archivos solo están en este dispositivo. El sistema puede borrarlos si falta espacio, así que guarda lo que quieras conservar.",
     "kept": "Lo encuentras en Recibir. Guárdalo en otro lugar si quieres conservarlo para siempre.",
     "select": "Seleccionar",
-    "selectAll": "Seleccionar todo",
     "selected": "Selección: {{number}}",
     "showAll": "Ver todo",
     "toFiles": "A Archivos",
@@ -376,19 +378,25 @@
   },
   "report": {
     "title": "Denunciar un abuso",
-    "website": "Las denuncias sobre servidores públicos van por la web de SkySend. Omite la parte del enlace después del #, es la clave.",
-    "operator": "{{host}} no está en la lista de servidores públicos. Solo quien lo gestiona puede eliminar algo allí, así que contacta con esa persona."
+    "operator": "{{host}} no está en la lista de servidores públicos. Solo quien lo gestiona puede eliminar algo allí, así que contacta con esa persona.",
+    "withKey": "Se copia el enlace completo, con su clave. Sin ella nadie puede comprobar la denuncia. Quien reciba el enlace puede abrir el contenido.",
+    "wholeLink": "Pega el enlace completo en la denuncia, también la parte después del #. Es la clave, y sin ella nadie puede comprobar la denuncia. Quien reciba el enlace puede abrir el contenido.",
+    "copyAndOpen": "Copiar enlace y seguir",
+    "copy": "Copiar enlace"
   },
   "settings": {
     "languageName": "Español",
-    "newLinks": "Para enlaces nuevos",
-    "newLinksHint": "Se aplica donde el servidor lo ofrece. Puedes cambiarlo en cada enlace.",
+    "newLinks": "Enlaces nuevos",
+    "newLinksHint": "Puedes cambiarlo en cada enlace. Si el servidor deja de ofrecer un valor, vuelve a valer lo que sugiere.",
     "withPassword": "Siempre con contraseña",
     "byServer": "Lo que sugiere el servidor",
-    "app": "App",
     "privacy": "Privacidad",
-    "about": "Acerca de SkySend",
-    "aboutText": "Archivos y notas con cifrado de extremo a extremo. Código abierto, sin cuenta y sin rastreo."
+    "aboutText": "Archivos y notas con cifrado de extremo a extremo. Código abierto, sin cuenta y sin rastreo.",
+    "forServer": "Solo se aplica a {{host}}.",
+    "forced": "Este servidor exige una contraseña.",
+    "notes": "Notas",
+    "github": "SkySend en GitHub",
+    "fromServer": "Del servidor"
   },
   "signIn": {
     "title": "Hay que iniciar sesión",
@@ -398,9 +406,21 @@
     "oldServer": "Este servidor pide iniciar sesión. La app podrá hacerlo cuando el servidor tenga una versión más reciente de SkySend.",
     "expired": "Tu sesión ha terminado. Inicia sesión y envía de nuevo, no se pierde nada.",
     "notAllowed": "Esta cuenta no puede enviar en este servidor.",
-    "signedIn": "Sesión iniciada",
     "out": "Cerrar sesión",
     "outTitle": "¿Cerrar sesión?",
-    "outText": "Tus enlaces se quedan en este dispositivo y siguen funcionando. Para enviar en {{host}} tendrás que iniciar sesión de nuevo."
+    "outText": "Tus enlaces se quedan en este dispositivo y siguen funcionando. Para enviar en {{host}} tendrás que iniciar sesión de nuevo.",
+    "signedInAt": "Sesión iniciada en {{host}}"
+  },
+  "intro": {
+    "skip": "Omitir",
+    "again": "Breve introducción",
+    "sendTitle": "Envía lo que quieras",
+    "sendText": "Fotos, vídeos, archivos, notas y contraseñas. La otra persona no necesita app ni cuenta, basta un navegador.",
+    "keyTitle": "Solo tú tienes la clave",
+    "keyText": "Todo se cifra en este dispositivo antes de enviarse. La clave está solo en el enlace, el servidor nunca la ve.",
+    "key": "clave",
+    "keyNote": "Ni siquiera el servidor puede leerlo",
+    "endTitle": "Después desaparece",
+    "endText": "Tú decides cuánto dura un enlace y cuántas veces se puede abrir. Después el servidor lo elimina todo."
   }
 }

@@ -1,71 +1,49 @@
-/** Holding a block and moving it. While it moves, every block is one short row. */
+/** Moving a block to another place in the list of them. */
 import * as Haptics from "expo-haptics";
-import { useRef, useState, type ComponentRef, type RefObject } from "react";
-import { Keyboard, type View } from "react-native";
+import { useRef, useState } from "react";
 import { useSharedValue } from "react-native-reanimated";
 import { editDrafts, noteDrafts } from "@/lib/outgoing";
 import { placeDraft } from "@/lib/notes";
-
-/** The space above the first row. */
-export const DRAG_TOP = 12;
-const ROW = 80;
-/** Less than this is a hand that was not quite still. */
-const MOVED = 12;
 
 export interface Drag {
   id: number;
   /** Where the block would land. */
   to: number;
-  rowHeight: number;
 }
 
-export function useBlockDrag(
-  area: RefObject<ComponentRef<typeof View> | null>,
-  onMenu: (id: number) => void,
-) {
+export function useBlockDrag(rowHeight: number) {
   const [drag, setDrag] = useState<Drag | null>(null);
-  /** The upper edge of the row under the finger, within the area. */
+  /** The upper edge of the row under the finger, within the list. */
   const top = useSharedValue(0);
-  const live = useRef<{ drag: Drag; startY: number; areaY: number; moved: boolean } | null>(null);
-
-  const follow = (y: number) => {
-    const now = live.current;
-    if (!now) return;
-    const { rowHeight } = now.drag;
-    const last = noteDrafts.get().length - 1;
-    const at = y - now.areaY - rowHeight / 2;
-    top.set(Math.max(0, Math.min(at, DRAG_TOP + (last + 0.3) * rowHeight)));
-    if (!now.moved && Math.abs(y - now.startY) < MOVED) return;
-    now.moved = true;
-    const to = Math.max(0, Math.min(Math.round((at - DRAG_TOP) / rowHeight), last));
-    if (to === now.drag.to) return;
-    void Haptics.selectionAsync();
-    now.drag = { ...now.drag, to };
-    setDrag(now.drag);
-  };
+  const live = useRef<{ drag: Drag; from: number } | null>(null);
 
   return {
     drag,
     top,
-    start(id: number, y: number) {
-      const drafts = noteDrafts.get();
-      area.current?.measureInWindow((_x, areaY, _width, height) => {
-        const rowHeight = Math.min(ROW, (height - 2 * DRAG_TOP) / drafts.length);
-        const to = drafts.findIndex((draft) => draft.id === id);
-        live.current = { drag: { id, to, rowHeight }, startY: y, areaY, moved: false };
-        Keyboard.dismiss();
-        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-        setDrag(live.current.drag);
-        follow(y);
-      });
+    start(id: number) {
+      const from = noteDrafts.get().findIndex((draft) => draft.id === id);
+      if (from < 0) return;
+      live.current = { drag: { id, to: from }, from };
+      top.set(from * rowHeight);
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      setDrag(live.current.drag);
     },
-    follow,
-    /** Puts the block down. Held without moving, it opens its menu. */
-    drop() {
+    /** How far the finger went since it took the block. */
+    follow(distance: number) {
       const now = live.current;
       if (!now) return;
-      if (now.moved) editDrafts((drafts) => placeDraft(drafts, now.drag.id, now.drag.to));
-      else onMenu(now.drag.id);
+      const last = (noteDrafts.get().length - 1) * rowHeight;
+      const at = Math.max(0, Math.min(now.from * rowHeight + distance, last));
+      top.set(at);
+      const to = Math.round(at / rowHeight);
+      if (to === now.drag.to) return;
+      void Haptics.selectionAsync();
+      now.drag = { ...now.drag, to };
+      setDrag(now.drag);
+    },
+    drop() {
+      const now = live.current;
+      if (now) editDrafts((drafts) => placeDraft(drafts, now.drag.id, now.drag.to));
     },
     end() {
       live.current = null;

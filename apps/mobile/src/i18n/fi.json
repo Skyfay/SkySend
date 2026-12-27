@@ -30,7 +30,12 @@
     "showPassword": "Näytä salasana",
     "hidePassword": "Piilota salasana",
     "done": "Valmis",
-    "next": "Seuraava"
+    "next": "Seuraava",
+    "back": "Takaisin",
+    "photos_one": "{{count}} kuva",
+    "photos_other": "{{count}} kuvaa",
+    "videos_one": "{{count}} video",
+    "videos_other": "{{count}} videota"
   },
   "send": {
     "files": "Tiedostot",
@@ -56,11 +61,17 @@
     "filesUpTo": "Kuvia, videoita ja muuta, enintään {{size}}",
     "noteText": "Tekstiä, salasanoja, koodia",
     "draft": "Jatka luonnosta",
-    "recent": "Viimeisin",
+    "recent": "Viimeksi lähetetyt",
     "moreFiles": "Lisää tiedostoja",
     "arrivesAsZip": "{{size}}, saapuu ZIP-tiedostona",
     "asZip": "{{size}}, ZIP-tiedostona",
-    "encrypted": "Salataan ennen kuin se lähtee tältä laitteelta."
+    "encrypted": "Salataan ennen kuin se lähtee tältä laitteelta.",
+    "camera": "Kamera",
+    "cameraHint": "Ota kuva nyt",
+    "noCamera": "SkySend ei saa käyttää kameraa. Voit sallia sen laitteesi asetuksissa.",
+    "options": "Linkin asetukset",
+    "selection": "Valintasi",
+    "what": "Mitä haluat lähettää?"
   },
   "transfer": {
     "sending": "Lähetetään",
@@ -85,20 +96,14 @@
     "ready": "Linkki on valmis",
     "share": "Jaa linkki",
     "copy": "Kopioi",
-    "qr": "Linkin QR-koodi",
-    "summary": "{{what}}, {{size}}.",
-    "limitFiles_one": "Vanhenee {{time}} kuluttua tai {{count}} latauksen jälkeen.",
-    "limitFiles_other": "Vanhenee {{time}} kuluttua tai {{count}} latauksen jälkeen.",
-    "limitNote_one": "Vanhenee {{time}} kuluttua tai {{count}} katselun jälkeen.",
-    "limitNote_other": "Vanhenee {{time}} kuluttua tai {{count}} katselun jälkeen.",
-    "limitTime": "Vanhenee {{time}} kuluttua.",
+    "qr": "QR-koodi",
     "expired": "Vanhentunut.",
     "withPassword": "Vastaanottaja tarvitsee myös salasanan.",
-    "delete": "Poista palvelimelta",
     "deleteTitle": "Poistetaanko tämä linkki?",
     "deleteText": "Sen jälkeen kukaan ei voi avata sitä.",
     "forget": "Poista luettelosta",
-    "gone": "Ei enää saatavilla, käytetty loppuun tai poistettu."
+    "gone": "Ei enää saatavilla, käytetty loppuun tai poistettu.",
+    "toDevice": "Laitteelle"
   },
   "receive": {
     "label": "SkySend-linkki",
@@ -131,10 +136,10 @@
     "pasteText": "Leikepöydältä",
     "enterCode": "Syötä koodi",
     "enterCodeText": "Toiselta laitteelta",
-    "unpacked": "Useat tiedostot puretaan tällä laitteella."
+    "unpacked": "Useat tiedostot puretaan tällä laitteella.",
+    "title": "Vastaanota jotain"
   },
   "links": {
-    "active": "Voimassa",
     "expired": "Vanhentuneet",
     "left": "vanhenee {{time}} kuluttua",
     "empty": "Ei vielä linkkejä",
@@ -197,15 +202,14 @@
       "sshkey": "SSH-avain"
     },
     "about": {
-      "sshkey": "Luo avainpari tai liitä sellainen"
+      "text": "Vapaata tekstiä, halutessasi Markdownina",
+      "password": "Salasanat, käyttäjänimet ja muuta",
+      "code": "Korostus yli 40 kielelle",
+      "sshkey": "Luo avainpari tai liitä olemassa oleva"
     },
     "startHint": "Valitse, mistä aloitat. Voit lisätä lohkoja myöhemmin.",
-    "add": "Lisää lohko",
     "blockTitle": "Otsikko (valinnainen)",
     "blockMenu": "Lohkon {{type}} valinnat",
-    "moveUp": "Siirrä ylös",
-    "moveDown": "Siirrä alas",
-    "removeBlock": "Poista lohko",
     "size": "{{size}} / {{max}}",
     "tooLarge": "{{size}} on liikaa, tämä palvelin ottaa vastaan enintään {{max}} muistiinpanoja.",
     "markdown": "Markdown",
@@ -213,7 +217,6 @@
     "previewEmpty": "Ei vielä näytettävää",
     "passwordNumber": "Salasana {{number}}",
     "fieldNumber": "Kenttä {{number}}",
-    "fields": "Tiedot",
     "entryMenu": "Valinnat: {{name}}",
     "value": "Sisältö",
     "addEntry": "Lisää kenttä",
@@ -236,16 +239,12 @@
     "copy": "Kopioi {{what}}",
     "hidden": "{{name}}, piilotettu",
     "unsupported": "Tämä sovelluksen versio ei voi näyttää tätä lohkoa.",
-    "title": "Otsikko",
-    "write": "Ala kirjoittaa tai lisää jotain alhaalta",
     "show": "Näytä",
     "hide": "Piilota",
-    "field": "Kenttä",
     "fieldLabel": "Nimi",
     "valuePlaceholder": "Vielä tyhjä",
     "suggest": "Ehdota vahvaa salasanaa",
     "sendHidden": "Lähetä piilotettuna",
-    "sendHiddenText": "Näkyy vasta napautuksen jälkeen",
     "removeField": "Poista kenttä",
     "lengthLabel": "Pituus",
     "uppercase": "Isot kirjaimet",
@@ -259,8 +258,12 @@
       "strong": "Vahva",
       "veryStrong": "Erittäin vahva"
     },
-    "dragHint": "Siirrä lohkoa pitämällä sitä painettuna.",
-    "dropHint": "Päästä irti, niin lohko jää tähän."
+    "what": "Mitä haluat jakaa?",
+    "more": "Lisää jotain muuta",
+    "order": "Järjestä",
+    "orderHint": "Siirrä lohkoa vetämällä kahvasta. Poista se pyyhkäisemällä vasemmalle.",
+    "fieldsHint": "Piilotettu näkyy pisteinä, kunnes joku napauttaa sitä.",
+    "fields": "Tiedot"
   },
   "pair": {
     "send": "Lähetä toiselle laitteelle",
@@ -366,7 +369,6 @@
     "hint": "Tiedostot ovat vain tällä laitteella. Järjestelmä voi poistaa ne, jos tila loppuu, joten tallenna se, minkä haluat säilyttää.",
     "kept": "Löydät sen kohdasta Vastaanota. Tallenna se omaan paikkaan, jos haluat säilyttää sen pysyvästi.",
     "select": "Valitse",
-    "selectAll": "Valitse kaikki",
     "selected": "Valittu: {{number}}",
     "showAll": "Näytä kaikki",
     "toFiles": "Tiedostoihin",
@@ -376,19 +378,25 @@
   },
   "report": {
     "title": "Ilmoita väärinkäytöstä",
-    "website": "Ilmoitukset julkisista palvelimista tehdään SkySendin verkkosivulla. Jätä pois linkin osa #-merkin jälkeen, se on avain.",
-    "operator": "{{host}} ei ole julkisten palvelinten luettelossa. Vain sen ylläpitäjä voi poistaa sieltä jotain, joten ota yhteyttä ylläpitäjään."
+    "operator": "{{host}} ei ole julkisten palvelinten luettelossa. Vain sen ylläpitäjä voi poistaa sieltä jotain, joten ota yhteyttä ylläpitäjään.",
+    "withKey": "Koko linkki kopioidaan avaimineen. Ilman avainta kukaan ei voi tarkistaa ilmoitusta. Linkin saaja voi avata sisällön.",
+    "wholeLink": "Liitä ilmoitukseen koko linkki, myös osa #-merkin jälkeen. Se on avain, eikä ilmoitusta voi tarkistaa ilman sitä. Linkin saaja voi avata sisällön.",
+    "copyAndOpen": "Kopioi linkki ja jatka",
+    "copy": "Kopioi linkki"
   },
   "settings": {
     "languageName": "Suomi",
-    "newLinks": "Uusille linkeille",
-    "newLinksHint": "Koskee palvelimia, jotka tarjoavat sen. Voit silti muuttaa sitä joka linkille.",
+    "newLinks": "Uudet linkit",
+    "newLinksHint": "Voit silti muuttaa tätä joka linkille. Jos palvelin ei enää tarjoa arvoa, sen oma ehdotus on taas voimassa.",
     "withPassword": "Aina salasanalla",
     "byServer": "Palvelimen ehdotus",
-    "app": "Sovellus",
     "privacy": "Tietosuoja",
-    "about": "Tietoja SkySendistä",
-    "aboutText": "Tiedostoja ja muistiinpanoja päästä päähän salattuna. Avointa lähdekoodia, ilman tiliä ja ilman seurantaa."
+    "aboutText": "Tiedostoja ja muistiinpanoja päästä päähän salattuna. Avointa lähdekoodia, ilman tiliä ja ilman seurantaa.",
+    "forServer": "Koskee vain palvelinta {{host}}.",
+    "forced": "Tämä palvelin vaatii salasanan.",
+    "notes": "Muistiinpanot",
+    "github": "SkySend GitHubissa",
+    "fromServer": "Palvelimelta"
   },
   "signIn": {
     "title": "Kirjautuminen tarvitaan",
@@ -398,9 +406,21 @@
     "oldServer": "Tämä palvelin vaatii kirjautumisen. Sovellus osaa sen, kun palvelimella on uudempi SkySend-versio.",
     "expired": "Et ole enää kirjautuneena. Kirjaudu uudelleen ja lähetä uudestaan, mitään ei katoa.",
     "notAllowed": "Tämä tili ei saa lähettää tällä palvelimella.",
-    "signedIn": "Kirjautunut",
     "out": "Kirjaudu ulos",
     "outTitle": "Kirjaudutaanko ulos?",
-    "outText": "Linkkisi pysyvät tällä laitteella ja toimivat edelleen. Lähettääksesi palvelimella {{host}} kirjaudut uudelleen."
+    "outText": "Linkkisi pysyvät tällä laitteella ja toimivat edelleen. Lähettääksesi palvelimella {{host}} kirjaudut uudelleen.",
+    "signedInAt": "Kirjautunut palvelimelle {{host}}"
+  },
+  "intro": {
+    "skip": "Ohita",
+    "again": "Lyhyt esittely",
+    "sendTitle": "Lähetä mitä haluat",
+    "sendText": "Kuvia, videoita, tiedostoja, muistiinpanoja ja salasanoja. Vastaanottaja ei tarvitse sovellusta eikä tiliä, selain riittää.",
+    "keyTitle": "Avain on vain sinulla",
+    "keyText": "Kaikki salataan tällä laitteella ennen lähettämistä. Avain on vain linkissä, palvelin ei koskaan näe sitä.",
+    "key": "avain",
+    "keyNote": "Edes palvelin ei voi lukea sisältöä",
+    "endTitle": "Sitten se katoaa",
+    "endText": "Sinä päätät, kuinka kauan linkki toimii ja montako kertaa sen voi avata. Sen jälkeen palvelin poistaa kaiken."
   }
 }

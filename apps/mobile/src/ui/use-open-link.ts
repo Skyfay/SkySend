@@ -15,7 +15,7 @@ export function useOpenLink() {
     setBusy(true);
     try {
       opened.set(await findShare(url));
-      router.push("/receive/open");
+      router.push("/open");
       return true;
     } catch (err) {
       Alert.alert(t("transfer.failed"), problemText(err));

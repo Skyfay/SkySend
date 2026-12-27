@@ -45,9 +45,7 @@ function Block({
   return (
     <Card>
       <View style={local.header}>
-        <View style={[local.badge, { backgroundColor: colors.soft }]}>
-          <Icon name={iconOf(type)} size={17} color={colors.accentText} />
-        </View>
+        <Icon name={iconOf(type)} size={22} color={colors.text} />
         <Txt kind="headline" lines={2} style={local.grow}>
           {title}
         </Txt>
@@ -200,19 +198,11 @@ const local = StyleSheet.create({
     minHeight: 56,
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    paddingLeft: 12,
+    gap: 16,
+    paddingLeft: 18,
     paddingRight: 6,
   },
-  badge: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    borderCurve: "continuous",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  body: { paddingHorizontal: 14, paddingBottom: 14, gap: 12 },
+  body: { paddingHorizontal: 18, paddingBottom: 18, gap: 12 },
   grow: { flex: 1 },
   text: { fontSize: 17, lineHeight: 24 },
   line: { flexDirection: "row", alignItems: "center" },

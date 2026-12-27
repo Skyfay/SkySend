@@ -75,8 +75,7 @@ export function FloatingTransferTile() {
         local.floating,
         {
           bottom: insets.bottom + TAB_BAR + 10,
-          backgroundColor: colors.raised,
-          borderColor: colors.line,
+          backgroundColor: colors.control,
         },
       ]}
     >
@@ -100,7 +99,6 @@ const local = StyleSheet.create({
     right: 16,
     height: 56,
     borderRadius: 28,
-    borderWidth: StyleSheet.hairlineWidth,
     elevation: 6,
     shadowColor: "#000000",
     shadowOpacity: 0.16,

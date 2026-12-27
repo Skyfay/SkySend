@@ -16,7 +16,7 @@ export function NoServer({ server }: { server: string }) {
   const noNetwork = useStore(offline);
   return (
     <View style={local.box} accessibilityRole="alert">
-      <View style={[local.badge, { backgroundColor: colors.fill }]}>
+      <View style={[local.badge, { backgroundColor: colors.control }]}>
         <Icon name={noNetwork ? icons.offline : icons.server} size={36} color={colors.muted} />
       </View>
       <Txt kind="headline" heading style={local.center}>

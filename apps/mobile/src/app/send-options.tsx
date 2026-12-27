@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, View } from "react-native";
+import { Alert } from "react-native";
 import type { ServerConfig } from "@skysend/transfer";
 import { useServer } from "@/lib/config";
 import { formatBytes } from "@/lib/format";
@@ -11,10 +11,11 @@ import { noteDrafts, pickedFiles, sendPicked } from "@/lib/outgoing";
 import { problemText } from "@/lib/problems";
 import { useStore } from "@/lib/store";
 import { sendNote } from "@/lib/transfer";
-import { Button, Hint, Icon, icons, Sheet, styles, Txt, type IconName } from "@/ui";
+import { Button, Card, Hint, icons, ItemRow, Sign } from "@/ui";
 import { useBlockText } from "@/ui/note-types";
+import { Sheet } from "@/ui/page";
+import { SmallPreview } from "@/ui/preview";
 import { ShareOptionRows, useOptions } from "@/ui/share-options";
-import { useColors } from "@/ui/theme";
 
 /** The last step before sending: how long the link works, how often, and with which password. */
 export default function SendOptions() {
@@ -35,15 +36,7 @@ function FileOptions({ server, config }: Props) {
   const router = useRouter();
   // The list is empty as soon as they are on their way, and the sheet still closes then.
   const [files] = useState(() => pickedFiles.get());
-  const { values, change, options, ready } = useOptions(
-    {
-      expireOptions: config.fileExpireOptions,
-      limitOptions: config.fileDownloadOptions,
-      expireSec: config.fileDefaultExpire,
-      limit: config.fileDefaultDownload,
-    },
-    config.forceFilePassword,
-  );
+  const { values, change, options, ready, offered } = useOptions(server, config, "file");
   const size = formatBytes(files.reduce((sum, file) => sum + file.size, 0));
   const title = files.length === 1 ? files[0]!.name : t("common.files", { count: files.length });
   const send = () =>
@@ -53,21 +46,17 @@ function FileOptions({ server, config }: Props) {
       router.push("/transfer");
     });
   return (
-    <Sheet title={t("tab.send")}>
-      <What
-        icon={files.every(({ image }) => image) ? icons.photo : icons.file}
-        title={title}
-        detail={files.length > 1 ? t("send.asZip", { size }) : size}
-      />
-      <ShareOptionRows
-        values={values}
-        expireOptions={config.fileExpireOptions}
-        limitOptions={config.fileDownloadOptions}
-        limitLabel={t("send.downloads")}
-        limitIcon={icons.receive}
-        forcePassword={config.forceFilePassword}
-        onChange={change}
-      />
+    <Sheet title={t("send.options")}>
+      {files[0] && (
+        <Card>
+          <ItemRow
+            sign={<SmallPreview {...files[0]} />}
+            title={title}
+            detail={files.length > 1 ? t("send.asZip", { size }) : size}
+          />
+        </Card>
+      )}
+      <ShareOptionRows kind="file" values={values} offered={offered} onChange={change} />
       <Button
         title={t("send.sendFiles", { count: files.length })}
         icon={icons.send}
@@ -85,15 +74,7 @@ function NoteOptions({ server, config }: Props) {
   const { titleOf, typeOf } = useBlockText();
   const drafts = useStore(noteDrafts);
   const [busy, setBusy] = useState(false);
-  const { values, change, options, ready } = useOptions(
-    {
-      expireOptions: config.noteExpireOptions,
-      limitOptions: config.noteViewOptions,
-      expireSec: config.noteDefaultExpire,
-      limit: config.noteDefaultViews,
-    },
-    config.forceNotePassword,
-  );
+  const { values, change, options, ready, offered } = useOptions(server, config, "note");
   const { blocks, tooLarge } = measureNote(drafts, config.noteMaxSize);
   const send = async () => {
     setBusy(true);
@@ -109,21 +90,15 @@ function NoteOptions({ server, config }: Props) {
   };
   const named = blocks[0];
   return (
-    <Sheet title={t("tab.send")}>
-      <What
-        icon={icons.note}
-        title={named ? titleOf(named) : t("common.note")}
-        detail={[...new Set(blocks.map(typeOf))].join(", ")}
-      />
-      <ShareOptionRows
-        values={values}
-        expireOptions={config.noteExpireOptions}
-        limitOptions={config.noteViewOptions}
-        limitLabel={t("send.views")}
-        limitIcon={icons.eye}
-        forcePassword={config.forceNotePassword}
-        onChange={change}
-      />
+    <Sheet title={t("send.options")}>
+      <Card>
+        <ItemRow
+          sign={<Sign icon={icons.note} />}
+          title={named ? titleOf(named) : t("common.note")}
+          detail={[...new Set(blocks.map(typeOf))].join(", ")}
+        />
+      </Card>
+      <ShareOptionRows kind="note" values={values} offered={offered} onChange={change} />
       <Button
         title={t("send.sendNote")}
         icon={icons.send}
@@ -133,25 +108,5 @@ function NoteOptions({ server, config }: Props) {
       />
       <Hint center>{t("send.encrypted")}</Hint>
     </Sheet>
-  );
-}
-
-/** What is about to be sent. */
-function What({ icon, title, detail }: { icon: IconName; title: string; detail: string }) {
-  const colors = useColors();
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-      <View style={[styles.badge, { width: 52, height: 52, backgroundColor: colors.soft }]}>
-        <Icon name={icon} size={24} color={colors.accentText} />
-      </View>
-      <View style={styles.grow}>
-        <Txt kind="headline" lines={1}>
-          {title}
-        </Txt>
-        <Txt kind="label" color="muted" lines={1}>
-          {detail}
-        </Txt>
-      </View>
-    </View>
   );
 }

@@ -6,8 +6,7 @@ import { hostOf } from "@/lib/format";
 import { problemText } from "@/lib/problems";
 import { isValid, loadSession, sessions, signIn, signingIn, signOut } from "@/lib/session";
 import { useStore } from "@/lib/store";
-import { Button, Card, Hint, Icon, icons, ItemRow, Row, Rows, styles, Txt } from "./index";
-import { useColors } from "./theme";
+import { Button, Card, Hint, icons, ItemRow, Row, Rows, Sign, styles, Txt } from "./index";
 import { useNow } from "./use-now";
 
 /** The session of a server: undefined while the keychain is asked, null without one. */
@@ -52,14 +51,11 @@ function useSignInButton(server: string) {
 
 function SignInCard({ server }: { server: string }) {
   const { t } = useTranslation();
-  const colors = useColors();
   const { busy, open } = useSignInButton(server);
   return (
     <Card style={styles.padded}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-        <View style={[styles.badge, { backgroundColor: colors.soft }]}>
-          <Icon name={icons.person} size={21} color={colors.accentText} />
-        </View>
+        <Sign icon={icons.person} />
         <View style={styles.grow}>
           <Txt kind="headline">{t("signIn.title")}</Txt>
           <Txt kind="label" color="muted">
@@ -73,32 +69,55 @@ function SignInCard({ server }: { server: string }) {
 }
 
 /** The account on a server that has a login, for the settings. */
-export function AccountRows({ server }: { server: string }) {
+export function AccountCard({ server }: { server: string }) {
   const { t } = useTranslation();
   const session = useSession(server);
   const { open } = useSignInButton(server);
   if (session === undefined) return null;
+  const host = hostOf(server);
   if (!session) {
     return (
-      <Rows>
-        <Row key="in" icon={icons.person} label={t("signIn.button")} onPress={open} />
-      </Rows>
+      <Card>
+        <ItemRow
+          sign={<Sign icon={icons.person} />}
+          title={t("signIn.button")}
+          detail={host}
+          onPress={open}
+        />
+      </Card>
     );
   }
   const askToSignOut = () =>
-    Alert.alert(t("signIn.outTitle"), t("signIn.outText", { host: hostOf(server) }), [
+    Alert.alert(t("signIn.outTitle"), t("signIn.outText", { host }), [
       { text: t("common.cancel"), style: "cancel" },
       { text: t("signIn.out"), style: "destructive", onPress: () => void signOut(server) },
     ]);
+  const name = session.name || session.email;
   return (
     <Rows>
       <ItemRow
         key="account"
-        icon={icons.person}
-        title={session.name || session.email}
-        detail={session.name ? session.email : t("signIn.signedIn")}
+        sign={<Sign text={initialsOf(name)} />}
+        title={name}
+        detail={t("signIn.signedInAt", { host })}
       />
-      <Row key="out" icon={icons.signOut} label={t("signIn.out")} onPress={askToSignOut} />
+      <Row
+        key="out"
+        color="danger"
+        icon={icons.signOut}
+        label={t("signIn.out")}
+        onPress={askToSignOut}
+      />
     </Rows>
   );
+}
+
+/** The first letters of the first and the last name. */
+function initialsOf(name: string): string {
+  const words = name.trim().split(/\s+/);
+  const letters = words.length > 1 ? [words[0]!, words.at(-1)!] : [words[0] ?? ""];
+  return letters
+    .map((word) => [...word][0] ?? "")
+    .join("")
+    .toUpperCase();
 }

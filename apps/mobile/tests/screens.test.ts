@@ -2,12 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("expo-file-system", () => ({}));
 
+import type { ServerConfig } from "@skysend/transfer";
 import type { DraftBlock } from "@web/note-editor";
-import { startingOptions } from "@/lib/defaults";
-import { downloadRows } from "@/lib/download-rows";
+import { defaultsThatFit, startingOptions } from "@/lib/defaults";
+import { kindOf, photoName } from "@/lib/names";
 import { placeDraft } from "@/lib/notes";
 import { passwordLines, strengthOf } from "@/lib/password-parts";
-import type { Received } from "@/lib/received";
 
 describe("placeDraft", () => {
   const drafts = [1, 2, 3].map((id): DraftBlock => ({
@@ -35,6 +35,7 @@ describe("startingOptions", () => {
     limitOptions: [0, 1, 10],
     expireSec: 3600,
     limit: 10,
+    forcePassword: false,
   };
 
   it("takes the wish only where the server offers it", () => {
@@ -49,20 +50,51 @@ describe("startingOptions", () => {
       usePassword: false,
     });
   });
+
+  it("has no way around a password the server requires", () => {
+    const wish = { expireSec: null, limit: null, password: false };
+    expect(startingOptions(wish, { ...offered, forcePassword: true }).usePassword).toBe(true);
+  });
 });
 
-describe("downloadRows", () => {
-  it("puts photos in rows of three and lists the rest below", () => {
-    const names = ["a.jpg", "b.pdf", "c.png", "d.mov", "e.heic"];
-    const item = {
-      id: "7",
-      size: 5,
-      files: names.map((name) => ({ id: name, name, size: 1 })),
-    } as unknown as Received;
-    const rows = downloadRows([item]);
-    expect(rows.map(({ kind }) => kind)).toEqual(["group", "media", "media", "file"]);
-    expect(rows.flatMap((row) => (row.kind === "media" ? [row.files.length] : []))).toEqual([3, 1]);
-    expect(new Set(rows.map(({ key }) => key)).size).toBe(rows.length);
+describe("defaultsThatFit", () => {
+  const config = {
+    fileExpireOptions: [60, 3600],
+    fileDownloadOptions: [1, 10],
+    noteExpireOptions: [60],
+    noteViewOptions: [0, 1],
+  } as unknown as ServerConfig;
+
+  it("goes back to the suggestion where the server took a value away", () => {
+    const wish = { expireSec: 3600, limit: 0, password: true };
+    expect(defaultsThatFit({ file: wish, note: wish }, config)).toEqual({
+      file: { expireSec: 3600, limit: null, password: true },
+      note: { expireSec: null, limit: 0, password: true },
+    });
+  });
+
+  it("leaves alone what still fits", () => {
+    const wish = { expireSec: 60, limit: 1, password: false };
+    const defaults = { file: wish, note: wish };
+    expect(defaultsThatFit(defaults, config)).toBe(defaults);
+  });
+});
+
+describe("names", () => {
+  it("tells the kind of a file by its ending", () => {
+    expect(["a.pdf", "b.tar.gz", ".env", "README", "x.verylong"].map(kindOf)).toEqual([
+      "PDF",
+      "GZ",
+      "",
+      "",
+      "",
+    ]);
+  });
+
+  it("names a photo by when it was taken", () => {
+    const at = new Date(2026, 11, 7, 9, 5, 3);
+    expect(photoName("file:///cache/1f-2b.JPEG", at)).toBe("Photo 2026-12-07 09.05.03.jpg");
+    expect(photoName("content://media/7", at)).toBe("Photo 2026-12-07 09.05.03.jpg");
   });
 });
 

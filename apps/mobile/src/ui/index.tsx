@@ -6,7 +6,6 @@ import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
   Pressable,
-  RefreshControl,
   StyleSheet,
   Switch,
   Text,
@@ -17,12 +16,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from "react-native";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
-import { useRouter } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { job } from "@/lib/job";
-import { useStore } from "@/lib/store";
-import { GUTTER, hasAccessory, isIOS, Raised, useColors, type Colors } from "./theme";
+import { isIOS, useColors, type Colors } from "./theme";
 
 export type IconName = Exclude<SymbolViewProps["name"], string>;
 
@@ -54,18 +48,26 @@ export const icons = {
   key: { ios: "key.fill", android: "key" },
   code: { ios: "chevron.left.forwardslash.chevron.right", android: "code" },
   terminal: { ios: "terminal", android: "terminal" },
-  more: { ios: "ellipsis.circle", android: "more_horiz" },
+  more: { ios: "ellipsis", android: "more_horiz" },
   devices: { ios: "laptopcomputer.and.iphone", android: "devices" },
   shield: { ios: "checkmark.shield.fill", android: "verified_user" },
   warning: { ios: "exclamationmark.triangle.fill", android: "warning" },
   wand: { ios: "wand.and.stars", android: "auto_fix_high" },
   refresh: { ios: "arrow.clockwise", android: "refresh" },
   down: { ios: "chevron.down", android: "keyboard_arrow_down" },
-  video: { ios: "play.rectangle", android: "movie" },
+  play: { ios: "play.fill", android: "play_arrow" },
   language: { ios: "globe", android: "language" },
   report: { ios: "exclamationmark.bubble", android: "flag" },
   info: { ios: "info.circle", android: "info" },
   clock: { ios: "clock", android: "schedule" },
+  back: { ios: "chevron.left", android: "arrow_back" },
+  up: { ios: "arrow.up", android: "arrow_upward" },
+  camera: { ios: "camera", android: "photo_camera" },
+  qr: { ios: "qrcode", android: "qr_code_2" },
+  link: { ios: "link", android: "link" },
+  github: { ios: "arrow.triangle.branch", android: "call_split" },
+  minus: { ios: "minus", android: "remove" },
+  text: { ios: "textformat", android: "title" },
   grip: { ios: "line.3.horizontal", android: "drag_indicator" },
 } satisfies Record<string, IconName>;
 
@@ -81,9 +83,10 @@ export function Icon({ name, size = 22, color }: { name: IconName; size?: number
 /** A light tap for a choice, the way system controls answer. */
 export const tap = () => void Haptics.selectionAsync();
 
-type TextKind = "title" | "section" | "headline" | "body" | "label" | "small";
+type TextKind = "large" | "title" | "section" | "headline" | "body" | "label" | "small";
 
 const textStyles = StyleSheet.create({
+  large: { fontSize: 32, lineHeight: 38, fontWeight: "700", letterSpacing: isIOS ? 0.2 : -0.4 },
   section: { fontSize: 20, lineHeight: 25, fontWeight: "700" },
   title: { fontSize: 28, lineHeight: 34, fontWeight: "700", letterSpacing: isIOS ? 0.3 : 0 },
   headline: { fontSize: 17, lineHeight: 22, fontWeight: "600" },
@@ -119,108 +122,20 @@ export function Txt({
   );
 }
 
-/** What the tile of a running transfer covers where the app draws it itself. */
-const TILE_SPACE = 72;
-
-/** The space between the keyboard and the field that has the focus. */
-const KEYBOARD_GAP = 24;
-
-/**
- * A scrolling page below the native header. A field moves only when the keyboard would cover it,
- * and only as far as it needs. The keyboard insets of React Native push it to the top on iOS.
- */
-export function Page({
-  children,
-  refreshing = false,
-  onRefresh,
-}: {
-  children: ReactNode;
-  refreshing?: boolean;
-  onRefresh?: () => void;
-}) {
-  const colors = useColors();
-  const covered = useStore(job) !== null && !hasAccessory;
-  return (
-    <KeyboardAwareScrollView
-      bottomOffset={KEYBOARD_GAP}
-      showsVerticalScrollIndicator={false}
-      refreshControl={
-        onRefresh && (
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={colors.muted}
-            colors={[colors.accentText]}
-            progressBackgroundColor={colors.card}
-          />
-        )
-      }
-      style={{ backgroundColor: colors.page }}
-      contentContainerStyle={[styles.page, covered && { paddingBottom: 32 + TILE_SPACE }]}
-      contentInsetAdjustmentBehavior="automatic"
-      keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="interactive"
-    >
-      {children}
-    </KeyboardAwareScrollView>
-  );
-}
-
-/** The content of a sheet: its title, a button to leave it and tinted ground below its cards. */
-export function Sheet({
-  title,
-  done,
-  children,
-}: {
-  title: string;
-  /** The label of the button on top, for a sheet that has no other way on. */
-  done?: string;
-  children: ReactNode;
-}) {
-  return (
-    <Raised value={true}>
-      <SheetBody title={title} done={done}>
-        {children}
-      </SheetBody>
-    </Raised>
-  );
-}
-
-function SheetBody({ title, done, children }: Parameters<typeof Sheet>[0]) {
-  const colors = useColors();
-  const router = useRouter();
-  const insets = useSafeAreaInsets();
-  return (
-    <KeyboardAwareScrollView
-      bottomOffset={KEYBOARD_GAP}
-      showsVerticalScrollIndicator={false}
-      style={{ backgroundColor: colors.page }}
-      contentContainerStyle={[styles.sheet, { paddingBottom: insets.bottom + 24 }]}
-      keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="interactive"
-    >
-      <View style={styles.sheetHead}>
-        <Txt kind="title" heading lines={2} style={styles.grow}>
-          {title}
-        </Txt>
-        {done !== undefined && <Pill title={done} onPress={() => router.back()} />}
-      </View>
-      {children}
-    </KeyboardAwareScrollView>
-  );
-}
-
-/** A short button in a header. */
+/** A short button in the head of a page. The one that leads on has the color. */
 export function Pill({
   title,
   onPress,
   disabled = false,
+  plain = false,
 }: {
   title: string;
   onPress: () => void;
   disabled?: boolean;
+  plain?: boolean;
 }) {
   const colors = useColors();
+  const off = plain || disabled;
   return (
     <Pressable
       onPress={onPress}
@@ -229,12 +144,13 @@ export function Pill({
       accessibilityState={{ disabled }}
       style={({ pressed }) => [
         styles.pill,
-        { backgroundColor: colors.accent },
+        { backgroundColor: off ? colors.control : colors.accent },
         pressed && styles.pressed,
-        disabled && styles.disabled,
       ]}
     >
-      <Text style={[textStyles.headline, { color: colors.onAccent }]}>{title}</Text>
+      <Txt kind="headline" lines={1} color={disabled ? "muted" : off ? "text" : "onAccent"}>
+        {title}
+      </Txt>
     </Pressable>
   );
 }
@@ -244,15 +160,17 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
   return <View style={[styles.card, { backgroundColor: colors.card }, style]}>{children}</View>;
 }
 
-/** Rows in one card with a line between them. */
-export function Rows({ children }: { children: ReactNode }) {
+/** Rows in one card with a line between them, which starts where the text does. */
+export function Rows({ children, inset = 56 }: { children: ReactNode; inset?: number }) {
   const colors = useColors();
   const rows = Children.toArray(children).filter(isValidElement);
   return (
     <Card>
       {rows.map((row, i) => (
         <Fragment key={row.key}>
-          {i > 0 && <View style={[styles.line, { backgroundColor: colors.line }]} />}
+          {i > 0 && (
+            <View style={[styles.line, { marginLeft: inset, backgroundColor: colors.line }]} />
+          )}
           {row}
         </Fragment>
       ))}
@@ -260,12 +178,16 @@ export function Rows({ children }: { children: ReactNode }) {
   );
 }
 
+/** Where the line starts between rows with a preview, and between rows without anything. */
+export const INSET = { item: 78, plain: 18 };
+
 export function Row({
   label,
   value,
   after,
   width,
   icon,
+  color = "text",
   onPress,
 }: {
   icon?: IconName;
@@ -274,18 +196,21 @@ export function Row({
   value?: string;
   after?: ReactNode;
   width?: number;
+  color?: "text" | "accentText" | "danger";
 }) {
   const colors = useColors();
   const content = (
     <>
-      {icon && <Icon name={icon} size={20} color={colors.muted} />}
-      <Txt style={styles.grow}>{label}</Txt>
+      {icon && <Icon name={icon} size={22} color={colors[color]} />}
+      <Txt color={color} style={value === undefined ? styles.grow : styles.name}>
+        {label}
+      </Txt>
       {value !== undefined && (
         <Txt color="muted" lines={1} style={styles.value}>
           {value}
         </Txt>
       )}
-      {after ?? (onPress && <Icon name={icons.next} size={14} color={colors.muted} />)}
+      {after === undefined ? onPress && <Chevron /> : after}
     </>
   );
   if (!onPress) return <View style={[styles.row, { width }]}>{content}</View>;
@@ -293,12 +218,16 @@ export function Row({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      android_ripple={{ color: colors.fill }}
-      style={({ pressed }) => [styles.row, pressed && isIOS && { backgroundColor: colors.fill }]}
+      android_ripple={{ color: colors.control }}
+      style={({ pressed }) => [styles.row, pressed && isIOS && { backgroundColor: colors.control }]}
     >
       {content}
     </Pressable>
   );
+}
+
+export function Chevron() {
+  return <Icon name={icons.next} size={14} color={useColors().muted} />;
 }
 
 /** A row with a switch. */
@@ -320,7 +249,7 @@ export function SwitchRow({
   const colors = useColors();
   return (
     <View style={styles.row}>
-      {icon && <Icon name={icon} size={20} color={colors.muted} />}
+      {icon && <Icon name={icon} size={22} color={colors.text} />}
       <View style={styles.grow}>
         <Txt>{label}</Txt>
         {detail && (
@@ -334,7 +263,7 @@ export function SwitchRow({
         value={value}
         disabled={disabled}
         onValueChange={onChange}
-        trackColor={{ true: colors.accent, ...(isIOS ? {} : { false: colors.fill }) }}
+        trackColor={{ true: colors.accent, ...(isIOS ? {} : { false: colors.control }) }}
         thumbColor={isIOS || !value ? undefined : colors.onAccent}
       />
     </View>
@@ -366,18 +295,33 @@ export function TextButton({
   );
 }
 
-/** A file or link with its icon, two lines of text and something at the end. */
-/** `flag` takes the place of the icon when there is one. */
+/** The square in front of an entry: a sign, a flag or a preview in its place. */
+export function Sign({ icon, flag, text }: { icon?: IconName; flag?: string; text?: string }) {
+  const colors = useColors();
+  return (
+    <View style={[styles.sign, { backgroundColor: colors.control }]}>
+      {flag ? (
+        <Text style={styles.flag} allowFontScaling={false}>
+          {flag}
+        </Text>
+      ) : text ? (
+        <Txt kind="headline">{text}</Txt>
+      ) : (
+        icon && <Icon name={icon} size={24} color={colors.text} />
+      )}
+    </View>
+  );
+}
+
+/** An entry of a list: its preview or sign, two lines of text and something at the end. */
 export function ItemRow({
-  icon,
-  flag,
+  sign,
   title,
   detail,
   after,
   onPress,
 }: {
-  icon: IconName;
-  flag?: string;
+  sign: ReactNode;
   title: string;
   detail: string;
   after?: ReactNode;
@@ -389,25 +333,165 @@ export function ItemRow({
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? "button" : undefined}
-      android_ripple={onPress ? { color: colors.fill } : undefined}
-      style={({ pressed }) => [styles.item, pressed && isIOS && { backgroundColor: colors.fill }]}
+      android_ripple={onPress ? { color: colors.control } : undefined}
+      style={({ pressed }) => [
+        styles.item,
+        pressed && isIOS && { backgroundColor: colors.control },
+      ]}
     >
-      <View style={[styles.badge, { backgroundColor: colors.soft }]}>
-        {flag ? (
-          <Text style={styles.flag} allowFontScaling={false}>
-            {flag}
-          </Text>
-        ) : (
-          <Icon name={icon} size={21} color={colors.accentText} />
-        )}
-      </View>
+      {sign}
       <View style={styles.grow}>
         <Txt lines={1}>{title}</Txt>
         <Txt kind="label" color="muted" lines={2}>
           {detail}
         </Txt>
       </View>
-      {after}
+      {after === undefined && onPress ? (
+        <View style={styles.after}>
+          <Chevron />
+        </View>
+      ) : (
+        after
+      )}
+    </Pressable>
+  );
+}
+
+/** A large choice at the start of something: what it is, and where it leads. */
+export function Tile({
+  icon,
+  title,
+  detail,
+  busy = false,
+  onPress,
+}: {
+  icon: IconName;
+  title: string;
+  detail: string;
+  busy?: boolean;
+  onPress: () => void;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+      disabled={busy}
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        styles.tile,
+        { backgroundColor: colors.card },
+        pressed && styles.pressed,
+      ]}
+    >
+      {busy ? (
+        <ActivityIndicator color={colors.accentText} />
+      ) : (
+        <Icon name={icon} size={32} color={colors.accentText} />
+      )}
+      <View>
+        <Txt kind="headline">{title}</Txt>
+        <Txt kind="label" color="muted" lines={2}>
+          {detail}
+        </Txt>
+      </View>
+    </Pressable>
+  );
+}
+
+/** A round button. On a page or a card it lies on its own ground. */
+export function RoundButton({
+  icon,
+  label,
+  size = 44,
+  color = "text",
+  onPress,
+}: {
+  icon: IconName;
+  label: string;
+  size?: number;
+  color?: "text" | "danger";
+  /** Left out where a menu around it takes the tap. */
+  onPress?: () => void;
+}) {
+  const colors = useColors();
+  const look = {
+    width: size,
+    height: size,
+    borderRadius: size / 2,
+    backgroundColor: colors.control,
+    alignItems: "center",
+    justifyContent: "center",
+  } as const;
+  const sign = <Icon name={icon} size={Math.round(size * 0.42)} color={colors[color]} />;
+  if (!onPress) {
+    return (
+      <View style={look} accessible accessibilityRole="button" accessibilityLabel={label}>
+        {sign}
+      </View>
+    );
+  }
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={(48 - size) / 2}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [look, pressed && styles.pressed]}
+    >
+      {sign}
+    </Pressable>
+  );
+}
+
+/** What else can be done with something, side by side below the main button. */
+export function Actions({ children }: { children: ReactNode }) {
+  return <View style={styles.actions}>{children}</View>;
+}
+
+export function Action({
+  icon,
+  label,
+  danger = false,
+  busy = false,
+  disabled = false,
+  onPress,
+}: {
+  icon: IconName;
+  label: string;
+  danger?: boolean;
+  busy?: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+      disabled={disabled || busy}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: disabled || busy, busy }}
+      style={({ pressed }) => [
+        styles.action,
+        pressed && styles.pressed,
+        disabled && styles.disabled,
+      ]}
+    >
+      <View style={[styles.actionSign, { backgroundColor: colors.control }]}>
+        {busy ? (
+          <ActivityIndicator color={colors.text} />
+        ) : (
+          <Icon name={icon} size={23} color={danger ? colors.danger : colors.text} />
+        )}
+      </View>
+      <Txt kind="small" lines={2} color={danger ? "danger" : "muted"} style={styles.center}>
+        {label}
+      </Txt>
     </Pressable>
   );
 }
@@ -429,7 +513,7 @@ export function IconButton({
       accessibilityLabel={label}
       style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
     >
-      <Icon name={icon} size={18} color={colors.muted} />
+      <Icon name={icon} size={20} color={colors.muted} />
     </Pressable>
   );
 }
@@ -450,7 +534,7 @@ export function Button({
   busy?: boolean;
 }) {
   const colors = useColors();
-  const background = kind === "main" ? colors.accent : colors.fill;
+  const background = kind === "main" ? colors.accent : colors.control;
   const color = kind === "main" ? colors.onAccent : kind === "danger" ? colors.danger : colors.text;
   return (
     <Pressable
@@ -514,11 +598,29 @@ export function Notice({ children }: { children: ReactNode }) {
   );
 }
 
-export function SectionTitle({ children }: { children: ReactNode }) {
+/** The heading of a part of a page, with a way to see all of it. */
+export function SectionTitle({
+  children,
+  more,
+  onMore,
+}: {
+  children: ReactNode;
+  more?: string;
+  onMore?: () => void;
+}) {
   return (
-    <Txt kind="label" color="muted" heading style={styles.section}>
-      {children}
-    </Txt>
+    <View style={styles.section}>
+      <Txt kind="section" heading style={styles.grow}>
+        {children}
+      </Txt>
+      {more !== undefined && onMore && (
+        <Pressable onPress={onMore} hitSlop={12} accessibilityRole="button">
+          <Txt kind="headline" color="accentText">
+            {more}
+          </Txt>
+        </Pressable>
+      )}
+    </View>
   );
 }
 
@@ -535,7 +637,7 @@ export function Field(props: TextInputProps & { label: string }) {
       autoCorrect={false}
       spellCheck={false}
       {...input}
-      style={[styles.field, { backgroundColor: colors.page, color: colors.text }, style]}
+      style={[styles.field, { backgroundColor: colors.control, color: colors.text }, style]}
     />
   );
 }
@@ -565,40 +667,61 @@ export function PasswordField(props: TextInputProps) {
 }
 
 export const styles = StyleSheet.create({
-  page: { paddingHorizontal: GUTTER, paddingTop: 8, paddingBottom: 32, gap: 16 },
-  sheet: { paddingHorizontal: GUTTER, paddingTop: 24, gap: 16 },
-  sheetHead: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44 },
-  pill: { minHeight: 40, borderRadius: 20, paddingHorizontal: 18, justifyContent: "center" },
-  card: { borderRadius: 26, borderCurve: "continuous", overflow: "hidden" },
+  pill: { minHeight: 44, borderRadius: 22, paddingHorizontal: 18, justifyContent: "center" },
+  card: { borderRadius: 24, borderCurve: "continuous", overflow: "hidden" },
   padded: { padding: 16, gap: 14 },
-  line: { height: StyleSheet.hairlineWidth, marginLeft: 16 },
+  line: { height: StyleSheet.hairlineWidth },
   row: {
-    minHeight: 52,
-    paddingHorizontal: 16,
+    minHeight: 56,
+    paddingLeft: 18,
+    paddingRight: 16,
     paddingVertical: 8,
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 16,
   },
   item: {
-    minHeight: 64,
+    minHeight: 72,
     paddingLeft: 12,
     paddingRight: 8,
-    paddingVertical: 8,
+    paddingVertical: 10,
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: 14,
   },
-  flag: { fontSize: 24, lineHeight: 30 },
-  badge: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+  // Next to a value, which gives way first.
+  name: { flexShrink: 0, maxWidth: "65%" },
+  after: { paddingRight: 8 },
+  sign: {
+    width: 52,
+    height: 52,
+    borderRadius: 14,
     borderCurve: "continuous",
     alignItems: "center",
     justifyContent: "center",
   },
-  value: { flexShrink: 1 },
+  flag: { fontSize: 28, lineHeight: 34 },
+  tiles: { flexDirection: "row", gap: 12 },
+  tile: {
+    flex: 1,
+    minHeight: 128,
+    borderRadius: 24,
+    borderCurve: "continuous",
+    padding: 16,
+    alignItems: "flex-start",
+    gap: 20,
+  },
+  actions: { flexDirection: "row", gap: 8 },
+  action: { flex: 1, alignItems: "center", gap: 8 },
+  actionSign: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  center: { textAlign: "center" },
+  value: { flexGrow: 1, flexShrink: 1, textAlign: "right" },
   textButton: {
     minHeight: 48,
     flexDirection: "row",
@@ -619,8 +742,15 @@ export const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.6 },
   disabled: { opacity: 0.4 },
-  hint: { paddingHorizontal: 16 },
-  section: { paddingHorizontal: 16, marginBottom: -8, marginTop: 4, fontWeight: "600" },
+  hint: { paddingHorizontal: 6 },
+  section: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 4,
+    marginBottom: -4,
+    marginTop: 4,
+  },
   field: {
     minHeight: 50,
     borderRadius: 16,

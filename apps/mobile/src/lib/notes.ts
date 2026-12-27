@@ -11,15 +11,9 @@ export function addDraft(drafts: readonly DraftBlock[], type: NoteBlockType): Dr
   return [...drafts, { ...emptyBlock(type), id }];
 }
 
-/** The drafts with one of them moved up (-1) or down (1). */
-export function moveDraft(drafts: readonly DraftBlock[], id: number, delta: -1 | 1): DraftBlock[] {
-  const next = [...drafts];
-  const from = next.findIndex((draft) => draft.id === id);
-  const to = from + delta;
-  if (from < 0 || to < 0 || to >= next.length) return next;
-  [next[from], next[to]] = [next[to]!, next[from]!];
-  return next;
-}
+/** Whether nobody has written anything into a text yet. */
+export const isBlank = (draft: DraftBlock): boolean =>
+  draft.type === "text" && draft.text === "" && !draft.label;
 
 /** The drafts with one of them at another place, counted in the list it ends up in. */
 export function placeDraft(drafts: readonly DraftBlock[], id: number, index: number): DraftBlock[] {
@@ -84,6 +78,10 @@ export function tablesThatFit(tree: Root): Set<RootContent> {
   }
   return fitting;
 }
+
+/** Where the operator of a server takes reports, null for an address that must not open. */
+export const reportPage = (address: string | null | undefined): string | null =>
+  address ? safeUrl(address) : null;
 
 /** The address of a link in a note, null for one that must not open. */
 export function safeUrl(address: string): string | null {

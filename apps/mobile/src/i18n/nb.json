@@ -30,7 +30,12 @@
     "showPassword": "Vis passord",
     "hidePassword": "Skjul passord",
     "done": "Ferdig",
-    "next": "Neste"
+    "next": "Neste",
+    "back": "Tilbake",
+    "photos_one": "{{count}} bilde",
+    "photos_other": "{{count}} bilder",
+    "videos_one": "{{count}} video",
+    "videos_other": "{{count}} videoer"
   },
   "send": {
     "files": "Filer",
@@ -56,11 +61,17 @@
     "filesUpTo": "Bilder, videoer og mer, opptil {{size}}",
     "noteText": "Tekst, passord, kode",
     "draft": "Fortsett på utkastet",
-    "recent": "Nylig",
+    "recent": "Nylig sendt",
     "moreFiles": "Flere filer",
     "arrivesAsZip": "{{size}}, kommer frem som ZIP",
     "asZip": "{{size}}, som ZIP",
-    "encrypted": "Kryptert før det forlater denne enheten."
+    "encrypted": "Kryptert før det forlater denne enheten.",
+    "camera": "Kamera",
+    "cameraHint": "Ta et bilde nå",
+    "noCamera": "SkySend får ikke bruke kameraet. Du kan tillate det i innstillingene på enheten.",
+    "options": "Still inn lenken",
+    "selection": "Ditt utvalg",
+    "what": "Hva vil du sende?"
   },
   "transfer": {
     "sending": "Sender",
@@ -85,20 +96,14 @@
     "ready": "Lenken er klar",
     "share": "Del lenke",
     "copy": "Kopier",
-    "qr": "QR-kode for lenken",
-    "summary": "{{what}}, {{size}}.",
-    "limitFiles_one": "Utløper om {{time}} eller etter {{count}} nedlasting.",
-    "limitFiles_other": "Utløper om {{time}} eller etter {{count}} nedlastinger.",
-    "limitNote_one": "Utløper om {{time}} eller etter {{count}} visning.",
-    "limitNote_other": "Utløper om {{time}} eller etter {{count}} visninger.",
-    "limitTime": "Utløper om {{time}}.",
+    "qr": "QR-kode",
     "expired": "Utløpt.",
     "withPassword": "Mottakeren trenger også passordet.",
-    "delete": "Slett fra serveren",
     "deleteTitle": "Slette denne lenken?",
     "deleteText": "Etterpå kan ingen åpne den.",
     "forget": "Fjern fra listen",
-    "gone": "Ikke lenger tilgjengelig, brukt opp eller slettet."
+    "gone": "Ikke lenger tilgjengelig, brukt opp eller slettet.",
+    "toDevice": "Til en enhet"
   },
   "receive": {
     "label": "SkySend-lenke",
@@ -131,10 +136,10 @@
     "pasteText": "Fra utklippstavlen",
     "enterCode": "Skriv inn kode",
     "enterCodeText": "Fra en annen enhet",
-    "unpacked": "Flere filer pakkes ut på denne enheten."
+    "unpacked": "Flere filer pakkes ut på denne enheten.",
+    "title": "Motta noe"
   },
   "links": {
-    "active": "Aktive",
     "expired": "Utløpte",
     "left": "utløper om {{time}}",
     "empty": "Ingen lenker ennå",
@@ -197,15 +202,14 @@
       "sshkey": "SSH-nøkkel"
     },
     "about": {
-      "sshkey": "Lag et par eller lim inn et"
+      "text": "Fritekst, med Markdown om du vil",
+      "password": "Passord, brukernavn og mer",
+      "code": "Fremheving for over 40 språk",
+      "sshkey": "Lag et nøkkelpar eller lim inn et"
     },
     "startHint": "Velg hva du vil begynne med. Du kan legge til flere blokker etterpå.",
-    "add": "Legg til blokk",
     "blockTitle": "Tittel (valgfritt)",
     "blockMenu": "Alternativer for blokken {{type}}",
-    "moveUp": "Flytt opp",
-    "moveDown": "Flytt ned",
-    "removeBlock": "Fjern blokk",
     "size": "{{size}} av {{max}}",
     "tooLarge": "{{size}} er for mye, denne serveren tar imot notater på opptil {{max}}.",
     "markdown": "Markdown",
@@ -213,7 +217,6 @@
     "previewEmpty": "Ingenting å vise ennå",
     "passwordNumber": "Passord {{number}}",
     "fieldNumber": "Felt {{number}}",
-    "fields": "Opplysninger",
     "entryMenu": "Alternativer for {{name}}",
     "value": "Innhold",
     "addEntry": "Legg til felt",
@@ -236,16 +239,12 @@
     "copy": "Kopier {{what}}",
     "hidden": "{{name}}, skjult",
     "unsupported": "Denne versjonen av appen kan ikke vise denne blokken.",
-    "title": "Tittel",
-    "write": "Begynn å skrive eller legg til noe nedenfor",
     "show": "Vis",
     "hide": "Skjul",
-    "field": "Felt",
     "fieldLabel": "Navn",
     "valuePlaceholder": "Ikke fylt ut ennå",
     "suggest": "Foreslå et sterkt passord",
     "sendHidden": "Send skjult",
-    "sendHiddenText": "Vises først etter et trykk",
     "removeField": "Slett felt",
     "lengthLabel": "Lengde",
     "uppercase": "Store bokstaver",
@@ -259,8 +258,12 @@
       "strong": "Sterkt",
       "veryStrong": "Svært sterkt"
     },
-    "dragHint": "Hold på en blokk for å flytte den.",
-    "dropHint": "Slipp for å legge den her."
+    "what": "Hva vil du dele?",
+    "more": "Legg til noe mer",
+    "order": "Ordne",
+    "orderHint": "Dra en blokk i håndtaket for å flytte den. Sveip til venstre for å slette den.",
+    "fieldsHint": "Det som er skjult, vises som prikker til noen trykker på det.",
+    "fields": "Opplysninger"
   },
   "pair": {
     "send": "Send til en annen enhet",
@@ -366,7 +369,6 @@
     "hint": "Filene ligger bare på denne enheten. Systemet kan slette dem når det er lite plass, så lagre det du vil beholde.",
     "kept": "Du finner det under Motta. Lagre det et eget sted hvis du vil beholde det for godt.",
     "select": "Velg",
-    "selectAll": "Velg alle",
     "selected": "Valgt: {{number}}",
     "showAll": "Vis alle",
     "toFiles": "Til Filer",
@@ -376,19 +378,25 @@
   },
   "report": {
     "title": "Rapporter misbruk",
-    "website": "Rapporter om offentlige servere går via nettstedet til SkySend. Utelat delen av lenken etter #, det er nøkkelen.",
-    "operator": "{{host}} står ikke på listen over offentlige servere. Bare de som driver den, kan slette noe der, så ta kontakt med dem."
+    "operator": "{{host}} står ikke på listen over offentlige servere. Bare de som driver den, kan slette noe der, så ta kontakt med dem.",
+    "withKey": "Hele lenken kopieres, med nøkkelen. Uten den kan ingen kontrollere rapporten. Den som får lenken, kan åpne innholdet.",
+    "wholeLink": "Lim inn hele lenken i rapporten, også delen etter #. Det er nøkkelen, og uten den kan ingen kontrollere rapporten. Den som får lenken, kan åpne innholdet.",
+    "copyAndOpen": "Kopier lenken og fortsett",
+    "copy": "Kopier lenke"
   },
   "settings": {
     "languageName": "Norsk",
-    "newLinks": "For nye lenker",
-    "newLinksHint": "Gjelder der serveren tilbyr det. Du kan fortsatt endre det for hver lenke.",
+    "newLinks": "Nye lenker",
+    "newLinksHint": "Du kan fortsatt endre det for hver lenke. Når serveren ikke lenger tilbyr en verdi, gjelder forslaget dens igjen.",
     "withPassword": "Alltid med passord",
     "byServer": "Som serveren foreslår",
-    "app": "App",
     "privacy": "Personvern",
-    "about": "Om SkySend",
-    "aboutText": "Filer og notater med ende-til-ende-kryptering. Åpen kildekode, uten konto og uten sporing."
+    "aboutText": "Filer og notater med ende-til-ende-kryptering. Åpen kildekode, uten konto og uten sporing.",
+    "forServer": "Gjelder bare for {{host}}.",
+    "forced": "Denne serveren krever et passord.",
+    "notes": "Notater",
+    "github": "SkySend på GitHub",
+    "fromServer": "Fra serveren"
   },
   "signIn": {
     "title": "Innlogging kreves",
@@ -398,9 +406,21 @@
     "oldServer": "Denne serveren krever innlogging. Appen kan det når serveren har en nyere versjon av SkySend.",
     "expired": "Du er ikke lenger logget inn. Logg inn igjen og send på nytt, ingenting går tapt.",
     "notAllowed": "Denne kontoen kan ikke sende på denne serveren.",
-    "signedIn": "Logget inn",
     "out": "Logg ut",
     "outTitle": "Logge ut?",
-    "outText": "Lenkene dine blir på denne enheten og fungerer fortsatt. For å sende på {{host}} logger du inn igjen."
+    "outText": "Lenkene dine blir på denne enheten og fungerer fortsatt. For å sende på {{host}} logger du inn igjen.",
+    "signedInAt": "Logget inn på {{host}}"
+  },
+  "intro": {
+    "skip": "Hopp over",
+    "again": "Kort introduksjon",
+    "sendTitle": "Send det du vil",
+    "sendText": "Bilder, videoer, filer, notater og passord. Den andre trenger verken app eller konto, en nettleser er nok.",
+    "keyTitle": "Bare du har nøkkelen",
+    "keyText": "Alt krypteres på denne enheten før det sendes. Nøkkelen finnes bare i lenken, serveren ser den aldri.",
+    "key": "nøkkel",
+    "keyNote": "Ikke engang serveren kan lese det",
+    "endTitle": "Så er det borte",
+    "endText": "Du bestemmer hvor lenge en lenke virker og hvor ofte den kan åpnes. Deretter sletter serveren alt."
   }
 }

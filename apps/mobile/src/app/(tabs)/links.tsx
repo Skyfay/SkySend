@@ -1,30 +1,14 @@
-import { useIsFocused, useRouter } from "expo-router";
+import { useIsFocused } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
-import { formatBytes, timeLeft } from "@/lib/format";
 import { refreshLinks } from "@/lib/link-status";
-import { dismissLost, forgetLinks, isOver, links, linksProblem, type SavedLink } from "@/lib/links";
+import { dismissLost, forgetLinks, isOver, links, linksProblem } from "@/lib/links";
 import { offline } from "@/lib/network";
 import { useStore } from "@/lib/store";
-import {
-  Button,
-  Card,
-  Hint,
-  Icon,
-  icons,
-  ItemRow,
-  Notice,
-  Page,
-  Rows,
-  SectionTitle,
-  styles,
-  TextButton,
-  Txt,
-} from "@/ui";
-import { useLinkName } from "@/ui/link-details";
+import { Button, Card, Hint, icons, Notice, SectionTitle, styles, TextButton, Txt } from "@/ui";
+import { LinkRows } from "@/ui/link-row";
 import { OfflineNotice } from "@/ui/no-server";
-import { useColors } from "@/ui/theme";
+import { TabPage } from "@/ui/page";
 
 /** Opening the tab asks the servers again, but not each time someone switches back and forth. */
 const REFRESH_MS = 30_000;
@@ -63,7 +47,7 @@ export default function Links() {
 
   if (list.length === 0) {
     return (
-      <Page>
+      <TabPage title={t("tab.links")}>
         <ListProblem />
         <Card style={styles.padded}>
           <Txt kind="headline" heading>
@@ -71,13 +55,14 @@ export default function Links() {
           </Txt>
           <Txt color="muted">{t("links.emptyText")}</Txt>
         </Card>
-      </Page>
+      </TabPage>
     );
   }
   const active = list.filter((link) => !isOver(link, now));
   const over = list.filter((link) => isOver(link, now));
   return (
-    <Page
+    <TabPage
+      title={t("tab.links")}
       refreshing={pulled}
       onRefresh={() => {
         setPulled(true);
@@ -86,10 +71,11 @@ export default function Links() {
     >
       <OfflineNotice />
       <ListProblem />
-      {active.length > 0 && <Group title={t("links.active")} list={active} now={now} />}
+      {active.length > 0 && <LinkRows list={active} now={now} />}
       {over.length > 0 && (
         <>
-          <Group title={t("links.expired")} list={over} now={now} />
+          <SectionTitle>{t("links.expired")}</SectionTitle>
+          <LinkRows list={over} now={now} />
           <Button
             kind="plain"
             title={t("links.clear")}
@@ -100,7 +86,7 @@ export default function Links() {
       )}
       {!complete && !noNetwork && <Hint danger>{t("links.incomplete")}</Hint>}
       <Hint>{t("links.hint")}</Hint>
-    </Page>
+    </TabPage>
   );
 }
 
@@ -118,46 +104,5 @@ function ListProblem() {
       <Txt color="muted">{t("links.lostText")}</Txt>
       <TextButton title={t("links.lostOk")} onPress={dismissLost} />
     </Card>
-  );
-}
-
-function Group({ title, list, now }: { title: string; list: SavedLink[]; now: number }) {
-  const { t } = useTranslation();
-  const router = useRouter();
-  const colors = useColors();
-  const nameOf = useLinkName();
-  const detailOf = (link: SavedLink) => {
-    const time = timeLeft(link.expiresAt, now);
-    if (link.gone && time) return t("links.gone");
-    const used = link.used ?? 0;
-    const count = link.limit > 0 ? t("receive.used", { used, max: link.limit }) : `${used}`;
-    return [
-      time ? t("links.left", { time }) : formatBytes(link.size),
-      link.used !== undefined &&
-        `${t(link.type === "file" ? "send.downloads" : "send.views")}: ${count}`,
-    ]
-      .filter(Boolean)
-      .join(", ");
-  };
-  return (
-    <>
-      <SectionTitle>{title}</SectionTitle>
-      <Rows>
-        {list.map((link) => (
-          <ItemRow
-            key={link.id}
-            icon={link.type === "note" ? icons.note : icons.file}
-            title={nameOf(link)}
-            detail={detailOf(link)}
-            onPress={() => router.push({ pathname: "/link/[id]", params: { id: link.id } })}
-            after={
-              <View style={{ paddingRight: 8 }}>
-                <Icon name={icons.next} size={14} color={colors.muted} />
-              </View>
-            }
-          />
-        ))}
-      </Rows>
-    </>
   );
 }

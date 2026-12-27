@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import type { ServerConfig } from "@skysend/transfer";
 import { apiFor } from "./api";
 import { withTimeout } from "./bytes";
-import { setColor, settings } from "./settings";
+import { defaultsThatFit } from "./defaults";
+import { defaultsOf, setColor, setDefaults, settings } from "./settings";
 import { createStore, useStore } from "./store";
 
 type ConfigState = { server: string | null; config: ServerConfig | null; failed: boolean };
@@ -18,6 +19,9 @@ export async function refreshConfig(): Promise<void> {
   try {
     const config = await withTimeout(apiFor(server).fetchConfig());
     setColor(server, config.customColor);
+    const defaults = defaultsOf(settings.get(), server);
+    const fitting = defaultsThatFit(defaults, config);
+    if (fitting !== defaults) setDefaults(server, fitting);
     if (settings.get().server === server) state.set({ server, config, failed: false });
   } catch {
     const { config } = state.get();

@@ -105,7 +105,7 @@ export function PairSend({
         >
           {view.code}
         </Text>
-        <View style={[local.track, { backgroundColor: colors.fill }]}>
+        <View style={[local.track, { backgroundColor: colors.control }]}>
           <View
             style={[
               local.bar,

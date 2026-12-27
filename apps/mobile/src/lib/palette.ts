@@ -1,16 +1,18 @@
 /** The colors of the app, derived from the one color an instance sets. */
-import { deriveAccent, parseHex, type AccentShades } from "@web/accent";
+import { deriveAccent, type AccentShades } from "@web/accent";
 
-/** The page is the ground, and what lies on it is tinted. In a sheet it is the other way round. */
+/**
+ * One set for everything, page or sheet: the ground, a card on it, and a control on either of them.
+ * Nothing is the other way round anywhere, so the same thing always has the same gray.
+ */
 const light = {
-  page: "#ffffff",
-  card: "#f2f3f6",
-  /** What floats above the page. */
-  raised: "#ffffff",
-  text: "#0b0d17",
-  muted: "#555a6e",
-  line: "#e2e4ec",
-  fill: "#e0e3ec",
+  page: "#f3f3f5",
+  card: "#ffffff",
+  /** A control on a page or a card, and what floats above them. */
+  control: "#e6e6ea",
+  text: "#111113",
+  muted: "#62626b",
+  line: "#e6e6ea",
   danger: "#b91c1c",
   warning: "#854d0e",
   warningSoft: "#fdf0d5",
@@ -20,14 +22,13 @@ const light = {
 };
 
 const dark: typeof light = {
-  page: "#0b0c0f",
-  card: "#1a1c21",
-  raised: "#24272e",
-  text: "#f4f5fa",
-  muted: "#a3a7b8",
-  line: "#262833",
-  fill: "#2b2e36",
-  danger: "#f87171",
+  page: "#111113",
+  card: "#1c1c1f",
+  control: "#2c2c30",
+  text: "#f5f5f7",
+  muted: "#a0a0a8",
+  line: "#2f2f34",
+  danger: "#ff7b7b",
   warning: "#fbbf24",
   warningSoft: "#332610",
   digit: "#8ab8f5",
@@ -43,18 +44,10 @@ const accents = (shades: AccentShades, mode: "light" | "dark") => ({
   onAccent: mode === "light" ? "#ffffff" : shades.foreground,
   /** The same color for text and icons, dark or light enough to read. */
   accentText: shades.text,
-  soft: shades.soft,
 });
 
-/** The large tile of the start page, always deep enough for the white text on it. */
-function tileOf(fill: string, mode: "light" | "dark"): { tile: string } {
-  if (mode === "light") return { tile: fill };
-  const channels = parseHex(fill).map((c) => Math.round(c * 0.65));
-  return { tile: `#${channels.map((c) => c.toString(16).padStart(2, "0")).join("")}` };
-}
-
-export type Colors = typeof light & ReturnType<typeof accents> & ReturnType<typeof tileOf>;
-export type Palettes = Record<"light" | "dark" | "lightSheet" | "darkSheet", Colors>;
+export type Colors = typeof light & ReturnType<typeof accents>;
+export type Palettes = Record<"light" | "dark", Colors>;
 
 /** The color of an instance as the app takes it, null for SkySend green. It comes from outside. */
 export function instanceColor(color: string | null | undefined): string | null {
@@ -68,21 +61,9 @@ export function palettesFor(color: string | null): Palettes {
   let palettes = known.get(color);
   if (!palettes) {
     const accent = deriveAccent(color);
-    const onPage = {
-      ...light,
-      ...accents(accent.light, "light"),
-      ...tileOf(accent.light.text, "light"),
-    };
-    const inDark = {
-      ...dark,
-      ...accents(accent.dark, "dark"),
-      ...tileOf(accent.light.text, "dark"),
-    };
     palettes = {
-      light: onPage,
-      dark: inDark,
-      lightSheet: { ...onPage, page: light.card, card: light.page },
-      darkSheet: { ...inDark, page: dark.card, card: "#262a32", fill: "#363a44" },
+      light: { ...light, ...accents(accent.light, "light") },
+      dark: { ...dark, ...accents(accent.dark, "dark") },
     };
     known.set(color, palettes);
   }

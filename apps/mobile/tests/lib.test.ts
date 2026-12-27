@@ -13,7 +13,7 @@ vi.mock("expo-file-system", () => ({
 import i18n from "@/i18n";
 import { abortable, CancelledError, createSpeedMeter, joinParts, zipName } from "@/lib/bytes";
 import { formatBytes, formatSpan, formatSpanAfter, timeLeft } from "@/lib/format";
-import { colorOf, serverFrom, settings, settingsFrom } from "@/lib/settings";
+import { colorOf, defaultsOf, serverFrom, settings, settingsFrom } from "@/lib/settings";
 
 describe("format", () => {
   beforeEach(async () => {
@@ -62,13 +62,13 @@ describe("serverFrom", () => {
   });
 });
 
-const defaults = { expireSec: null, limit: null, password: false };
+const nothing = { linkDefaults: {}, introSeen: false };
 
 describe("settings", () => {
   const [a, b] = ["https://a.example", "https://b.example"];
 
   it("starts without a server", () => {
-    expect(settings.get()).toEqual({ server: null, servers: [], startWith: null, defaults });
+    expect(settings.get()).toEqual({ server: null, servers: [], startWith: null, ...nothing });
     expect(settingsFrom("nonsense")).toEqual(settings.get());
   });
 
@@ -84,7 +84,7 @@ describe("settings", () => {
       server: null,
       servers,
       startWith: null,
-      defaults,
+      ...nothing,
     });
   });
 
@@ -93,8 +93,26 @@ describe("settings", () => {
       server: null,
       servers: [{ url: a, color: null }],
       startWith: null,
-      defaults,
+      ...nothing,
     });
+  });
+});
+
+describe("link defaults", () => {
+  const [a, b] = ["https://a.example", "https://b.example"];
+  const own = { expireSec: 60, limit: 1, password: true };
+  const none = { expireSec: null, limit: null, password: false };
+
+  it("belong to one server each", () => {
+    const saved = settingsFrom({ linkDefaults: { [a]: { file: own } } });
+    expect(defaultsOf(saved, a)).toEqual({ file: own, note: none });
+    expect(defaultsOf(saved, b)).toEqual({ file: none, note: none });
+  });
+
+  it("survive a damaged entry", () => {
+    const saved = settingsFrom({ startWith: a, linkDefaults: { [a]: { file: 7, note: own } } });
+    expect(saved.server).toBe(a);
+    expect(defaultsOf(saved, a)).toEqual({ file: none, note: own });
   });
 });
 

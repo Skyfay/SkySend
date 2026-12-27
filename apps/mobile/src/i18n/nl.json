@@ -30,7 +30,12 @@
     "showPassword": "Wachtwoord tonen",
     "hidePassword": "Wachtwoord verbergen",
     "done": "Gereed",
-    "next": "Volgende"
+    "next": "Volgende",
+    "back": "Terug",
+    "photos_one": "{{count}} foto",
+    "photos_other": "{{count}} foto's",
+    "videos_one": "{{count}} video",
+    "videos_other": "{{count}} video's"
   },
   "send": {
     "files": "Bestanden",
@@ -56,11 +61,17 @@
     "filesUpTo": "Foto's, video's en meer, tot {{size}}",
     "noteText": "Tekst, wachtwoorden, code",
     "draft": "Verder met je concept",
-    "recent": "Recent",
+    "recent": "Onlangs verstuurd",
     "moreFiles": "Meer bestanden",
     "arrivesAsZip": "{{size}}, komt aan als ZIP",
     "asZip": "{{size}}, als ZIP",
-    "encrypted": "Versleuteld voordat het dit apparaat verlaat."
+    "encrypted": "Versleuteld voordat het dit apparaat verlaat.",
+    "camera": "Camera",
+    "cameraHint": "Nu een foto maken",
+    "noCamera": "SkySend mag de camera niet gebruiken. Je kunt het toestaan in de instellingen van je apparaat.",
+    "options": "Link instellen",
+    "selection": "Je selectie",
+    "what": "Wat wil je versturen?"
   },
   "transfer": {
     "sending": "Bezig met versturen",
@@ -85,20 +96,14 @@
     "ready": "Link is klaar",
     "share": "Link delen",
     "copy": "Kopiëren",
-    "qr": "QR-code van de link",
-    "summary": "{{what}}, {{size}}.",
-    "limitFiles_one": "Verloopt over {{time}} of na {{count}} download.",
-    "limitFiles_other": "Verloopt over {{time}} of na {{count}} downloads.",
-    "limitNote_one": "Verloopt over {{time}} of na {{count}} weergave.",
-    "limitNote_other": "Verloopt over {{time}} of na {{count}} weergaven.",
-    "limitTime": "Verloopt over {{time}}.",
+    "qr": "QR-code",
     "expired": "Verlopen.",
     "withPassword": "De ontvanger heeft ook het wachtwoord nodig.",
-    "delete": "Van de server verwijderen",
     "deleteTitle": "Deze link verwijderen?",
     "deleteText": "Daarna kan niemand hem meer openen.",
     "forget": "Uit de lijst verwijderen",
-    "gone": "Niet meer beschikbaar, opgebruikt of verwijderd."
+    "gone": "Niet meer beschikbaar, opgebruikt of verwijderd.",
+    "toDevice": "Naar apparaat"
   },
   "receive": {
     "label": "SkySend-link",
@@ -131,10 +136,10 @@
     "pasteText": "Van het klembord",
     "enterCode": "Code invoeren",
     "enterCodeText": "Van een ander apparaat",
-    "unpacked": "Meerdere bestanden worden op dit apparaat uitgepakt."
+    "unpacked": "Meerdere bestanden worden op dit apparaat uitgepakt.",
+    "title": "Iets ontvangen"
   },
   "links": {
-    "active": "Actief",
     "expired": "Verlopen",
     "left": "verloopt over {{time}}",
     "empty": "Nog geen links",
@@ -197,15 +202,14 @@
       "sshkey": "SSH-sleutel"
     },
     "about": {
-      "sshkey": "Maak een paar of plak er een"
+      "text": "Vrije tekst, desgewenst met Markdown",
+      "password": "Wachtwoorden, gebruikersnamen en meer",
+      "code": "Markering voor meer dan 40 talen",
+      "sshkey": "Genereer een sleutelpaar of plak er een"
     },
     "startHint": "Kies waarmee je begint. Daarna kunnen er meer blokken bij.",
-    "add": "Blok toevoegen",
     "blockTitle": "Titel (optioneel)",
     "blockMenu": "Opties van het blok {{type}}",
-    "moveUp": "Omhoog",
-    "moveDown": "Omlaag",
-    "removeBlock": "Blok verwijderen",
     "size": "{{size}} van {{max}}",
     "tooLarge": "{{size}} is te veel, deze server neemt notities tot {{max}} aan.",
     "markdown": "Markdown",
@@ -213,7 +217,6 @@
     "previewEmpty": "Nog niets te tonen",
     "passwordNumber": "Wachtwoord {{number}}",
     "fieldNumber": "Veld {{number}}",
-    "fields": "Gegevens",
     "entryMenu": "Opties van {{name}}",
     "value": "Inhoud",
     "addEntry": "Veld toevoegen",
@@ -236,16 +239,12 @@
     "copy": "{{what}} kopiëren",
     "hidden": "{{name}}, verborgen",
     "unsupported": "Deze versie van de app kan dit blok niet tonen.",
-    "title": "Titel",
-    "write": "Begin te schrijven of voeg hieronder iets toe",
     "show": "Tonen",
     "hide": "Verbergen",
-    "field": "Veld",
     "fieldLabel": "Naam",
     "valuePlaceholder": "Nog leeg",
     "suggest": "Sterk wachtwoord voorstellen",
     "sendHidden": "Verborgen versturen",
-    "sendHiddenText": "Pas zichtbaar na een tik",
     "removeField": "Veld verwijderen",
     "lengthLabel": "Lengte",
     "uppercase": "Hoofdletters",
@@ -259,8 +258,12 @@
       "strong": "Sterk",
       "veryStrong": "Zeer sterk"
     },
-    "dragHint": "Houd een blok vast om het te verplaatsen.",
-    "dropHint": "Laat los om het hier neer te zetten."
+    "what": "Wat wil je delen?",
+    "more": "Nog iets toevoegen",
+    "order": "Ordenen",
+    "orderHint": "Sleep een blok aan de greep om het te verplaatsen. Veeg naar links om het te verwijderen.",
+    "fieldsHint": "Wat verborgen is, toont puntjes tot iemand erop tikt.",
+    "fields": "Gegevens"
   },
   "pair": {
     "send": "Naar een ander apparaat sturen",
@@ -366,7 +369,6 @@
     "hint": "De bestanden staan alleen op dit apparaat. Het systeem kan ze wissen als er te weinig ruimte is, dus bewaar wat je wilt houden.",
     "kept": "Je vindt het onder Ontvangen. Bewaar het op een eigen plek als je het voorgoed wilt houden.",
     "select": "Selecteren",
-    "selectAll": "Alles selecteren",
     "selected": "Geselecteerd: {{number}}",
     "showAll": "Alles tonen",
     "toFiles": "Naar Bestanden",
@@ -376,19 +378,25 @@
   },
   "report": {
     "title": "Misbruik melden",
-    "website": "Meldingen over openbare servers gaan via de website van SkySend. Laat het deel van de link na het # weg, dat is de sleutel.",
-    "operator": "{{host}} staat niet op de lijst van openbare servers. Alleen wie hem beheert kan daar iets verwijderen, neem dus contact op met die persoon."
+    "operator": "{{host}} staat niet op de lijst van openbare servers. Alleen wie hem beheert kan daar iets verwijderen, neem dus contact op met die persoon.",
+    "withKey": "De hele link wordt gekopieerd, met de sleutel. Zonder sleutel kan niemand de melding controleren. Wie de link krijgt, kan de inhoud openen.",
+    "wholeLink": "Plak de hele link in de melding, ook het deel na het #. Dat is de sleutel, en zonder die kan niemand de melding controleren. Wie de link krijgt, kan de inhoud openen.",
+    "copyAndOpen": "Link kopiëren en verder",
+    "copy": "Link kopiëren"
   },
   "settings": {
     "languageName": "Nederlands",
-    "newLinks": "Voor nieuwe links",
-    "newLinksHint": "Geldt waar de server het aanbiedt. Je kunt het per link nog wijzigen.",
+    "newLinks": "Nieuwe links",
+    "newLinksHint": "Je kunt het per link nog wijzigen. Biedt de server een waarde niet meer aan, dan geldt weer zijn voorstel.",
     "withPassword": "Altijd met wachtwoord",
     "byServer": "Zoals de server voorstelt",
-    "app": "App",
     "privacy": "Privacy",
-    "about": "Over SkySend",
-    "aboutText": "Bestanden en notities met end-to-end-versleuteling. Open source, zonder account en zonder tracking."
+    "aboutText": "Bestanden en notities met end-to-end-versleuteling. Open source, zonder account en zonder tracking.",
+    "forServer": "Geldt alleen voor {{host}}.",
+    "forced": "Deze server vereist een wachtwoord.",
+    "notes": "Notities",
+    "github": "SkySend op GitHub",
+    "fromServer": "Van de server"
   },
   "signIn": {
     "title": "Aanmelden nodig",
@@ -398,9 +406,21 @@
     "oldServer": "Deze server vraagt om aan te melden. De app kan dat zodra de server een nieuwere versie van SkySend heeft.",
     "expired": "Je bent niet meer aangemeld. Meld je opnieuw aan en verzend nog eens, er gaat niets verloren.",
     "notAllowed": "Dit account mag op deze server niet verzenden.",
-    "signedIn": "Aangemeld",
     "out": "Afmelden",
     "outTitle": "Afmelden?",
-    "outText": "Je links blijven op dit apparaat en blijven werken. Om op {{host}} te verzenden meld je je opnieuw aan."
+    "outText": "Je links blijven op dit apparaat en blijven werken. Om op {{host}} te verzenden meld je je opnieuw aan.",
+    "signedInAt": "Aangemeld bij {{host}}"
+  },
+  "intro": {
+    "skip": "Overslaan",
+    "again": "Korte introductie",
+    "sendTitle": "Verstuur wat je wilt",
+    "sendText": "Foto's, video's, bestanden, notities en wachtwoorden. De ander heeft geen app en geen account nodig, een browser is genoeg.",
+    "keyTitle": "Alleen jij hebt de sleutel",
+    "keyText": "Alles wordt op dit apparaat versleuteld voordat het wordt verstuurd. De sleutel zit alleen in de link, de server ziet hem nooit.",
+    "key": "sleutel",
+    "keyNote": "Zelfs de server kan niet meelezen",
+    "endTitle": "Daarna is het weg",
+    "endText": "Jij bepaalt hoelang een link werkt en hoe vaak hij geopend mag worden. Daarna verwijdert de server alles."
   }
 }

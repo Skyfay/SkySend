@@ -1,10 +1,11 @@
-import { Stack, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Alert, View } from "react-native";
 import type { ReadBlock } from "@skysend/note-format";
+import { buildShareLink } from "@skysend/transfer";
 import { formatBytes, hostOf, timeLeft } from "@/lib/format";
-import { startReceive, whenFree } from "@/lib/job";
+import { job, startReceive, whenFree } from "@/lib/job";
 import { reportAbuse } from "@/lib/report";
 import { opened as openedShare } from "@/lib/opened";
 import { problemText } from "@/lib/problems";
@@ -15,15 +16,18 @@ import {
   Card,
   Hint,
   icons,
+  INSET,
   ItemRow,
-  Page,
   PasswordField,
   Row,
   Rows,
   styles,
   TextButton,
+  type IconName,
 } from "@/ui";
 import { NoteBlocks } from "@/ui/note-blocks";
+import { Page } from "@/ui/page";
+import { SmallPreview } from "@/ui/preview";
 
 export default function Open() {
   const found = useStore(openedShare);
@@ -31,15 +35,17 @@ export default function Open() {
   return found.kind === "file" ? <FileShare found={found} /> : <NoteShare found={found} />;
 }
 
-/** Reports what a server holds. The link stays here, since it holds the key. */
-function Report({ server }: { server: string }) {
+/** Reports what a link holds, with the link itself. */
+function Report({ link }: { link: FoundShare["link"] }) {
   const { t } = useTranslation();
   return (
     <TextButton
       color="muted"
       icon={icons.report}
       title={t("report.title")}
-      onPress={() => void reportAbuse(server)}
+      onPress={() =>
+        void reportAbuse(link.server, buildShareLink(link.server, link.type, link.id, link.secret))
+      }
     />
   );
 }
@@ -76,6 +82,20 @@ function FileShare({ found }: { found: Extract<FoundShare, { kind: "file" }> }) 
   const [share, setShare] = useState<OpenedFile | null>(null);
   const [busy, setBusy] = useState(!info.hasPassword);
   const [problem, setProblem] = useState("");
+  const received = useRef(false);
+  useEffect(
+    () =>
+      job.subscribe(() => {
+        if (job.get()?.received) received.current = true;
+      }),
+    [],
+  );
+  // Once the files are here, this page has nothing left to offer.
+  useFocusEffect(
+    useCallback(() => {
+      if (received.current) router.dismissTo("/receive");
+    }, [router]),
+  );
 
   const unlock = async (password: string) => {
     setBusy(true);
@@ -103,8 +123,7 @@ function FileShare({ found }: { found: Extract<FoundShare, { kind: "file" }> }) 
 
   if (!share) {
     return (
-      <Page>
-        <Stack.Screen options={{ title: info.hasPassword ? t("receive.protected") : "" }} />
+      <Page title={info.hasPassword ? t("receive.protected") : ""}>
         {info.hasPassword ? (
           <Unlock busy={busy} onUnlock={(password) => void unlock(password)} />
         ) : problem ? (
@@ -126,14 +145,13 @@ function FileShare({ found }: { found: Extract<FoundShare, { kind: "file" }> }) 
       router.push("/transfer");
     });
   return (
-    <Page>
-      <Stack.Screen options={{ title }} />
+    <Page title={title}>
       <Hint>{t("receive.from", { size: formatBytes(size), host: hostOf(link.server) })}</Hint>
-      <Rows>
+      <Rows inset={INSET.item}>
         {files.map((file, i) => (
           <ItemRow
             key={`${i}-${file.name}`}
-            icon={icons.file}
+            sign={<SmallPreview name={file.name} />}
             title={file.name}
             detail={formatBytes(file.size)}
           />
@@ -141,13 +159,14 @@ function FileShare({ found }: { found: Extract<FoundShare, { kind: "file" }> }) 
       </Rows>
       <Limits
         until={info.expiresAt}
+        icon={icons.receive}
         label={t("send.downloads")}
         used={info.downloadCount}
         max={info.maxDownloads}
       />
       <Button title={t("receive.download")} icon={icons.receive} onPress={download} />
       {metadata.type === "archive" && <Hint center>{t("receive.unpacked")}</Hint>}
-      <Report server={link.server} />
+      <Report link={link} />
     </Page>
   );
 }
@@ -170,21 +189,18 @@ function NoteShare({ found }: { found: Extract<FoundShare, { kind: "note" }> }) 
   const last = info.maxViews > 0 && info.maxViews - info.viewCount <= 1;
   if (blocks) {
     return (
-      <Page>
-        <Stack.Screen options={{ title: t("common.note") }} />
+      <Page title={t("common.note")}>
         <NoteBlocks blocks={blocks} />
-        <Report server={link.server} />
+        <Report link={link} />
       </Page>
     );
   }
   return (
-    <Page>
-      <Stack.Screen
-        options={{ title: t(info.hasPassword ? "receive.protectedNote" : "common.note") }}
-      />
+    <Page title={t(info.hasPassword ? "receive.protectedNote" : "common.note")}>
       <Hint>{t("receive.fromNote", { host: hostOf(link.server) })}</Hint>
       <Limits
         until={info.expiresAt}
+        icon={icons.eye}
         label={t("send.views")}
         used={info.viewCount}
         max={info.maxViews}
@@ -207,9 +223,11 @@ function NoteShare({ found }: { found: Extract<FoundShare, { kind: "note" }> }) 
 function Limits({
   until,
   label,
+  icon,
   used,
   max,
 }: {
+  icon: IconName;
   until: string;
   label: string;
   used: number;
@@ -222,11 +240,13 @@ function Limits({
       <Rows>
         <Row
           key="time"
+          icon={icons.clock}
           label={t("receive.expiresIn")}
           value={time ? t("receive.in", { time }) : ""}
         />
         <Row
           key="used"
+          icon={icon}
           label={label}
           value={max > 0 ? t("receive.used", { used, max }) : t("send.unlimited")}
         />
