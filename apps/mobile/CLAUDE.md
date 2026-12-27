@@ -60,6 +60,16 @@ Expo app for iOS and Android on the shared core. It sends files and notes, opens
 - `ITSAppUsesNonExemptEncryption` is left out, so App Store Connect asks about the encryption for every build. Set it only once Apple's answer is known.
 - The store takes a Release archive only. The dev client takes itself and its texts out of it.
 
+## Android release
+
+`.github/workflows/release.yml` builds the app for every release and attaches it as `skysend.apk`.
+
+- **The signing key never changes.** Android refuses an update with another one, and people would lose their list of links with the old app.
+- The version comes from `package.json`, which the release tool sets, and the version code from the version (`androidVersionCode`). Never set either by hand.
+- One job builds without the key, another one signs with `scripts/sign-apk.sh` and installs nothing, so no code of a dependency runs next to the key. Keep them apart.
+- The key is only in the GitHub environment `android-signing` (secrets `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`, variable `ANDROID_CERT_SHA256`), which gives it to `main` and `dev`. The script refuses an APK with another ID, version or certificate, a debuggable one and one built with `SKYSEND_DEV_HTTP`. A missing key stops the release before anything is published.
+- `Actions > Release > Run workflow` on `dev` with dry run builds and signs the APK without publishing it. It is the artifact `android-apk` of the run.
+
 ## Commands
 
 ```bash

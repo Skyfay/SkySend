@@ -75,7 +75,7 @@ Only the maintainer releases. SkySend uses the shared release flow of [Skyfay Wo
 
 1. Every pull request gets one `changelog: …` label and a title `<scope>: <Text>`. The title is its line in the release notes, the label its section.
 2. After every merge into `dev` the release bot keeps the pull request `skyfay/release-next` at the next version, with the notes as its description. A `release: major`, `release: minor`, `release: patch` or `release: beta` label on it chooses the version. Merging it opens the release pull request from `dev` into `main`.
-3. Merging the release pull request (with a merge commit) runs the release workflow on `main`: the checks again, the CLI binaries, the Docker image for amd64 and arm64 with its health check, the approval of the `production` environment, the image on Docker Hub and GHCR, and last the GitHub release with its tag, its notes and the CLI binaries.
+3. Merging the release pull request (with a merge commit) runs the release workflow on `main`: the checks again, the CLI binaries, the signed Android app, the Docker image for amd64 and arm64 with its health check, the approval of the `production` environment, the image on Docker Hub and GHCR, and last the GitHub release with its tag, its notes, the CLI binaries and `skysend.apk`.
 
 `pnpm release:preview` prints the version, title and notes the next release would get, `pnpm release:prepare` sets a version by hand and `pnpm codeql:check` lists the CodeQL alerts open on `dev` that `main` does not have. A version like `3.6.0-beta.1` is published as a prerelease and moves only the `beta` image tag.
 

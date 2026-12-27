@@ -21,6 +21,20 @@ const { version } = JSON.parse(readFileSync(join(__dirname, "package.json"), "ut
   version: string;
 };
 
+/**
+ * The number Android compares, it only installs an update with a higher one. 3.6.0 is 3060099 and
+ * 3.6.0-beta.2 is 3060002, so the release follows its betas.
+ */
+export function androidVersionCode(version: string): number {
+  const match = /^(\d+)\.(\d+)\.(\d+)(?:-beta\.(\d+))?$/.exec(version);
+  if (!match) throw new Error(`No version code for ${version}`);
+  const [major, minor, patch] = match.slice(1, 4).map(Number) as [number, number, number];
+  const beta = match[4] ? Number(match[4]) : 99;
+  if (minor > 99 || patch > 99 || (match[4] && (beta < 1 || beta > 98)))
+    throw new Error(`No version code for ${version}`);
+  return major * 1_000_000 + minor * 10_000 + patch * 100 + beta;
+}
+
 /** Lets an Android build talk to a dev server without TLS. Never set it for a real build. */
 const devHttp = process.env.SKYSEND_DEV_HTTP === "1";
 
@@ -292,6 +306,7 @@ const config: ExpoConfig = {
   android: {
     package: ID,
     version,
+    versionCode: androidVersionCode(version),
     adaptiveIcon: {
       foregroundImage: "./assets/icon-foreground.png",
       monochromeImage: "./assets/icon-monochrome.png",
