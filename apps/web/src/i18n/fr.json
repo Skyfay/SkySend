@@ -51,6 +51,7 @@
     "unlimited": "Illimité",
     "creating": "Chiffrement...",
     "tooLarge": "La note dépasse la taille maximale de {{size}}",
+    "storageLow": "Ce serveur manque d'espace de stockage pour les notes. Une note volumineuse peut être refusée en ce moment, même en dessous de {{size}}.",
     "plainText": "Texte brut",
     "edit": "Modifier",
     "preview": "Aperçu",
@@ -215,6 +216,7 @@
     "remaining": "{{size}} restants",
     "exceeded": "Quota d'envoi dépassé",
     "fileTooLarge": "Le fichier dépasse le quota restant ({{remaining}} disponibles)",
+    "noteTooLarge": "La note dépasse le quota restant ({{remaining}} disponibles)",
     "resetsIn": "Réinitialisation dans {{time}}"
   },
   "colorScheme": {
@@ -314,6 +316,7 @@
     "originNotAllowed": "Le serveur a bloqué cette origine",
     "s3CorsError": "CORS S3 non configuré",
     "storageFull": "Ce serveur n'a pas assez d'espace de stockage libre pour cet envoi en ce moment. Réessayez plus tard.",
+    "noteStorageFull": "Ce serveur n'a pas assez d'espace de stockage libre pour cette note en ce moment. Votre note est toujours là, réessayez plus tard.",
     "linkRewritten": "Le lien a été modifié en transit",
     "linkRewrittenDesc": "Un filtre de sécurité de messagerie a réécrit ce lien, la clé de déchiffrement a donc été visible par le serveur. Si le contenu est confidentiel, demandez à l'expéditeur de le supprimer une fois que vous l'avez.",
     "linkRewrittenInboxDesc": "Un filtre de sécurité de la messagerie a réécrit ce lien, la clé de cette boîte était donc visible pour le serveur. Téléchargez ce dont vous avez besoin, puis supprimez la demande.",
@@ -336,6 +339,7 @@
     "trustDeleted": "Supprimé automatiquement",
     "dropTitle": "Déposez des fichiers ou un dossier ici",
     "dropSubtitle": "Ils sont chiffrés avant le début de l'envoi.",
+    "pasteHint": "Vous pouvez aussi coller des fichiers et des captures d'écran depuis le presse-papiers.",
     "addMore": "Ajouter d'autres",
     "zipHint": "envoyés dans un seul ZIP",
     "removeFile": "Retirer {{name}}",

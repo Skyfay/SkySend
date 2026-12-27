@@ -51,6 +51,7 @@
     "unlimited": "Illimitato",
     "creating": "Crittografia...",
     "tooLarge": "La nota supera la dimensione massima di {{size}}",
+    "storageLow": "Lo spazio di archiviazione per le note di questo server si sta esaurendo. Una nota grande potrebbe essere rifiutata in questo momento, anche sotto {{size}}.",
     "plainText": "Testo normale",
     "edit": "Modifica",
     "preview": "Anteprima",
@@ -215,6 +216,7 @@
     "remaining": "{{size}} rimanenti",
     "exceeded": "Quota di caricamento superata",
     "fileTooLarge": "Il file supera la quota rimanente ({{remaining}} disponibili)",
+    "noteTooLarge": "La nota supera la quota rimanente ({{remaining}} disponibili)",
     "resetsIn": "Si ripristina tra {{time}}"
   },
   "colorScheme": {
@@ -314,6 +316,7 @@
     "originNotAllowed": "Il server ha bloccato questa origine",
     "s3CorsError": "CORS S3 non configurato",
     "storageFull": "Questo server non ha al momento abbastanza spazio di archiviazione libero per questo caricamento. Riprova più tardi.",
+    "noteStorageFull": "Questo server non ha al momento abbastanza spazio di archiviazione libero per questa nota. La nota è ancora qui, riprova più tardi.",
     "linkRewritten": "Il link è stato modificato durante il transito",
     "linkRewrittenDesc": "Un filtro di sicurezza email ha riscritto questo link, quindi la chiave di decifratura è stata visibile al server. Se il contenuto è riservato, chiedi al mittente di eliminarlo una volta che lo hai ricevuto.",
     "linkRewrittenInboxDesc": "Un filtro di sicurezza della posta ha riscritto questo link, quindi la chiave di questa casella era visibile al server. Scarica ciò che ti serve, poi elimina la richiesta.",
@@ -336,6 +339,7 @@
     "trustDeleted": "Eliminato automaticamente",
     "dropTitle": "Rilascia qui file o una cartella",
     "dropSubtitle": "Vengono crittografati prima che inizi il caricamento.",
+    "pasteHint": "Puoi anche incollare file e screenshot dagli appunti.",
     "addMore": "Aggiungi altri",
     "zipHint": "inviati come un unico ZIP",
     "removeFile": "Rimuovi {{name}}",

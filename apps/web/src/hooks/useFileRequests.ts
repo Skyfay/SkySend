@@ -107,7 +107,7 @@ function emitRefresh() {
 /** A stored request with what the server says about it right now. */
 export interface RequestWithStatus extends StoredRequest {
   /** The inbox without its uploads opened, or null while loading, with a password, or on an error. */
-  inbox: api.Inbox | null;
+  inbox: api.InboxListing | null;
   loading: boolean;
 }
 
@@ -131,7 +131,7 @@ export function useRequestHistory(retentionSec?: number) {
       if (request.hasPassword) continue;
       try {
         const access = await openInboxLink(request.inboxFragment);
-        const inbox = await api.fetchInbox(request.id, access.inboxToken);
+        const inbox = await api.listInbox(request.id, access.inboxToken);
         setUnseen(request.id, countUnseen(request, inbox));
         setRequests((prev) =>
           prev.map((r) => (r.id === request.id ? { ...r, inbox, loading: false } : r)),

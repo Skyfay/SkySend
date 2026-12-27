@@ -29,6 +29,13 @@ describe("storage full error", () => {
     expect(toast.error).toHaveBeenCalledWith("errors.storageFull");
   });
 
+  it("has a sentence of its own for a note", () => {
+    showKnownErrorToast(
+      "This instance does not have enough free storage for this note right now. Try again later.",
+    );
+    expect(toast.error).toHaveBeenCalledWith("errors.noteStorageFull");
+  });
+
   it("leaves other errors as they are", () => {
     showKnownErrorToast("Upload quota exceeded. Try again later.");
     expect(toast.error).toHaveBeenCalledWith("Upload quota exceeded. Try again later.");

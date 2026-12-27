@@ -49,10 +49,17 @@ Upload quotas use HMAC-SHA256 hashed IPs with a daily rotating key that lives in
 | Variable | Required | Default | Description |
 | :--- | :---: | :--- | :--- |
 | `NOTE_MAX_SIZE` | ❌ | `1MB` | Maximum note content size. Supports units: `B`, `KB`, `MB`, `GB`. |
+| `NOTE_UPLOAD_QUOTA_BYTES` | ❌ | `0` (unlimited) | Maximum volume of notes per user per window, counted apart from `FILE_UPLOAD_QUOTA_BYTES`. The note page shows what is left. `0` disables the quota. Supports units: `B`, `KB`, `MB`, `GB`. |
+| `NOTE_UPLOAD_QUOTA_WINDOW` | ❌ | `86400` | Note quota time window in seconds (default: 24 hours). The counts are reset at least once every 24 hours, so a longer window has no effect. |
+| `NOTE_STORAGE_MAX_SIZE` | ❌ | `10GB` | Most space all notes together may take in the database, about 1 KB per note for its row included. It is independent of `STORAGE_MAX_SIZE`, which covers files only. A note that does not fit is refused with a message of its own, and while less than one note of `NOTE_MAX_SIZE` fits, the note page shows a notice. Space comes back when a note is deleted or the cleanup removes it. `0` disables the limit. Supports units: `B`, `KB`, `MB`, `GB`. |
 | `NOTE_EXPIRE_OPTIONS_SEC` | ❌ | `300,3600,86400,604800` | Comma-separated list of selectable expiry times for notes in seconds. |
 | `NOTE_DEFAULT_EXPIRE_SEC` | ❌ | `86400` | Default note expiry time (must be one of `NOTE_EXPIRE_OPTIONS_SEC`). |
 | `NOTE_VIEW_OPTIONS` | ❌ | `0,1,2,3,5,10,20,50,100` | Comma-separated list of selectable view limits for notes. Include `0` for an "Unlimited" option. |
 | `NOTE_DEFAULT_VIEWS` | ❌ | `0` | Default view limit for notes (must be one of `NOTE_VIEW_OPTIONS`). `0` means unlimited (the default). `1` means burn-after-reading. |
+
+::: tip Set a note quota on a public instance
+`NOTE_STORAGE_MAX_SIZE` is one limit for everyone. Without `NOTE_UPLOAD_QUOTA_BYTES` a single sender can fill it, and every other note is refused until space is freed. A note sent into a file request is stored like a file and counts against the limits of files.
+:::
 
 ## File Requests
 
@@ -103,7 +110,7 @@ A file request is a link you send to someone so they can upload files to you, en
 | Variable | Required | Default | Description |
 | :--- | :---: | :--- | :--- |
 | `STORAGE_BACKEND` | ❌ | `filesystem` | Storage backend to use. `filesystem` stores files locally, `s3` uses S3-compatible object storage. |
-| `STORAGE_MAX_SIZE` | ❌ | `0` (unlimited) | Most space all stored files may take together, for both backends. Counts the encrypted size of shared files and of uploads into file requests, not notes, which live in the database. An upload that does not fit is refused before any data is sent, with a message of its own that the instance does not have enough free storage right now, and running uploads hold their size so parallel ones cannot overshoot together. While less than `FILE_MAX_SIZE` is left, the upload page and the page for sending files into a file request show a notice that a large upload may be refused. Space comes back when an upload is deleted or the cleanup removes it. `0` disables the limit. Supports units: `B`, `KB`, `MB`, `GB`. |
+| `STORAGE_MAX_SIZE` | ❌ | `0` (unlimited) | Most space all stored files may take together, for both backends. Counts the encrypted size of shared files and of uploads into file requests, not notes, which live in the database and have [`NOTE_STORAGE_MAX_SIZE`](#notes). An upload that does not fit is refused before any data is sent, with a message of its own that the instance does not have enough free storage right now, and running uploads hold their size so parallel ones cannot overshoot together. While less than `FILE_MAX_SIZE` is left, the upload page and the page for sending files into a file request show a notice that a large upload may be refused. Space comes back when an upload is deleted or the cleanup removes it. `0` disables the limit. Supports units: `B`, `KB`, `MB`, `GB`. |
 | `S3_BUCKET` | ⚠️ | - | S3 bucket name. Required when `STORAGE_BACKEND=s3`. |
 | `S3_REGION` | ⚠️ | - | S3 region (e.g. `eu-central-1`). Required when `STORAGE_BACKEND=s3`. |
 | `S3_ENDPOINT` | ❌ | _(none)_ | Custom S3 endpoint URL. Required for non-AWS providers (R2, Hetzner, MinIO, etc.). Leave empty for AWS S3. |
@@ -290,6 +297,7 @@ SkySend validates all environment variables on startup using Zod:
 - `PORT` must be between 1 and 65535
 - `FILE_MAX_SIZE` must be a valid byte size string
 - `NOTE_MAX_SIZE` must be a valid byte size string
+- `NOTE_UPLOAD_QUOTA_BYTES` and `NOTE_STORAGE_MAX_SIZE` must be a number of bytes or a valid byte size string
 - `BASE_URL` must be a valid URL (trailing slashes are stripped automatically)
 - When `STORAGE_BACKEND=s3`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY`, and `S3_SECRET_KEY` are required
 - `S3_ENDPOINT` must be a valid URL when set

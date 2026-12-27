@@ -1,6 +1,6 @@
 {
   "name": "@skysend/mobile",
-  "version": "3.5.0",
+  "version": "3.6.0",
   "private": true,
   "main": "index.ts",
   "scripts": {

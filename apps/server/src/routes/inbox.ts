@@ -1,6 +1,7 @@
 import { Hono, type Context } from "hono";
-import { and, asc, eq, gt, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { Readable } from "node:stream";
+import { z } from "zod";
 import { checkpointDatabase, getDb } from "../db/index.js";
 import { fileRequests, requestUploads, type FileRequest } from "../db/schema.js";
 import { getConfig } from "../lib/config.js";
@@ -29,6 +30,20 @@ const uploadAvailable = (now: Date) =>
     gt(requestUploads.expiresAt, now),
     sql`${requestUploads.downloadCount} < ${requestUploads.maxDownloads}`,
   );
+
+/**
+ * Most encrypted metadata one answer carries, 2 MB as base64url. The metadata of one upload holds
+ * the names of all its files, up to 75 KB, and an inbox may hold hundreds of uploads.
+ */
+export const MAX_METADATA_PER_ANSWER = 1.5 * 1024 * 1024;
+
+/** The uploads one metadata request may name, so its URL stays short enough for every proxy. */
+const MAX_METADATA_IDS = 50;
+
+const metadataIdsSchema = z
+  .string()
+  .transform((ids) => ids.split(","))
+  .pipe(z.array(z.string().regex(UUID_PATTERN)).min(1).max(MAX_METADATA_IDS));
 
 export interface InboxRouteOptions {
   storage: StorageBackend;
@@ -89,16 +104,56 @@ export function createInboxRoute({ storage, lockout }: InboxRouteOptions) {
    * GET /api/inbox/:id
    * The vault, the encrypted brief and every upload that can still be downloaded, with its
    * wrapped file secret. Listing never counts as a download.
+   *
+   * With `?metadata=omit` the uploads come without their encrypted metadata, which the client
+   * then reads from the route below. The CLI up to 3.5.0 needs it in the listing, so without the
+   * parameter it is still in there, as long as it fits into one answer.
    */
   route.get("/:id", async (c) => {
     const auth = await authorize(c, "X-Inbox-Token");
     if ("response" in auth) return auth.response;
     const { request } = auth;
+    const db = getDb();
+    const listed = and(eq(requestUploads.requestId, request.id), uploadAvailable(new Date()));
+    const withMetadata = c.req.query("metadata") !== "omit";
 
-    const uploads = getDb()
-      .select()
+    if (withMetadata) {
+      // Raw SQL, since the query builder has no sum over an expression.
+      const total = db
+        .select({ bytes: sql<number>`coalesce(sum(length(${requestUploads.encryptedMeta})), 0)` })
+        .from(requestUploads)
+        .where(listed)
+        .get();
+      if ((total?.bytes ?? 0) > MAX_METADATA_PER_ANSWER) {
+        return c.json(
+          {
+            error:
+              "This inbox is too large for this version of the client. Update the SkySend CLI or reload the page.",
+          },
+          413,
+        );
+      }
+    }
+
+    const uploads = db
+      .select({
+        id: requestUploads.id,
+        size: requestUploads.size,
+        fileCount: requestUploads.fileCount,
+        salt: requestUploads.salt,
+        wrapEnc: requestUploads.wrapEnc,
+        wrapCiphertext: requestUploads.wrapCiphertext,
+        downloadCount: requestUploads.downloadCount,
+        maxDownloads: requestUploads.maxDownloads,
+        expiresAt: requestUploads.expiresAt,
+        createdAt: requestUploads.createdAt,
+        ...(withMetadata && {
+          encryptedMeta: requestUploads.encryptedMeta,
+          metaNonce: requestUploads.metaNonce,
+        }),
+      })
       .from(requestUploads)
-      .where(and(eq(requestUploads.requestId, request.id), uploadAvailable(new Date())))
+      .where(listed)
       .orderBy(asc(requestUploads.createdAt))
       .all();
 
@@ -122,14 +177,73 @@ export function createInboxRoute({ storage, lockout }: InboxRouteOptions) {
         salt: encodeBytes(upload.salt),
         wrapEnc: encodeBytes(upload.wrapEnc),
         wrapCiphertext: encodeBytes(upload.wrapCiphertext),
-        encryptedMeta: encodeBytes(upload.encryptedMeta),
-        metaNonce: encodeBytes(upload.metaNonce),
+        ...(upload.encryptedMeta &&
+          upload.metaNonce && {
+            encryptedMeta: encodeBytes(upload.encryptedMeta),
+            metaNonce: encodeBytes(upload.metaNonce),
+          }),
         downloadCount: upload.downloadCount,
         maxDownloads: upload.maxDownloads,
         expiresAt: upload.expiresAt.toISOString(),
         createdAt: upload.createdAt.toISOString(),
       })),
     });
+  });
+
+  /**
+   * GET /api/inbox/:id/metadata?ids=<uid>,<uid>
+   * The encrypted metadata of the named uploads, in the order asked for. The answer ends early
+   * once it is full, and the client asks again for the rest. An upload that is gone comes with
+   * null, so the client can tell it from one that did not fit.
+   */
+  route.get("/:id/metadata", async (c) => {
+    const auth = await authorize(c, "X-Inbox-Token");
+    if ("response" in auth) return auth.response;
+    const ids = metadataIdsSchema.safeParse(c.req.query("ids"));
+    if (!ids.success) return c.json({ error: "Invalid upload IDs" }, 400);
+
+    const db = getDb();
+    const ofRequest = and(
+      eq(requestUploads.requestId, auth.request.id),
+      uploadAvailable(new Date()),
+      inArray(requestUploads.id, ids.data),
+    );
+    // The sizes first, so nothing is read that does not go out.
+    const sizes = new Map(
+      db
+        .select({
+          id: requestUploads.id,
+          bytes: sql<number>`length(${requestUploads.encryptedMeta})`,
+        })
+        .from(requestUploads)
+        .where(ofRequest)
+        .all()
+        .map((row) => [row.id, row.bytes]),
+    );
+    const uploads = [];
+    let total = 0;
+    for (const id of ids.data) {
+      const bytes = sizes.get(id);
+      total += bytes ?? 0;
+      if (uploads.length > 0 && total > MAX_METADATA_PER_ANSWER) break;
+      const row =
+        bytes === undefined
+          ? undefined
+          : db
+              .select({
+                encryptedMeta: requestUploads.encryptedMeta,
+                metaNonce: requestUploads.metaNonce,
+              })
+              .from(requestUploads)
+              .where(eq(requestUploads.id, id))
+              .get();
+      uploads.push({
+        id,
+        encryptedMeta: row ? encodeBytes(row.encryptedMeta) : null,
+        metaNonce: row ? encodeBytes(row.metaNonce) : null,
+      });
+    }
+    return c.json({ uploads });
   });
 
   /**

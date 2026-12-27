@@ -1,8 +1,13 @@
+import fs from "node:fs";
+import path from "node:path";
 import { ImageResponse } from "next/og";
 import { INTL_LOCALE, type Locale } from "@/i18n/config";
 import { createTranslator } from "@/i18n/translate";
 import { getPostBySlug } from "@/lib/blog";
 import { OG_SIZE } from "@/lib/seo";
+
+// The renderer of the cards loads no files from public/, so the logo goes in as a data URL.
+const LOGO = `data:image/svg+xml;base64,${fs.readFileSync(path.join(process.cwd(), "public/logo.svg")).toString("base64")}`;
 
 /** The social card of the site in a language, served at /og.png and /de/og.png. */
 export function siteOgImage(locale: Locale) {
@@ -22,7 +27,8 @@ export function siteOgImage(locale: Locale) {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: "20px", fontSize: 40, fontWeight: 700 }}>
-          <div style={{ display: "flex", width: 56, height: 56, borderRadius: 14, background: "#46c89d" }} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={LOGO} alt="" width={80} height={80} />
           SkySend
         </div>
         <div style={{ display: "flex", marginTop: 48, fontSize: 52, fontWeight: 700, lineHeight: 1.15, maxWidth: 950 }}>

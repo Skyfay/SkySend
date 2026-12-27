@@ -44,6 +44,7 @@ import { createNoteRoute } from "../src/routes/note.js";
 import { createPasswordLockout } from "../src/lib/password-lockout.js";
 import { validateUploadHeaders, type UploadHeaders } from "../src/lib/upload-validation.js";
 import { ownerMiddleware } from "../src/middleware/auth.js";
+import { createNoteQuota } from "../src/middleware/note-quota.js";
 import { createUploadQuota, STORAGE_FULL_MESSAGE } from "../src/middleware/quota.js";
 import type { Config } from "../src/lib/config.js";
 
@@ -1885,7 +1886,7 @@ describe("routes", () => {
       app.route("/api/upload", createUploadRoute(storage, { chunkDir }));
       app.route("/api/info", infoRoute);
       app.route("/api/download", createDownloadRoute(storage, createPasswordLockout(10, 60_000)));
-      app.route("/api/note", createNoteRoute(mockLockout));
+      app.route("/api/note", createNoteRoute(mockLockout, createNoteQuota(getConfig())));
       return app;
     }
 

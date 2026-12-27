@@ -46,6 +46,7 @@
     "unlimited": "Unlimited",
     "creating": "Encrypting...",
     "tooLarge": "Note exceeds maximum size of {{size}}",
+    "storageLow": "This server is running low on storage for notes. A large note may be refused right now, even below {{size}}.",
     "plainText": "Plain Text",
     "edit": "Edit",
     "preview": "Preview",
@@ -210,6 +211,7 @@
     "remaining": "{{size}} remaining",
     "exceeded": "Upload quota exceeded",
     "fileTooLarge": "File exceeds remaining quota ({{remaining}} left)",
+    "noteTooLarge": "Note exceeds remaining quota ({{remaining}} left)",
     "resetsIn": "Resets in {{time}}"
   },
   "colorScheme": {
@@ -309,6 +311,7 @@
     "originNotAllowed": "Server blocked this origin",
     "s3CorsError": "S3 CORS not configured",
     "storageFull": "This server does not have enough free storage for this upload right now. Try again later.",
+    "noteStorageFull": "This server does not have enough free storage for this note right now. Your note is still here, try again later.",
     "linkRewritten": "Link was modified in transit",
     "linkRewrittenDesc": "A mail security filter rewrote this link, so the decryption key was visible to the server. If the content is confidential, ask the sender to delete it once you have it.",
     "linkRewrittenInboxDesc": "A mail security filter rewrote this link, so the key to this inbox was visible to the server. Download what you need, then delete the request.",
@@ -331,6 +334,7 @@
     "trustDeleted": "Deleted automatically",
     "dropTitle": "Drop files or a folder here",
     "dropSubtitle": "They are encrypted before the upload starts.",
+    "pasteHint": "You can also paste files and screenshots from the clipboard.",
     "addMore": "Add more",
     "zipHint": "sent as one ZIP",
     "removeFile": "Remove {{name}}",

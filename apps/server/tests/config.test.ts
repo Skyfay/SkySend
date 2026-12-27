@@ -43,6 +43,9 @@ describe("config", () => {
       expect(config.FILE_UPLOAD_QUOTA_BYTES).toBe(0);
       expect(config.FILE_UPLOAD_QUOTA_WINDOW).toBe(86400);
       expect(config.STORAGE_MAX_SIZE).toBe(0);
+      expect(config.NOTE_UPLOAD_QUOTA_BYTES).toBe(0);
+      expect(config.NOTE_UPLOAD_QUOTA_WINDOW).toBe(86400);
+      expect(config.NOTE_STORAGE_MAX_SIZE).toBe(10 * 1024 ** 3);
       expect(config.FILE_MAX_FILES_PER_UPLOAD).toBe(200);
       expect(config.NOTE_MAX_SIZE).toBe(1024 ** 2);
       expect(config.NOTE_EXPIRE_OPTIONS_SEC).toEqual([300, 3600, 86400, 604800]);
@@ -141,6 +144,22 @@ describe("config", () => {
       await loadFreshConfig();
       expect(warn).toHaveBeenCalledOnce();
       expect(warn.mock.calls[0]?.[0]).toContain("FILE_UPLOAD_QUOTA_BYTES is 0");
+      warn.mockRestore();
+    });
+
+    it("parses the limits of notes and warns when the largest note never fits", async () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      process.env.NOTE_UPLOAD_QUOTA_BYTES = "50MB";
+      process.env.NOTE_STORAGE_MAX_SIZE = "1024";
+      const config = await loadFreshConfig();
+      expect(config.NOTE_UPLOAD_QUOTA_BYTES).toBe(50 * 1024 ** 2);
+      expect(config.NOTE_STORAGE_MAX_SIZE).toBe(1024);
+      expect(warn).toHaveBeenCalledOnce();
+      expect(warn.mock.calls[0]?.[0]).toContain("NOTE_STORAGE_MAX_SIZE is below NOTE_MAX_SIZE");
+      vi.resetModules();
+      process.env.NOTE_STORAGE_MAX_SIZE = "0";
+      expect((await loadFreshConfig()).NOTE_STORAGE_MAX_SIZE).toBe(0);
+      expect(warn).toHaveBeenCalledOnce();
       warn.mockRestore();
     });
 

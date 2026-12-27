@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import { getCookie } from "hono/cookie";
 import {
@@ -36,6 +37,12 @@ const secretSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 const cliLoginBodySchema = z.object({
   code: secretSchema,
   allow: z.boolean().optional(),
+});
+
+/** These bodies are at most two values of 43 characters, so 1 KiB is plenty. */
+const cliLoginBodyLimit = bodyLimit({
+  maxSize: 1024,
+  onError: (c) => c.json({ error: "Request body too large" }, 413),
 });
 
 const appTokenBodySchema = z.object({ code: secretSchema, verifier: secretSchema });
@@ -286,14 +293,14 @@ export function createAuthRoute(config: Config, adapter: OidcAdapterProfile): Ho
 
   // ── Login of the CLI or the app, allowed on a page of the instance ─────
 
-  app.post("/cli/describe", requireJson, async (c) => {
+  app.post("/cli/describe", requireJson, cliLoginBodyLimit, async (c) => {
     const body = cliLoginBodySchema.safeParse(await c.req.json().catch(() => null));
     const login = body.success ? describeLogin(body.data.code) : null;
     if (!login) return c.json({ error: "Login request expired or already used" }, 404);
     return c.json(login, 200);
   });
 
-  app.post("/cli/confirm", requireJson, async (c) => {
+  app.post("/cli/confirm", requireJson, cliLoginBodyLimit, async (c) => {
     const body = cliLoginBodySchema.safeParse(await c.req.json().catch(() => null));
     if (!body.success || body.data.allow === undefined) {
       return c.json({ error: "Invalid request" }, 400);
@@ -307,7 +314,7 @@ export function createAuthRoute(config: Config, adapter: OidcAdapterProfile): Ho
 
   // ── Session of the app ───────────────────────────────
 
-  app.post("/app/token", requireJson, async (c) => {
+  app.post("/app/token", requireJson, cliLoginBodyLimit, async (c) => {
     const body = appTokenBodySchema.safeParse(await c.req.json().catch(() => null));
     const token = body.success ? redeemAppCode(body.data.code, body.data.verifier) : null;
     if (!token) return c.json({ error: "Login request expired or already used" }, 404);

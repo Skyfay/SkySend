@@ -59,7 +59,7 @@ export function MobileMenu({ version }: { version: string | null }) {
               <Glow color="#17a37a" opacity={0.24} blur={60} className="-top-20 -right-16 h-[220px] w-[260px]" />
 
               <div className="relative flex h-14 items-center gap-2.5 border-b border-border pr-2 pl-3.5">
-                <Image src="/logo.svg" alt="" width={26} height={26} />
+                <Image src="/logo.svg" alt="" width={32} height={32} />
                 <Dialog.Title className="font-semibold">SkySend</Dialog.Title>
                 {version && (
                   <span className="ml-0.5 rounded-full bg-tone-green/16 px-2 py-px text-xs font-medium text-tone-green tabular-nums">

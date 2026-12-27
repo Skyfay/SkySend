@@ -14,6 +14,7 @@ export type {
   CreateNoteResponse,
   CreateRequestBody,
   Inbox,
+  InboxListing,
   InboxUpload,
   NoteInfo,
   NoteViewResponse,
@@ -32,6 +33,7 @@ const api = createApiClient({ baseUrl: "" });
 export const {
   fetchConfig,
   fetchQuota,
+  fetchNoteQuota,
   fetchRequestLimit,
   fetchInfo,
   verifyPassword,
@@ -44,6 +46,7 @@ export const {
   deleteNote,
   createRequest,
   fetchRequestForSender,
+  listInbox,
   fetchInbox,
   inboxFilePath,
   downloadInboxFile,
