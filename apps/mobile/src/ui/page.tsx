@@ -42,6 +42,12 @@ const besides = ({ left, right }: { left: number; right: number }) => ({
   paddingRight: right + GUTTER,
 });
 
+/**
+ * What stays free at the top. Where the status bar stands at the side, nothing else keeps the
+ * title away from the edge and its round corners.
+ */
+export const above = ({ top }: { top: number }) => Math.max(top, 16);
+
 /** The first page of a tab. Its title scrolls away with the content. */
 export function TabPage({
   title,
@@ -90,7 +96,7 @@ export function TabPage({
         }
         contentContainerStyle={[
           besides(insets),
-          { paddingTop: insets.top + 12, paddingBottom: bottom + (busy ? TILE : 0) + 24 },
+          { paddingTop: above(insets) + 12, paddingBottom: bottom + (busy ? TILE : 0) + 24 },
         ]}
       >
         {server && <Glow />}
@@ -134,7 +140,7 @@ export function Page({
         local.page,
         {
           backgroundColor: colors.page,
-          paddingTop: insets.top,
+          paddingTop: above(insets),
           paddingLeft: insets.left,
           paddingRight: insets.right,
         },

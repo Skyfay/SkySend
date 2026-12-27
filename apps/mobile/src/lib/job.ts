@@ -6,10 +6,10 @@ import { goOnInBackground } from "./background";
 import { createSpeedMeter } from "./bytes";
 import { countStep, record, sizeStep } from "./diagnostics";
 import type { PickedFile } from "./files";
-import type { SavedLink } from "./links";
+import { links, type SavedLink } from "./links";
 import { failureOf, isCancelled, problemText } from "./problems";
 import { refreshQuota } from "./quota";
-import type { Received } from "./received";
+import { received, type Received } from "./received";
 import { createStore } from "./store";
 import { Alert } from "react-native";
 import i18n from "@/i18n";
@@ -48,6 +48,14 @@ export function cancelJob(): void {
 export function closeJob(): void {
   if (job.get()?.phase === "done") job.set(null);
 }
+
+/** A result that was deleted, from wherever, needs no tile. */
+const closeDeleted = (kind: "link" | "received", list: { get(): readonly { id: string }[] }) => {
+  const result = job.get()?.[kind];
+  if (result && !list.get().some(({ id }) => id === result.id)) closeJob();
+};
+links.subscribe(() => closeDeleted("link", links));
+received.subscribe(() => closeDeleted("received", received));
 
 /** Starts something new at once, or asks first when that would stop a transfer that runs. */
 export function whenFree(start: () => void): void {

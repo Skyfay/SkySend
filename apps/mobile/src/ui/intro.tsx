@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } fr
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { Button, Icon, icons, styles, Txt, type IconName } from "./index";
-import { Glow } from "./page";
+import { above, Glow } from "./page";
 import { GUTTER, MONO, useColors } from "./theme";
 
 const PAGES = [
@@ -27,7 +27,7 @@ export function Intro({ last, onDone }: { last: string; onDone: () => void }) {
       style={{
         flex: 1,
         backgroundColor: colors.page,
-        paddingTop: insets.top,
+        paddingTop: above(insets),
         paddingLeft: insets.left,
         paddingRight: insets.right,
       }}
