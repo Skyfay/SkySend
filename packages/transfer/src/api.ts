@@ -101,6 +101,8 @@ export function parseServerConfig(value: unknown): ServerConfig | null {
   return parsed.success ? parsed.data : null;
 }
 
+const healthResponseSchema = z.object({ version: z.string().max(64) });
+
 const quotaResponseSchema = z.object({
   enabled: z.boolean(),
   limit: z.number(),
@@ -148,6 +150,8 @@ const passwordCheckSchema = z.object({
 
 /** The metadata of a password-protected upload, which the server releases after the check. */
 export type UnlockedMeta = Pick<UploadInfo, "encryptedMeta" | "nonce">;
+
+const deletedSchema = z.object({ ok: z.literal(true) });
 
 const presignedResponseSchema = z.object({
   url: z.string(),
@@ -469,6 +473,13 @@ export function createApiClient(options: ApiClientOptions) {
     return schema.parse(await response.json());
   }
 
+  /** Another site at the address of a server that is gone answers with 200 too, but not with this. */
+  async function confirmDeleted(response: Response): Promise<void> {
+    if (!response.ok) await failWith(response, "Delete failed");
+    const answer = deletedSchema.safeParse(await response.json().catch(() => null));
+    if (!answer.success) throw new Error("Delete failed");
+  }
+
   /** A JSON POST, with the pairing token in its header when there is one. */
   function postJson(
     path: string,
@@ -554,6 +565,11 @@ export function createApiClient(options: ApiClientOptions) {
       return handleResponse(await call("/api/config"), configResponseSchema);
     },
 
+    /** The version the server runs, for a report of a problem. */
+    async fetchVersion(): Promise<string> {
+      return (await handleResponse(await call("/api/health"), healthResponseSchema)).version;
+    },
+
     async fetchQuota(): Promise<QuotaStatus> {
       return handleResponse(await call("/api/quota"), quotaResponseSchema);
     },
@@ -590,7 +606,7 @@ export function createApiClient(options: ApiClientOptions) {
         method: "DELETE",
         headers: { "X-Owner-Token": ownerToken },
       });
-      if (!res.ok) await failWith(res, "Delete failed");
+      await confirmDeleted(res);
     },
 
     /** Stores the encrypted metadata of an upload, base64 as the server takes it. */
@@ -688,7 +704,7 @@ export function createApiClient(options: ApiClientOptions) {
         method: "DELETE",
         headers: { "X-Owner-Token": ownerToken },
       });
-      if (!res.ok) await failWith(res, "Delete failed");
+      await confirmDeleted(res);
     },
 
     // ── File requests ──

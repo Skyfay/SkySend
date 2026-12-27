@@ -162,6 +162,15 @@ describe("createApiClient", () => {
     await expect(api.createNote({} as never)).rejects.toThrow("Failed to create note");
   });
 
+  it("takes a delete as done only when the server says so", async () => {
+    const page = () => new Response("<html>This domain is for sale</html>", { status: 200 });
+    const api = createApiClient({ baseUrl: "", fetch: server(page).fetch });
+    await expect(api.deleteUpload(ID, "owner")).rejects.toThrow("Delete failed");
+    await expect(api.deleteNote(ID, "owner")).rejects.toThrow("Delete failed");
+    const real = createApiClient({ baseUrl: "", fetch: server().fetch });
+    await expect(real.deleteUpload(ID, "owner")).resolves.toBeUndefined();
+  });
+
   it("reads the config of an older server with defaults for what it does not send", async () => {
     const { fetch } = server(() => json(config));
     const read = await createApiClient({ baseUrl: "", fetch }).fetchConfig();
@@ -173,6 +182,11 @@ describe("createApiClient", () => {
       defaultTheme: "graphite",
       oidcProtectNotes: false,
     });
+  });
+
+  it("reads the version of a server", async () => {
+    const { fetch } = server(() => json({ status: "ok", version: "3.5.0" }));
+    await expect(createApiClient({ baseUrl: "", fetch }).fetchVersion()).resolves.toBe("3.5.0");
   });
 
   it("refuses an answer that does not fit its schema", async () => {
