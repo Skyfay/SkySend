@@ -339,6 +339,7 @@
     "trustDeleted": "Raderas automatiskt",
     "dropTitle": "Släpp filer eller en mapp här",
     "dropSubtitle": "De krypteras innan uppladdningen startar.",
+    "pasteHint": "Du kan också klistra in filer och skärmbilder från urklipp.",
     "addMore": "Lägg till fler",
     "zipHint": "skickas som en ZIP",
     "removeFile": "Ta bort {{name}}",

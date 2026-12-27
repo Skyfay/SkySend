@@ -489,7 +489,8 @@
       "pair.copyCode",
       "note.storageLow",
       "errors.noteStorageFull",
-      "quota.noteTooLarge"
+      "quota.noteTooLarge",
+      "share.pasteHint"
     ],
     "_contributorNote": "Tradução para Português do Brasil (pt-BR) criada seguindo as convenções do projeto. Revisão por falante nativo recomendada."
   },
@@ -828,6 +829,7 @@
     "trustDeleted": "Excluído automaticamente",
     "dropTitle": "Solte arquivos ou uma pasta aqui",
     "dropSubtitle": "Eles são criptografados antes de o envio começar.",
+    "pasteHint": "Você também pode colar arquivos e capturas de tela da área de transferência.",
     "addMore": "Adicionar mais",
     "zipHint": "enviado como um único ZIP",
     "removeFile": "Remover {{name}}",

@@ -334,6 +334,7 @@
     "trustDeleted": "Wird automatisch gelöscht",
     "dropTitle": "Dateien oder einen Ordner hier ablegen",
     "dropSubtitle": "Sie werden verschlüsselt, bevor der Upload beginnt.",
+    "pasteHint": "Sie können Dateien und Screenshots auch aus der Zwischenablage einfügen.",
     "addMore": "Weitere hinzufügen",
     "zipHint": "als ein ZIP gesendet",
     "removeFile": "{{name}} entfernen",

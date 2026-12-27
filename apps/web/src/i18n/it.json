@@ -339,6 +339,7 @@
     "trustDeleted": "Eliminato automaticamente",
     "dropTitle": "Rilascia qui file o una cartella",
     "dropSubtitle": "Vengono crittografati prima che inizi il caricamento.",
+    "pasteHint": "Puoi anche incollare file e screenshot dagli appunti.",
     "addMore": "Aggiungi altri",
     "zipHint": "inviati come un unico ZIP",
     "removeFile": "Rimuovi {{name}}",
