@@ -30,7 +30,7 @@ describe("placeDraft", () => {
 });
 
 describe("isForeign", () => {
-  const own = "app.skysend.prototype";
+  const own = "app.skysend";
 
   it("takes files of other apps", () => {
     expect(isForeign("content://media/external/images/media/12", own)).toBe(true);
@@ -39,10 +39,10 @@ describe("isForeign", () => {
 
   it("refuses files of this app, however they are written", () => {
     for (const uri of [
-      "file:///data/data/app.skysend.prototype/files/links.enc",
-      "content://app.skysend.prototype.FileSystemFileProvider/files/links.enc",
-      "content://app%2Eskysend.prototype.SharingFileProvider/x",
-      "content://0@app.skysend.prototype.SharingFileProvider/x",
+      "file:///data/data/app.skysend/files/links.enc",
+      "content://app.skysend.FileSystemFileProvider/files/links.enc",
+      "content://app%2Eskysend.SharingFileProvider/x",
+      "content://0@app.skysend.SharingFileProvider/x",
       "content://%/x",
       "content:///x",
       "",
