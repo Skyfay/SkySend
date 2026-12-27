@@ -25,6 +25,7 @@ export default function Files() {
   const addFiles = useAddFiles();
   const [first, ...others] = files;
   const size = formatBytes(files.reduce((sum, file) => sum + file.size, 0));
+  const refused = !!config && !config.enabledServices.includes("file");
   const signIn = useSignIn(server, config, config?.oidcProtectFiles ?? false);
 
   return (
@@ -41,13 +42,14 @@ export default function Files() {
       footer={
         <Button
           title={t("common.next")}
-          disabled={!first || !config || signIn.missing}
+          disabled={!first || !config || refused || signIn.missing}
           onPress={() => router.push({ pathname: "/send-options", params: { kind: "file" } })}
         />
       }
     >
       <OfflineNotice />
       {signIn.notice}
+      {refused && <Hint>{t("send.offFiles")}</Hint>}
       {first ? (
         <>
           <Preview {...first} large style={local.first}>

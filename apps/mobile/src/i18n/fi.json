@@ -71,7 +71,8 @@
     "noCamera": "SkySend ei saa käyttää kameraa. Voit sallia sen laitteesi asetuksissa.",
     "options": "Linkin asetukset",
     "selection": "Valintasi",
-    "what": "Mitä haluat lähettää?"
+    "what": "Mitä haluat lähettää?",
+    "notShared": "Kaikkea ei voitu tuoda toisesta sovelluksesta. Lisää tiedostot täällä."
   },
   "transfer": {
     "sending": "Lähetetään",

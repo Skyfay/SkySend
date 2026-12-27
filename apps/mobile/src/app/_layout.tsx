@@ -1,5 +1,5 @@
 import { useLocales } from "expo-localization";
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, type ComponentProps } from "react";
 import { AppState, useColorScheme } from "react-native";
@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import i18n, { pickLanguage } from "@/i18n";
 import { clearPicked } from "@/lib/files";
+import { takeShared } from "@/lib/incoming";
 import { linksProblem, loadLinks } from "@/lib/links";
 import { watchNetwork } from "@/lib/network";
 import { loadReceived } from "@/lib/received";
@@ -20,21 +21,32 @@ export default function RootLayout() {
   const chosen = useStore(settings).server !== null;
   const language = pickLanguage(useLocales());
   const base = dark ? DarkTheme : DefaultTheme;
+  const router = useRouter();
 
   useEffect(() => {
     clearPicked();
     loadReceived();
     void loadLinks();
+    const openShared = async () => {
+      const page = await takeShared();
+      // Without a server there is no page yet. The start page shows what waits.
+      if (!page || !settings.get().server) return;
+      if (router.canDismiss()) router.dismissAll();
+      router.push(page);
+    };
+    void openShared();
     // The keychain is locked with the device, so the list may only open once someone is there.
     const active = AppState.addEventListener("change", (state) => {
-      if (state === "active" && linksProblem.get() === "waiting") void loadLinks();
+      if (state !== "active") return;
+      if (linksProblem.get() === "waiting") void loadLinks();
+      void openShared();
     });
     const stopNetwork = watchNetwork();
     return () => {
       active.remove();
       stopNetwork();
     };
-  }, []);
+  }, [router]);
 
   // Android can change the language while the app runs, iOS starts the app again.
   useEffect(() => {

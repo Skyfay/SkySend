@@ -64,9 +64,12 @@ export function discardPicked(files: readonly PickedFile[]): void {
   }
 }
 
+/** Where the files lie that another app shared. */
+export const SHARED_FOLDER = "shared";
+
 /** Deletes the copies of picked files and the frames of videos an earlier run left in the cache. */
 export function clearPicked(): void {
-  for (const folder of ["DocumentPicker", "ImagePicker", "VideoThumbnails"]) {
+  for (const folder of ["DocumentPicker", "ImagePicker", "VideoThumbnails", SHARED_FOLDER]) {
     deleteFolder(new Directory(Paths.cache, folder));
   }
 }

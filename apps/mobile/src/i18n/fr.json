@@ -71,7 +71,8 @@
     "noCamera": "SkySend n'a pas accès à l'appareil photo. Vous pouvez l'autoriser dans les réglages de votre appareil.",
     "options": "Régler le lien",
     "selection": "Votre sélection",
-    "what": "Que voulez-vous envoyer ?"
+    "what": "Que voulez-vous envoyer ?",
+    "notShared": "Tout n'a pas pu être repris de l'autre app. Ajoutez plutôt les fichiers ici."
   },
   "transfer": {
     "sending": "Envoi",

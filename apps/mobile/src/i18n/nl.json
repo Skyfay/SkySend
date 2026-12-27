@@ -71,7 +71,8 @@
     "noCamera": "SkySend mag de camera niet gebruiken. Je kunt het toestaan in de instellingen van je apparaat.",
     "options": "Link instellen",
     "selection": "Je selectie",
-    "what": "Wat wil je versturen?"
+    "what": "Wat wil je versturen?",
+    "notShared": "Niet alles kon uit de andere app worden overgenomen. Voeg de bestanden hier toe."
   },
   "transfer": {
     "sending": "Bezig met versturen",

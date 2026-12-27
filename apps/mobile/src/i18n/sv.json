@@ -71,7 +71,8 @@
     "noCamera": "SkySend får inte använda kameran. Du kan tillåta det i enhetens inställningar.",
     "options": "Ställ in länken",
     "selection": "Ditt urval",
-    "what": "Vad vill du skicka?"
+    "what": "Vad vill du skicka?",
+    "notShared": "Allt kunde inte hämtas från den andra appen. Lägg till filerna här i stället."
   },
   "transfer": {
     "sending": "Skickar",

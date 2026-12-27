@@ -1,4 +1,7 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import type { ExpoConfig } from "expo/config";
+import { withDangerousMod, type ConfigPlugin } from "expo/config-plugins";
 
 /**
  * The prototype has an identifier of its own. A bundle ID that a free Apple account registers
@@ -68,6 +71,27 @@ const TAKE_PHOTO: Record<string, string> = {
   ru: "SkySend использует камеру только для фото, которое вы делаете для отправки.",
   uk: "SkySend використовує камеру лише для фото, яке ви робите для надсилання.",
 };
+
+/** The share menu of iOS shows the name of the extension, which Expo calls like its folder. */
+const withShareName: ConfigPlugin = (config) =>
+  withDangerousMod(config, [
+    "ios",
+    (config) => {
+      const file = join(
+        config.modRequest.platformProjectRoot,
+        "expo-sharing-extension",
+        "Info.plist",
+      );
+      const name = /(<key>CFBundleDisplayName<\/key>\s*<string>)[^<]*/;
+      const plist = readFileSync(file, "utf8");
+      if (!name.test(plist)) throw new Error("The share extension has no name to replace");
+      writeFileSync(file, plist.replace(name, `$1${config.name}`));
+      return config;
+    },
+  ]);
+
+/** The most files of a kind another app can hand over at once. Without a number iOS takes none. */
+const MAX_SHARED = 1000;
 
 const config: ExpoConfig = {
   name: "SkySend",
@@ -141,6 +165,29 @@ const config: ExpoConfig = {
       { photosPermission: false, cameraPermission: TAKE_PHOTO.en!, microphonePermission: false },
     ],
     "react-native-quick-crypto",
+    // Runs after the next one, the last plugin comes first.
+    withShareName as unknown as string,
+    // SkySend in the share menu of the system, see src/lib/incoming.ts.
+    [
+      "expo-sharing",
+      {
+        ios: {
+          enabled: true,
+          extensionBundleIdentifier: `${ID}.share`,
+          appGroupId: `group.${ID}`,
+          activationRule: {
+            supportsImageWithMaxCount: MAX_SHARED,
+            supportsMovieWithMaxCount: MAX_SHARED,
+            supportsFileWithMaxCount: MAX_SHARED,
+          },
+        },
+        android: {
+          enabled: true,
+          singleShareMimeTypes: ["*/*"],
+          multipleShareMimeTypes: ["*/*"],
+        },
+      },
+    ],
     ...(devHttp
       ? [["expo-build-properties", { android: { usesCleartextTraffic: true } }] as [string, object]]
       : []),

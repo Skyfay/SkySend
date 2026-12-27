@@ -48,6 +48,21 @@ export function folderName(uri: string): string | null {
   return name === "" || name === "File Provider Storage" ? null : name;
 }
 
+/**
+ * Whether an address on Android belongs to another app. `own` is the id of this app, and all its
+ * providers start with it.
+ */
+export function isForeign(uri: string, own: string | null): boolean {
+  const authority = /^content:\/\/([^/?#]+)/.exec(uri)?.[1];
+  if (!authority || !own) return false;
+  try {
+    // The system decodes it, and allows the number of a user in front.
+    return !decodeURIComponent(authority).split("@").pop()!.startsWith(own);
+  } catch {
+    return false;
+  }
+}
+
 /** The name of a photo that was just taken: "Photo 2026-12-27 14.05.09.jpg". */
 export function photoName(uri: string, at: Date): string {
   const two = (value: number) => String(value).padStart(2, "0");

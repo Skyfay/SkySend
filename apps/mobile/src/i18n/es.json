@@ -71,7 +71,8 @@
     "noCamera": "SkySend no puede usar la cámara. Puedes permitirlo en los ajustes de tu dispositivo.",
     "options": "Configurar el enlace",
     "selection": "Tu selección",
-    "what": "¿Qué quieres enviar?"
+    "what": "¿Qué quieres enviar?",
+    "notShared": "No se pudo recibir todo de la otra app. Añade los archivos aquí."
   },
   "transfer": {
     "sending": "Enviando",

@@ -89,7 +89,8 @@
     "noCamera": "SkySend nie może używać aparatu. Możesz na to pozwolić w ustawieniach urządzenia.",
     "options": "Ustaw link",
     "selection": "Twój wybór",
-    "what": "Co chcesz wysłać?"
+    "what": "Co chcesz wysłać?",
+    "notShared": "Nie udało się przejąć wszystkiego z innej aplikacji. Dodaj pliki tutaj."
   },
   "transfer": {
     "sending": "Wysyłanie",

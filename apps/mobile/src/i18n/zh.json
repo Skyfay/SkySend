@@ -62,7 +62,8 @@
     "noCamera": "SkySend 无法使用相机。你可以在设备的设置中允许。",
     "options": "设置链接",
     "selection": "你的选择",
-    "what": "你想发送什么？"
+    "what": "你想发送什么？",
+    "notShared": "无法从其他应用获取全部内容。请改为在这里添加文件。"
   },
   "transfer": {
     "sending": "正在发送",
