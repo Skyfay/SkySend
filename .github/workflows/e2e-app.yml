@@ -27,10 +27,6 @@ on:
       - ".github/workflows/e2e-app.yml"
       - "!**/CLAUDE.md"
   workflow_dispatch:
-  # Temporary, to try the job before it is on the default branch.
-  push:
-    branches:
-      - Skyfay/mobile-e2e
 
 concurrency:
   group: e2e-app-${{ github.ref }}

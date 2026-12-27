@@ -60,7 +60,7 @@ Quirks that are not bugs of the app:
 
 ## The mobile app
 
-`app*.spec.ts` run on an Android emulator with `E2E_APP=1`, which `pnpm test:e2e:app` sets, and in no CI job yet. Every other run leaves them out.
+`app*.spec.ts` run on an Android emulator with `E2E_APP=1`, which `pnpm test:e2e:app` sets. Every other run leaves them out. In CI they are the workflow `e2e-app.yml`, apart from Validate since the release calls that one. Its `paths` decide when it runs, so add what the app starts to depend on. The version of Maestro is pinned there with its checksum.
 
 - Run `pnpm test:e2e:app:build` after a change to `apps/mobile` or a package it uses. The tests install what lies in `e2e/.app/` and cannot tell that it is old.
 - `app.spec.ts` drives the modules of the app through `apps/mobile/e2e/`, with `device` from `support/device.ts`. A new command goes into `commands.ts` and `run.ts` there, and calls what the screens call instead of rebuilding it.
