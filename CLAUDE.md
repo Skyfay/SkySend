@@ -83,7 +83,7 @@ A single workspace: `pnpm --filter @skysend/web build`. First setup: [docs/devel
 This repository uses the shared release flow of [Skyfay/Workflows](https://github.com/Skyfay/Workflows). Read [AGENTS.md](https://github.com/Skyfay/Workflows/blob/v1/AGENTS.md) before you open a pull request or prepare a release. It is the only source for labels, pull request titles, the lines `Issue:`, `Reported-by:` and `Advisory:` in a description, the release preparation pull request and the release pull request into `main`. Never tag or publish a release by hand.
 
 Specific to this repository:
-- Scopes, prereleases and the image are in `.github/release.json`: scopes `web`, `server`, `cli`, `crypto`, `self-hosting`, `docs`, `website`.
+- Scopes, prereleases and the image are in `.github/release.json`: scopes `web`, `server`, `cli`, `crypto`, `self-hosting`, `docs`, `website`. The mobile app has the scope `mobile`, for titles and changelog lines alike, and no label of its own. The `Changelog` check refuses it until it is listed in that file.
 - The version lives in every workspace `package.json` and in `apps/client/src/version.ts`, all set by the release tool. The Workers and `e2e` are versioned on their own.
 - The release on `main` runs Validate again, builds the CLI binaries for five targets with `checksums.txt` and the image `skyfay/skysend` (Docker Hub and GHCR, amd64 and arm64) with its health check, and waits for the environment `production` before it pushes anything.
 - The CLI binaries must stay on every release: `scripts/install.sh`, `scripts/install.ps1` and `skysend update` download them from `releases/latest`.
