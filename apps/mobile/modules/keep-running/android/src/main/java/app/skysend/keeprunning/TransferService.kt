@@ -155,6 +155,8 @@ class TransferService : Service() {
         .setOngoing(true)
         .setOnlyAlertOnce(true)
         .setSilent(true)
+        // Otherwise the system holds it back for ten seconds.
+        .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
         .build()
     }
   }

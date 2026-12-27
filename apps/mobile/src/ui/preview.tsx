@@ -30,6 +30,7 @@ export function Preview({
   name,
   image = false,
   large = false,
+  named = large,
   many = false,
   style,
   children,
@@ -40,6 +41,8 @@ export function Preview({
   /** Known to be a picture, whatever its name says. */
   image?: boolean;
   large?: boolean;
+  /** False where the name stands next to it already. */
+  named?: boolean;
   /** Stands for several files, this one is the first of them. */
   many?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -56,7 +59,7 @@ export function Preview({
       ) : (
         <Paper kind={kindOf(name)} size={large ? 64 : 30} />
       )}
-      {large && !many && picture === null && !video && (
+      {named && !many && picture === null && !video && (
         <Txt kind="small" lines={2} style={local.name}>
           {name}
         </Txt>

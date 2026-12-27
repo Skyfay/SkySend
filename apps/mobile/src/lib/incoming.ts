@@ -13,25 +13,29 @@ import { pickedFile, SHARED_FOLDER, type PickedFile } from "./files";
 import { isForeign, isImage, isMedia } from "./names";
 import { isBlank } from "./notes";
 import { addBlock, addPicked, editDrafts, noteDrafts } from "./outgoing";
+import { createStore } from "./store";
 
 const isText = ({ shareType }: SharePayload) => shareType === "text" || shareType === "url";
 
+/** The page that shows what was shared last, until someone was led there. */
+export const sharedPage = createStore<"/files" | "/note" | null>(null);
+
 let taking = false;
 
-/**
- * Takes over what was shared and returns the page that shows it, null when there is nothing.
- * Nothing is sent before someone does it there.
- */
-export async function takeShared(): Promise<"/files" | "/note" | null> {
-  if (taking) return null;
+/** Takes over what was shared. Nothing is sent before someone does it on its page. */
+export async function takeShared(): Promise<void> {
+  if (taking) return;
   const shared = getSharedPayloads();
-  if (shared.length === 0) return null;
+  if (shared.length === 0) return;
   taking = true;
   try {
     const files = shared.filter((payload) => !isText(payload));
     // A text next to files is only what the other app says about them. An address is never
     // resolved, that would open it.
-    if (files.length === 0) return takeText(shared.map(({ value }) => value).join("\n"));
+    if (files.length === 0) {
+      takeText(shared.map(({ value }) => value).join("\n"));
+      return;
+    }
     // On Android another app could name a file of this app, which only this app can read.
     if (Platform.OS === "android" && !files.every(({ value }) => isForeign(value, applicationId))) {
       throw new Error("Not a file of another app");
@@ -39,10 +43,9 @@ export async function takeShared(): Promise<"/files" | "/note" | null> {
     const taken = await takeFiles();
     addPicked(taken);
     if (taken.length < files.length) complain();
-    return taken.length > 0 ? "/files" : null;
+    if (taken.length > 0) sharedPage.set("/files");
   } catch {
     complain();
-    return null;
   } finally {
     // Also deletes the copies nobody took.
     clearSharedPayloads();
@@ -72,12 +75,11 @@ async function takeFiles(): Promise<PickedFile[]> {
 }
 
 /** Starts a note with the text, or goes on with the one that is there. */
-function takeText(text: string): "/note" | null {
-  if (!text.trim()) return null;
+function takeText(text: string): void {
+  if (!text.trim()) return;
+  sharedPage.set("/note");
   const id = noteDrafts.get().find(isBlank)?.id ?? addBlock("text");
-  if (id === null) return "/note";
   editDrafts((drafts) =>
     drafts.map((draft) => (draft.id === id && draft.type === "text" ? { ...draft, text } : draft)),
   );
-  return "/note";
 }

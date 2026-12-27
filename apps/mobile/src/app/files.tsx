@@ -7,6 +7,7 @@ import { useServer } from "@/lib/config";
 import type { PickedFile } from "@/lib/files";
 import { formatBytes } from "@/lib/format";
 import { pickedFiles, removePicked } from "@/lib/outgoing";
+import { isImage, isVideo } from "@/lib/names";
 import type { Source } from "@/lib/picking";
 import { useStore } from "@/lib/store";
 import { Button, Hint, icons, RoundButton, Row, Rows, Txt } from "@/ui";
@@ -28,6 +29,8 @@ export default function Files() {
   const refused = !!config && !config.enabledServices.includes("file");
   const signIn = useSignIn(server, config, config?.oidcProtectFiles ?? false);
 
+  // Without a picture there is nothing to darken for the words on it.
+  const onPicture = first && (first.image || isImage(first.name) || isVideo(first.name));
   return (
     <Page
       close
@@ -52,13 +55,13 @@ export default function Files() {
       {refused && <Hint>{t("send.offFiles")}</Hint>}
       {first ? (
         <>
-          <Preview {...first} large style={local.first}>
-            <Fade color="#000000" from={0.3} to={0.75} />
+          <Preview {...first} large named={false} style={local.first}>
+            {onPicture && <Fade color="#000000" from={0.3} to={0.75} />}
             <View style={local.about}>
-              <Txt kind="title" heading lines={2} style={local.white}>
+              <Txt kind="title" heading lines={2} style={onPicture && local.white}>
                 {files.length === 1 ? first.name : t("common.files", { count: files.length })}
               </Txt>
-              <Txt kind="label" style={local.white}>
+              <Txt kind="label" style={onPicture && local.white}>
                 {files.length > 1 ? t("send.arrivesAsZip", { size }) : size}
               </Txt>
             </View>

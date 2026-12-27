@@ -11,7 +11,7 @@ import {
   type Argon2idHashFn,
   type RequestUploadMetadata,
 } from "@skysend/crypto";
-import { createApiClient } from "../src/api.js";
+import { createApiClient, parseServerConfig } from "../src/api.js";
 import {
   CHUNK_UPLOAD_SIZE,
   CHUNK_WINDOW,
@@ -296,7 +296,7 @@ describe("a cancelled upload", () => {
       const base = options(fakeServer(), { stream: zeros(1), size: 1 << 20 });
       const upload = uploadEncrypted({
         ...base,
-        config,
+        config: parseServerConfig(config)!,
         api: server.api,
         chunkBody: (parts) => new Uint8Array(Buffer.concat(parts)),
         signal: controller.signal,
@@ -312,7 +312,7 @@ describe("a cancelled upload", () => {
     const base = options(fakeServer(), { stream: zeros(1), size: 1 << 20 });
     const upload = uploadEncrypted({
       ...base,
-      config,
+      config: parseServerConfig(config)!,
       api: server.api,
       chunkBody: (parts) => new Uint8Array(Buffer.concat(parts)),
       onProgress: () => controller.abort(),
