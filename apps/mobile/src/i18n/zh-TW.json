@@ -41,7 +41,6 @@
     "sendNote": "傳送筆記",
     "privacy": "所有內容都在此裝置上加密。金鑰只在連結中。",
     "passwordHint": "至少 {{count}} 個字元。請另行告知收件者。",
-    "signIn": "此伺服器要求登入，此版本的 App 尚不支援。",
     "offFiles": "此伺服器不接收檔案。",
     "offNote": "此伺服器不接收筆記。",
     "chooseServer": "選擇伺服器",
@@ -380,5 +379,18 @@
     "privacy": "隱私權",
     "about": "關於 SkySend",
     "aboutText": "端對端加密的檔案和筆記。開放原始碼，無需帳號，沒有追蹤。"
+  },
+  "signIn": {
+    "title": "需要登入",
+    "text": "在 {{host}} 上，只有登入後才能傳送。",
+    "button": "登入",
+    "failed": "登入未成功",
+    "oldServer": "此伺服器要求登入。伺服器更新到較新版本的 SkySend 後，App 即可登入。",
+    "expired": "您的登入已失效。請重新登入並再次傳送，內容不會遺失。",
+    "notAllowed": "此帳號不能在此伺服器上傳送。",
+    "signedIn": "已登入",
+    "out": "登出",
+    "outTitle": "要登出嗎？",
+    "outText": "您的連結會保留在此裝置上並繼續有效。要在 {{host}} 上傳送，需要重新登入。"
   }
 }

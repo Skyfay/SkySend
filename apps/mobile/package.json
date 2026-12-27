@@ -41,6 +41,7 @@
     "expo-status-bar": "~58.0.6",
     "expo-symbols": "~58.0.5",
     "expo-system-ui": "~58.0.7",
+    "expo-web-browser": "~58.1.0",
     "fflate": "^0.8.4",
     "i18next": "^27.2.15",
     "mdast-util-from-markdown": "^2.1.0",

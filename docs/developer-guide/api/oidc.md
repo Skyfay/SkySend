@@ -42,7 +42,7 @@ Browser / CLI                  SkySend Server              OIDC Provider
      │  302  →  /                    │                            │
 ```
 
-For CLI clients the flow is identical except the session JWT is delivered as a redirect to `http://localhost:{port}?token=...` (the CLI starts a local server to receive it).
+For CLI clients the flow is identical except the session JWT is delivered as a redirect to `http://localhost:{port}?token=...` (the CLI starts a local server to receive it). The mobile app gets a one-time code instead, see [Mobile App Login Flow](#mobile-app-login-flow).
 
 ## Auth Endpoints
 
@@ -54,6 +54,9 @@ These routes live outside the `/api` prefix to avoid CORS complications during b
 | `GET` | `/auth/callback` | Handle provider callback, issue session cookie |
 | `GET` | `/auth/logout` | Clear session cookie, redirect to provider end-session if supported |
 | `GET` | `/auth/session` | Return current user info or `401` |
+| `POST` | `/auth/cli/describe`, `/auth/cli/confirm` | The page that allows or refuses a login of the CLI or the mobile app |
+| `POST` | `/auth/app/token` | Exchange the code of an allowed app login for the session JWT |
+| `POST` | `/auth/app/logout` | Revoke the session of the app |
 
 ### GET /auth/login
 
@@ -64,6 +67,7 @@ Initiates the OIDC authorization code + PKCE flow.
 | Parameter | Required | Description |
 | --- | --- | --- |
 | `cli_callback` | No | Local callback URL for CLI login (only `http://localhost` or `http://127.0.0.1` accepted) |
+| `app_challenge` | No | S256 challenge of the mobile app: the SHA-256 hash of its verifier in base64url, 43 characters. Not together with `cli_callback` |
 
 **Behavior:**
 
@@ -76,7 +80,7 @@ Initiates the OIDC authorization code + PKCE flow.
 
 | Status | Reason |
 | --- | --- |
-| `400` | Invalid `cli_callback` (not localhost/127.0.0.1) |
+| `400` | Invalid `cli_callback` (not localhost/127.0.0.1) or `app_challenge` |
 | `503` | Provider unreachable during discovery |
 
 ### GET /auth/callback
@@ -89,7 +93,7 @@ Handles the redirect from the OIDC provider after authentication.
 2. Exchanges the authorization code for tokens (PKCE code verifier included).
 3. Extracts user identity from the ID token claims via the configured adapter.
 4. Creates a signed session JWT containing `sub`, `name`, and `email`.
-5. If a `cli_callback` was embedded in the PKCE cookie, redirects to `http://localhost:{port}?token=...` (CLI path). Otherwise sets the `skysend-auth` HttpOnly session cookie and redirects to `/`.
+5. If the PKCE cookie holds a `cli_callback` or an `app_challenge`, keeps the session in memory and redirects to the page `/cli-login`, where the user allows or refuses the login. Otherwise sets the `skysend-auth` HttpOnly session cookie and redirects to `/`.
 
 **Error responses:**
 
@@ -116,12 +120,26 @@ Returns the currently authenticated user or `401`.
 }
 ```
 
+### POST /auth/app/token
+
+Exchanges the code of an allowed login of the mobile app.
+
+**Request body:** `{ "code": "...", "verifier": "..." }`, both 43 characters in base64url.
+
+**Response (200):** `{ "token": "<session JWT>" }`
+
+A code works once and for 60 seconds. A wrong verifier uses it up as well. The answer is then `404`.
+
+### POST /auth/app/logout
+
+Revokes the session in `Authorization: Bearer <token>`. Always answers `200` with `{ "ok": true }`.
+
 ## OIDC Guard Middleware
 
 The `createOidcGuard` middleware is applied selectively to creation endpoints. It accepts credentials in two ways:
 
 1. `skysend-auth` session cookie (browser)
-2. `Authorization: Bearer <token>` header (CLI)
+2. `Authorization: Bearer <token>` header (CLI and mobile app)
 
 If the token is absent or expired, the middleware returns `401` immediately.
 
@@ -198,8 +216,20 @@ The CLI client uses a device-browser flow:
 1. The CLI starts a temporary HTTP server on a random local port.
 2. It opens the browser to `GET /auth/login?cli_callback=http://localhost:{port}/callback`.
 3. The user authenticates in the browser as normal.
-4. After callback, the server redirects to `http://localhost:{port}/callback?token=<jwt>` instead of setting a cookie.
+4. After callback, the server asks on its page `/cli-login` whether the CLI may sign in, and only then redirects to `http://localhost:{port}/callback?token=<jwt>`. It sets no cookie.
 5. The CLI reads the JWT from the query parameter, stores it in `~/.config/skysend/tokens.json`, and closes the local server.
 6. Subsequent CLI requests include the JWT as `Authorization: Bearer <token>`.
 
 Only `http://localhost` and `http://127.0.0.1` are accepted as `cli_callback` values to prevent open redirect attacks.
+
+## Mobile App Login Flow
+
+`oidcAppLogin` in [`GET /api/config`](/developer-guide/api/) says that a server supports this flow. The app shows no login on a server without it.
+
+1. The app creates a random verifier and keeps it. It opens `GET /auth/login?app_challenge=<SHA-256 of the verifier>` in the authentication window of the system.
+2. The user authenticates as in any browser. The provider still redirects to `/auth/callback`, so it needs no other redirect URL.
+3. The page `/cli-login` asks whether the app may sign in.
+4. Allowed, the page opens `skysend://auth?code=<code>`. Refused, it opens `skysend://auth` without a code.
+5. The app sends the code with its verifier to `POST /auth/app/token` and gets the session JWT, which it keeps in the keychain of the device.
+
+Another app on the device can claim the same URL scheme. It would only get the code, which is worth nothing without the verifier. The address `skysend://auth` is fixed, so a login cannot name another one.

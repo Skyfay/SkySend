@@ -822,7 +822,13 @@
     "refusedTitle": "已拒絕登入",
     "refusedText": "命令列用戶端未登入。你可以關閉此分頁。",
     "goneTitle": "登入請求已到期",
-    "goneText": "它已被使用，或等待時間過久。請重新執行 skysend auth login。"
+    "goneText": "它已被使用或等待過久。請重新開始登入。",
+    "appTitle": "登入 SkySend App？",
+    "appText": "此裝置上的 SkySend App 想以 {{account}} 的身分登入。",
+    "appWarning": "只有在您剛才親自在 App 中點按「登入」時才允許。",
+    "appAllowedText": "App 已登入。您可以返回 App。",
+    "appRefusedText": "App 未登入。您可以返回 App。",
+    "openApp": "返回 App"
   },
   "pair": {
     "send": "傳送至另一台裝置",

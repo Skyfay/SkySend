@@ -14,6 +14,7 @@ import {
   type ReadBlock,
 } from "@skysend/note-format";
 import {
+  ApiError,
   archiveMetadata,
   archiveMetadataFits,
   buildShareLink,
@@ -28,6 +29,7 @@ import {
   uniqueNames,
   uploadEncrypted,
   withUnlockedMeta,
+  type ApiClient,
   type LinkKeys,
   type NoteInfo,
   type ServerConfig,
@@ -38,9 +40,11 @@ import { z } from "zod";
 import { nativeArgon2id } from "@/crypto";
 import { apiFor } from "./api";
 import { abortable, CancelledError, joinParts, zipName } from "./bytes";
+import { refreshConfig } from "./config";
 import { streamFile, writeStream, type PickedFile } from "./files";
 import { addLink, type SavedLink } from "./links";
 import { keepFile, keepUnzipped, newDownloadFolder, type Received } from "./received";
+import { dropSession, tokenFor } from "./session";
 
 /** A problem the app has a sentence for, `problem.<code>` in the translations. */
 export class AppError extends Error {
@@ -62,6 +66,28 @@ export interface ShareOptions {
 
 function checkPassword(password: string, forced: boolean): void {
   if (password ? !meetsPasswordMinimum(password) : forced) throw new AppError("password");
+}
+
+/**
+ * Sends with the session of the server where it asks for one, and only there. A session the server
+ * no longer takes is gone, so the page offers to sign in again.
+ */
+async function asUser<T>(
+  server: string,
+  guarded: boolean,
+  send: (api: ApiClient) => Promise<T>,
+): Promise<T> {
+  const session = guarded ? await tokenFor(server) : undefined;
+  try {
+    return await send(apiFor(server, session));
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401) {
+      await dropSession(server);
+      // The server may ask for a sign-in only since the app read its settings.
+      void refreshConfig();
+    }
+    throw err;
+  }
 }
 
 export interface SendEvents {
@@ -103,26 +129,28 @@ export async function sendFiles(
     throw new AppError("tooLarge", { size: config.fileMaxSize });
   }
 
-  const result = await uploadEncrypted({
-    // No WebSocket: the one of React Native does not tell how much it still has to send, so a
-    // large file would pile up in memory. Chunk requests wait for the network.
-    api: apiFor(server),
-    chunkBody: joinParts,
-    config,
-    secret: generateSecret(),
-    salt: generateSalt(),
-    password: options.password,
-    argon2id: nativeArgon2id,
-    maxDownloads: options.limit,
-    expireSec: options.expireSec,
-    fileCount: files.length,
-    metadata,
-    plaintext: { size: plaintext.size, stream: abortable(plaintext.stream, signal) },
-    onProgress: events.onProgress,
-    onPhase: (phase) => {
-      if (phase === "saving-meta") events.onSaving();
-    },
-  });
+  const result = await asUser(server, config.oidcProtectFiles, (api) =>
+    uploadEncrypted({
+      // No WebSocket: the one of React Native does not tell how much it still has to send, so a
+      // large file would pile up in memory. Chunk requests wait for the network.
+      api,
+      chunkBody: joinParts,
+      config,
+      secret: generateSecret(),
+      salt: generateSalt(),
+      password: options.password,
+      argon2id: nativeArgon2id,
+      maxDownloads: options.limit,
+      expireSec: options.expireSec,
+      fileCount: files.length,
+      metadata,
+      plaintext: { size: plaintext.size, stream: abortable(plaintext.stream, signal) },
+      onProgress: events.onProgress,
+      onPhase: (phase) => {
+        if (phase === "saving-meta") events.onSaving();
+      },
+    }),
+  );
   if (result.kind !== "share") throw new Error("The server treated the upload as a file request");
   const link: SavedLink = {
     id: result.id,
@@ -153,15 +181,17 @@ export async function sendNote(
   const plaintext = padNote(document);
   const size = new TextEncoder().encode(plaintext).byteLength;
   if (size > config.noteMaxSize) throw new AppError("tooLarge", { size: config.noteMaxSize });
-  const note = await createEncryptedNote({
-    api: apiFor(server),
-    plaintext,
-    contentType: NOTE_KIND,
-    maxViews: options.limit,
-    expireSec: options.expireSec,
-    password: options.password,
-    argon2id: nativeArgon2id,
-  });
+  const note = await asUser(server, config.oidcProtectNotes, (api) =>
+    createEncryptedNote({
+      api,
+      plaintext,
+      contentType: NOTE_KIND,
+      maxViews: options.limit,
+      expireSec: options.expireSec,
+      password: options.password,
+      argon2id: nativeArgon2id,
+    }),
+  );
   const link: SavedLink = {
     id: note.id,
     type: "note",

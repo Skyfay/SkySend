@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from "node:crypto";
 import { writeFile } from "node:fs/promises";
 import { cliWithLogin } from "./support/cli.js";
 import { expect, test } from "./support/fixtures.js";
@@ -231,6 +232,44 @@ test.describe("[oidc]", () => {
     await recipient.goto(link);
     const received = await downloadFile(recipient);
     expect(received.data.equals(file.buffer)).toBe(true);
+  });
+
+  test("the mobile app logs in with a code that only it can use", async ({
+    page,
+    request,
+    baseURL,
+  }) => {
+    const verifier = randomBytes(32).toString("base64url");
+    const challenge = createHash("sha256").update(verifier).digest("base64url");
+    await page.goto(`/auth/login?app_challenge=${challenge}`);
+    await page.locator('input[name="login"]').fill("e2e-app-user");
+    await page.locator('input[name="password"]').fill("any-password");
+    await page.getByRole("button", { name: "Sign-in" }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.getByText(/app on this device wants to sign in as/)).toBeVisible();
+    await page.getByRole("button", { name: "Allow" }).click();
+
+    // No app takes the address here, so the page stays and offers it as a link.
+    const back = await page.getByRole("link", { name: "Back to the app" }).getAttribute("href");
+    const code = /^skysend:\/\/auth\?code=([\w-]{43})$/.exec(back ?? "")?.[1];
+    expect(code).toBeDefined();
+    // The app keeps the session, the browser it borrowed gets none.
+    expect((await page.context().cookies()).map(({ name }) => name)).not.toContain("skysend-auth");
+
+    const redeem = () => request.post("/auth/app/token", { data: { code, verifier } });
+    const { token } = (await (await redeem()).json()) as { token: string };
+    expect((await redeem()).status()).toBe(404);
+
+    const init = (authorization?: string) =>
+      fetch(`${baseURL}/api/upload/init`, {
+        method: "POST",
+        headers: authorization ? { authorization } : {},
+      }).then(({ status }) => status);
+    expect(await init()).toBe(401);
+    // Past the login, the server misses the headers of the upload.
+    expect(await init(`Bearer ${token}`)).toBe(400);
+    await request.post("/auth/app/logout", { headers: { authorization: `Bearer ${token}` } });
+    expect(await init(`Bearer ${token}`)).toBe(401);
   });
 
   test("the CLI logs in through the browser and sends over the WebSocket", async ({

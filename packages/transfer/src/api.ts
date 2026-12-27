@@ -86,6 +86,8 @@ const configResponseSchema = z.object({
   oidcProtectFiles: z.boolean().optional().default(false),
   oidcProtectNotes: z.boolean().optional().default(false),
   oidcProtectRequests: z.boolean().optional().default(false),
+  /** Whether the mobile app can sign in. A server from before it does not say so. */
+  oidcAppLogin: z.boolean().optional().default(false),
 });
 
 export type ServerConfig = z.infer<typeof configResponseSchema>;
@@ -300,19 +302,29 @@ const okResponseSchema = z.object({ ok: z.literal(true) });
 
 const oidcUserSchema = z.object({ sub: z.string(), name: z.string(), email: z.string() });
 
-/** A CLI login that waits for the user to allow it on the instance. */
-const cliLoginSchema = z.object({ name: z.string(), email: z.string(), port: z.string() });
+/** A login of the CLI or the app that waits for the user to allow it on the instance. */
+const cliLoginSchema = z.object({
+  name: z.string(),
+  email: z.string(),
+  client: z.enum(["cli", "app"]).optional().default("cli"),
+  /** Where a CLI waits. */
+  port: z.string().optional(),
+});
 
 export type CliLogin = z.infer<typeof cliLoginSchema>;
 
-/** Where the browser goes to hand an allowed login to the CLI, a loopback URL only. */
+/** Where the browser goes to hand a login over: a loopback URL of the CLI, or the app. */
 const cliLoginRedirectSchema = z.object({
   redirect: z
     .string()
     .url()
-    .refine((value) => /^http:\/\/(localhost|127\.0\.0\.1):\d+\//.test(value))
+    .refine((value) =>
+      /^(http:\/\/(localhost|127\.0\.0\.1):\d+\/|skysend:\/\/auth(\?|$))/.test(value),
+    )
     .optional(),
 });
+
+const appTokenSchema = z.object({ token: z.string().min(1) });
 
 export type OidcUser = z.infer<typeof oidcUserSchema>;
 
@@ -786,7 +798,22 @@ export function createApiClient(options: ApiClientOptions) {
 
     // ── OIDC ──
 
-    /** Who a waiting CLI login signs in, or null when it expired or was used. */
+    /** Exchanges the code of an allowed login of the app for its session. */
+    async redeemAppLogin(code: string, verifier: string): Promise<string> {
+      const res = await call("/auth/app/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, verifier }),
+      });
+      return (await handleResponse(res, appTokenSchema)).token;
+    },
+
+    /** Ends the session of the app on the server, a copy of its token included. */
+    async endAppSession(): Promise<void> {
+      await call("/auth/app/logout", { method: "POST", headers: guarded({}) });
+    },
+
+    /** Who a waiting login of the CLI or the app signs in, or null when it expired or was used. */
     async describeCliLogin(code: string): Promise<CliLogin | null> {
       const res = await call("/auth/cli/describe", {
         method: "POST",
@@ -797,7 +824,7 @@ export function createApiClient(options: ApiClientOptions) {
       return handleResponse(res, cliLoginSchema);
     },
 
-    /** Allows or refuses a waiting CLI login. Allowed, it returns where the token goes. */
+    /** Allows or refuses a waiting login. Returns where the browser goes next, if anywhere. */
     async confirmCliLogin(code: string, allow: boolean): Promise<string | null> {
       const res = await call("/auth/cli/confirm", {
         method: "POST",

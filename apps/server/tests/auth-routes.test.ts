@@ -1,11 +1,17 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { createHash } from "node:crypto";
 import { Hono } from "hono";
 import { createAuthRoute } from "../src/routes/auth.js";
-import { createSessionJwt, createPkceJwt, createPkceState } from "../src/auth/session.js";
+import {
+  createSessionJwt,
+  createPkceJwt,
+  createPkceState,
+  readSession,
+} from "../src/auth/session.js";
 import { genericAdapter } from "../src/auth/adapters/generic.js";
 import type { Config } from "../src/lib/config.js";
 import { getDb } from "../src/db/index.js";
-import { clearCliLogins } from "../src/lib/cli-login.js";
+import { APP_CODE_TTL_MS, clearLogins } from "../src/lib/cli-login.js";
 import { createTestDb } from "./helpers.js";
 
 vi.mock("../src/db/index.js", () => ({ getDb: vi.fn(), checkpointDatabase: vi.fn() }));
@@ -17,7 +23,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   dbCtx.cleanup();
-  clearCliLogins();
+  clearLogins();
 });
 
 // ── Mock openid-client ────────────────────────────────────────────────────────
@@ -433,6 +439,7 @@ describe("GET /auth/callback", () => {
     expect(await described.json()).toEqual({
       name: TEST_USER.name,
       email: TEST_USER.email,
+      client: "cli",
       port: "9876",
     });
 
@@ -468,6 +475,113 @@ describe("GET /auth/callback", () => {
       });
     expect(await (await post("confirm", { code, allow: false })).json()).toEqual({ ok: true });
     expect((await post("describe", { code })).status).toBe(404);
+  });
+
+  describe("a login of the mobile app", () => {
+    const verifier = "v".repeat(43);
+    const challenge = createHash("sha256").update(verifier).digest("base64url");
+    const post = (app: Hono, path: string, body: object, headers: Record<string, string> = {}) =>
+      app.request(`/auth/${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...headers },
+        body: JSON.stringify(body),
+      });
+
+    /** Goes through the login up to the page that asks, and returns its code. */
+    async function login(app: Hono): Promise<string> {
+      const { authorizationCodeGrant } = await import("openid-client");
+      vi.mocked(authorizationCodeGrant).mockResolvedValueOnce({
+        claims: () => ({ ...TEST_USER }),
+      } as ReturnType<typeof authorizationCodeGrant> extends Promise<infer T> ? T : never);
+      const started = await app.request(`/auth/login?app_challenge=${challenge}`);
+      expect(started.status).toBe(302);
+      const res = await app.request("/auth/callback?code=c&state=mock-state", {
+        headers: { Cookie: started.headers.get("Set-Cookie")!.split(";")[0]! },
+      });
+      const location = res.headers.get("Location") ?? "";
+      expect(location).toMatch(/^\/cli-login#[A-Za-z0-9_-]{43}$/);
+      // The browser itself is not signed in by it.
+      expect(res.headers.getSetCookie().some((c) => c.startsWith("skysend-auth="))).toBe(false);
+      return location.split("#")[1]!;
+    }
+
+    async function allowed(app: Hono): Promise<string> {
+      const code = await login(app);
+      const res = await post(app, "cli/confirm", { code, allow: true });
+      const { redirect } = (await res.json()) as { redirect: string };
+      expect(redirect).toMatch(/^skysend:\/\/auth\?code=[A-Za-z0-9_-]{43}$/);
+      return redirect.split("code=")[1]!;
+    }
+
+    it("hands the session only to the app that started it, and only once", async () => {
+      const app = buildApp();
+      const waiting = await login(app);
+      expect(await (await post(app, "cli/describe", { code: waiting })).json()).toEqual({
+        name: TEST_USER.name,
+        email: TEST_USER.email,
+        client: "app",
+      });
+      // The code of the page is not the one the app gets.
+      expect((await post(app, "app/token", { code: waiting, verifier })).status).toBe(404);
+
+      const code = await allowed(app);
+      const res = await post(app, "app/token", { code, verifier });
+      expect(res.headers.get("Cache-Control")).toBe("no-store");
+      const { token } = (await res.json()) as { token: string };
+      expect((await readSession(token, SECRET))?.user).toEqual(TEST_USER);
+      expect((await post(app, "app/token", { code, verifier })).status).toBe(404);
+    });
+
+    it("gives nothing to an app that caught the code, not even a second try", async () => {
+      const app = buildApp();
+      const code = await allowed(app);
+      const wrong = "w".repeat(43);
+      expect((await post(app, "app/token", { code, verifier: wrong })).status).toBe(404);
+      expect((await post(app, "app/token", { code, verifier })).status).toBe(404);
+    });
+
+    it("forgets a code after a minute", async () => {
+      const app = buildApp();
+      const code = await allowed(app);
+      const later = Date.now() + APP_CODE_TTL_MS + 1;
+      const clock = vi.spyOn(Date, "now").mockReturnValue(later);
+      const res = await post(app, "app/token", { code, verifier });
+      clock.mockRestore();
+      expect(res.status).toBe(404);
+    });
+
+    it("tells the app when the user refused, without a code", async () => {
+      const app = buildApp();
+      const code = await login(app);
+      const res = await post(app, "cli/confirm", { code, allow: false });
+      expect(await res.json()).toEqual({ ok: true, redirect: "skysend://auth" });
+    });
+
+    it.each(["short", `${"a".repeat(42)}!`, "a".repeat(44), ""])(
+      "rejects the challenge %j",
+      async (value) => {
+        const res = await buildApp().request(
+          `/auth/login?app_challenge=${encodeURIComponent(value)}`,
+        );
+        expect(res.status).toBe(400);
+      },
+    );
+
+    it("rejects a login for the CLI and the app at once", async () => {
+      const res = await buildApp().request(
+        `/auth/login?app_challenge=${challenge}&cli_callback=http://127.0.0.1:5000/x`,
+      );
+      expect(res.status).toBe(400);
+    });
+
+    it("signs the session out for good, without a redirect", async () => {
+      const app = buildApp();
+      const token = await createSessionJwt(TEST_USER, SECRET, 3600);
+      const res = await post(app, "app/logout", {}, { Authorization: `Bearer ${token}` });
+      expect(res.status).toBe(200);
+      expect(await readSession(token, SECRET)).toBeNull();
+      expect((await post(app, "app/logout", {})).status).toBe(200);
+    });
   });
 
   it("returns 400 when token exchange throws", async () => {

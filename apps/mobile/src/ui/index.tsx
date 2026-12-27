@@ -31,6 +31,8 @@ export const icons = {
   send: { ios: "paperplane.fill", android: "send" },
   receive: { ios: "arrow.down.circle.fill", android: "download" },
   server: { ios: "server.rack", android: "dns" },
+  person: { ios: "person.fill", android: "person" },
+  signOut: { ios: "rectangle.portrait.and.arrow.right", android: "logout" },
   file: { ios: "doc", android: "draft" },
   folder: { ios: "folder", android: "folder" },
   offline: { ios: "wifi.slash", android: "wifi_off" },

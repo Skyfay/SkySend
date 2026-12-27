@@ -90,6 +90,21 @@ describe("createApiClient", () => {
     expect(sent[0]!.url).toBe("https://send.example.com/api/info/a%2Fb%3Fc");
   });
 
+  it("fetches and ends the session of the app", async () => {
+    const { sent, fetch } = server((url) =>
+      json(url.endsWith("/token") ? { token: "session.jwt" } : { ok: true }),
+    );
+    const baseUrl = "https://send.example.com";
+    expect(await createApiClient({ baseUrl, fetch }).redeemAppLogin("code", "verifier")).toBe(
+      "session.jwt",
+    );
+    await createApiClient({ baseUrl, fetch, bearer: "session.jwt" }).endAppSession();
+    expect(sent.map((r) => [r.url, r.headers.authorization])).toEqual([
+      [`${baseUrl}/auth/app/token`, undefined],
+      [`${baseUrl}/auth/app/logout`, "Bearer session.jwt"],
+    ]);
+  });
+
   it("sends the OIDC session only to the routes that create something", async () => {
     const { sent, fetch } = server((url) => {
       if (url.endsWith("/api/request/limit"))

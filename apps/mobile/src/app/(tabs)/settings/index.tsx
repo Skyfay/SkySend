@@ -9,6 +9,7 @@ import { setDefaults, setStartWith, settings } from "@/lib/settings";
 import { useStore } from "@/lib/store";
 import { Hint, Icon, icons, ItemRow, Page, Row, Rows, SectionTitle, styles, SwitchRow } from "@/ui";
 import { ChoiceRow } from "@/ui/share-options";
+import { AccountRows } from "@/ui/sign-in";
 import { useColors } from "@/ui/theme";
 
 /** Takes what the server suggests. Zero is a limit already, the one without an end. */
@@ -56,6 +57,7 @@ export default function Settings() {
           onChange={(on) => setStartWith(on ? server : null)}
         />
       </Rows>
+      {config?.oidcAppLogin && <AccountRows server={server} />}
       {config && (
         <>
           <SectionTitle>{t("settings.newLinks")}</SectionTitle>

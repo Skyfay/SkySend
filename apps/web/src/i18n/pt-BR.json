@@ -1308,7 +1308,13 @@
     "refusedTitle": "Login recusado",
     "refusedText": "O cliente de linha de comando não foi conectado. Você pode fechar esta aba.",
     "goneTitle": "Solicitação de login expirada",
-    "goneText": "Ela já foi usada ou esperou demais. Execute skysend auth login novamente."
+    "goneText": "Ela já foi usada ou esperou tempo demais. Inicie o login novamente.",
+    "appTitle": "Entrar no app SkySend?",
+    "appText": "O app SkySend neste dispositivo quer entrar como {{account}}.",
+    "appWarning": "Permita isso só se você acabou de tocar em Entrar no app.",
+    "appAllowedText": "O app está conectado. Você pode voltar para ele.",
+    "appRefusedText": "O app não foi conectado. Você pode voltar para ele.",
+    "openApp": "Voltar ao app"
   },
   "pair": {
     "send": "Enviar para outro dispositivo",

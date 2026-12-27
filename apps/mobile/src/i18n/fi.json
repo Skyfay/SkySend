@@ -48,7 +48,6 @@
     "sendNote": "Lähetä muistiinpano",
     "privacy": "Kaikki salataan tällä laitteella. Avain on vain linkissä.",
     "passwordHint": "Vähintään {{count}} merkkiä. Kerro se vastaanottajalle erikseen.",
-    "signIn": "Tämä palvelin vaatii kirjautumisen, jota tämä sovelluksen versio ei vielä tue.",
     "offFiles": "Tämä palvelin ei ota vastaan tiedostoja.",
     "offNote": "Tämä palvelin ei ota vastaan muistiinpanoja.",
     "chooseServer": "Valitse palvelin",
@@ -390,5 +389,18 @@
     "privacy": "Tietosuoja",
     "about": "Tietoja SkySendistä",
     "aboutText": "Tiedostoja ja muistiinpanoja päästä päähän salattuna. Avointa lähdekoodia, ilman tiliä ja ilman seurantaa."
+  },
+  "signIn": {
+    "title": "Kirjautuminen tarvitaan",
+    "text": "Palvelimella {{host}} voi lähettää vain kirjautuneena.",
+    "button": "Kirjaudu sisään",
+    "failed": "Kirjautuminen ei onnistunut",
+    "oldServer": "Tämä palvelin vaatii kirjautumisen. Sovellus osaa sen, kun palvelimella on uudempi SkySend-versio.",
+    "expired": "Et ole enää kirjautuneena. Kirjaudu uudelleen ja lähetä uudestaan, mitään ei katoa.",
+    "notAllowed": "Tämä tili ei saa lähettää tällä palvelimella.",
+    "signedIn": "Kirjautunut",
+    "out": "Kirjaudu ulos",
+    "outTitle": "Kirjaudutaanko ulos?",
+    "outText": "Linkkisi pysyvät tällä laitteella ja toimivat edelleen. Lähettääksesi palvelimella {{host}} kirjaudut uudelleen."
   }
 }

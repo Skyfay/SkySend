@@ -18,6 +18,7 @@ import { headerButton } from "@/ui/headers";
 import { OfflineNotice } from "@/ui/no-server";
 import { CodeCard, KeyCard, PasswordCard, TextBlock, type BlockAction } from "@/ui/note-cards";
 import { iconOf, TYPES, useBlockText } from "@/ui/note-types";
+import { useSignIn } from "@/ui/sign-in";
 import { GUTTER, isIOS, useColors } from "@/ui/theme";
 import { DRAG_TOP, useBlockDrag, type BlockDrag } from "@/ui/use-block-drag";
 
@@ -36,7 +37,7 @@ export default function Note() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { titleOf } = useBlockText();
-  const { config } = useServer();
+  const { server, config } = useServer();
   const drafts = useStore(noteDrafts);
   const area = useRef<ComponentRef<typeof View>>(null);
 
@@ -81,7 +82,7 @@ export default function Note() {
 
   const maxSize = config?.noteMaxSize ?? Infinity;
   const { blocks, bytes, tooLarge } = measureNote(drafts, maxSize);
-  const signIn = config?.oidcProtectNotes ?? false;
+  const signIn = useSignIn(server, config, config?.oidcProtectNotes ?? false);
   return (
     <View ref={area} style={{ flex: 1, backgroundColor: colors.page }} collapsable={false}>
       <Stack.Screen
@@ -94,7 +95,7 @@ export default function Note() {
               Keyboard.dismiss();
               router.push({ pathname: "/send-options", params: { kind: "note" } });
             },
-            { disabled: blocks.length === 0 || tooLarge || !config || signIn },
+            { disabled: blocks.length === 0 || tooLarge || !config || signIn.missing },
           ),
         }}
       />
@@ -108,7 +109,7 @@ export default function Note() {
         contentContainerStyle={[local.page, { paddingBottom: insets.bottom + BAR + 40 }]}
       >
         <OfflineNotice />
-        {signIn && <Hint danger>{t("send.signIn")}</Hint>}
+        {signIn.notice}
         {drafts.map((draft, index) =>
           draft.type === "text" ? (
             <TextBlock

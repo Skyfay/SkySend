@@ -48,7 +48,6 @@
     "sendNote": "Skicka anteckning",
     "privacy": "Allt krypteras på den här enheten. Nyckeln finns bara i länken.",
     "passwordHint": "Minst {{count}} tecken. Berätta det separat för mottagaren.",
-    "signIn": "Den här servern kräver inloggning, vilket den här versionen av appen inte klarar än.",
     "offFiles": "Den här servern tar inte emot filer.",
     "offNote": "Den här servern tar inte emot anteckningar.",
     "chooseServer": "Välj en server",
@@ -390,5 +389,18 @@
     "privacy": "Integritet",
     "about": "Om SkySend",
     "aboutText": "Filer och anteckningar med end-to-end-kryptering. Öppen källkod, utan konto och utan spårning."
+  },
+  "signIn": {
+    "title": "Inloggning krävs",
+    "text": "På {{host}} kan bara den som är inloggad skicka.",
+    "button": "Logga in",
+    "failed": "Inloggningen fungerade inte",
+    "oldServer": "Den här servern kräver inloggning. Appen klarar det när servern har en nyare version av SkySend.",
+    "expired": "Du är inte längre inloggad. Logga in igen och skicka på nytt, inget går förlorat.",
+    "notAllowed": "Det här kontot får inte skicka på den här servern.",
+    "signedIn": "Inloggad",
+    "out": "Logga ut",
+    "outTitle": "Logga ut?",
+    "outText": "Dina länkar finns kvar på den här enheten och fungerar fortfarande. För att skicka på {{host}} loggar du in igen."
   }
 }

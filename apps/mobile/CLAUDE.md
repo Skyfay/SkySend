@@ -1,6 +1,6 @@
 # Mobile app (prototype)
 
-Expo app for iOS and Android on the shared core. It sends files and notes, opens links, sends and receives links by a pairing code, and keeps the links it made. A prototype to judge how an Expo app feels, not a release: no sign-in with OIDC, no file requests, no app links.
+Expo app for iOS and Android on the shared core. It sends files and notes, opens links, sends and receives links by a pairing code, and keeps the links it made. A prototype to judge how an Expo app feels, not a release: no file requests, no app links.
 
 ## Rules
 
@@ -20,10 +20,13 @@ Expo app for iOS and Android on the shared core. It sends files and notes, opens
 - Text fields sit in `Page` or `Sheet`, whose `KeyboardAwareScrollView` moves a field only as far as the keyboard needs. Never add `automaticallyAdjustKeyboardInsets`, it pushes the field to the top on iOS.
 - `offline` in `src/lib/network.ts` means no network at all. A server in the own network needs no internet, so never ask for `isInternetReachable`.
 - A link holds its key. It never goes into a route parameter, a log or an unencrypted file. The list of links is encrypted with a key from the keychain (`src/lib/links.ts`).
+- **Nothing may lose the list of links**, the owner tokens in it exist nowhere else. A read that fails never leads to a write, a list no key opens is set aside, and a new list replaces the old one only once it is complete.
+- The sign-in (`src/lib/session.ts`) runs in the authentication window of the system, never in a web view. The session lies in the keychain and goes only to its server, and only with a request that needs it. A server without `oidcAppLogin` in its config cannot sign the app in, the page then says so.
+- Copy through `src/lib/clipboard.ts`, and what is secret with `copySecret`, so no preview shows it.
 - Colors come from `useColors()`, derived from the `customColor` of the chosen server and green without one, building blocks from `src/ui`, texts from `src/i18n`. Prefer the control of the system (tabs, menus, sheets) over a drawn one.
 - **The language is the one of the system.** The app has no setting for it, iOS and Android offer one per app. A new language needs a file in `src/i18n`, a line in `src/i18n/index.ts` and one in `LANGUAGES` of `app.config.ts`. A new text goes into all 16 files.
 - Hermes has no `Intl.PluralRules`. `src/i18n/plurals.ts` holds the rules, a test compares them with the ones of Node.
-- A note comes from someone else: text stays text, images never load, and only `safeUrl` decides what a link may open. A link received by pairing opens only after a tap.
+- A note comes from someone else: text stays text, images never load, and only `safeUrl` decides what a link may open. A link received by pairing opens only after a tap. A table beyond `tablesThatFit` stays text, since every cell is a view.
 - Packages of Expo have to match the SDK. `pnpm dlx expo-doctor` in this folder checks that.
 - `@babel/core` stays on 7. Without the pin pnpm resolves 8 as a peer, which Expo's Babel plugins refuse.
 

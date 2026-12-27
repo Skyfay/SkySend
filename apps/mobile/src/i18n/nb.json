@@ -48,7 +48,6 @@
     "sendNote": "Send notat",
     "privacy": "Alt krypteres på denne enheten. Nøkkelen finnes bare i lenken.",
     "passwordHint": "Minst {{count}} tegn. Gi det til mottakeren separat.",
-    "signIn": "Denne serveren krever innlogging, noe denne versjonen av appen ikke støtter ennå.",
     "offFiles": "Denne serveren tar ikke imot filer.",
     "offNote": "Denne serveren tar ikke imot notater.",
     "chooseServer": "Velg en server",
@@ -390,5 +389,18 @@
     "privacy": "Personvern",
     "about": "Om SkySend",
     "aboutText": "Filer og notater med ende-til-ende-kryptering. Åpen kildekode, uten konto og uten sporing."
+  },
+  "signIn": {
+    "title": "Innlogging kreves",
+    "text": "På {{host}} kan bare den som er logget inn sende.",
+    "button": "Logg inn",
+    "failed": "Innloggingen fungerte ikke",
+    "oldServer": "Denne serveren krever innlogging. Appen kan det når serveren har en nyere versjon av SkySend.",
+    "expired": "Du er ikke lenger logget inn. Logg inn igjen og send på nytt, ingenting går tapt.",
+    "notAllowed": "Denne kontoen kan ikke sende på denne serveren.",
+    "signedIn": "Logget inn",
+    "out": "Logg ut",
+    "outTitle": "Logge ut?",
+    "outText": "Lenkene dine blir på denne enheten og fungerer fortsatt. For å sende på {{host}} logger du inn igjen."
   }
 }

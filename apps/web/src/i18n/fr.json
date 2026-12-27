@@ -822,7 +822,13 @@
     "refusedTitle": "Connexion refusée",
     "refusedText": "Le client en ligne de commande n'a pas été connecté. Vous pouvez fermer cet onglet.",
     "goneTitle": "Demande de connexion expirée",
-    "goneText": "Elle a déjà été utilisée ou a attendu trop longtemps. Relancez skysend auth login."
+    "goneText": "Elle a déjà été utilisée ou a attendu trop longtemps. Relancez la connexion.",
+    "appTitle": "Connecter l'app SkySend ?",
+    "appText": "L'app SkySend de cet appareil veut se connecter en tant que {{account}}.",
+    "appWarning": "N'autorisez cela que si vous venez d'appuyer vous-même sur Se connecter dans l'app.",
+    "appAllowedText": "L'app est connectée. Vous pouvez y revenir.",
+    "appRefusedText": "L'app n'a pas été connectée. Vous pouvez y revenir.",
+    "openApp": "Retour à l'app"
   },
   "pair": {
     "send": "Envoyer vers un autre appareil",

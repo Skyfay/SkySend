@@ -48,7 +48,6 @@
     "sendNote": "Enviar nota",
     "privacy": "Tudo é criptografado neste dispositivo. A chave está apenas no link.",
     "passwordHint": "Pelo menos {{count}} caracteres. Informe o destinatário separadamente.",
-    "signIn": "Este servidor exige login, o que esta versão do app ainda não permite.",
     "offFiles": "Este servidor não aceita arquivos.",
     "offNote": "Este servidor não aceita notas.",
     "chooseServer": "Escolher servidor",
@@ -390,5 +389,18 @@
     "privacy": "Privacidade",
     "about": "Sobre o SkySend",
     "aboutText": "Arquivos e notas com criptografia de ponta a ponta. Código aberto, sem conta e sem rastreamento."
+  },
+  "signIn": {
+    "title": "É preciso entrar",
+    "text": "Em {{host}}, só quem entrou na conta pode enviar.",
+    "button": "Entrar",
+    "failed": "Não foi possível entrar",
+    "oldServer": "Este servidor exige login. O app poderá fazer isso quando o servidor tiver uma versão mais recente do SkySend.",
+    "expired": "Sua sessão terminou. Entre de novo e envie mais uma vez, nada se perde.",
+    "notAllowed": "Esta conta não pode enviar neste servidor.",
+    "signedIn": "Conectado",
+    "out": "Sair",
+    "outTitle": "Sair da conta?",
+    "outText": "Seus links ficam neste dispositivo e continuam funcionando. Para enviar em {{host}}, você entra de novo."
   }
 }

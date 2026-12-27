@@ -48,7 +48,6 @@
     "sendNote": "Send note",
     "privacy": "Everything is encrypted on this device. The key is only in the link.",
     "passwordHint": "At least {{count}} characters. Tell the recipient separately.",
-    "signIn": "This server asks for a sign-in, which this version of the app cannot do yet.",
     "offFiles": "This server takes no files.",
     "offNote": "This server takes no notes.",
     "chooseServer": "Choose a server",
@@ -390,5 +389,18 @@
     "privacy": "Privacy",
     "about": "About SkySend",
     "aboutText": "Files and notes with end-to-end encryption. Open source, without an account and without tracking."
+  },
+  "signIn": {
+    "title": "Sign-in needed",
+    "text": "{{host}} only lets people send who are signed in.",
+    "button": "Sign in",
+    "failed": "The sign-in did not work",
+    "oldServer": "This server asks for a sign-in. The app can do that once the server runs a newer version of SkySend.",
+    "expired": "You are no longer signed in. Sign in again and send once more, nothing is lost.",
+    "notAllowed": "This account may not send on this server.",
+    "signedIn": "Signed in",
+    "out": "Sign out",
+    "outTitle": "Sign out?",
+    "outText": "Your links stay on this device and keep working. To send on {{host}} you sign in again."
   }
 }

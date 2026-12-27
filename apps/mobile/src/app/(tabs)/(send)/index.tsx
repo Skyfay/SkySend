@@ -11,6 +11,7 @@ import { Hint, Icon, icons, Page, styles, tap, Txt } from "@/ui";
 import { LinesArt, PhotosArt, Ring } from "@/ui/art";
 import { useLinkName } from "@/ui/link-details";
 import { NoServer, OfflineNotice } from "@/ui/no-server";
+import { useSignIn } from "@/ui/sign-in";
 import { useColors } from "@/ui/theme";
 import { useNow } from "@/ui/use-now";
 
@@ -24,6 +25,12 @@ export default function Send() {
   const drafts = blocksToSend(useStore(noteDrafts)).length;
   const now = useNow(30_000);
   const last = useStore(links).find((link) => !isOver(link, now));
+
+  const signIn = useSignIn(
+    server,
+    config,
+    !!config && (config.oidcProtectFiles || config.oidcProtectNotes),
+  );
 
   if (!server) return null;
   if (failed) {
@@ -50,6 +57,7 @@ export default function Send() {
   return (
     <Page>
       <OfflineNotice />
+      {signIn.notice}
       {enabledServices.includes("file") ? (
         <Pressable
           onPress={open("/files")}

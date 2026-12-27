@@ -822,7 +822,13 @@
     "refusedTitle": "Accesso rifiutato",
     "refusedText": "Il client a riga di comando non ha effettuato l'accesso. Puoi chiudere questa scheda.",
     "goneTitle": "Richiesta di accesso scaduta",
-    "goneText": "È già stata usata o ha atteso troppo. Esegui di nuovo skysend auth login."
+    "goneText": "È già stata usata o ha atteso troppo a lungo. Avvia di nuovo l'accesso.",
+    "appTitle": "Accedere con l'app SkySend?",
+    "appText": "L'app SkySend su questo dispositivo vuole accedere come {{account}}.",
+    "appWarning": "Consentilo solo se hai appena toccato Accedi nell'app.",
+    "appAllowedText": "L'app ha effettuato l'accesso. Puoi tornare all'app.",
+    "appRefusedText": "L'app non ha effettuato l'accesso. Puoi tornare all'app.",
+    "openApp": "Torna all'app"
   },
   "pair": {
     "send": "Invia a un altro dispositivo",

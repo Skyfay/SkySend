@@ -822,7 +822,13 @@
     "refusedTitle": "Inloggning avvisad",
     "refusedText": "Kommandoradsklienten loggades inte in. Du kan stänga den här fliken.",
     "goneTitle": "Inloggningsbegäran har gått ut",
-    "goneText": "Den har redan använts eller väntade för länge. Kör skysend auth login igen."
+    "goneText": "Den har redan använts eller väntade för länge. Starta inloggningen igen.",
+    "appTitle": "Logga in SkySend-appen?",
+    "appText": "SkySend-appen på den här enheten vill logga in som {{account}}.",
+    "appWarning": "Tillåt bara detta om du själv just tryckte på Logga in i appen.",
+    "appAllowedText": "Appen är inloggad. Du kan gå tillbaka till den.",
+    "appRefusedText": "Appen loggades inte in. Du kan gå tillbaka till den.",
+    "openApp": "Tillbaka till appen"
   },
   "pair": {
     "send": "Skicka till en annan enhet",

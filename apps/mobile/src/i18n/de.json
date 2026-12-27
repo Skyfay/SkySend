@@ -48,7 +48,6 @@
     "sendNote": "Notiz senden",
     "privacy": "Alles wird auf diesem Gerät verschlüsselt. Der Schlüssel steht nur im Link.",
     "passwordHint": "Mindestens {{count}} Zeichen. Der Empfänger braucht es separat.",
-    "signIn": "Dieser Server verlangt eine Anmeldung. Das kann diese Version der App noch nicht.",
     "offFiles": "Dieser Server nimmt keine Dateien an.",
     "offNote": "Dieser Server nimmt keine Notizen an.",
     "chooseServer": "Server wählen",
@@ -390,5 +389,18 @@
     "privacy": "Datenschutz",
     "about": "Über SkySend",
     "aboutText": "Dateien und Notizen mit Ende-zu-Ende-Verschlüsselung. Quelloffen, ohne Konto und ohne Tracking."
+  },
+  "signIn": {
+    "title": "Anmeldung nötig",
+    "text": "Bei {{host}} kann nur senden, wer angemeldet ist.",
+    "button": "Anmelden",
+    "failed": "Die Anmeldung hat nicht geklappt",
+    "oldServer": "Dieser Server verlangt eine Anmeldung. Das kann die App, sobald auf dem Server eine neuere Version von SkySend läuft.",
+    "expired": "Du bist nicht mehr angemeldet. Melde dich nochmals an und sende erneut, es geht nichts verloren.",
+    "notAllowed": "Dieses Konto darf auf diesem Server nicht senden.",
+    "signedIn": "Angemeldet",
+    "out": "Abmelden",
+    "outTitle": "Abmelden?",
+    "outText": "Deine Links bleiben auf diesem Gerät und funktionieren weiter. Um bei {{host}} zu senden, meldest du dich wieder an."
   }
 }

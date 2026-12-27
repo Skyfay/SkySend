@@ -62,7 +62,6 @@
     "sendNote": "Wyślij notatkę",
     "privacy": "Wszystko jest szyfrowane na tym urządzeniu. Klucz jest tylko w linku.",
     "passwordHint": "Minimalna liczba znaków: {{count}}. Przekaż hasło odbiorcy osobno.",
-    "signIn": "Ten serwer wymaga logowania, którego ta wersja aplikacji jeszcze nie obsługuje.",
     "offFiles": "Ten serwer nie przyjmuje plików.",
     "offNote": "Ten serwer nie przyjmuje notatek.",
     "chooseServer": "Wybierz serwer",
@@ -410,5 +409,18 @@
     "privacy": "Prywatność",
     "about": "O SkySend",
     "aboutText": "Pliki i notatki z szyfrowaniem end-to-end. Otwarte oprogramowanie, bez konta i bez śledzenia."
+  },
+  "signIn": {
+    "title": "Wymagane logowanie",
+    "text": "Na {{host}} mogą wysyłać tylko zalogowane osoby.",
+    "button": "Zaloguj się",
+    "failed": "Logowanie nie powiodło się",
+    "oldServer": "Ten serwer wymaga logowania. Aplikacja to umożliwi, gdy serwer będzie miał nowszą wersję SkySend.",
+    "expired": "Sesja się skończyła. Zaloguj się ponownie i wyślij jeszcze raz, nic nie przepadnie.",
+    "notAllowed": "To konto nie może wysyłać na tym serwerze.",
+    "signedIn": "Zalogowano",
+    "out": "Wyloguj się",
+    "outTitle": "Wylogować się?",
+    "outText": "Twoje linki zostają na tym urządzeniu i nadal działają. Aby wysyłać na {{host}}, trzeba zalogować się ponownie."
   }
 }

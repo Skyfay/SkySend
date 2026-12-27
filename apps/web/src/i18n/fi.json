@@ -822,7 +822,13 @@
     "refusedTitle": "Kirjautuminen hylätty",
     "refusedText": "Komentoriviasiakasta ei kirjattu sisään. Voit sulkea tämän välilehden.",
     "goneTitle": "Kirjautumispyyntö vanheni",
-    "goneText": "Se on jo käytetty tai odotti liian kauan. Aja skysend auth login uudelleen."
+    "goneText": "Se on jo käytetty tai odotti liian kauan. Aloita kirjautuminen uudelleen.",
+    "appTitle": "Kirjataanko SkySend-sovellus sisään?",
+    "appText": "Tämän laitteen SkySend-sovellus haluaa kirjautua käyttäjänä {{account}}.",
+    "appWarning": "Salli tämä vain, jos napautit juuri itse Kirjaudu sisään sovelluksessa.",
+    "appAllowedText": "Sovellus on kirjautunut sisään. Voit palata siihen.",
+    "appRefusedText": "Sovellusta ei kirjattu sisään. Voit palata siihen.",
+    "openApp": "Takaisin sovellukseen"
   },
   "pair": {
     "send": "Lähetä toiselle laitteelle",

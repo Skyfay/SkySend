@@ -12,6 +12,7 @@ import { useStore } from "@/lib/store";
 import { Hint, Icon, IconButton, icons, Page, styles, tap, Txt, type IconName } from "@/ui";
 import { headerButton } from "@/ui/headers";
 import { OfflineNotice } from "@/ui/no-server";
+import { useSignIn } from "@/ui/sign-in";
 import { useColors } from "@/ui/theme";
 import { grid, Thumb } from "@/ui/thumb";
 
@@ -52,12 +53,12 @@ export default function Files() {
   const { t } = useTranslation();
   const router = useRouter();
   const colors = useColors();
-  const { config } = useServer();
+  const { server, config } = useServer();
   const files = useStore(pickedFiles);
   const photos = files.filter(({ photo }) => photo);
   const documents = files.filter(({ photo }) => !photo);
   const size = formatBytes(files.reduce((sum, file) => sum + file.size, 0));
-  const signIn = config?.oidcProtectFiles ?? false;
+  const signIn = useSignIn(server, config, config?.oidcProtectFiles ?? false);
 
   const add = (pick: () => Promise<PickedFile[]>) => () => {
     tap();
@@ -75,12 +76,12 @@ export default function Files() {
             colors,
             t("common.next"),
             () => router.push({ pathname: "/send-options", params: { kind: "file" } }),
-            { disabled: files.length === 0 || !config || signIn },
+            { disabled: files.length === 0 || !config || signIn.missing },
           ),
         }}
       />
       <OfflineNotice />
-      {signIn && <Hint danger>{t("send.signIn")}</Hint>}
+      {signIn.notice}
       {files.length === 0 ? (
         <>
           <Source

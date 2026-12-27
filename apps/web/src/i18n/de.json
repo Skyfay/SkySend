@@ -817,7 +817,13 @@
     "refusedTitle": "Anmeldung abgelehnt",
     "refusedText": "Der Kommandozeilen-Client wurde nicht angemeldet. Sie können diesen Tab schliessen.",
     "goneTitle": "Anmeldeanfrage abgelaufen",
-    "goneText": "Sie wurde schon verwendet oder hat zu lange gewartet. Führen Sie skysend auth login erneut aus."
+    "goneText": "Sie wurde schon verwendet oder hat zu lange gewartet. Starten Sie die Anmeldung erneut.",
+    "appTitle": "SkySend-App anmelden?",
+    "appText": "Die SkySend-App auf diesem Gerät möchte sich als {{account}} anmelden.",
+    "appWarning": "Erlauben Sie das nur, wenn Sie gerade selbst in der App auf Anmelden getippt haben.",
+    "appAllowedText": "Die App ist angemeldet. Sie können zu ihr zurückkehren.",
+    "appRefusedText": "Die App wurde nicht angemeldet. Sie können zu ihr zurückkehren.",
+    "openApp": "Zurück zur App"
   },
   "pair": {
     "send": "An anderes Gerät senden",

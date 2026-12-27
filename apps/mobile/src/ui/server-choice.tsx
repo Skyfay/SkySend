@@ -8,6 +8,7 @@ import { formatBytes, hostOf } from "@/lib/format";
 import { fetchPublicInstances, isOfficial, type PublicInstance } from "@/lib/instances";
 import { offline } from "@/lib/network";
 import { chooseServer, forgetServer, serverFrom, setStartWith, settings } from "@/lib/settings";
+import { signOut } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import {
   Button,
@@ -165,7 +166,10 @@ export function ServerChoice({ onChosen }: { onChosen: () => void }) {
                     <IconButton
                       icon={icons.remove}
                       label={t("send.remove", { name: hostOf(url) })}
-                      onPress={() => forgetServer(url)}
+                      onPress={() => {
+                        forgetServer(url);
+                        void signOut(url);
+                      }}
                     />
                   )
                 }

@@ -817,7 +817,13 @@
     "refusedTitle": "Sign-in refused",
     "refusedText": "The command line client was not signed in. You can close this tab.",
     "goneTitle": "Sign-in request expired",
-    "goneText": "It was already used or waited too long. Run skysend auth login again."
+    "goneText": "It was already used or waited too long. Start the sign-in again.",
+    "appTitle": "Sign in the SkySend app?",
+    "appText": "The SkySend app on this device wants to sign in as {{account}}.",
+    "appWarning": "Only allow this if you just tapped Sign in in the app yourself.",
+    "appAllowedText": "The app is signed in. You can go back to it.",
+    "appRefusedText": "The app was not signed in. You can go back to it.",
+    "openApp": "Back to the app"
   },
   "pair": {
     "send": "Send to another device",

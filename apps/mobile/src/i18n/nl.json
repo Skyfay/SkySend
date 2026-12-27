@@ -48,7 +48,6 @@
     "sendNote": "Notitie versturen",
     "privacy": "Alles wordt op dit apparaat versleuteld. De sleutel staat alleen in de link.",
     "passwordHint": "Minstens {{count}} tekens. Geef het apart door aan de ontvanger.",
-    "signIn": "Deze server vraagt om in te loggen, dat kan deze versie van de app nog niet.",
     "offFiles": "Deze server neemt geen bestanden aan.",
     "offNote": "Deze server neemt geen notities aan.",
     "chooseServer": "Kies een server",
@@ -390,5 +389,18 @@
     "privacy": "Privacy",
     "about": "Over SkySend",
     "aboutText": "Bestanden en notities met end-to-end-versleuteling. Open source, zonder account en zonder tracking."
+  },
+  "signIn": {
+    "title": "Aanmelden nodig",
+    "text": "Op {{host}} kan alleen verzenden wie is aangemeld.",
+    "button": "Aanmelden",
+    "failed": "Aanmelden is niet gelukt",
+    "oldServer": "Deze server vraagt om aan te melden. De app kan dat zodra de server een nieuwere versie van SkySend heeft.",
+    "expired": "Je bent niet meer aangemeld. Meld je opnieuw aan en verzend nog eens, er gaat niets verloren.",
+    "notAllowed": "Dit account mag op deze server niet verzenden.",
+    "signedIn": "Aangemeld",
+    "out": "Afmelden",
+    "outTitle": "Afmelden?",
+    "outText": "Je links blijven op dit apparaat en blijven werken. Om op {{host}} te verzenden meld je je opnieuw aan."
   }
 }

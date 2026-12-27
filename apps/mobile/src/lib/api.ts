@@ -11,7 +11,7 @@ const fetchBytes: typeof fetch = (input, init) => {
   return fetch(input, { ...init, headers });
 };
 
-/** The API of an instance, like https://send.example.com. */
-export function apiFor(server: string): ApiClient {
-  return createApiClient({ baseUrl: server, fetch: fetchBytes });
+/** The API of an instance, like https://send.example.com, with the session of who is signed in. */
+export function apiFor(server: string, session?: string): ApiClient {
+  return createApiClient({ baseUrl: server, fetch: fetchBytes, bearer: session });
 }
