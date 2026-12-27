@@ -15,7 +15,7 @@ const TEMPLATE = `<html data-theme="__DEFAULT_THEME__" data-default-color-scheme
     <meta property="og:image" content="__OG_IMAGE__" />
     <meta name="twitter:card" content="__TWITTER_CARD__" />
     <meta name="twitter:image" content="__OG_IMAGE__" />
-    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>__CUSTOM_TITLE__ | Encrypted File & Note Transfer</title>
   </head>
 </html>`;
@@ -133,7 +133,7 @@ describe("renderIndexHtml", () => {
 
   it("should keep the built-in favicon without a CUSTOM_LOGO", () => {
     const html = renderIndexHtml(TEMPLATE, makeConfig());
-    expect(html).toContain('<link rel="icon" type="image/svg+xml" href="/logo.svg" />');
+    expect(html).toContain('<link rel="icon" type="image/svg+xml" href="/favicon.svg" />');
   });
 
   it("should put CUSTOM_LOGO into the favicon link, escaped and without the SVG type", () => {
@@ -145,7 +145,7 @@ describe("renderIndexHtml", () => {
     expect(html).toContain(
       '<link rel="icon" href="https://cdn.example.com/logo.png?a=1&amp;b=2" />',
     );
-    expect(html).not.toContain("/logo.svg");
+    expect(html).not.toContain("/favicon.svg");
   });
 });
 

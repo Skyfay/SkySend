@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: `404 | SkySend`,
   description: t("notFound.text"),
-  icons: { icon: "/logo.svg", apple: "/apple-touch-icon.png" },
+  icons: { icon: "/favicon.svg", apple: "/apple-touch-icon.png" },
 };
 
 export default function GlobalNotFound() {
