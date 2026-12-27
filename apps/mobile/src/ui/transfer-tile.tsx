@@ -71,17 +71,19 @@ export function FloatingTransferTile() {
   if (!useStore(job)) return null;
   return (
     <View
+      pointerEvents="box-none"
       style={[
-        local.floating,
+        local.place,
         {
           bottom: insets.bottom + TAB_BAR + 10,
           left: insets.left + GUTTER,
           right: insets.right + GUTTER,
-          backgroundColor: colors.control,
         },
       ]}
     >
-      <TransferTile />
+      <View style={[styles.column, local.floating, { backgroundColor: colors.control }]}>
+        <TransferTile />
+      </View>
     </View>
   );
 }
@@ -95,8 +97,8 @@ const local = StyleSheet.create({
   percent: { fontVariant: ["tabular-nums"] },
   track: { height: 4, borderRadius: 2, overflow: "hidden" },
   bar: { height: 4, borderRadius: 2 },
+  place: { position: "absolute" },
   floating: {
-    position: "absolute",
     height: 56,
     borderRadius: 28,
     elevation: 6,

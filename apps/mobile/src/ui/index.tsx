@@ -751,6 +751,8 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
   },
+  /** What a wide window holds stays together in the middle, so a row does not fall apart. */
+  column: { width: "100%", maxWidth: 720, alignSelf: "center" },
   grow: { flex: 1 },
   switch: { alignSelf: "center" },
   iconButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },

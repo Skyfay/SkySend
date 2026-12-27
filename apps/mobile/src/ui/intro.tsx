@@ -63,15 +63,17 @@ export function Intro({ last, onDone }: { last: string; onDone: () => void }) {
             contentContainerStyle={local.page}
             showsVerticalScrollIndicator={false}
           >
-            <View style={local.art} importantForAccessibility="no-hide-descendants">
-              <Art />
+            <View style={[styles.column, local.words]}>
+              <View style={local.art} importantForAccessibility="no-hide-descendants">
+                <Art />
+              </View>
+              <Txt kind="large" heading style={styles.center}>
+                {t(title)}
+              </Txt>
+              <Txt color="muted" style={styles.center}>
+                {t(text)}
+              </Txt>
             </View>
-            <Txt kind="large" heading style={styles.center}>
-              {t(title)}
-            </Txt>
-            <Txt color="muted" style={styles.center}>
-              {t(text)}
-            </Txt>
           </ScrollView>
         ))}
       </ScrollView>
@@ -88,12 +90,14 @@ export function Intro({ last, onDone }: { last: string; onDone: () => void }) {
             />
           ))}
         </View>
-        <Button
-          title={end ? last : t("common.next")}
-          onPress={() =>
-            end ? onDone() : pages.current?.scrollTo({ x: (at + 1) * width, animated: true })
-          }
-        />
+        <View style={styles.column}>
+          <Button
+            title={end ? last : t("common.next")}
+            onPress={() =>
+              end ? onDone() : pages.current?.scrollTo({ x: (at + 1) * width, animated: true })
+            }
+          />
+        </View>
       </View>
     </View>
   );
@@ -215,8 +219,8 @@ const local = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 32,
     paddingBottom: 24,
-    gap: 12,
   },
+  words: { gap: 12 },
   art: { minHeight: 300, alignItems: "center", justifyContent: "center" },
   foot: { paddingHorizontal: GUTTER, gap: 20 },
   dots: { flexDirection: "row", justifyContent: "center", gap: 8 },

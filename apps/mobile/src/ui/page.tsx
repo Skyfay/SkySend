@@ -89,17 +89,18 @@ export function TabPage({
           )
         }
         contentContainerStyle={[
-          local.content,
           besides(insets),
           { paddingTop: insets.top + 12, paddingBottom: bottom + (busy ? TILE : 0) + 24 },
         ]}
       >
         {server && <Glow />}
-        {server && <ServerPill />}
-        <Txt kind="large" heading>
-          {title}
-        </Txt>
-        {children}
+        <View style={[styles.column, local.content]}>
+          {server && <ServerPill />}
+          <Txt kind="large" heading>
+            {title}
+          </Txt>
+          {children}
+        </View>
       </KeyboardAwareScrollView>
       {/* What scrolls by does not mix with the clock. */}
       {scrolled && (
@@ -146,15 +147,17 @@ export function Page({
         {...scrolling}
         bottomOffset={KEYBOARD_GAP}
         contentContainerStyle={[
-          local.content,
+          local.beside,
           local.below,
           { paddingBottom: (footer ? 0 : insets.bottom) + 24 },
         ]}
       >
-        {children}
+        <View style={[styles.column, local.content]}>{children}</View>
       </KeyboardAwareScrollView>
       {footer && (
-        <View style={[local.footer, { paddingBottom: insets.bottom + 12 }]}>{footer}</View>
+        <View style={[local.footer, { paddingBottom: insets.bottom + 12 }]}>
+          <View style={styles.column}>{footer}</View>
+        </View>
       )}
     </View>
   );
@@ -209,7 +212,9 @@ export function Sheet({
       {hero && (
         <View style={[local.hero, { paddingLeft: own.left, paddingRight: own.right }]}>{hero}</View>
       )}
-      <View style={[local.content, sides, hero ? local.belowHero : local.below]}>{children}</View>
+      <View style={[sides, hero ? local.belowHero : local.below]}>
+        <View style={[styles.column, local.content]}>{children}</View>
+      </View>
     </KeyboardAwareScrollView>
   );
 }
@@ -227,7 +232,7 @@ function Head({
   const { t } = useTranslation();
   const router = useRouter();
   return (
-    <View style={local.head}>
+    <View style={[styles.column, local.head]}>
       <View style={local.side}>
         <RoundButton
           icon={icons[icon]}
@@ -307,7 +312,8 @@ export function Glow() {
 const HEAD = 44;
 const local = StyleSheet.create({
   page: { flex: 1 },
-  content: { paddingHorizontal: GUTTER, gap: 16 },
+  content: { gap: 16 },
+  beside: { paddingHorizontal: GUTTER },
   below: { paddingTop: 12 },
   belowHero: { paddingTop: 16 },
   status: { position: "absolute", top: 0, left: 0, right: 0 },
