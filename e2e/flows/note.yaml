@@ -1,5 +1,5 @@
 # Writes the note TEXT, sends it and opens it again through the copied link.
-appId: app.skysend.prototype
+appId: app.skysend
 ---
 - runFlow: connect.yaml
 - runFlow: send-note.yaml

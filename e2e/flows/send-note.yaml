@@ -1,5 +1,5 @@
 # Writes the note TEXT on the start page and sends it.
-appId: app.skysend.prototype
+appId: app.skysend
 ---
 - tapOn: Note
 # Typing into a page that is still opening would press the buttons of the one below.

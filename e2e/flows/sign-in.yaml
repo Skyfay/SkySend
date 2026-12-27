@@ -1,5 +1,5 @@
 # Signs in at a server that only takes notes from people it knows, and sends one.
-appId: app.skysend.prototype
+appId: app.skysend
 ---
 - runFlow: connect.yaml
 - assertVisible: Sign-in needed

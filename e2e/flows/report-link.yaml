@@ -1,6 +1,6 @@
 # Hands the link on the screen to the test, read from the share sheet of the system, and leaves a
 # copy of it in the clipboard.
-appId: app.skysend.prototype
+appId: app.skysend
 ---
 - extendedWaitUntil:
     visible: Link is ready

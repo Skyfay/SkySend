@@ -1,5 +1,5 @@
 # Opens the copied link and downloads its file.
-appId: app.skysend.prototype
+appId: app.skysend
 ---
 - tapOn: Receive
 - tapOn: Paste link

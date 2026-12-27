@@ -1,5 +1,5 @@
 # Picks the file NAME in the picker of the system and sends it.
-appId: app.skysend.prototype
+appId: app.skysend
 ---
 - runFlow: connect.yaml
 - runFlow: pick-file.yaml

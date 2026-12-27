@@ -1,5 +1,5 @@
 # Starts the app like new and leads it to the server of the tests, the short way.
-appId: app.skysend.prototype
+appId: app.skysend
 ---
 - launchApp:
     clearState: true

@@ -1,6 +1,6 @@
 # Sends the file NAME to a server with an upload quota, looks at what is left of it, and picks the
 # file TOO_MUCH, which no longer fits.
-appId: app.skysend.prototype
+appId: app.skysend
 ---
 - runFlow: send-file.yaml
 - extendedWaitUntil:

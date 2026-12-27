@@ -1,5 +1,5 @@
 # Deletes the link of the file NAME from the list, after thinking about it once.
-appId: app.skysend.prototype
+appId: app.skysend
 ---
 - tapOn: My links
 - tapOn: ${NAME}

@@ -1,6 +1,6 @@
 # The first start: the introduction, an address that is no server and the server of the tests,
 # which the second start then uses at once.
-appId: app.skysend.prototype
+appId: app.skysend
 ---
 - launchApp:
     clearState: true

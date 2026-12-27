@@ -1,5 +1,5 @@
 # Picks the file NAME in the picker of the system.
-appId: app.skysend.prototype
+appId: app.skysend
 ---
 - tapOn: Files
 - tapOn: Show roots

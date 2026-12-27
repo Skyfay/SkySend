@@ -15,7 +15,7 @@ import { test as base } from "./fixtures.js";
 import type { SharedFile } from "./flows.js";
 
 /** The app as app.config.ts names it. */
-export const APP_ID = "app.skysend.prototype";
+export const APP_ID = "app.skysend";
 /** The builds of scripts/app.mjs. */
 const BUILDS = join(import.meta.dirname, "..", "..", ".app");
 const ADB = process.env.ANDROID_HOME

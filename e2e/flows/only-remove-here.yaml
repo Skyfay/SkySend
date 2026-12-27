@@ -1,6 +1,6 @@
 # Tries to delete the only link while its server does not answer, keeps it, and then removes it from
 # the device only.
-appId: app.skysend.prototype
+appId: app.skysend
 ---
 - tapOn: My links
 - tapOn: Note
