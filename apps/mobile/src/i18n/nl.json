@@ -85,7 +85,8 @@
     "delete": "Van de server verwijderen",
     "deleteTitle": "Deze link verwijderen?",
     "deleteText": "Daarna kan niemand hem meer openen.",
-    "forget": "Uit de lijst verwijderen"
+    "forget": "Uit de lijst verwijderen",
+    "gone": "Niet meer beschikbaar, opgebruikt of verwijderd."
   },
   "receive": {
     "label": "SkySend-link",
@@ -107,11 +108,22 @@
     "lastView": "De notitie wordt na deze weergave verwijderd.",
     "done": "Ontsleuteld",
     "preview": "Bestand openen",
-    "save": "Opslaan of delen",
     "cannotOpen": "Geen app op dit apparaat opent dit soort bestand.",
     "noClipboard": "Er staat geen SkySend-link op het klembord.",
     "byLink": "Link",
-    "byCode": "Code"
+    "byCode": "Code",
+    "savePhotos": "Bewaar in Foto's",
+    "saveFolder": "Kies waar je bewaart",
+    "share": "Delen",
+    "notSaved": "Nog niet bewaard. Tot je een plek kiest, wacht het bestand maximaal 24 uur onder Ontvangen.",
+    "saved": "Bewaard.",
+    "savedIn": "Bewaard in ‘{{place}}’.",
+    "savedPhotos": "Bewaard in Foto's.",
+    "waiting": "Nog niet bewaard",
+    "deletedIn": "wordt over {{time}} verwijderd",
+    "discard": "Verwijderen zonder te bewaren",
+    "noPhotos": "SkySend mag niets aan Foto's toevoegen. Je kunt dat toestaan in de instellingen van je apparaat.",
+    "saveFailed": "Het bestand kon daar niet worden bewaard. Kies een andere plek."
   },
   "links": {
     "active": "Actief",
@@ -119,7 +131,10 @@
     "left": "verloopt over {{time}}",
     "empty": "Nog geen links",
     "emptyText": "Wat je vanaf dit apparaat verstuurt, verschijnt hier.",
-    "hint": "Deze lijst is versleuteld en staat alleen op dit apparaat."
+    "hint": "Deze lijst is versleuteld en staat alleen op dit apparaat.",
+    "gone": "Niet meer beschikbaar",
+    "clear": "Verlopen links verwijderen",
+    "incomplete": "Een server antwoordde niet, dus sommige gegevens zijn misschien verouderd. Trek omlaag om het opnieuw te proberen."
   },
   "server": {
     "title": "Server",
@@ -141,8 +156,10 @@
     "fixed": "Start met de app",
     "used": "Eerder gebruikt",
     "own": "Je eigen server",
-    "noMore": "Er zijn nu geen andere openbare servers.",
-    "perDay": "{{size}} per dag"
+    "perDay": "{{size}} per dag",
+    "official": "Officiële server",
+    "community": "Servers van de community",
+    "communityHint": "Beheerd door anderen. Ze bewaren alleen versleutelde gegevens en kunnen die niet lezen."
   },
   "problem": {
     "tooMany_one": "Deze server neemt {{count}} bestand tegelijk aan.",
@@ -310,5 +327,10 @@
       "invalid_link": "Wat aankwam is geen link van deze server.",
       "unavailable": "De server antwoordt niet."
     }
+  },
+  "offline": {
+    "title": "Je bent offline",
+    "text": "Het gaat vanzelf verder zodra er verbinding is. Je links en de ontvangen bestanden blijven hier.",
+    "server": "De server is misschien even weg. De app vraagt het opnieuw als je ernaar terugkeert."
   }
 }

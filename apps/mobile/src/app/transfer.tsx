@@ -1,16 +1,15 @@
 import { useRouter } from "expo-router";
-import * as Sharing from "expo-sharing";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatBytes, formatSpan } from "@/lib/format";
 import { cancelJob, job, type Job } from "@/lib/job";
 import { useStore } from "@/lib/store";
-import { Button, Hint, icons, Txt } from "@/ui";
+import { Button, Hint, Txt } from "@/ui";
 import { LinkDetails } from "@/ui/link-details";
+import { Received } from "@/ui/received";
 import { useColors } from "@/ui/theme";
-import type { File } from "expo-file-system";
 
 /** The sheet of the running transfer. It turns into its result in place. */
 export default function Transfer() {
@@ -48,7 +47,7 @@ export default function Transfer() {
       ) : current.link ? (
         <LinkDetails link={current.link} />
       ) : (
-        current.file && <Received file={current.file} />
+        current.received && <Received item={current.received} onDeleted={close} />
       )}
       {current.phase === "done" || current.phase === "failed" ? (
         <Button kind="plain" title={t("common.close")} onPress={close} />
@@ -106,33 +105,6 @@ function Progress({ current }: { current: Job }) {
       <Txt kind="label" color="muted">
         {status || " "}
       </Txt>
-    </View>
-  );
-}
-
-function Received({ file }: { file: File }) {
-  const { t } = useTranslation();
-  const attempt = (action: () => Promise<unknown>) => () => {
-    action().catch(() => Alert.alert(t("transfer.failed"), t("receive.cannotOpen")));
-  };
-  return (
-    <View style={{ gap: 16 }}>
-      <Txt color="muted">
-        {file.name}, {formatBytes(file.size)}
-      </Txt>
-      <View style={{ gap: 10 }}>
-        <Button
-          title={t("receive.save")}
-          icon={icons.share}
-          onPress={attempt(() => Sharing.shareAsync(file.uri))}
-        />
-        <Button
-          kind="plain"
-          title={t("receive.preview")}
-          icon={icons.open}
-          onPress={attempt(() => file.preview())}
-        />
-      </View>
     </View>
   );
 }

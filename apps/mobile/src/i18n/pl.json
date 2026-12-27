@@ -103,7 +103,8 @@
     "delete": "Usuń z serwera",
     "deleteTitle": "Usunąć ten link?",
     "deleteText": "Potem nikt go już nie otworzy.",
-    "forget": "Usuń z listy"
+    "forget": "Usuń z listy",
+    "gone": "Już niedostępny, wykorzystany lub usunięty."
   },
   "receive": {
     "label": "Link SkySend",
@@ -125,11 +126,22 @@
     "lastView": "Po tym wyświetleniu notatka zostanie usunięta.",
     "done": "Odszyfrowano",
     "preview": "Otwórz plik",
-    "save": "Zapisz lub udostępnij",
     "cannotOpen": "Żadna aplikacja na tym urządzeniu nie otwiera takich plików.",
     "noClipboard": "W schowku nie ma linku SkySend.",
     "byLink": "Link",
-    "byCode": "Kod"
+    "byCode": "Kod",
+    "savePhotos": "Zachowaj w Zdjęciach",
+    "saveFolder": "Wybierz miejsce zapisu",
+    "share": "Udostępnij",
+    "notSaved": "Jeszcze nie zapisano. Dopóki nie wybierzesz miejsca, plik czeka w sekcji Odbierz do 24 godzin.",
+    "saved": "Zapisano.",
+    "savedIn": "Zapisano w „{{place}}”.",
+    "savedPhotos": "Zachowano w Zdjęciach.",
+    "waiting": "Jeszcze niezapisane",
+    "deletedIn": "usunięcie za {{time}}",
+    "discard": "Usuń bez zapisywania",
+    "noPhotos": "SkySend nie może dodawać do Zdjęć. Możesz na to zezwolić w ustawieniach urządzenia.",
+    "saveFailed": "Nie udało się tam zapisać pliku. Wybierz inne miejsce."
   },
   "links": {
     "active": "Aktywne",
@@ -137,7 +149,10 @@
     "left": "wygasa za {{time}}",
     "empty": "Nie ma jeszcze linków",
     "emptyText": "Tutaj pojawi się to, co wyślesz z tego urządzenia.",
-    "hint": "Ta lista jest zaszyfrowana i znajduje się tylko na tym urządzeniu."
+    "hint": "Ta lista jest zaszyfrowana i znajduje się tylko na tym urządzeniu.",
+    "gone": "Już niedostępny",
+    "clear": "Usuń wygasłe linki",
+    "incomplete": "Jeden z serwerów nie odpowiedział, więc część danych może być nieaktualna. Pociągnij w dół, aby spróbować ponownie."
   },
   "server": {
     "title": "Serwer",
@@ -159,8 +174,10 @@
     "fixed": "Uruchamia się z aplikacją",
     "used": "Używany wcześniej",
     "own": "Własny serwer",
-    "noMore": "Obecnie nie ma innych serwerów publicznych.",
-    "perDay": "{{size}} dziennie"
+    "perDay": "{{size}} dziennie",
+    "official": "Oficjalny serwer",
+    "community": "Serwery społeczności",
+    "communityHint": "Prowadzone przez inne osoby. Przechowują tylko zaszyfrowane dane i nie mogą ich odczytać."
   },
   "problem": {
     "tooMany_one": "Największa liczba plików naraz na tym serwerze: {{count}}.",
@@ -330,5 +347,10 @@
       "invalid_link": "To, co przyszło, nie jest linkiem tego serwera.",
       "unavailable": "Serwer nie odpowiada."
     }
+  },
+  "offline": {
+    "title": "Jesteś offline",
+    "text": "Wszystko ruszy dalej samo, gdy pojawi się połączenie. Twoje linki i odebrane pliki pozostają tutaj.",
+    "server": "Serwer może być chwilowo niedostępny. Aplikacja zapyta ponownie, gdy do niej wrócisz."
   }
 }

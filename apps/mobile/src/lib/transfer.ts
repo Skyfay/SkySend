@@ -38,8 +38,9 @@ import { z } from "zod";
 import { nativeArgon2id } from "@/crypto";
 import { apiFor } from "./api";
 import { abortable, CancelledError, joinParts, zipName } from "./bytes";
-import { newDownloadFolder, streamFile, writeStream, type PickedFile } from "./files";
+import { streamFile, writeStream, type PickedFile } from "./files";
 import { addLink, type SavedLink } from "./links";
+import { keepReceived, newDownloadFolder, type ReceivedFile } from "./received";
 
 /** A problem the app has a sentence for, `problem.<code>` in the translations. */
 export class AppError extends Error {
@@ -284,7 +285,7 @@ export async function receiveFile(
   opened: OpenedFile,
   events: { onProgress: (loaded: number, total: number) => void; onDecrypting: () => void },
   signal: AbortSignal,
-): Promise<File> {
+): Promise<ReceivedFile> {
   const folder: Directory = newDownloadFolder();
   try {
     const sealed = new File(folder, "sealed");
@@ -305,8 +306,7 @@ export async function receiveFile(
     await writeStream(abortable(plain, signal), partial, () => {});
     sealed.delete();
     const name = metadata.type === "single" ? sanitizeFilename(metadata.name) : zipName(new Date());
-    await partial.move(new File(folder, name));
-    return new File(folder, name);
+    return await keepReceived(folder, partial, name);
   } catch (err) {
     folder.delete();
     throw err;

@@ -10,6 +10,10 @@ Expo app for iOS and Android on the shared core. It sends files and notes, opens
 - **Never read a whole file into memory.** `src/lib/files.ts` reads and writes in pieces.
 - No WebSocket for uploads: React Native never updates `bufferedAmount`, so there is no backpressure.
 - A download goes through `File.createDownloadTask` to disk and is decrypted from there. The response body of `fetch` has no backpressure either.
+- A received file lies decrypted in the cache until it is saved or deleted, for a day at most (`src/lib/received.ts`). `Paths.document` holds the settings and the list of links, so never open it to the Files app.
+- `expo-media-library` is for iOS only and only adds, it never reads the library. `package.json` leaves it out of the Android build, so import it lazily behind a check of the platform.
+- Text fields sit in `Page`, whose `KeyboardAwareScrollView` moves a field only as far as the keyboard needs. Never add `automaticallyAdjustKeyboardInsets`, it pushes the field to the top on iOS.
+- `offline` in `src/lib/network.ts` means no network at all. A server in the own network needs no internet, so never ask for `isInternetReachable`.
 - A link holds its key. It never goes into a route parameter, a log or an unencrypted file. The list of links is encrypted with a key from the keychain (`src/lib/links.ts`).
 - Colors come from `useColors()`, derived from the `customColor` of the chosen server and green without one, building blocks from `src/ui`, texts from `src/i18n`. Prefer the control of the system (tabs, menus, sheets) over a drawn one.
 - **The language is the one of the system.** The app has no setting for it, iOS and Android offer one per app. A new language needs a file in `src/i18n`, a line in `src/i18n/index.ts` and one in `LANGUAGES` of `app.config.ts`. A new text goes into all 16 files.

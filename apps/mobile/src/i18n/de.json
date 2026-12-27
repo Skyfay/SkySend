@@ -85,7 +85,8 @@
     "delete": "Auf dem Server löschen",
     "deleteTitle": "Diesen Link löschen?",
     "deleteText": "Danach kann ihn niemand mehr öffnen.",
-    "forget": "Aus der Liste entfernen"
+    "forget": "Aus der Liste entfernen",
+    "gone": "Nicht mehr verfügbar, aufgebraucht oder gelöscht."
   },
   "receive": {
     "label": "SkySend-Link",
@@ -107,11 +108,22 @@
     "lastView": "Nach dieser Ansicht wird die Notiz gelöscht.",
     "done": "Entschlüsselt",
     "preview": "Datei öffnen",
-    "save": "Sichern oder teilen",
     "cannotOpen": "Keine App auf diesem Gerät öffnet diese Art von Datei.",
     "noClipboard": "In der Zwischenablage ist kein SkySend-Link.",
     "byLink": "Link",
-    "byCode": "Code"
+    "byCode": "Code",
+    "savePhotos": "In Fotos sichern",
+    "saveFolder": "Speicherort wählen",
+    "share": "Teilen",
+    "notSaved": "Noch nicht gespeichert. Bis du einen Ort wählst, wartet die Datei bis zu 24 Stunden unter Empfangen.",
+    "saved": "Gespeichert.",
+    "savedIn": "In «{{place}}» gespeichert.",
+    "savedPhotos": "In Fotos gesichert.",
+    "waiting": "Noch nicht gespeichert",
+    "deletedIn": "wird in {{time}} gelöscht",
+    "discard": "Löschen, ohne zu speichern",
+    "noPhotos": "SkySend darf nichts zu Fotos hinzufügen. Du kannst es in den Einstellungen deines Geräts erlauben.",
+    "saveFailed": "Die Datei liess sich dort nicht speichern. Wähle einen anderen Ort."
   },
   "links": {
     "active": "Aktiv",
@@ -119,7 +131,10 @@
     "left": "läuft in {{time}} ab",
     "empty": "Noch keine Links",
     "emptyText": "Hier erscheint, was du von diesem Gerät sendest.",
-    "hint": "Diese Liste ist verschlüsselt und liegt nur auf diesem Gerät."
+    "hint": "Diese Liste ist verschlüsselt und liegt nur auf diesem Gerät.",
+    "gone": "Nicht mehr verfügbar",
+    "clear": "Abgelaufene Links entfernen",
+    "incomplete": "Ein Server hat nicht geantwortet, einiges hier ist vielleicht veraltet. Ziehe nach unten, um es nochmals zu versuchen."
   },
   "server": {
     "title": "Server",
@@ -141,8 +156,10 @@
     "fixed": "Startet mit der App",
     "used": "Schon verwendet",
     "own": "Dein eigener Server",
-    "noMore": "Im Moment gibt es keine weiteren öffentlichen Server.",
-    "perDay": "{{size}} pro Tag"
+    "perDay": "{{size}} pro Tag",
+    "official": "Offizieller Server",
+    "community": "Community-Server",
+    "communityHint": "Von anderen betrieben. Sie speichern nur Verschlüsseltes und können es nicht lesen."
   },
   "problem": {
     "tooMany_one": "Dieser Server nimmt {{count}} Datei auf einmal.",
@@ -310,5 +327,10 @@
       "invalid_link": "Was ankam, ist kein Link dieses Servers.",
       "unavailable": "Der Server antwortet nicht."
     }
+  },
+  "offline": {
+    "title": "Du bist offline",
+    "text": "Es geht von selbst weiter, sobald eine Verbindung da ist. Deine Links und empfangenen Dateien bleiben hier.",
+    "server": "Vielleicht ist der Server nur kurz weg. Die App fragt nochmals, wenn du zu ihr zurückkommst."
   }
 }

@@ -1,12 +1,12 @@
 /** The one transfer that runs, followed by the transfer sheet. */
 import * as Haptics from "expo-haptics";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
-import type { File } from "expo-file-system";
 import type { ServerConfig } from "@skysend/transfer";
 import { createSpeedMeter } from "./bytes";
-import { clearDownloads, type PickedFile } from "./files";
+import type { PickedFile } from "./files";
 import type { SavedLink } from "./links";
 import { isCancelled, problemText } from "./problems";
+import type { ReceivedFile } from "./received";
 import { createStore } from "./store";
 import {
   receiveFile,
@@ -25,7 +25,7 @@ export type Job = {
   /** Bytes per second. */
   speed: number;
   link?: SavedLink;
-  file?: File;
+  received?: ReceivedFile;
   problem?: string;
 };
 
@@ -110,9 +110,8 @@ export function startReceive(
   opened: OpenedFile,
   title: string,
 ): Promise<boolean> {
-  clearDownloads();
   return run("receive", title, found.info.size, async (events, signal) => ({
-    file: await receiveFile(
+    received: await receiveFile(
       found.link,
       found.info,
       opened,
@@ -120,4 +119,19 @@ export function startReceive(
       signal,
     ),
   }));
+}
+
+/** Shows a file that was downloaded before in the same sheet as a new one. */
+export function showReceived(item: ReceivedFile): void {
+  running?.abort();
+  running = null;
+  job.set({
+    kind: "receive",
+    title: item.name,
+    phase: "done",
+    loaded: item.size,
+    total: item.size,
+    speed: 0,
+    received: item,
+  });
 }

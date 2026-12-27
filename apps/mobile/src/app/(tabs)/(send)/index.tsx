@@ -4,11 +4,11 @@ import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from "react-native";
 import type { ServerConfig } from "@skysend/transfer";
-import { refreshConfig, useServer } from "@/lib/config";
+import { useServer } from "@/lib/config";
 import { discardPicked, pickedFile, type PickedFile } from "@/lib/files";
-import { formatBytes, hostOf } from "@/lib/format";
+import { formatBytes } from "@/lib/format";
 import { startSend } from "@/lib/job";
 import { problemText } from "@/lib/problems";
 import {
@@ -26,6 +26,7 @@ import {
   Txt,
   type IconName,
 } from "@/ui";
+import { NoServer, OfflineNotice } from "@/ui/no-server";
 import { NotePane } from "@/ui/note-pane";
 import { ShareOptionRows, useOptions } from "@/ui/share-options";
 import { isIOS, useColors } from "@/ui/theme";
@@ -58,7 +59,6 @@ async function pickPhotos(): Promise<PickedFile[]> {
 
 export default function Send() {
   const { t } = useTranslation();
-  const router = useRouter();
   const colors = useColors();
   const { server, config, failed } = useServer();
   const [tab, setTab] = useState(0);
@@ -67,22 +67,13 @@ export default function Send() {
   if (failed) {
     return (
       <Page>
-        <Card style={styles.padded}>
-          <Txt kind="headline" heading>
-            {t("send.offline", { host: hostOf(server) })}
-          </Txt>
-          <Button title={t("common.retry")} onPress={() => void refreshConfig()} />
-          <Button
-            kind="plain"
-            title={t("send.chooseServer")}
-            onPress={() => router.push("/server")}
-          />
-        </Card>
+        <NoServer server={server} />
       </Page>
     );
   }
   return (
     <Page>
+      <OfflineNotice />
       <SegmentedControl
         values={[t("send.files"), t("send.note")]}
         selectedIndex={tab}
@@ -93,7 +84,7 @@ export default function Send() {
           setTab(nativeEvent.selectedSegmentIndex);
         }}
       />
-      {config && (
+      {config ? (
         // Both stay mounted, so switching over loses neither the files nor the text.
         <>
           <View key={`files-${server}`} style={[local.pane, tab !== 0 && local.hidden]}>
@@ -103,6 +94,8 @@ export default function Send() {
             <NotePane server={server} config={config} />
           </View>
         </>
+      ) : (
+        <ActivityIndicator color={colors.accentText} style={local.loading} />
       )}
     </Page>
   );
@@ -287,6 +280,7 @@ function MoreButton({
 }
 
 const local = StyleSheet.create({
+  loading: { padding: 32 },
   pane: { gap: 16 },
   hidden: { display: "none" },
   pickers: { padding: 10, flexDirection: "row", gap: 10 },

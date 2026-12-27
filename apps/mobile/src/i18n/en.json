@@ -85,7 +85,8 @@
     "delete": "Delete from the server",
     "deleteTitle": "Delete this link?",
     "deleteText": "Nobody can open it after that.",
-    "forget": "Remove from the list"
+    "forget": "Remove from the list",
+    "gone": "No longer available, it was used up or deleted."
   },
   "receive": {
     "label": "SkySend link",
@@ -107,11 +108,22 @@
     "lastView": "The note is deleted after this view.",
     "done": "Decrypted",
     "preview": "Open file",
-    "save": "Save or share",
     "cannotOpen": "No app on this device opens this kind of file.",
     "noClipboard": "There is no SkySend link in the clipboard.",
     "byLink": "Link",
-    "byCode": "Code"
+    "byCode": "Code",
+    "savePhotos": "Save to Photos",
+    "saveFolder": "Choose where to save",
+    "share": "Share",
+    "notSaved": "Not saved yet. Until you choose a place, the file waits under Receive for up to 24 hours.",
+    "saved": "Saved.",
+    "savedIn": "Saved in “{{place}}”.",
+    "savedPhotos": "Saved in Photos.",
+    "waiting": "Not saved yet",
+    "deletedIn": "deleted in {{time}}",
+    "discard": "Delete without saving",
+    "noPhotos": "SkySend may not add to Photos. You can allow it in the settings of your device.",
+    "saveFailed": "The file could not be saved there. Choose another place."
   },
   "links": {
     "active": "Active",
@@ -119,7 +131,10 @@
     "left": "expires in {{time}}",
     "empty": "No links yet",
     "emptyText": "What you send from this device shows up here.",
-    "hint": "This list is encrypted and only on this device."
+    "hint": "This list is encrypted and only on this device.",
+    "gone": "No longer available",
+    "clear": "Remove expired links",
+    "incomplete": "A server did not answer, so some of this may be out of date. Pull down to try again."
   },
   "server": {
     "title": "Server",
@@ -141,8 +156,10 @@
     "fixed": "Starts with the app",
     "used": "Used before",
     "own": "Your own server",
-    "noMore": "There are no other public servers right now.",
-    "perDay": "{{size}} per day"
+    "perDay": "{{size}} per day",
+    "official": "Official server",
+    "community": "Community servers",
+    "communityHint": "Run by other people. They only store encrypted data and cannot read it."
   },
   "problem": {
     "tooMany_one": "This server takes {{count}} file at once.",
@@ -310,5 +327,10 @@
       "invalid_link": "What arrived is not a link of this server.",
       "unavailable": "The server does not answer."
     }
+  },
+  "offline": {
+    "title": "You are offline",
+    "text": "It goes on by itself as soon as there is a connection. Your links and the files you received stay here.",
+    "server": "The server may be down for a moment. The app asks again when you come back to it."
   }
 }

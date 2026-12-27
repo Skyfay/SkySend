@@ -21,8 +21,17 @@ const linkSchema = z.object({
   limit: z.number(),
   hasPassword: z.boolean(),
   expiresAt: z.number(),
+  /** How often it was opened, as the server last said. */
+  used: z.number().optional(),
+  /** The server no longer has it: used up, deleted or expired. */
+  gone: z.boolean().optional(),
 });
 export type SavedLink = z.infer<typeof linkSchema>;
+export type LinkStatus = Required<Pick<SavedLink, "used" | "gone">>;
+
+/** Whether nobody can open a link any more. */
+export const isOver = (link: SavedLink, now: number): boolean =>
+  link.gone === true || link.expiresAt <= now;
 
 const KEY_NAME = "links-key";
 const IV_LENGTH = 12;
@@ -82,4 +91,16 @@ function change(edit: (list: SavedLink[]) => SavedLink[]): Promise<void> {
 }
 
 export const addLink = (link: SavedLink) => change((list) => [link, ...list]);
-export const removeLink = (id: string) => change((list) => list.filter((link) => link.id !== id));
+export const forgetLinks = (ids: readonly string[]) =>
+  change((list) => list.filter((link) => !ids.includes(link.id)));
+export const removeLink = (id: string) => forgetLinks([id]);
+
+/** Notes what the servers said. Writes nothing when it is what the list says already. */
+export async function updateLinks(found: ReadonlyMap<string, LinkStatus>): Promise<void> {
+  const differs = (link: SavedLink) => {
+    const status = found.get(link.id);
+    return status && (status.used !== link.used || status.gone !== (link.gone ?? false));
+  };
+  if (!links.get().some(differs)) return;
+  await change((list) => list.map((link) => ({ ...link, ...found.get(link.id) })));
+}

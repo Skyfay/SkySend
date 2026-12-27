@@ -57,3 +57,12 @@ export function createSpeedMeter(windowMs = 4000) {
     return at > first.at ? ((bytes - first.bytes) * 1000) / (at - first.at) : 0;
   };
 }
+
+/** Gives up on an answer that does not come. */
+export function withTimeout<T>(work: Promise<T>, ms = 15_000): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("The server timed out")), ms);
+  });
+  return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
+}

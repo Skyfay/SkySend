@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ServerConfig } from "@skysend/transfer";
 import { apiFor } from "./api";
+import { withTimeout } from "./bytes";
 import { setColor, settings } from "./settings";
 import { createStore, useStore } from "./store";
 
@@ -15,7 +16,7 @@ export async function refreshConfig(): Promise<void> {
   // The old config stays while the new one loads, so the options do not flicker.
   state.set({ server, config: before.server === server ? before.config : null, failed: false });
   try {
-    const config = await apiFor(server).fetchConfig();
+    const config = await withTimeout(apiFor(server).fetchConfig());
     setColor(server, config.customColor);
     if (settings.get().server === server) state.set({ server, config, failed: false });
   } catch {
@@ -23,6 +24,9 @@ export async function refreshConfig(): Promise<void> {
     if (settings.get().server === server) state.set({ server, config, failed: config === null });
   }
 }
+
+/** Whether the chosen server did not answer. */
+export const serverFailed = () => state.get().failed;
 
 /** The chosen server with its limits, loaded once and again when another one is chosen. */
 export function useServer(): ConfigState {

@@ -37,9 +37,9 @@ export function LinkDetails({ link }: { link: SavedLink }) {
   }, [copied]);
 
   const [address, key = ""] = hostOf(link.url).split("#");
-  const time = timeLeft(link.expiresAt);
+  const time = link.gone ? null : timeLeft(link.expiresAt);
   const limit = !time
-    ? t("link.expired")
+    ? t(link.gone ? "link.gone" : "link.expired")
     : link.limit === 0
       ? t("link.limitTime", { time })
       : t(link.type === "file" ? "link.limitFiles" : "link.limitNote", { time, count: link.limit });
@@ -54,6 +54,14 @@ export function LinkDetails({ link }: { link: SavedLink }) {
       />
     );
   }
+  const summary = (
+    <Txt kind="label" color="muted">
+      {t("link.summary", { what: nameOf(link), size: formatBytes(link.size) })} {limit}
+      {link.hasPassword ? ` ${t("link.withPassword")}` : ""}
+    </Txt>
+  );
+  // A link that opens nothing is not worth passing on.
+  if (time === null) return summary;
   return (
     <View style={{ gap: 16 }}>
       <View style={{ alignSelf: "center" }}>
@@ -92,7 +100,7 @@ export function LinkDetails({ link }: { link: SavedLink }) {
             });
           }}
         />
-        {canPair && time !== null && (
+        {canPair && (
           <Button
             kind="plain"
             title={t("pair.send")}
@@ -101,10 +109,7 @@ export function LinkDetails({ link }: { link: SavedLink }) {
           />
         )}
       </View>
-      <Txt kind="label" color="muted">
-        {t("link.summary", { what: nameOf(link), size: formatBytes(link.size) })} {limit}
-        {link.hasPassword ? ` ${t("link.withPassword")}` : ""}
-      </Txt>
+      {summary}
     </View>
   );
 }

@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
   Pressable,
-  ScrollView,
+  RefreshControl,
   StyleSheet,
   Text,
   TextInput,
@@ -16,6 +16,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { GUTTER, isIOS, useColors, type Colors } from "./theme";
 
 export type IconName = Exclude<SymbolViewProps["name"], string>;
@@ -26,6 +27,8 @@ export const icons = {
   receive: { ios: "arrow.down.circle.fill", android: "download" },
   server: { ios: "server.rack", android: "dns" },
   file: { ios: "doc", android: "draft" },
+  folder: { ios: "folder", android: "folder" },
+  offline: { ios: "wifi.slash", android: "wifi_off" },
   photo: { ios: "photo", android: "image" },
   note: { ios: "note.text", android: "notes" },
   plus: { ios: "plus", android: "add" },
@@ -101,20 +104,45 @@ export function Txt({
   );
 }
 
-/** A scrolling page below the native header. */
-export function Page({ children }: { children: ReactNode }) {
+/** The space between the keyboard and the field that has the focus. */
+const KEYBOARD_GAP = 24;
+
+/**
+ * A scrolling page below the native header. A field moves only when the keyboard would cover it,
+ * and only as far as it needs. The keyboard insets of React Native push it to the top on iOS.
+ */
+export function Page({
+  children,
+  refreshing = false,
+  onRefresh,
+}: {
+  children: ReactNode;
+  refreshing?: boolean;
+  onRefresh?: () => void;
+}) {
   const colors = useColors();
   return (
-    <ScrollView
+    <KeyboardAwareScrollView
+      bottomOffset={KEYBOARD_GAP}
+      refreshControl={
+        onRefresh && (
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={colors.muted}
+            colors={[colors.accentText]}
+            progressBackgroundColor={colors.card}
+          />
+        )
+      }
       style={{ backgroundColor: colors.page }}
       contentContainerStyle={styles.page}
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="interactive"
-      automaticallyAdjustKeyboardInsets
     >
       {children}
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }
 
@@ -160,14 +188,17 @@ export function Row({
 }
 
 /** A file or link with its icon, two lines of text and something at the end. */
+/** `flag` takes the place of the icon when there is one. */
 export function ItemRow({
   icon,
+  flag,
   title,
   detail,
   after,
   onPress,
 }: {
   icon: IconName;
+  flag?: string;
   title: string;
   detail: string;
   after?: ReactNode;
@@ -183,11 +214,17 @@ export function ItemRow({
       style={({ pressed }) => [styles.item, pressed && isIOS && { backgroundColor: colors.fill }]}
     >
       <View style={[styles.badge, { backgroundColor: colors.soft }]}>
-        <Icon name={icon} size={21} color={colors.accentText} />
+        {flag ? (
+          <Text style={styles.flag} allowFontScaling={false}>
+            {flag}
+          </Text>
+        ) : (
+          <Icon name={icon} size={21} color={colors.accentText} />
+        )}
       </View>
       <View style={styles.grow}>
         <Txt lines={1}>{title}</Txt>
-        <Txt kind="label" color="muted" lines={1}>
+        <Txt kind="label" color="muted" lines={2}>
           {detail}
         </Txt>
       </View>
@@ -358,6 +395,7 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
   },
+  flag: { fontSize: 24, lineHeight: 30 },
   badge: {
     width: 40,
     height: 40,

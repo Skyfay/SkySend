@@ -85,7 +85,8 @@
     "delete": "Excluir do servidor",
     "deleteTitle": "Excluir este link?",
     "deleteText": "Depois disso ninguém poderá abri-lo.",
-    "forget": "Remover da lista"
+    "forget": "Remover da lista",
+    "gone": "Não está mais disponível, foi esgotado ou excluído."
   },
   "receive": {
     "label": "Link do SkySend",
@@ -107,11 +108,22 @@
     "lastView": "A nota é excluída após esta visualização.",
     "done": "Descriptografado",
     "preview": "Abrir arquivo",
-    "save": "Salvar ou compartilhar",
     "cannotOpen": "Nenhum app neste dispositivo abre este tipo de arquivo.",
     "noClipboard": "Não há nenhum link do SkySend na área de transferência.",
     "byLink": "Link",
-    "byCode": "Código"
+    "byCode": "Código",
+    "savePhotos": "Salvar no Fotos",
+    "saveFolder": "Escolher onde salvar",
+    "share": "Compartilhar",
+    "notSaved": "Ainda não salvo. Até você escolher um local, o arquivo aguarda em Receber por até 24 horas.",
+    "saved": "Salvo.",
+    "savedIn": "Salvo em “{{place}}”.",
+    "savedPhotos": "Salvo no Fotos.",
+    "waiting": "Ainda não salvos",
+    "deletedIn": "excluído em {{time}}",
+    "discard": "Excluir sem salvar",
+    "noPhotos": "O SkySend não pode adicionar ao Fotos. Você pode permitir isso nos ajustes do dispositivo.",
+    "saveFailed": "Não foi possível salvar o arquivo ali. Escolha outro local."
   },
   "links": {
     "active": "Ativos",
@@ -119,7 +131,10 @@
     "left": "expira em {{time}}",
     "empty": "Ainda não há links",
     "emptyText": "O que você envia deste dispositivo aparece aqui.",
-    "hint": "Esta lista é criptografada e fica só neste dispositivo."
+    "hint": "Esta lista é criptografada e fica só neste dispositivo.",
+    "gone": "Não está mais disponível",
+    "clear": "Remover links expirados",
+    "incomplete": "Um servidor não respondeu, então algo aqui pode estar desatualizado. Puxe para baixo para tentar de novo."
   },
   "server": {
     "title": "Servidor",
@@ -141,8 +156,10 @@
     "fixed": "Inicia com o app",
     "used": "Já usado",
     "own": "Seu próprio servidor",
-    "noMore": "No momento não há outros servidores públicos.",
-    "perDay": "{{size}} por dia"
+    "perDay": "{{size}} por dia",
+    "official": "Servidor oficial",
+    "community": "Servidores da comunidade",
+    "communityHint": "Mantidos por outras pessoas. Eles só guardam dados criptografados e não conseguem lê-los."
   },
   "problem": {
     "tooMany_one": "Este servidor aceita {{count}} arquivo por vez.",
@@ -310,5 +327,10 @@
       "invalid_link": "O que chegou não é um link deste servidor.",
       "unavailable": "O servidor não responde."
     }
+  },
+  "offline": {
+    "title": "Você está offline",
+    "text": "Tudo continua sozinho assim que houver conexão. Seus links e os arquivos recebidos ficam aqui.",
+    "server": "O servidor pode estar fora do ar por um momento. O app tenta de novo quando você voltar a ele."
   }
 }

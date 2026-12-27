@@ -85,7 +85,8 @@
     "delete": "Ta bort från servern",
     "deleteTitle": "Ta bort den här länken?",
     "deleteText": "Därefter kan ingen öppna den.",
-    "forget": "Ta bort från listan"
+    "forget": "Ta bort från listan",
+    "gone": "Inte längre tillgänglig, förbrukad eller borttagen."
   },
   "receive": {
     "label": "SkySend-länk",
@@ -107,11 +108,22 @@
     "lastView": "Anteckningen raderas efter den här visningen.",
     "done": "Dekrypterat",
     "preview": "Öppna fil",
-    "save": "Spara eller dela",
     "cannotOpen": "Ingen app på den här enheten öppnar den här filtypen.",
     "noClipboard": "Det finns ingen SkySend-länk i urklipp.",
     "byLink": "Länk",
-    "byCode": "Kod"
+    "byCode": "Kod",
+    "savePhotos": "Spara i Bilder",
+    "saveFolder": "Välj var du sparar",
+    "share": "Dela",
+    "notSaved": "Inte sparad än. Tills du väljer en plats väntar filen under Ta emot i upp till 24 timmar.",
+    "saved": "Sparad.",
+    "savedIn": "Sparad i ”{{place}}”.",
+    "savedPhotos": "Sparad i Bilder.",
+    "waiting": "Inte sparade än",
+    "deletedIn": "raderas om {{time}}",
+    "discard": "Radera utan att spara",
+    "noPhotos": "SkySend får inte lägga till i Bilder. Du kan tillåta det i enhetens inställningar.",
+    "saveFailed": "Filen kunde inte sparas där. Välj en annan plats."
   },
   "links": {
     "active": "Aktiva",
@@ -119,7 +131,10 @@
     "left": "går ut om {{time}}",
     "empty": "Inga länkar än",
     "emptyText": "Det du skickar från den här enheten visas här.",
-    "hint": "Listan är krypterad och finns bara på den här enheten."
+    "hint": "Listan är krypterad och finns bara på den här enheten.",
+    "gone": "Inte längre tillgänglig",
+    "clear": "Ta bort utgångna länkar",
+    "incomplete": "En server svarade inte, så en del här kan vara inaktuellt. Dra nedåt för att försöka igen."
   },
   "server": {
     "title": "Server",
@@ -141,8 +156,10 @@
     "fixed": "Startar med appen",
     "used": "Använd tidigare",
     "own": "Din egen server",
-    "noMore": "Det finns inga andra offentliga servrar just nu.",
-    "perDay": "{{size}} per dag"
+    "perDay": "{{size}} per dag",
+    "official": "Officiell server",
+    "community": "Communityservrar",
+    "communityHint": "Drivs av andra. De lagrar bara krypterade data och kan inte läsa dem."
   },
   "problem": {
     "tooMany_one": "Den här servern tar emot {{count}} fil åt gången.",
@@ -310,5 +327,10 @@
       "invalid_link": "Det som kom är ingen länk från den här servern.",
       "unavailable": "Servern svarar inte."
     }
+  },
+  "offline": {
+    "title": "Du är offline",
+    "text": "Det fortsätter av sig självt så snart det finns en anslutning. Dina länkar och mottagna filer finns kvar här.",
+    "server": "Servern kan vara nere en stund. Appen frågar igen när du kommer tillbaka till den."
   }
 }

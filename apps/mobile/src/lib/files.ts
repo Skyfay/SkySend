@@ -58,26 +58,8 @@ export function discardPicked(files: readonly PickedFile[]): void {
   }
 }
 
-const root = () => new Directory(Paths.cache, "received");
-
-/** An empty folder in the cache for one download. */
-export function newDownloadFolder(): Directory {
-  const folder = new Directory(root(), `${Date.now()}`);
-  folder.create({ intermediates: true, idempotent: true });
-  return folder;
-}
-
-/**
- * Deletes what earlier downloads left in the cache. A decrypted file stays there only so the
- * person can open or save it.
- */
-export function clearDownloads(): void {
-  deleteFolder(root());
-}
-
-/** Deletes every plaintext an earlier run left in the cache, for the start of the app. */
-export function clearLeftovers(): void {
-  clearDownloads();
+/** Deletes the copies of picked files that an earlier run left in the cache. */
+export function clearPicked(): void {
   for (const picker of ["DocumentPicker", "ImagePicker"]) {
     deleteFolder(new Directory(Paths.cache, picker));
   }

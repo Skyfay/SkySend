@@ -1,19 +1,47 @@
 import { useIsFocused, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { formatBytes, timeLeft } from "@/lib/format";
-import { links, type SavedLink } from "@/lib/links";
+import { refreshLinks } from "@/lib/link-status";
+import { forgetLinks, isOver, links, type SavedLink } from "@/lib/links";
+import { offline } from "@/lib/network";
 import { useStore } from "@/lib/store";
-import { Card, Hint, Icon, icons, ItemRow, Page, Rows, SectionTitle, styles, Txt } from "@/ui";
+import {
+  Button,
+  Card,
+  Hint,
+  Icon,
+  icons,
+  ItemRow,
+  Page,
+  Rows,
+  SectionTitle,
+  styles,
+  Txt,
+} from "@/ui";
 import { useLinkName } from "@/ui/link-details";
+import { OfflineNotice } from "@/ui/no-server";
 import { useColors } from "@/ui/theme";
+
+/** Opening the tab asks the servers again, but not each time someone switches back and forth. */
+const REFRESH_MS = 30_000;
 
 export default function Links() {
   const { t } = useTranslation();
   const list = useStore(links);
+  const noNetwork = useStore(offline);
   const focused = useIsFocused();
   const [now, setNow] = useState(() => Date.now());
+  const [pulled, setPulled] = useState(false);
+  const [complete, setComplete] = useState(true);
+  const refreshedAt = useRef(0);
+
+  const refresh = useCallback(async () => {
+    refreshedAt.current = Date.now();
+    setComplete(await refreshLinks().catch(() => false));
+    setNow(Date.now());
+  }, []);
   // The times stay right while the list is on screen.
   useEffect(() => {
     if (!focused) return;
@@ -25,6 +53,11 @@ export default function Links() {
       clearInterval(timer);
     };
   }, [focused, list]);
+  useEffect(() => {
+    if (!focused || noNetwork || Date.now() - refreshedAt.current < REFRESH_MS) return;
+    const timer = setTimeout(() => void refresh(), 0);
+    return () => clearTimeout(timer);
+  }, [focused, noNetwork, refresh]);
 
   if (list.length === 0) {
     return (
@@ -38,12 +71,30 @@ export default function Links() {
       </Page>
     );
   }
-  const active = list.filter((link) => link.expiresAt > now);
-  const expired = list.filter((link) => link.expiresAt <= now);
+  const active = list.filter((link) => !isOver(link, now));
+  const over = list.filter((link) => isOver(link, now));
   return (
-    <Page>
+    <Page
+      refreshing={pulled}
+      onRefresh={() => {
+        setPulled(true);
+        void refresh().finally(() => setPulled(false));
+      }}
+    >
+      <OfflineNotice />
       {active.length > 0 && <Group title={t("links.active")} list={active} now={now} />}
-      {expired.length > 0 && <Group title={t("links.expired")} list={expired} now={now} />}
+      {over.length > 0 && (
+        <>
+          <Group title={t("links.expired")} list={over} now={now} />
+          <Button
+            kind="plain"
+            title={t("links.clear")}
+            icon={icons.trash}
+            onPress={() => void forgetLinks(over.map(({ id }) => id))}
+          />
+        </>
+      )}
+      {!complete && !noNetwork && <Hint danger>{t("links.incomplete")}</Hint>}
       <Hint>{t("links.hint")}</Hint>
     </Page>
   );
@@ -54,27 +105,37 @@ function Group({ title, list, now }: { title: string; list: SavedLink[]; now: nu
   const router = useRouter();
   const colors = useColors();
   const nameOf = useLinkName();
+  const detailOf = (link: SavedLink) => {
+    const time = timeLeft(link.expiresAt, now);
+    if (link.gone && time) return t("links.gone");
+    const used = link.used ?? 0;
+    const count = link.limit > 0 ? t("receive.used", { used, max: link.limit }) : `${used}`;
+    return [
+      time ? t("links.left", { time }) : formatBytes(link.size),
+      link.used !== undefined &&
+        `${t(link.type === "file" ? "send.downloads" : "send.views")}: ${count}`,
+    ]
+      .filter(Boolean)
+      .join(", ");
+  };
   return (
     <>
       <SectionTitle>{title}</SectionTitle>
       <Rows>
-        {list.map((link) => {
-          const time = timeLeft(link.expiresAt, now);
-          return (
-            <ItemRow
-              key={link.id}
-              icon={link.type === "note" ? icons.note : icons.file}
-              title={nameOf(link)}
-              detail={formatBytes(link.size) + (time ? `, ${t("links.left", { time })}` : "")}
-              onPress={() => router.push({ pathname: "/link/[id]", params: { id: link.id } })}
-              after={
-                <View style={{ paddingRight: 8 }}>
-                  <Icon name={icons.next} size={14} color={colors.muted} />
-                </View>
-              }
-            />
-          );
-        })}
+        {list.map((link) => (
+          <ItemRow
+            key={link.id}
+            icon={link.type === "note" ? icons.note : icons.file}
+            title={nameOf(link)}
+            detail={detailOf(link)}
+            onPress={() => router.push({ pathname: "/link/[id]", params: { id: link.id } })}
+            after={
+              <View style={{ paddingRight: 8 }}>
+                <Icon name={icons.next} size={14} color={colors.muted} />
+              </View>
+            }
+          />
+        ))}
       </Rows>
     </>
   );

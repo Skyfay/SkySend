@@ -76,7 +76,8 @@
     "delete": "从服务器删除",
     "deleteTitle": "删除此链接？",
     "deleteText": "删除后任何人都无法再打开。",
-    "forget": "从列表中移除"
+    "forget": "从列表中移除",
+    "gone": "已不可用，次数已用完或已被删除。"
   },
   "receive": {
     "label": "SkySend 链接",
@@ -98,11 +99,22 @@
     "lastView": "此次查看后笔记将被删除。",
     "done": "已解密",
     "preview": "打开文件",
-    "save": "保存或分享",
     "cannotOpen": "此设备上没有可打开此类文件的应用。",
     "noClipboard": "剪贴板中没有 SkySend 链接。",
     "byLink": "链接",
-    "byCode": "配对码"
+    "byCode": "配对码",
+    "savePhotos": "存储到照片",
+    "saveFolder": "选择保存位置",
+    "share": "分享",
+    "notSaved": "尚未保存。在你选择位置之前，文件会在“接收”中最多保留 24 小时。",
+    "saved": "已保存。",
+    "savedIn": "已保存到“{{place}}”。",
+    "savedPhotos": "已保存到照片。",
+    "waiting": "尚未保存",
+    "deletedIn": "{{time}}后删除",
+    "discard": "不保存并删除",
+    "noPhotos": "SkySend 无法添加到照片。你可以在设备的设置中允许。",
+    "saveFailed": "无法保存到该位置。请选择其他位置。"
   },
   "links": {
     "active": "有效",
@@ -110,7 +122,10 @@
     "left": "{{time}}后过期",
     "empty": "还没有链接",
     "emptyText": "你从此设备发送的内容会显示在这里。",
-    "hint": "此列表已加密，仅保存在此设备上。"
+    "hint": "此列表已加密，仅保存在此设备上。",
+    "gone": "已不可用",
+    "clear": "移除过期链接",
+    "incomplete": "有服务器没有响应，部分信息可能已过时。下拉可重试。"
   },
   "server": {
     "title": "服务器",
@@ -132,8 +147,10 @@
     "fixed": "随应用启动",
     "used": "曾使用",
     "own": "自己的服务器",
-    "noMore": "目前没有其他公共服务器。",
-    "perDay": "每天 {{size}}"
+    "perDay": "每天 {{size}}",
+    "official": "官方服务器",
+    "community": "社区服务器",
+    "communityHint": "由其他人运营。它们只存储加密数据，无法读取内容。"
   },
   "problem": {
     "tooMany_other": "此服务器一次最多接收 {{count}} 个文件。",
@@ -300,5 +317,10 @@
       "invalid_link": "收到的内容不是此服务器的链接。",
       "unavailable": "服务器没有响应。"
     }
+  },
+  "offline": {
+    "title": "你已离线",
+    "text": "恢复连接后会自动继续。你的链接和收到的文件都保留在这里。",
+    "server": "服务器可能暂时不可用。返回应用时会再次尝试。"
   }
 }

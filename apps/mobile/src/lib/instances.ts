@@ -10,11 +10,27 @@ const instanceSchema = z.object({
     .url()
     .refine((value) => value.startsWith("https://")),
   country: z.string().max(60).optional().catch(undefined),
+  /** The flag of the country as an emoji. */
+  flag: z
+    .string()
+    .regex(/^[\u{1F1E6}-\u{1F1FF}]{2}$/u)
+    .optional()
+    .catch(undefined),
   online: z.boolean().catch(false),
   fileMaxSize: z.number().nonnegative().optional().catch(undefined),
   fileUploadQuotaBytes: z.number().nonnegative().optional().catch(undefined),
 });
 export type PublicInstance = z.infer<typeof instanceSchema>;
+
+/** Whether SkySend itself runs a server. The website decides it the same way. */
+export function isOfficial(url: string): boolean {
+  try {
+    const host = new URL(url).hostname;
+    return host === "skysend.app" || host.endsWith(".skysend.app");
+  } catch {
+    return false;
+  }
+}
 
 const listSchema = z.object({ instances: z.array(z.unknown()) });
 

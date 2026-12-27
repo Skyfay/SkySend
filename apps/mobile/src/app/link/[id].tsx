@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { links, removeLink } from "@/lib/links";
+import { isOver, links, removeLink } from "@/lib/links";
 import { problemText } from "@/lib/problems";
 import { useStore } from "@/lib/store";
 import { deleteShare } from "@/lib/transfer";
@@ -22,7 +22,7 @@ export default function LinkSheet() {
   // The clock of the moment the sheet opened, so a render stays pure.
   const [openedAt] = useState(() => Date.now());
   if (!link) return null;
-  const expired = link.expiresAt <= openedAt;
+  const expired = isOver(link, openedAt);
 
   const remove = async () => {
     setBusy(true);

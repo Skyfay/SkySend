@@ -85,7 +85,8 @@
     "delete": "Slett fra serveren",
     "deleteTitle": "Slette denne lenken?",
     "deleteText": "Etterpå kan ingen åpne den.",
-    "forget": "Fjern fra listen"
+    "forget": "Fjern fra listen",
+    "gone": "Ikke lenger tilgjengelig, brukt opp eller slettet."
   },
   "receive": {
     "label": "SkySend-lenke",
@@ -107,11 +108,22 @@
     "lastView": "Notatet slettes etter denne visningen.",
     "done": "Dekryptert",
     "preview": "Åpne fil",
-    "save": "Lagre eller del",
     "cannotOpen": "Ingen app på denne enheten åpner denne filtypen.",
     "noClipboard": "Det er ingen SkySend-lenke på utklippstavlen.",
     "byLink": "Lenke",
-    "byCode": "Kode"
+    "byCode": "Kode",
+    "savePhotos": "Arkiver i Bilder",
+    "saveFolder": "Velg hvor du lagrer",
+    "share": "Del",
+    "notSaved": "Ikke lagret ennå. Til du velger et sted, venter filen under Motta i opptil 24 timer.",
+    "saved": "Lagret.",
+    "savedIn": "Lagret i «{{place}}».",
+    "savedPhotos": "Arkivert i Bilder.",
+    "waiting": "Ikke lagret ennå",
+    "deletedIn": "slettes om {{time}}",
+    "discard": "Slett uten å lagre",
+    "noPhotos": "SkySend har ikke lov til å legge til i Bilder. Du kan tillate det i innstillingene på enheten.",
+    "saveFailed": "Filen kunne ikke lagres der. Velg et annet sted."
   },
   "links": {
     "active": "Aktive",
@@ -119,7 +131,10 @@
     "left": "utløper om {{time}}",
     "empty": "Ingen lenker ennå",
     "emptyText": "Det du sender fra denne enheten, vises her.",
-    "hint": "Denne listen er kryptert og finnes bare på denne enheten."
+    "hint": "Denne listen er kryptert og finnes bare på denne enheten.",
+    "gone": "Ikke lenger tilgjengelig",
+    "clear": "Fjern utløpte lenker",
+    "incomplete": "En server svarte ikke, så noe her kan være utdatert. Dra ned for å prøve igjen."
   },
   "server": {
     "title": "Server",
@@ -141,8 +156,10 @@
     "fixed": "Starter med appen",
     "used": "Brukt før",
     "own": "Din egen server",
-    "noMore": "Det finnes ingen andre offentlige servere akkurat nå.",
-    "perDay": "{{size}} per dag"
+    "perDay": "{{size}} per dag",
+    "official": "Offisiell server",
+    "community": "Fellesskapets servere",
+    "communityHint": "Drives av andre. De lagrer bare krypterte data og kan ikke lese dem."
   },
   "problem": {
     "tooMany_one": "Denne serveren tar imot {{count}} fil om gangen.",
@@ -310,5 +327,10 @@
       "invalid_link": "Det som kom, er ikke en lenke fra denne serveren.",
       "unavailable": "Serveren svarer ikke."
     }
+  },
+  "offline": {
+    "title": "Du er frakoblet",
+    "text": "Det fortsetter av seg selv så snart det er en forbindelse. Lenkene og de mottatte filene dine blir her.",
+    "server": "Serveren er kanskje nede et øyeblikk. Appen spør igjen når du kommer tilbake til den."
   }
 }
