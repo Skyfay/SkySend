@@ -1,8 +1,7 @@
-import { MenuView } from "@expo/ui/community/menu";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Keyboard, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Keyboard, Pressable, StyleSheet, View } from "react-native";
 import { MAX_BLOCKS, type NoteBlockType } from "@skysend/note-format";
 import { useServer } from "@/lib/config";
 import { formatBytes } from "@/lib/format";
@@ -29,7 +28,8 @@ import { NoteOrder } from "@/ui/note-order";
 import { SHEETS, TYPES } from "@/ui/note-types";
 import { Page } from "@/ui/page";
 import { useSignIn } from "@/ui/sign-in";
-import { GUTTER, useColors } from "@/ui/theme";
+import { useColors } from "@/ui/theme";
+import { WideMenu } from "@/ui/wide-menu";
 
 /** The note while it is written, block by block. */
 export default function Note() {
@@ -165,24 +165,24 @@ function KindRow({ type, onPress }: { type: NoteBlockType; onPress: () => void }
 function AddMenu({ onAdd }: { onAdd: (type: NoteBlockType) => void }) {
   const { t } = useTranslation();
   const colors = useColors();
-  // The menu is as wide as what it holds, so the button says how wide it is.
-  const width = useWindowDimensions().width - 2 * GUTTER;
   return (
-    <MenuView
+    <WideMenu
       actions={TYPES.map(({ type }) => ({ id: type, title: t(`note.types.${type}`) }))}
       onPressAction={({ nativeEvent: { event } }) => onAdd(event as NoteBlockType)}
     >
-      <View
-        accessible
-        accessibilityRole="button"
-        style={[local.add, { width, borderColor: colors.muted }]}
-      >
-        <Icon name={icons.plus} size={20} color={colors.accentText} />
-        <Txt kind="headline" color="accentText">
-          {t("note.more")}
-        </Txt>
-      </View>
-    </MenuView>
+      {(width) => (
+        <View
+          accessible
+          accessibilityRole="button"
+          style={[local.add, { width, borderColor: colors.muted }]}
+        >
+          <Icon name={icons.plus} size={20} color={colors.accentText} />
+          <Txt kind="headline" color="accentText">
+            {t("note.more")}
+          </Txt>
+        </View>
+      )}
+    </WideMenu>
   );
 }
 

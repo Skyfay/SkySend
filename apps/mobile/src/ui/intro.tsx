@@ -18,12 +18,20 @@ export function Intro({ last, onDone }: { last: string; onDone: () => void }) {
   const { t } = useTranslation();
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const width = useWindowDimensions().width - insets.left - insets.right;
   const pages = useRef<ComponentRef<typeof ScrollView>>(null);
   const [at, setAt] = useState(0);
   const end = at === PAGES.length - 1;
   return (
-    <View style={{ flex: 1, backgroundColor: colors.page, paddingTop: insets.top }}>
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: colors.page,
+        paddingTop: insets.top,
+        paddingLeft: insets.left,
+        paddingRight: insets.right,
+      }}
+    >
       <Glow />
       <View style={local.skip}>
         <Pressable
@@ -41,6 +49,8 @@ export function Intro({ last, onDone }: { last: string; onDone: () => void }) {
         showsHorizontalScrollIndicator={false}
         contentInsetAdjustmentBehavior="never"
         scrollEventThrottle={32}
+        // A window that changes its size, like when a phone unfolds, stays on its page.
+        onLayout={() => pages.current?.scrollTo({ x: at * width, animated: false })}
         onScroll={({ nativeEvent }) => {
           const now = Math.round(nativeEvent.contentOffset.x / width);
           if (now !== at && PAGES[now]) setAt(now);

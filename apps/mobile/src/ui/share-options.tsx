@@ -1,7 +1,6 @@
-import { MenuView } from "@expo/ui/community/menu";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useWindowDimensions, View } from "react-native";
+import { View } from "react-native";
 import { meetsPasswordMinimum, MIN_PASSWORD_LENGTH } from "@skysend/crypto";
 import type { ServerConfig } from "@skysend/transfer";
 import { formatSpanAfter } from "@/lib/format";
@@ -19,7 +18,8 @@ import {
   tap,
   type IconName,
 } from "./index";
-import { GUTTER, useColors } from "./theme";
+import { useColors } from "./theme";
+import { WideMenu } from "./wide-menu";
 
 /** A row that opens the menu of the system with its choices. */
 export function ChoiceRow<T extends string | number>({
@@ -37,11 +37,9 @@ export function ChoiceRow<T extends string | number>({
   onChange: (value: T) => void;
 }) {
   const colors = useColors();
-  // The menu is as wide as what it holds, so the row says how wide it is.
-  const width = useWindowDimensions().width - 2 * GUTTER;
   const chosen = choices.find((choice) => choice.value === value);
   return (
-    <MenuView
+    <WideMenu
       actions={choices.map((choice) => ({
         id: String(choice.value),
         title: choice.label,
@@ -53,14 +51,16 @@ export function ChoiceRow<T extends string | number>({
         if (picked) onChange(picked.value);
       }}
     >
-      <Row
-        width={width}
-        icon={icon}
-        label={label}
-        value={chosen?.short ?? chosen?.label ?? ""}
-        after={<Icon name={icons.choose} size={15} color={colors.muted} />}
-      />
-    </MenuView>
+      {(width) => (
+        <Row
+          width={width}
+          icon={icon}
+          label={label}
+          value={chosen?.short ?? chosen?.label ?? ""}
+          after={<Icon name={icons.choose} size={15} color={colors.muted} />}
+        />
+      )}
+    </WideMenu>
   );
 }
 

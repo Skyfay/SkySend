@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { askToCancel, closeJob, job } from "@/lib/job";
 import { useStore } from "@/lib/store";
 import { Icon, IconButton, icons, styles, Txt } from "./index";
-import { isIOS, useColors } from "./theme";
+import { GUTTER, isIOS, useColors } from "./theme";
 
 export function TransferTile() {
   const { t, i18n } = useTranslation();
@@ -75,6 +75,8 @@ export function FloatingTransferTile() {
         local.floating,
         {
           bottom: insets.bottom + TAB_BAR + 10,
+          left: insets.left + GUTTER,
+          right: insets.right + GUTTER,
           backgroundColor: colors.control,
         },
       ]}
@@ -95,8 +97,6 @@ const local = StyleSheet.create({
   bar: { height: 4, borderRadius: 2 },
   floating: {
     position: "absolute",
-    left: 16,
-    right: 16,
     height: 56,
     borderRadius: 28,
     elevation: 6,

@@ -8,7 +8,7 @@ import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaListener, useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
 import { hostOf } from "@/lib/format";
 import { job } from "@/lib/job";
@@ -32,6 +32,15 @@ const scrolling = {
 const TAB_BAR = isIOS ? 72 : 0;
 /** What the tile of a running transfer covers above it. */
 const TILE = 72;
+
+/**
+ * The padding of what goes up to both sides. On an iPhone Duo the status bar and the tab bar can
+ * stand at the right, so the sides are not free either.
+ */
+const besides = ({ left, right }: { left: number; right: number }) => ({
+  paddingLeft: left + GUTTER,
+  paddingRight: right + GUTTER,
+});
 
 /** The first page of a tab. Its title scrolls away with the content. */
 export function TabPage({
@@ -81,6 +90,7 @@ export function TabPage({
         }
         contentContainerStyle={[
           local.content,
+          besides(insets),
           { paddingTop: insets.top + 12, paddingBottom: bottom + (busy ? TILE : 0) + 24 },
         ]}
       >
@@ -118,7 +128,17 @@ export function Page({
   const colors = useColors();
   const insets = useSafeAreaInsets();
   return (
-    <View style={[local.page, { backgroundColor: colors.page, paddingTop: insets.top }]}>
+    <View
+      style={[
+        local.page,
+        {
+          backgroundColor: colors.page,
+          paddingTop: insets.top,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        },
+      ]}
+    >
       <View style={local.pageHead}>
         <Head title={title} icon={close ? "remove" : "back"} right={right} />
       </View>
@@ -158,6 +178,13 @@ export function Sheet({
 }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  // The insets are the ones of the window, but a sheet can stand in the middle of it, away from
+  // its sides. The scroll view has to stay the first view of a sheet, so its head measures them.
+  // On Android a sheet is as wide as the window, and measured while it moves in it says nothing.
+  const [atLeft, setAtLeft] = useState(insets.left);
+  const [atRight, setAtRight] = useState(insets.right);
+  const own = isIOS ? { left: atLeft, right: atRight } : insets;
+  const sides = besides(own);
   return (
     <KeyboardAwareScrollView
       {...scrolling}
@@ -166,11 +193,23 @@ export function Sheet({
       style={{ backgroundColor: colors.page }}
       contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
     >
-      <View style={[local.sheetHead, !hero && { backgroundColor: colors.page }]}>
+      <View style={[local.sheetHead, sides, !hero && { backgroundColor: colors.page }]}>
+        {isIOS && (
+          <SafeAreaListener
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+            onChange={(measured) => {
+              setAtLeft(measured.insets.left);
+              setAtRight(measured.insets.right);
+            }}
+          />
+        )}
         <Head title={title} icon="remove" right={right} />
       </View>
-      {hero && <View style={local.hero}>{hero}</View>}
-      <View style={[local.content, hero ? local.belowHero : local.below]}>{children}</View>
+      {hero && (
+        <View style={[local.hero, { paddingLeft: own.left, paddingRight: own.right }]}>{hero}</View>
+      )}
+      <View style={[local.content, sides, hero ? local.belowHero : local.below]}>{children}</View>
     </KeyboardAwareScrollView>
   );
 }
@@ -273,7 +312,7 @@ const local = StyleSheet.create({
   belowHero: { paddingTop: 16 },
   status: { position: "absolute", top: 0, left: 0, right: 0 },
   pageHead: { paddingHorizontal: GUTTER, paddingVertical: 8 },
-  sheetHead: { paddingHorizontal: GUTTER, paddingTop: 16, paddingBottom: 8 },
+  sheetHead: { paddingTop: 16, paddingBottom: 8 },
   hero: { marginTop: -(16 + HEAD + 8) },
   footer: { paddingHorizontal: GUTTER, paddingTop: 8 },
   head: { minHeight: HEAD, flexDirection: "row", alignItems: "center", gap: 8 },
