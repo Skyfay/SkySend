@@ -1,7 +1,7 @@
 import { adb, installApp, stopApp } from "./support/device.js";
 import { expect, test } from "./support/fixtures.js";
 import { randomText } from "./support/flows.js";
-import { runFlow } from "./support/maestro.js";
+import { harmlessLog, runFlow } from "./support/maestro.js";
 
 // The sign-in with OpenID Connect the way a person does it, through the browser of the system and
 // back into the app. The provider signs its own certificate, which no browser knows, so Chrome on
@@ -39,4 +39,5 @@ test("the app sends once its person has signed in", async ({
   await recipient.goto(link);
   await recipient.getByRole("button", { name: "View note" }).click();
   await expect(recipient.getByText(text)).toBeVisible();
+  await harmlessLog(guard, [link]);
 });

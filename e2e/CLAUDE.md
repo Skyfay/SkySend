@@ -67,6 +67,7 @@ Quirks that are not bugs of the app:
 - Taps are flows of Maestro in `flows/`, started with `runFlow`, and only for the way through the screens. What the bytes and keys do belongs to `app.spec.ts`, which is many times faster.
 - Always talk to the device through `adb` of `support/device.ts`. It names the device in every call and never picks a phone by itself, since the tests delete the app with its list of links.
 - `support/stored.ts` plays a server that lies. It changes the announced size along with the ciphertext, otherwise the download breaks off and the checks of the stream never run.
+- `duringOutage` lets the recording proxy answer like one whose server is down. A test of the screens ends with `harmlessLog`, which searches the diagnostic log of the app for everything the guard knows.
 - In a flow, wait for the page before `inputText`, since the keys go to whatever has the focus. Submit a field with `pressKey: Enter`, the keyboard covers the button below it. After a copy, wait until the bar of the system is gone, it takes the taps on the tabs.
 - Maestro only asks the adb server on port 5037 for devices.
 

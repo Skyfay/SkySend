@@ -203,6 +203,18 @@ const TARGETS: Target[] = [
     engines: ["chromium"],
     app: true,
   },
+  {
+    // Room for a few uploads of 1 MB, counted for the address the emulator and this computer share.
+    name: "app-quota",
+    origin: "http://localhost:3130",
+    proxyPort: 3130,
+    protocol: "http/1.1",
+    uploadTransport: "ws",
+    env: { FILE_UPLOAD_QUOTA_BYTES: "20MB" },
+    testMatch: ["**/app-quota.spec.ts"],
+    engines: ["chromium"],
+    app: true,
+  },
   // A logo other than the built-in /logo.svg, so the test can tell the two apart.
   variant("branding", 3600, {
     CUSTOM_TITLE: "E2E Branding",

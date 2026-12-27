@@ -1,0 +1,13 @@
+# Picks the file NAME in the picker of the system.
+appId: app.skysend.prototype
+---
+- tapOn: Files
+- tapOn: Show roots
+- tapOn: Downloads
+- extendedWaitUntil:
+    visible: ${NAME}
+    timeout: 60000
+- tapOn: ${NAME}
+- extendedWaitUntil:
+    visible: Your selection
+    timeout: 60000

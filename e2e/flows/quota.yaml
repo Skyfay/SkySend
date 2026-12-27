@@ -1,0 +1,17 @@
+# Sends the file NAME to a server with an upload quota, looks at what is left of it, and picks the
+# file TOO_MUCH, which no longer fits.
+appId: app.skysend.prototype
+---
+- runFlow: send-file.yaml
+- extendedWaitUntil:
+    visible: .*${USED} / ${LIMIT}.*
+    timeout: 60000
+- assertVisible: .*${LEFT} remaining.*
+- runFlow:
+    file: pick-file.yaml
+    env:
+      NAME: ${TOO_MUCH}
+- assertVisible: This is more than what is left of the quota \(${LEFT}\).*
+- assertVisible:
+    text: Next
+    enabled: false

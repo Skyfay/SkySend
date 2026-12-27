@@ -11,7 +11,7 @@ import type { TestInfo } from "@playwright/test";
 import { unzipSync } from "fflate";
 import { cli } from "./support/cli.js";
 import { startApp, stopApp, test } from "./support/device.js";
-import { expect, scanServer, type Guard } from "./support/fixtures.js";
+import { duringOutage, expect, scanServer, type Guard } from "./support/fixtures.js";
 import {
   downloadFile,
   randomFile,
@@ -259,6 +259,43 @@ test.describe("files", () => {
     const { status } = await fetch(deleted.replace("/file/", "/api/info/"));
     expect(status).toBe(404);
     expect((await device.storage()).links).not.toContain(deleted);
+  });
+
+  test("a link stays in the list until its own server says that it is gone", async ({
+    device,
+    baseURL,
+    guard,
+    request,
+  }) => {
+    const file = randomFile(1000);
+    watch(guard, [file]);
+    const link = await device.sendFiles(baseURL!, [file]);
+    guard.secretOf(link);
+    // What Traefik and Caddy say while the server behind them is down. The first one sounds as if
+    // the server had deleted the link, and the owner token in the list exists nowhere else.
+    for (const answer of [
+      { status: 404, body: "404 page not found" },
+      { status: 502, body: "" },
+    ]) {
+      await duringOutage(request, answer, async () => {
+        const { complete, gone } = await device.refreshLinks();
+        expect(complete, `answered with ${answer.status}`).toBe(false);
+        expect(gone).not.toContain(link);
+        await expect(device.deleteLink(link)).rejects.toThrow();
+        expect((await device.storage()).links).toContain(link);
+      });
+    }
+
+    // Now the server itself says so, after somebody else used up or deleted the file.
+    const kept = await device.sendFiles(baseURL!, [file], { limit: 1 });
+    guard.secretOf(kept);
+    await device.receiveFiles(kept);
+    const { complete, gone } = await device.refreshLinks();
+    expect(complete).toBe(true);
+    expect(gone).toContain(kept);
+    expect(gone).not.toContain(link);
+    await device.deleteLink(link);
+    expect((await fetch(link.replace("/file/", "/api/info/"))).status).toBe(404);
   });
 
   test("a cancelled upload leaves no link behind", async ({ device, baseURL, guard }) => {

@@ -2,16 +2,7 @@
 appId: app.skysend.prototype
 ---
 - runFlow: connect.yaml
-- tapOn: Files
-- tapOn: Show roots
-- tapOn: Downloads
-- extendedWaitUntil:
-    visible: ${NAME}
-    timeout: 60000
-- tapOn: ${NAME}
-- extendedWaitUntil:
-    visible: Your selection
-    timeout: 60000
+- runFlow: pick-file.yaml
 - tapOn: Next
 - tapOn: Send file
 - runFlow: report-link.yaml

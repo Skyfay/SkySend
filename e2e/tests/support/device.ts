@@ -187,6 +187,7 @@ export class Device {
   }
 
   deleteLink = (url: string) => this.run("deleteLink", { url });
+  refreshLinks = () => this.run("refreshLinks", null);
   storage = () => this.run("storage", null);
   crypto = (input: Commands["crypto"]["input"]) => this.run("crypto", input);
 

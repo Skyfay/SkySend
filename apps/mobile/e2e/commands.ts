@@ -33,6 +33,8 @@ export interface Commands {
   sendNote: { input: Options & { server: string; blocks: NoteBlock[] }; output: { url: string } };
   readNote: { input: { url: string; password?: string }; output: { blocks: ReadBlock[] } };
   deleteLink: { input: { url: string }; output: null };
+  /** Asks the servers about every link. `gone` are the ones nobody can open any more. */
+  refreshLinks: { input: null; output: { complete: boolean; gone: string[] } };
   /** Posts its codes to `/code` and says yes or no once another device joined. */
   pairSend: {
     input: { server: string; link: string; allow: boolean };

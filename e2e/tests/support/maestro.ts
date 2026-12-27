@@ -1,11 +1,14 @@
 import { execFile } from "node:child_process";
+import { writeFile } from "node:fs/promises";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { text } from "node:stream/consumers";
 import { promisify } from "node:util";
-import type { TestInfo } from "@playwright/test";
+import { expect, type TestInfo } from "@playwright/test";
 import { adb, APP_ID, serial } from "./device.js";
+import type { Guard } from "./fixtures.js";
+import type { SharedFile } from "./flows.js";
 
 const FLOWS = join(import.meta.dirname, "..", "..", "flows");
 
@@ -44,6 +47,20 @@ export async function runFlow(name: string, testInfo: TestInfo, env: Record<stri
   return reported;
 }
 
+/** Puts a file into the downloads of the device, where the picker of the system finds it. */
+export async function offerFile(file: SharedFile, testInfo: TestInfo) {
+  const path = testInfo.outputPath(file.name);
+  await writeFile(path, file.buffer);
+  const onDevice = `/sdcard/Download/${file.name}`;
+  await adb("push", path, onDevice);
+  // The picker lists what the media store knows.
+  await adb(
+    ...["shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE"],
+    ...["-d", `file://${onDevice}`],
+  );
+  return { remove: () => adb("shell", "rm", "-f", onDevice) };
+}
+
 /** The decrypted files the app keeps, read past its sandbox, which needs an emulator with root. */
 export async function receivedFiles() {
   const dir = `/data/data/${APP_ID}/cache/received`;
@@ -54,4 +71,31 @@ export async function receivedFiles() {
       data: await adb("exec-out", "su", "0", "cat", path),
     })),
   );
+}
+
+/**
+ * Reads the diagnostic log the app wrote and checks that nothing in it tells what was shared or
+ * where: none of the needles of the test, no ID and address of a link, and no server. The person
+ * may hand the log on, so it has to be harmless on its own. Returns its events.
+ */
+export async function harmlessLog(guard: Guard, links: string[], ...more: string[]) {
+  const path = `/data/data/${APP_ID}/cache/diagnostics.jsonl`;
+  const log = await adb("exec-out", "su", "0", "cat", path);
+  const about = links.flatMap((link) => {
+    const { host, pathname } = new URL(link);
+    return [link, host, pathname.split("/").pop()!];
+  });
+  const needles = [
+    ...guard.needles,
+    ...[...about, ...more, "localhost", "http"].map((text) => ({
+      name: `"${text}"`,
+      bytes: Buffer.from(text),
+    })),
+  ];
+  const found = needles.filter(({ bytes }) => log.includes(bytes)).map(({ name }) => name);
+  expect(found, "the diagnostic log gives nothing away").toEqual([]);
+  return log
+    .toString()
+    .split("\n")
+    .map((line) => (JSON.parse(line) as { of: Record<string, unknown> }).of);
 }

@@ -6,6 +6,7 @@ import { fromBase64, receivePairedLink, startPairSender } from "@skysend/transfe
 import { nativeArgon2id } from "@/crypto";
 import { apiFor } from "@/lib/api";
 import { pickedFile } from "@/lib/files";
+import { refreshLinks } from "@/lib/link-status";
 import { links, loadLinks, removeLink } from "@/lib/links";
 import { pairKem } from "@/lib/pair-kem";
 import { deleteReceived } from "@/lib/received";
@@ -114,6 +115,12 @@ async function remove({ url }: Input<"deleteLink">): Output<"deleteLink"> {
   return null;
 }
 
+async function refresh(): Output<"refreshLinks"> {
+  const complete = await refreshLinks();
+  const gone = links.get().filter((link) => link.gone);
+  return { complete, gone: gone.map(({ url }) => url) };
+}
+
 /** What `usePairSender` does, with the answer of the person known before. */
 function pairSend({ server, link, allow }: Input<"pairSend">, control: string): Output<"pairSend"> {
   return new Promise((resolve) => {
@@ -200,6 +207,8 @@ export function run(command: Command, control: string): Promise<unknown> {
       return read(command.input);
     case "deleteLink":
       return remove(command.input);
+    case "refreshLinks":
+      return refresh();
     case "pairSend":
       return pairSend(command.input, control);
     case "pairReceive":
