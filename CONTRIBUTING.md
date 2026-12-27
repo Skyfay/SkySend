@@ -107,6 +107,7 @@ The title of a pull request is copied into the release notes, so it describes th
 | Scope | What it covers |
 | :--- | :--- |
 | `web` | The web app: uploads, notes, downloads, the share and admin pages |
+| `mobile` | The mobile app for iOS and Android |
 | `server` | The server: API, storage, limits, sign-in and its configuration |
 | `cli` | The skysend command line client and the admin CLI |
 | `crypto` | Encryption, key derivation and the transfer format |
