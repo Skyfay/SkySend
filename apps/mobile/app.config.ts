@@ -69,8 +69,8 @@ const config: ExpoConfig = {
     infoPlist: {
       // To add a received photo or video. The app never asks to see the others.
       NSPhotoLibraryAddUsageDescription: SAVE_PHOTOS.en!,
-      // Standard algorithms only, declared so an upload to TestFlight asks nothing.
-      ITSAppUsesNonExemptEncryption: false,
+      // The app brings its own encryption (OpenSSL, ML-KEM in JavaScript) and not the one of iOS.
+      ITSAppUsesNonExemptEncryption: true,
     },
   },
   android: {
