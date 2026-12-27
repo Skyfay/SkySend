@@ -143,7 +143,11 @@
     "hint": "Denne listen er kryptert og finnes bare på denne enheten.",
     "gone": "Ikke lenger tilgjengelig",
     "clear": "Fjern utløpte lenker",
-    "incomplete": "En server svarte ikke, så noe her kan være utdatert. Dra ned for å prøve igjen."
+    "incomplete": "En server svarte ikke, så noe her kan være utdatert. Dra ned for å prøve igjen.",
+    "waiting": "Listen kan ikke åpnes eller lagres akkurat nå. Den er ikke tapt, appen prøver igjen.",
+    "lost": "En tidligere liste kan ikke åpnes",
+    "lostText": "Denne enheten har ikke lenger nøkkelen, eller filen er skadet. Lenkene virker til de utløper, men du kan ikke lenger slette dem her.",
+    "lostOk": "Fjern den gamle listen"
   },
   "server": {
     "title": "Server",

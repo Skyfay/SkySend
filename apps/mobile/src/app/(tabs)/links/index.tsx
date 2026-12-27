@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { formatBytes, timeLeft } from "@/lib/format";
 import { refreshLinks } from "@/lib/link-status";
-import { forgetLinks, isOver, links, type SavedLink } from "@/lib/links";
+import { dismissLost, forgetLinks, isOver, links, linksProblem, type SavedLink } from "@/lib/links";
 import { offline } from "@/lib/network";
 import { useStore } from "@/lib/store";
 import {
@@ -14,10 +14,12 @@ import {
   Icon,
   icons,
   ItemRow,
+  Notice,
   Page,
   Rows,
   SectionTitle,
   styles,
+  TextButton,
   Txt,
 } from "@/ui";
 import { useLinkName } from "@/ui/link-details";
@@ -62,6 +64,7 @@ export default function Links() {
   if (list.length === 0) {
     return (
       <Page>
+        <ListProblem />
         <Card style={styles.padded}>
           <Txt kind="headline" heading>
             {t("links.empty")}
@@ -82,6 +85,7 @@ export default function Links() {
       }}
     >
       <OfflineNotice />
+      <ListProblem />
       {active.length > 0 && <Group title={t("links.active")} list={active} now={now} />}
       {over.length > 0 && (
         <>
@@ -97,6 +101,23 @@ export default function Links() {
       {!complete && !noNetwork && <Hint danger>{t("links.incomplete")}</Hint>}
       <Hint>{t("links.hint")}</Hint>
     </Page>
+  );
+}
+
+/** Says when the list cannot be read or saved, or when an old one was lost. */
+function ListProblem() {
+  const { t } = useTranslation();
+  const problem = useStore(linksProblem);
+  if (!problem) return null;
+  if (problem === "waiting") return <Notice>{t("links.waiting")}</Notice>;
+  return (
+    <Card style={styles.padded}>
+      <Txt kind="headline" heading>
+        {t("links.lost")}
+      </Txt>
+      <Txt color="muted">{t("links.lostText")}</Txt>
+      <TextButton title={t("links.lostOk")} onPress={dismissLost} />
+    </Card>
   );
 }
 

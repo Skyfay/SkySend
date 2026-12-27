@@ -1,17 +1,17 @@
 /** A received note, block by block. Its content is only ever shown as text. */
-import * as Clipboard from "expo-clipboard";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, Text, View } from "react-native";
 import type { NoteBlockType, PasswordEntry, ReadBlock } from "@skysend/note-format";
 import { languageLabel } from "@web/code-languages";
+import { copySecret, copyText } from "@/lib/clipboard";
 import { markdownBlocks } from "@/lib/notes";
 import { Card, Icon, IconButton, icons, Txt } from "./index";
 import { CodeText, Markdown } from "./markdown";
 import { iconOf } from "./note-types";
 import { MONO, useColors } from "./theme";
 
-function CopyButton({ text, what }: { text: string; what: string }) {
+function CopyButton({ text, what, secret }: { text: string; what: string; secret?: boolean }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -23,7 +23,7 @@ function CopyButton({ text, what }: { text: string; what: string }) {
     <IconButton
       icon={copied ? icons.check : icons.copy}
       label={copied ? t("common.copied") : t("note.copy", { what })}
-      onPress={() => void Clipboard.setStringAsync(text).then(() => setCopied(true))}
+      onPress={() => void (secret ? copySecret : copyText)(text).then(() => setCopied(true))}
     />
   );
 }
@@ -131,7 +131,7 @@ export function NoteBlocks({ blocks }: { blocks: readonly ReadBlock[] }) {
               <KeyPart label={t("note.publicKey")} value={block.publicKey} />
             )}
             {block.privateKey !== "" && (
-              <KeyPart label={t("note.privateKey")} value={block.privateKey} />
+              <KeyPart label={t("note.privateKey")} value={block.privateKey} secret />
             )}
             {block.passphrase !== "" && (
               <Entry entry={{ label: t("note.passphrase"), value: block.passphrase }} number={1} />
@@ -175,20 +175,20 @@ function Entry({ entry, number }: { entry: PasswordEntry; number: number }) {
             onPress={() => setShown(!shown)}
           />
         )}
-        <CopyButton text={entry.value} what={name} />
+        <CopyButton text={entry.value} what={name} secret={secret} />
       </View>
     </View>
   );
 }
 
-function KeyPart({ label, value }: { label: string; value: string }) {
+function KeyPart({ label, value, secret }: { label: string; value: string; secret?: boolean }) {
   return (
     <View>
       <View style={local.line}>
         <Txt kind="small" color="muted" style={local.grow}>
           {label}
         </Txt>
-        <CopyButton text={value} what={label} />
+        <CopyButton text={value} what={label} secret={secret} />
       </View>
       <CodeText code={value} />
     </View>

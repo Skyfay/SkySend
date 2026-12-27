@@ -143,7 +143,11 @@
     "hint": "Tämä luettelo on salattu ja vain tällä laitteella.",
     "gone": "Ei enää saatavilla",
     "clear": "Poista vanhentuneet linkit",
-    "incomplete": "Jokin palvelin ei vastannut, joten osa tiedoista voi olla vanhentunut. Yritä uudelleen vetämällä alas."
+    "incomplete": "Jokin palvelin ei vastannut, joten osa tiedoista voi olla vanhentunut. Yritä uudelleen vetämällä alas.",
+    "waiting": "Luetteloa ei voi juuri nyt avata tai tallentaa. Se ei ole kadonnut, sovellus yrittää uudelleen.",
+    "lost": "Aiempaa luetteloa ei voi avata",
+    "lostText": "Tällä laitteella ei ole enää sen avainta, tai tiedosto on vioittunut. Linkit toimivat vanhenemiseensa asti, mutta et voi enää poistaa niitä täällä.",
+    "lostOk": "Poista vanha luettelo"
   },
   "server": {
     "title": "Palvelin",

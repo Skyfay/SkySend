@@ -6,7 +6,7 @@ const written = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api", () => ({ apiFor: () => server }));
 vi.mock("@/lib/links", async () => {
   const { createStore } = await import("@/lib/store");
-  return { links: createStore([]), updateLinks: written };
+  return { links: createStore([]), loadLinks: async () => {}, updateLinks: written };
 });
 
 import { refreshLinks } from "@/lib/link-status";

@@ -35,59 +35,127 @@ export const isOver = (link: SavedLink, now: number): boolean =>
 
 const KEY_NAME = "links-key";
 const IV_LENGTH = 12;
-const file = () => new File(Paths.document, "links.enc");
+const document = (name: string) => new File(Paths.document, name);
+const file = () => document("links.enc");
+/** The next list is written here first, so a write that stops halfway never harms the list. */
+const draft = () => document("links.new");
+/** A list that cannot be opened keeps its content under this name, nothing writes over it. */
+const LOST = /^links-lost-\d+\.enc$/;
+const lostFiles = () =>
+  Paths.document.list().filter((entry) => entry instanceof File && LOST.test(entry.name));
 
-async function listKey(): Promise<CryptoKey> {
-  let stored = await SecureStore.getItemAsync(KEY_NAME);
-  if (!stored) {
-    stored = toBase64url(randomBytes(32));
-    await SecureStore.setItemAsync(KEY_NAME, stored, {
-      keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
-    });
-  }
+/** The key of the list, null when the keychain has none. Throws while the keychain is locked. */
+async function storedKey(): Promise<CryptoKey | null> {
+  const stored = await SecureStore.getItemAsync(KEY_NAME);
+  if (!stored) return null;
   const bytes = fromBase64url(stored) as Uint8Array<ArrayBuffer>;
   return crypto.subtle.importKey("raw", bytes, "AES-GCM", false, ["encrypt", "decrypt"]);
 }
 
-export const links = createStore<SavedLink[]>([]);
+async function keyForWriting(): Promise<CryptoKey> {
+  const known = await storedKey();
+  if (known) return known;
+  await SecureStore.setItemAsync(KEY_NAME, toBase64url(randomBytes(32)), {
+    keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+  });
+  const created = await storedKey();
+  if (!created) throw new Error("The keychain did not keep the key");
+  return created;
+}
 
-async function load(): Promise<void> {
-  if (!file().exists) return;
+async function open(sealed: Uint8Array<ArrayBuffer>, key: CryptoKey): Promise<SavedLink[] | null> {
   try {
-    const sealed = await file().bytes();
     const plain = await crypto.subtle.decrypt(
       { name: "AES-GCM", iv: sealed.slice(0, IV_LENGTH) },
-      await listKey(),
+      key,
       sealed.slice(IV_LENGTH),
     );
-    links.set(z.array(linkSchema).parse(JSON.parse(new TextDecoder().decode(plain))));
+    return z.array(linkSchema).parse(JSON.parse(new TextDecoder().decode(plain)));
   } catch {
-    // A list from a device whose keychain is gone opens nothing. It starts over.
+    return null;
   }
 }
 
-/** Reading the list, once per start. A change waits for it, so it never writes over the list. */
-let loading: Promise<void> | undefined;
-export const loadLinks = () => (loading ??= load());
+/**
+ * Reads the list. Throws when the device cannot give it out right now, like while it is locked,
+ * and the list stays as it is. One that no key opens any more is set aside.
+ */
+async function read(): Promise<SavedLink[]> {
+  // The app may have ended between taking the old list away and putting the new one there.
+  const current = file().exists ? file() : draft();
+  if (!current.exists) return [];
+  const sealed = await current.bytes();
+  const key = await storedKey();
+  const list = key && (await open(sealed, key));
+  if (list) return list;
+  await current.move(document(`links-lost-${Date.now()}.enc`));
+  return [];
+}
 
-/** One write after the other, so the last change is the one on disk. */
+async function write(list: readonly SavedLink[]): Promise<void> {
+  const iv = randomBytes(IV_LENGTH) as Uint8Array<ArrayBuffer>;
+  const plain = new TextEncoder().encode(JSON.stringify(list));
+  const key = await keyForWriting();
+  const body = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, plain);
+  const sealed = new Uint8Array(IV_LENGTH + body.byteLength);
+  sealed.set(iv);
+  sealed.set(new Uint8Array(body), IV_LENGTH);
+  const next = draft();
+  await next.write(sealed);
+  await next.move(file(), { overwrite: true });
+}
+
+/** The list as the screens show it, with the changes that are not on disk yet. */
+export const links = createStore<SavedLink[]>([]);
+/** What is wrong with the list: `waiting` to read or write it, or an old one was `lost`. */
+export const linksProblem = createStore<"waiting" | "lost" | null>(null);
+
+type Edit = (list: SavedLink[]) => SavedLink[];
+/** What the file holds, null until it could be read. */
+let saved: SavedLink[] | null = null;
+/** The changes that are not on disk yet, in their order. */
+let edits: Edit[] = [];
+const applied = () => edits.reduce((list, edit) => edit(list), saved ?? []);
+
+/** Brings the file and the list together. What does not work now stays for the next try. */
+async function sync(): Promise<void> {
+  try {
+    if (!saved) {
+      saved = await read();
+      links.set(applied());
+    }
+    while (edits.length > 0) {
+      const count = edits.length;
+      const next = applied();
+      await write(next);
+      saved = next;
+      edits = edits.slice(count);
+    }
+    linksProblem.set(lostFiles().length > 0 ? "lost" : null);
+  } catch {
+    linksProblem.set("waiting");
+  }
+}
+
+/** One after the other, so the last change is the one on disk. */
 let queue: Promise<void> = Promise.resolve();
+/** Reads the list, or tries again what did not work before. */
+export const loadLinks = () => (queue = queue.then(sync));
 
-function change(edit: (list: SavedLink[]) => SavedLink[]): Promise<void> {
-  queue = queue
-    .catch(() => {})
-    .then(async () => {
-      await loadLinks();
-      links.set(edit(links.get()));
-      const iv = randomBytes(IV_LENGTH) as Uint8Array<ArrayBuffer>;
-      const plain = new TextEncoder().encode(JSON.stringify(links.get()));
-      const body = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await listKey(), plain);
-      const sealed = new Uint8Array(IV_LENGTH + body.byteLength);
-      sealed.set(iv);
-      sealed.set(new Uint8Array(body), IV_LENGTH);
-      await file().write(sealed);
-    });
-  return queue;
+/**
+ * Changes the list. The screens show it at once, also while the file cannot be written, so a new
+ * upload never loses its link because of the list.
+ */
+function change(edit: Edit): Promise<void> {
+  edits = [...edits, edit];
+  links.set(applied());
+  return loadLinks();
+}
+
+/** Deletes the lists that nothing opens any more, once the person knows about them. */
+export function dismissLost(): void {
+  for (const lost of lostFiles()) lost.delete();
+  linksProblem.set(null);
 }
 
 export const addLink = (link: SavedLink) => change((list) => [link, ...list]);

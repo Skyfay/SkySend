@@ -143,7 +143,11 @@
     "hint": "Esta lista é criptografada e fica só neste dispositivo.",
     "gone": "Não está mais disponível",
     "clear": "Remover links expirados",
-    "incomplete": "Um servidor não respondeu, então algo aqui pode estar desatualizado. Puxe para baixo para tentar de novo."
+    "incomplete": "Um servidor não respondeu, então algo aqui pode estar desatualizado. Puxe para baixo para tentar de novo.",
+    "waiting": "Não é possível abrir ou salvar a lista agora. Ela não foi perdida, o app tentará de novo.",
+    "lost": "Não é possível abrir uma lista anterior",
+    "lostText": "Este dispositivo não tem mais a chave, ou o arquivo está danificado. Os links funcionam até expirarem, mas você não pode mais excluí-los aqui.",
+    "lostOk": "Remover a lista antiga"
   },
   "server": {
     "title": "Servidor",

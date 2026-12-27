@@ -1,8 +1,8 @@
-import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Share, Text, View } from "react-native";
+import { copyText } from "@/lib/clipboard";
 import { useConfigOf } from "@/lib/config";
 import { formatBytes, hostOf, timeLeft } from "@/lib/format";
 import type { SavedLink } from "@/lib/links";
@@ -94,7 +94,7 @@ export function LinkDetails({ link }: { link: SavedLink }) {
           title={copied ? t("common.copied") : t("link.copy")}
           icon={copied ? icons.check : icons.copy}
           onPress={() => {
-            void Clipboard.setStringAsync(link.url).then(() => {
+            void copyText(link.url).then(() => {
               setCopied(true);
               void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
             });

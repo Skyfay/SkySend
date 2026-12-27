@@ -1,9 +1,9 @@
-import * as Clipboard from "expo-clipboard";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet } from "react-native";
 import type { PasswordEntry } from "@skysend/note-format";
+import { copySecret, copyText } from "@/lib/clipboard";
 import { Icon, IconButton, icons, Rows, Sheet, styles, SwitchRow, TextButton, Txt } from "@/ui";
 import { LabeledInput } from "@/ui/inputs";
 import { useColors } from "@/ui/theme";
@@ -62,7 +62,7 @@ export default function NoteField() {
                 icon={copied ? icons.check : icons.copy}
                 label={t(copied ? "common.copied" : "link.copy")}
                 onPress={() =>
-                  void Clipboard.setStringAsync(entry.value).then(() => setCopied(true))
+                  void (secret ? copySecret : copyText)(entry.value).then(() => setCopied(true))
                 }
               />
             )

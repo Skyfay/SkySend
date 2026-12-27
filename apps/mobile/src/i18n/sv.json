@@ -143,7 +143,11 @@
     "hint": "Listan är krypterad och finns bara på den här enheten.",
     "gone": "Inte längre tillgänglig",
     "clear": "Ta bort utgångna länkar",
-    "incomplete": "En server svarade inte, så en del här kan vara inaktuellt. Dra nedåt för att försöka igen."
+    "incomplete": "En server svarade inte, så en del här kan vara inaktuellt. Dra nedåt för att försöka igen.",
+    "waiting": "Listan kan inte öppnas eller sparas just nu. Den är inte förlorad, appen försöker igen.",
+    "lost": "En tidigare lista kan inte öppnas",
+    "lostText": "Den här enheten har inte längre nyckeln, eller så är filen skadad. Länkarna fungerar tills de går ut, men du kan inte längre radera dem här.",
+    "lostOk": "Ta bort den gamla listan"
   },
   "server": {
     "title": "Server",

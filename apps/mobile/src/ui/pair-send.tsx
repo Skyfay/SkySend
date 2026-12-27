@@ -1,10 +1,10 @@
-import * as Clipboard from "expo-clipboard";
 import { useKeepAwake } from "expo-keep-awake";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import type { PairDevice } from "@skysend/crypto";
 import { PAIR_CODE_MS, PAIR_MAX_FAILURES } from "@skysend/transfer";
+import { copyText } from "@/lib/clipboard";
 import { hostOf } from "@/lib/format";
 import { usePairSender } from "@/lib/pairing";
 import { Button, icons, Notice, Txt } from "./index";
@@ -137,7 +137,7 @@ export function PairSend({
             kind="plain"
             title={t(copied ? "common.copied" : "link.copy")}
             icon={copied ? icons.check : icons.copy}
-            onPress={() => void Clipboard.setStringAsync(view.code).then(() => setCopied(true))}
+            onPress={() => void copyText(view.code).then(() => setCopied(true))}
           />
         </View>
       </View>

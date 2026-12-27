@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { ReadBlock } from "@skysend/note-format";
-import { addDraft, markdownBlocks, measureNote, moveDraft, safeUrl } from "@/lib/notes";
+import { fromMarkdown } from "mdast-util-from-markdown";
+import { gfmFromMarkdown } from "mdast-util-gfm";
+import { gfm } from "micromark-extension-gfm";
+import {
+  addDraft,
+  markdownBlocks,
+  measureNote,
+  moveDraft,
+  safeUrl,
+  tablesThatFit,
+} from "@/lib/notes";
 import { instanceColor, palettesFor } from "@/lib/palette";
 
 describe("drafts", () => {
@@ -60,5 +70,35 @@ describe("palette", () => {
     expect(palettesFor("#7c3aed").light.accent).toBe("#7c3aed");
     expect(palettesFor(null).light.accent).not.toBe("#7c3aed");
     expect(palettesFor("#7c3aed")).toBe(palettesFor("#7c3aed"));
+  });
+});
+
+describe("tablesThatFit", () => {
+  const cellsOf = (text: string) => {
+    const tree = fromMarkdown(text, {
+      extensions: [gfm()],
+      mdastExtensions: [gfmFromMarkdown()],
+    });
+    return [...tablesThatFit(tree)].map((node) =>
+      node.type === "table" ? node.children.length * node.children[0]!.children.length : 0,
+    );
+  };
+  const table = (columns: number, rows: number) =>
+    `|${"a|".repeat(columns)}\n|${"-|".repeat(columns)}\n${"b\n".repeat(rows)}`;
+
+  it("draws the tables people write, also inside a quote", () => {
+    expect(cellsOf(`${table(3, 4)}\n> |a|b|\n> |-|-|\n> |1|2|`)).toEqual([15, 4]);
+  });
+
+  it("does not draw a small text that asks for millions of cells", () => {
+    const text = table(1000, 2094);
+    expect(text.length).toBeLessThanOrEqual(8 * 1024);
+    expect(cellsOf(text)).toEqual([]);
+  });
+
+  it("counts all tables of a text together", () => {
+    const cells = cellsOf(`${table(30, 30)}\n`.repeat(30));
+    expect(cells.length).toBeGreaterThan(0);
+    expect(cells.reduce((sum, count) => sum + count, 0)).toBeLessThanOrEqual(2000);
   });
 });

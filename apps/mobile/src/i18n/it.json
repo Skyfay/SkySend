@@ -143,7 +143,11 @@
     "hint": "Questo elenco è cifrato e si trova solo su questo dispositivo.",
     "gone": "Non più disponibile",
     "clear": "Rimuovi i link scaduti",
-    "incomplete": "Un server non ha risposto, alcuni dati potrebbero non essere aggiornati. Trascina verso il basso per riprovare."
+    "incomplete": "Un server non ha risposto, alcuni dati potrebbero non essere aggiornati. Trascina verso il basso per riprovare.",
+    "waiting": "Al momento l'elenco non può essere aperto o salvato. Non è perso, l'app riproverà.",
+    "lost": "Un elenco precedente non può essere aperto",
+    "lostText": "Questo dispositivo non ha più la chiave oppure il file è danneggiato. I link funzionano fino alla scadenza, ma qui non puoi più eliminarli.",
+    "lostOk": "Rimuovi il vecchio elenco"
   },
   "server": {
     "title": "Server",

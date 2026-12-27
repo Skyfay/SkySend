@@ -143,7 +143,11 @@
     "hint": "Cette liste est chiffrée et reste sur cet appareil.",
     "gone": "Plus disponible",
     "clear": "Retirer les liens expirés",
-    "incomplete": "Un serveur n'a pas répondu, certaines informations sont peut-être anciennes. Tirez vers le bas pour réessayer."
+    "incomplete": "Un serveur n'a pas répondu, certaines informations sont peut-être anciennes. Tirez vers le bas pour réessayer.",
+    "waiting": "La liste ne peut pas être ouverte ou enregistrée pour le moment. Elle n'est pas perdue, l'app réessaiera.",
+    "lost": "Une ancienne liste ne peut pas être ouverte",
+    "lostText": "Cet appareil n'a plus la clé, ou le fichier est endommagé. Les liens fonctionnent jusqu'à leur expiration, mais vous ne pouvez plus les supprimer ici.",
+    "lostOk": "Retirer l'ancienne liste"
   },
   "server": {
     "title": "Serveur",

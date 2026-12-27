@@ -143,7 +143,11 @@
     "hint": "This list is encrypted and only on this device.",
     "gone": "No longer available",
     "clear": "Remove expired links",
-    "incomplete": "A server did not answer, so some of this may be out of date. Pull down to try again."
+    "incomplete": "A server did not answer, so some of this may be out of date. Pull down to try again.",
+    "waiting": "The list cannot be opened or saved right now. It is not lost, the app tries again.",
+    "lost": "An earlier list cannot be opened",
+    "lostText": "This device no longer has the key for it, or the file is damaged. The links themselves still work until they expire, but you cannot delete them here any more.",
+    "lostOk": "Remove the old list"
   },
   "server": {
     "title": "Server",

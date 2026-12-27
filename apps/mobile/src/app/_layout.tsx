@@ -2,12 +2,12 @@ import { useLocales } from "expo-localization";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, type ComponentProps } from "react";
-import { useColorScheme } from "react-native";
+import { AppState, useColorScheme } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import i18n, { pickLanguage } from "@/i18n";
 import { clearPicked } from "@/lib/files";
-import { loadLinks } from "@/lib/links";
+import { linksProblem, loadLinks } from "@/lib/links";
 import { watchNetwork } from "@/lib/network";
 import { loadReceived } from "@/lib/received";
 import { settings } from "@/lib/settings";
@@ -27,7 +27,15 @@ export default function RootLayout() {
     clearPicked();
     loadReceived();
     void loadLinks();
-    return watchNetwork();
+    // The keychain is locked with the device, so the list may only open once someone is there.
+    const active = AppState.addEventListener("change", (state) => {
+      if (state === "active" && linksProblem.get() === "waiting") void loadLinks();
+    });
+    const stopNetwork = watchNetwork();
+    return () => {
+      active.remove();
+      stopNetwork();
+    };
   }, []);
 
   // Android can change the language while the app runs, iOS starts the app again.

@@ -161,7 +161,11 @@
     "hint": "Ta lista jest zaszyfrowana i znajduje się tylko na tym urządzeniu.",
     "gone": "Już niedostępny",
     "clear": "Usuń wygasłe linki",
-    "incomplete": "Jeden z serwerów nie odpowiedział, więc część danych może być nieaktualna. Pociągnij w dół, aby spróbować ponownie."
+    "incomplete": "Jeden z serwerów nie odpowiedział, więc część danych może być nieaktualna. Pociągnij w dół, aby spróbować ponownie.",
+    "waiting": "Listy nie można teraz otworzyć ani zapisać. Nie przepadła, aplikacja spróbuje ponownie.",
+    "lost": "Nie można otworzyć wcześniejszej listy",
+    "lostText": "To urządzenie nie ma już do niej klucza albo plik jest uszkodzony. Same linki działają do wygaśnięcia, ale nie możesz ich już tutaj usunąć.",
+    "lostOk": "Usuń starą listę"
   },
   "server": {
     "title": "Serwer",

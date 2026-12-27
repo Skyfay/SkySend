@@ -2,7 +2,7 @@
 import { ApiError } from "@skysend/transfer";
 import { apiFor } from "./api";
 import { withTimeout } from "./bytes";
-import { links, updateLinks, type LinkStatus, type SavedLink } from "./links";
+import { links, loadLinks, updateLinks, type LinkStatus, type SavedLink } from "./links";
 
 /** What the server says about a link, null when it does not answer. Looking uses up nothing. */
 async function statusOf(link: SavedLink): Promise<LinkStatus | null> {
@@ -26,6 +26,7 @@ const AT_ONCE = 4;
 
 /** Refreshes every link that can still be open. False when a server did not answer. */
 export async function refreshLinks(): Promise<boolean> {
+  await loadLinks();
   const waiting = links.get().filter((link) => !link.gone && link.expiresAt > Date.now());
   const found = new Map<string, LinkStatus>();
   let complete = true;

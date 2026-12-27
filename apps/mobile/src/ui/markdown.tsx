@@ -8,7 +8,7 @@ import { gfmFromMarkdown } from "mdast-util-gfm";
 import { gfm } from "micromark-extension-gfm";
 import { useMemo, type ReactNode } from "react";
 import { Linking, ScrollView, StyleSheet, Text, View } from "react-native";
-import { safeUrl } from "@/lib/notes";
+import { safeUrl, tablesThatFit } from "@/lib/notes";
 import { MONO, useColors, type Colors } from "./theme";
 
 /** A crafted note nests thousands of quotes. Below this depth nothing is shown. */
@@ -20,7 +20,8 @@ export function Markdown({ text }: { text: string }) {
     () => fromMarkdown(text, { extensions: [gfm()], mdastExtensions: [gfmFromMarkdown()] }),
     [text],
   );
-  return <View style={local.blocks}>{blocksOf(tree.children, colors, 0)}</View>;
+  const page = useMemo(() => ({ colors, text, tables: tablesThatFit(tree) }), [colors, text, tree]);
+  return <View style={local.blocks}>{blocksOf(tree.children, page, 0)}</View>;
 }
 
 function inline(nodes: readonly PhrasingContent[], colors: Colors, depth: number): ReactNode {
@@ -84,7 +85,16 @@ function inline(nodes: readonly PhrasingContent[], colors: Colors, depth: number
   });
 }
 
-function blocksOf(nodes: readonly RootContent[], colors: Colors, depth: number): ReactNode {
+/** What every block of one text shares. */
+interface Shared {
+  colors: Colors;
+  /** The text as it was written. */
+  text: string;
+  tables: ReadonlySet<RootContent>;
+}
+
+function blocksOf(nodes: readonly RootContent[], shared: Shared, depth: number): ReactNode {
+  const { colors } = shared;
   if (depth > MAX_DEPTH) return <Text style={{ color: colors.muted }}>…</Text>;
   const text = [local.text, { color: colors.text }];
   return nodes.map((node, i) => {
@@ -117,7 +127,7 @@ function blocksOf(nodes: readonly RootContent[], colors: Colors, depth: number):
       case "blockquote":
         return (
           <View key={i} style={[local.quote, { borderColor: colors.accent }]}>
-            {blocksOf(node.children, colors, depth + 1)}
+            {blocksOf(node.children, shared, depth + 1)}
           </View>
         );
       case "list":
@@ -134,7 +144,7 @@ function blocksOf(nodes: readonly RootContent[], colors: Colors, depth: number):
                       ? `${(node.start ?? 1) + n}.`
                       : "•"}
                 </Text>
-                <View style={local.itemBody}>{blocksOf(item.children, colors, depth + 1)}</View>
+                <View style={local.itemBody}>{blocksOf(item.children, shared, depth + 1)}</View>
               </View>
             ))}
           </View>
@@ -142,7 +152,14 @@ function blocksOf(nodes: readonly RootContent[], colors: Colors, depth: number):
       case "thematicBreak":
         return <View key={i} style={[local.rule, { backgroundColor: colors.line }]} />;
       case "table":
-        return <Table key={i} rows={node.children} />;
+        return shared.tables.has(node) ? (
+          <Table key={i} rows={node.children} />
+        ) : (
+          <CodeText
+            key={i}
+            code={shared.text.slice(node.position?.start.offset, node.position?.end.offset)}
+          />
+        );
       default:
         return null;
     }

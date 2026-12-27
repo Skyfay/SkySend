@@ -143,7 +143,11 @@
     "hint": "Deze lijst is versleuteld en staat alleen op dit apparaat.",
     "gone": "Niet meer beschikbaar",
     "clear": "Verlopen links verwijderen",
-    "incomplete": "Een server antwoordde niet, dus sommige gegevens zijn misschien verouderd. Trek omlaag om het opnieuw te proberen."
+    "incomplete": "Een server antwoordde niet, dus sommige gegevens zijn misschien verouderd. Trek omlaag om het opnieuw te proberen.",
+    "waiting": "De lijst kan nu niet worden geopend of bewaard. Ze is niet verloren, de app probeert het opnieuw.",
+    "lost": "Een eerdere lijst kan niet worden geopend",
+    "lostText": "Dit apparaat heeft de sleutel niet meer, of het bestand is beschadigd. De links zelf werken tot ze verlopen, maar je kunt ze hier niet meer verwijderen.",
+    "lostOk": "Oude lijst verwijderen"
   },
   "server": {
     "title": "Server",

@@ -143,7 +143,11 @@
     "hint": "Esta lista está cifrada y solo está en este dispositivo.",
     "gone": "Ya no está disponible",
     "clear": "Quitar enlaces caducados",
-    "incomplete": "Un servidor no respondió, puede que algo esté desactualizado. Desliza hacia abajo para reintentarlo."
+    "incomplete": "Un servidor no respondió, puede que algo esté desactualizado. Desliza hacia abajo para reintentarlo.",
+    "waiting": "La lista no se puede abrir ni guardar en este momento. No se ha perdido, la app lo volverá a intentar.",
+    "lost": "No se puede abrir una lista anterior",
+    "lostText": "Este dispositivo ya no tiene la clave o el archivo está dañado. Los enlaces siguen funcionando hasta que caduquen, pero ya no puedes eliminarlos aquí.",
+    "lostOk": "Quitar la lista antigua"
   },
   "server": {
     "title": "Servidor",

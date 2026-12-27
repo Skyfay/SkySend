@@ -1,4 +1,5 @@
 /** What the note builder and the note view need besides the format itself. */
+import type { Root, RootContent } from "mdast";
 import { MAX_BLOCKS, padNote, serializeNote } from "@skysend/note-format";
 import type { NoteBlock, NoteBlockType, ReadBlock } from "@skysend/note-format";
 import { blocksToSend, emptyBlock, type DraftBlock } from "@web/note-editor";
@@ -58,6 +59,30 @@ export function markdownBlocks(blocks: readonly ReadBlock[]): boolean[] {
     budget -= block.text.length;
     return true;
   });
+}
+
+/** The most cells the tables of one text show. Each cell is a view of its own. */
+const MAX_CELLS = 2000;
+
+/**
+ * The tables of a text that are drawn as tables. Every row has as many cells as the header, also
+ * the ones nobody wrote, so a few kilobytes can ask for millions. The others show as written.
+ */
+export function tablesThatFit(tree: Root): Set<RootContent> {
+  const fitting = new Set<RootContent>();
+  const waiting: RootContent[] = [...tree.children].reverse();
+  let left = MAX_CELLS;
+  for (let node = waiting.pop(); node; node = waiting.pop()) {
+    if (node.type === "table") {
+      const cells = node.children.length * (node.children[0]?.children.length ?? 0);
+      if (cells > left) continue;
+      left -= cells;
+      fitting.add(node);
+    } else if ("children" in node) {
+      for (let i = node.children.length - 1; i >= 0; i--) waiting.push(node.children[i]!);
+    }
+  }
+  return fitting;
 }
 
 /** The address of a link in a note, null for one that must not open. */

@@ -143,7 +143,11 @@
     "hint": "Diese Liste ist verschlüsselt und liegt nur auf diesem Gerät.",
     "gone": "Nicht mehr verfügbar",
     "clear": "Abgelaufene Links entfernen",
-    "incomplete": "Ein Server hat nicht geantwortet, einiges hier ist vielleicht veraltet. Ziehe nach unten, um es nochmals zu versuchen."
+    "incomplete": "Ein Server hat nicht geantwortet, einiges hier ist vielleicht veraltet. Ziehe nach unten, um es nochmals zu versuchen.",
+    "waiting": "Die Liste lässt sich gerade nicht öffnen oder speichern. Sie ist nicht verloren, die App versucht es wieder.",
+    "lost": "Eine frühere Liste lässt sich nicht öffnen",
+    "lostText": "Dieses Gerät hat den Schlüssel dazu nicht mehr, oder die Datei ist beschädigt. Die Links selbst funktionieren, bis sie ablaufen, du kannst sie hier aber nicht mehr löschen.",
+    "lostOk": "Alte Liste entfernen"
   },
   "server": {
     "title": "Server",
