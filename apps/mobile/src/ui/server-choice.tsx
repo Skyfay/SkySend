@@ -31,6 +31,9 @@ import {
 import { OfflineNotice } from "./no-server";
 import { useColors } from "./theme";
 
+/** The button below the address, which the keyboard must not hide. */
+export const ADDRESS_BUTTON = 72;
+
 /** The servers used before, the public ones and an address of your own, like in the CLI. */
 export function ServerChoice({ onChosen }: { onChosen: () => void }) {
   const { t } = useTranslation();

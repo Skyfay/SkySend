@@ -39,6 +39,7 @@ export function TabPage({
   server = false,
   refreshing = false,
   onRefresh,
+  below = 0,
   children,
 }: {
   title: string;
@@ -46,6 +47,8 @@ export function TabPage({
   server?: boolean;
   refreshing?: boolean;
   onRefresh?: () => void;
+  /** What has to stay visible below the field that has the focus, like its button. */
+  below?: number;
   children: ReactNode;
 }) {
   const colors = useColors();
@@ -58,7 +61,7 @@ export function TabPage({
       {/* Stays the first view, so the tab bar finds it and gets small while it scrolls. */}
       <KeyboardAwareScrollView
         {...scrolling}
-        bottomOffset={KEYBOARD_GAP}
+        bottomOffset={KEYBOARD_GAP + below}
         scrollEventThrottle={32}
         onScroll={({ nativeEvent }) => {
           const now = nativeEvent.contentOffset.y > 8;
@@ -142,12 +145,15 @@ export function Sheet({
   title = "",
   right,
   hero,
+  below = 0,
   children,
 }: {
   title?: string;
   right?: ReactNode;
   /** A picture that fills the top of the sheet, below its buttons. */
   hero?: ReactNode;
+  /** What has to stay visible below the field that has the focus, like its button. */
+  below?: number;
   children: ReactNode;
 }) {
   const colors = useColors();
@@ -155,7 +161,7 @@ export function Sheet({
   return (
     <KeyboardAwareScrollView
       {...scrolling}
-      bottomOffset={KEYBOARD_GAP}
+      bottomOffset={KEYBOARD_GAP + below}
       stickyHeaderIndices={[0]}
       style={{ backgroundColor: colors.page }}
       contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}

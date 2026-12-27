@@ -245,6 +245,84 @@ describe("uploadEncrypted over HTTP chunks", () => {
   });
 });
 
+describe("a cancelled upload", () => {
+  /** A server that keeps a session until finalize and an upload until it is deleted. */
+  function sessionServer(at: { chunk?: () => void; finalize?: () => void; meta?: () => void }) {
+    const size = { declared: 0, received: 0 };
+    const state = { session: false, stored: false };
+    const fetch = async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/init")) {
+        state.session = true;
+        size.declared = Number(new Headers(init!.headers).get("X-Content-Length"));
+        return json({ id: UPLOAD_ID }, 201);
+      }
+      if (url.includes("/chunk?")) {
+        at.chunk?.();
+        if (init!.signal!.aborted) throw new Error("aborted");
+        size.received += (init!.body as Uint8Array).byteLength;
+        return json({ bytesWritten: 0 });
+      }
+      if (url.endsWith("/finalize")) {
+        if (!state.session) return json({ error: "gone" }, 404);
+        state.session = false;
+        if (size.received !== size.declared) return json({ error: "size" }, 400);
+        state.stored = true;
+        at.finalize?.();
+        return json({ id: UPLOAD_ID });
+      }
+      if (url.includes("/api/meta/")) {
+        at.meta?.();
+        return json({ ok: true });
+      }
+      if (init?.method === "DELETE") {
+        state.stored = false;
+        return json({ ok: true });
+      }
+      return json({ error: "unexpected" }, 500);
+    };
+    const api = createApiClient({
+      baseUrl: "https://send.example.com",
+      fetch: fetch as typeof globalThis.fetch,
+    });
+    return { api, state };
+  }
+
+  it.each(["chunk", "finalize", "meta"] as const)(
+    "leaves nothing on the server when the cancel comes during %s",
+    async (moment) => {
+      const controller = new AbortController();
+      const server = sessionServer({ [moment]: () => controller.abort() });
+      const base = options(fakeServer(), { stream: zeros(1), size: 1 << 20 });
+      const upload = uploadEncrypted({
+        ...base,
+        config,
+        api: server.api,
+        chunkBody: (parts) => new Uint8Array(Buffer.concat(parts)),
+        signal: controller.signal,
+      });
+      await expect(upload).rejects.toThrow(/cancelled|aborted/);
+      expect(server.state).toEqual({ session: false, stored: false });
+    },
+  );
+
+  it("leaves nothing when every byte arrived before the cancel", async () => {
+    const controller = new AbortController();
+    const server = sessionServer({});
+    const base = options(fakeServer(), { stream: zeros(1), size: 1 << 20 });
+    const upload = uploadEncrypted({
+      ...base,
+      config,
+      api: server.api,
+      chunkBody: (parts) => new Uint8Array(Buffer.concat(parts)),
+      onProgress: () => controller.abort(),
+      signal: controller.signal,
+    });
+    await expect(upload).rejects.toThrow("cancelled");
+    expect(server.state).toEqual({ session: false, stored: false });
+  });
+});
+
 describe("uploadEncrypted over WebSocket", () => {
   /** Tries the socket of the server, which never opens, and returns the URL it asked for. */
   async function socketUrl(server: ReturnType<typeof fakeServer>, origin?: string) {

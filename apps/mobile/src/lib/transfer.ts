@@ -146,12 +146,15 @@ export async function sendFiles(
       fileCount: files.length,
       metadata,
       plaintext: { size: plaintext.size, stream: abortable(plaintext.stream, signal) },
+      signal,
       onProgress: events.onProgress,
       onPhase: (phase) => {
         if (phase === "saving-meta") events.onSaving();
       },
     }),
-  );
+  ).catch((err: unknown) => {
+    throw signal.aborted ? new CancelledError() : err;
+  });
   if (result.kind !== "share") throw new Error("The server treated the upload as a file request");
   const link: SavedLink = {
     id: result.id,
@@ -166,6 +169,10 @@ export async function sendFiles(
     expiresAt: Date.now() + options.expireSec * 1000,
     preview: await smallPicture(files),
   };
+  if (signal.aborted) {
+    await deleteShare(link).catch(() => {});
+    throw new CancelledError();
+  }
   await addLink(link);
   return link;
 }

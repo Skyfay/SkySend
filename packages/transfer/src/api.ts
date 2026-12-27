@@ -623,10 +623,12 @@ export function createApiClient(options: ApiClientOptions) {
       index: number,
       body: Blob | Uint8Array,
       target: UploadTarget = {},
+      signal?: AbortSignal,
     ) {
       const res = await call(`${uploadBase(target)}/${id(uploadId)}/chunk?index=${index}`, {
         method: "POST",
         body: body as BodyInit,
+        ...(signal ? { signal } : {}),
       });
       if (!res.ok) await failWith(res, "Chunk upload failed");
       // Reading the body lets Chrome release the HTTP/2 stream.

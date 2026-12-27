@@ -4,7 +4,7 @@ import { useStore } from "@/lib/store";
 import { Txt } from "@/ui";
 import { Intro } from "@/ui/intro";
 import { TabPage } from "@/ui/page";
-import { ServerChoice } from "@/ui/server-choice";
+import { ADDRESS_BUTTON, ServerChoice } from "@/ui/server-choice";
 
 /** The start without a fixed server. Choosing one brings up the tabs. */
 export default function Welcome() {
@@ -12,7 +12,7 @@ export default function Welcome() {
   const { introSeen } = useStore(settings);
   if (!introSeen) return <Intro last={t("send.chooseServer")} onDone={markIntroSeen} />;
   return (
-    <TabPage title={t("server.welcome")}>
+    <TabPage title={t("server.welcome")} below={ADDRESS_BUTTON}>
       <Txt color="muted" style={{ marginTop: -8 }}>
         {t("server.welcomeText")}
       </Txt>

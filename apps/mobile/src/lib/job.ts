@@ -34,7 +34,12 @@ export const job = createStore<Job | null>(null);
 
 let running: AbortController | null = null;
 
-export const cancelJob = () => running?.abort();
+/** Takes the transfer off the screen at once. What it left on the server goes behind the scenes. */
+export function cancelJob(): void {
+  if (job.get()?.phase === "done") return;
+  running?.abort();
+  job.set(null);
+}
 
 /** Takes a transfer that ended off the screen. */
 export function closeJob(): void {
