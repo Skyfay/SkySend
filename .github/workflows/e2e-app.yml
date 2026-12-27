@@ -60,16 +60,8 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # What Gradle downloads. The packages of the app decide what that is.
-      - uses: actions/cache@v6
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'apps/mobile/app.config.ts') }}
-          restore-keys: gradle-${{ runner.os }}-
-
-      # Also builds the server, the web app and the CLI the tests run against.
+      # Also builds the server, the web app and the CLI the tests run against. Takes 15 minutes,
+      # most of it native code. A cache of ~/.gradle saved nothing and took 2 GB, so there is none.
       - name: Build the app
         run: JAVA_HOME="$JAVA_HOME_21_X64" pnpm test:e2e:app:build
 
