@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
+import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
 import { hostOf } from "@/lib/format";
 import { job } from "@/lib/job";
 import { settings } from "@/lib/settings";
@@ -231,19 +231,35 @@ function ServerPill() {
   );
 }
 
+/** The part of the glow that shows, and what follows above it when the page is pulled down. */
+const GLOW = 320;
+const PULLED = 640;
+
 /** The color of the instance, as light from above. */
 export function Glow() {
-  const colors = useColors();
+  const { accent } = useColors();
   return (
     <View style={local.glow} pointerEvents="none">
-      <Svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100">
+      <Svg
+        width="100%"
+        height="100%"
+        preserveAspectRatio="none"
+        viewBox={`0 ${-PULLED} 100 ${PULLED + GLOW}`}
+      >
         <Defs>
           <RadialGradient id="glow" cx="50%" cy="0%" rx="85%" ry="100%">
-            <Stop offset="0" stopColor={colors.accent} stopOpacity={0.24} />
-            <Stop offset="1" stopColor={colors.accent} stopOpacity={0} />
+            <Stop offset="0" stopColor={accent} stopOpacity={0.24} />
+            <Stop offset="1" stopColor={accent} stopOpacity={0} />
           </RadialGradient>
+          {/* Goes on with the colors of the upper edge, so no line shows there. */}
+          <LinearGradient id="above" x1="0" y1="0" x2="1" y2="0">
+            <Stop offset="0" stopColor={accent} stopOpacity={0.24 * (1 - 50 / 85)} />
+            <Stop offset="0.5" stopColor={accent} stopOpacity={0.24} />
+            <Stop offset="1" stopColor={accent} stopOpacity={0.24 * (1 - 50 / 85)} />
+          </LinearGradient>
         </Defs>
-        <Rect width={100} height={100} fill="url(#glow)" />
+        <Rect y={-PULLED} width={100} height={PULLED} fill="url(#above)" />
+        <Rect width={100} height={GLOW} fill="url(#glow)" />
       </Svg>
     </View>
   );
@@ -276,5 +292,5 @@ const local = StyleSheet.create({
     gap: 8,
   },
   host: { fontWeight: "600", flexShrink: 1 },
-  glow: { position: "absolute", top: 0, left: 0, right: 0, height: 320 },
+  glow: { position: "absolute", top: -PULLED, left: 0, right: 0, height: PULLED + GLOW },
 });
