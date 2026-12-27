@@ -9,6 +9,9 @@ expo-env.d.ts
 /android
 /modules/*/android/build/
 
+# Built by scripts/openssl-ios.sh
+/.openssl/
+
 # Signing files
 *.jks
 *.p8
