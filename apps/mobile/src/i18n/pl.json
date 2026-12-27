@@ -89,7 +89,11 @@
     "noCamera": "SkySend nie może używać aparatu. Możesz na to pozwolić w ustawieniach urządzenia.",
     "options": "Ustaw link",
     "selection": "Twój wybór",
-    "what": "Co chcesz wysłać?"
+    "what": "Co chcesz wysłać?",
+    "notShared": "Nie udało się przejąć wszystkiego z innej aplikacji. Dodaj pliki tutaj.",
+    "removeAll": "Usuń wszystkie",
+    "removeAllTitle": "Usunąć wszystkie pliki z wyboru?",
+    "removeAllText": "Oryginały na urządzeniu pozostaną."
   },
   "transfer": {
     "sending": "Wysyłanie",
@@ -108,7 +112,10 @@
     "busyStop": "Przerwij i przejdź dalej",
     "stopTitle": "Przerwać przesyłanie?",
     "goOn": "Kontynuuj",
-    "stop": "Przerwij"
+    "stop": "Przerwij",
+    "backgroundSend": "Wysyłanie trwa dalej w tle.",
+    "interrupted": "Transfer został zatrzymany, gdy aplikacja działała w tle. Rozpocznij go ponownie.",
+    "channel": "Transfery"
   },
   "link": {
     "ready": "Link jest gotowy",
@@ -120,6 +127,9 @@
     "deleteTitle": "Usunąć ten link?",
     "deleteText": "Potem nikt go już nie otworzy.",
     "forget": "Usuń z listy",
+    "keptTitle": "Nie usunięto na serwerze",
+    "keptText": "Serwer nie potwierdził usunięcia linku. Możesz usunąć go tylko z tego urządzenia. Może wtedy działać aż do wygaśnięcia, a to urządzenie nie będzie już mogło go usunąć.",
+    "onlyHere": "Usuń tylko tutaj",
     "gone": "Już niedostępny, wykorzystany lub usunięty.",
     "toDevice": "Na urządzenie"
   },
@@ -155,7 +165,10 @@
     "enterCode": "Wpisz kod",
     "enterCodeText": "Z innego urządzenia",
     "unpacked": "Wiele plików zostanie rozpakowanych na tym urządzeniu.",
-    "title": "Odbierz coś"
+    "title": "Odbierz coś",
+    "notSaved": "Nie zapisano",
+    "photosRefused": "Zdjęcia nie przyjmują tych plików. Zapisz je za pomocą „{{action}}”.",
+    "photosSome": "Dodano {{saved}} z {{total}} plików. Pozostałe zapisz za pomocą „{{action}}”."
   },
   "links": {
     "expired": "Wygasłe",
@@ -442,5 +455,42 @@
     "keyNote": "Nawet serwer nie może tego odczytać",
     "endTitle": "Potem to znika",
     "endText": "Ty decydujesz, jak długo działa link i ile razy można go otworzyć. Potem serwer usuwa wszystko."
+  },
+  "storage": {
+    "title": "Pamięć",
+    "used": "zajmuje SkySend na tym urządzeniu",
+    "temporary": "Pliki tymczasowe",
+    "own": "Linki i ustawienia",
+    "deleteAll": "Usuń wszystkie pobrane",
+    "deleteTitle": "Usunąć wszystkie pobrane?",
+    "deleteText": "To zwolni {{size}} i usunie tylko pliki na tym urządzeniu. Twoje linki i wszystko na serwerze pozostaną.",
+    "nothing": "Nie ma pobranych plików do usunięcia.",
+    "hint": "Sama aplikacja nie jest wliczona. SkySend sam usuwa pliki tymczasowe."
+  },
+  "support": {
+    "title": "Pomoc",
+    "noMail": "Nie skonfigurowano aplikacji pocztowej",
+    "writeTo": "Napisz na {{address}} z dowolnego programu pocztowego.",
+    "copy": "Kopiuj adres",
+    "askTitle": "Dołączyć dziennik diagnostyczny?",
+    "askText": "Pomaga znaleźć problem i nie zawiera linków, nazw plików ani adresów serwerów.",
+    "attach": "Dołącz dziennik",
+    "view": "Najpierw zobacz",
+    "without": "Bez dziennika",
+    "shareTitle": "Wyślij aplikacją pocztową",
+    "shareText": "SkySend nie może tu sam dołączyć dziennika. W następnym kroku wybierz aplikację pocztową. Adres {{address}} zostanie skopiowany."
+  },
+  "log": {
+    "title": "Dziennik diagnostyczny",
+    "about": "Zapisuje, co robiła aplikacja i jakie wystąpiły błędy. Znajduje się tylko na tym urządzeniu, a SkySend nigdy nie wysyła go sam. Nie zawiera linków, haseł, notatek, nazw plików ani adresów serwerów. Okres przechowywania wpisów w dniach: {{days}}.",
+    "share": "Udostępnij dziennik",
+    "delete": "Usuń dziennik"
+  },
+  "quota": {
+    "title": "Limit przesyłania",
+    "remaining": "Pozostało {{size}}",
+    "exceeded": "Przekroczono limit przesyłania",
+    "resetsIn": "Resetuje się za {{time}}",
+    "doesNotFit": "To więcej, niż zostało z limitu ({{remaining}}). Usuń coś albo wyślij później."
   }
 }

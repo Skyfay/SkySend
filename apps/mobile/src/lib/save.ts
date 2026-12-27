@@ -1,10 +1,11 @@
 /** Brings received files to where the person wants them. */
 import { Directory, File } from "expo-file-system";
 import { folderName, numberedName } from "./names";
+import { DeniedError } from "./problems";
 import type { ReceivedFile } from "./received";
 
 /** The app may not add to the photo library. */
-export class PhotosDeniedError extends Error {}
+export class PhotosDeniedError extends DeniedError {}
 
 /** Asks for a folder and copies the files there. Null when nothing was chosen. */
 export async function saveToFolder(
@@ -30,11 +31,23 @@ export async function saveToFolder(
   return { place: folderName(folder.uri) };
 }
 
-/** Adds photos and videos to the library of iOS. It asks only for the right to add, not to look. */
-export async function saveToPhotos(files: readonly ReceivedFile[]): Promise<void> {
+/**
+ * Adds photos and videos to the library of iOS. It asks only for the right to add, not to look.
+ * One the library does not take leaves the others alone. Returns how many it took.
+ */
+export async function saveToPhotos(files: readonly ReceivedFile[]): Promise<number> {
   // Left out of the Android app, where it would ask for the right to read every photo.
   const library = await import("expo-media-library/legacy");
   const { granted } = await library.requestPermissionsAsync(true);
   if (!granted) throw new PhotosDeniedError();
-  for (const { file } of files) await library.saveToLibraryAsync(file.uri);
+  let saved = 0;
+  for (const { file } of files) {
+    try {
+      await library.saveToLibraryAsync(file.uri);
+      saved++;
+    } catch {
+      // Not every video has a format the library knows.
+    }
+  }
+  return saved;
 }

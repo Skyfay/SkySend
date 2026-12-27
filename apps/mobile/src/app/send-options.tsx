@@ -8,13 +8,13 @@ import { formatBytes } from "@/lib/format";
 import { whenFree } from "@/lib/job";
 import { measureNote } from "@/lib/notes";
 import { noteDrafts, pickedFiles, sendPicked } from "@/lib/outgoing";
-import { problemText } from "@/lib/problems";
+import { noted, problemText } from "@/lib/problems";
 import { useStore } from "@/lib/store";
 import { sendNote } from "@/lib/transfer";
 import { Button, Card, Hint, icons, ItemRow, Sign } from "@/ui";
 import { useBlockText } from "@/ui/note-types";
 import { Sheet } from "@/ui/page";
-import { SmallPreview } from "@/ui/preview";
+import { FilesPreview } from "@/ui/preview";
 import { ShareOptionRows, useOptions } from "@/ui/share-options";
 
 /** The last step before sending: how long the link works, how often, and with which password. */
@@ -50,7 +50,7 @@ function FileOptions({ server, config }: Props) {
       {files[0] && (
         <Card>
           <ItemRow
-            sign={<SmallPreview {...files[0]} />}
+            sign={<FilesPreview files={files} />}
             title={title}
             detail={files.length > 1 ? t("send.asZip", { size }) : size}
           />
@@ -79,7 +79,7 @@ function NoteOptions({ server, config }: Props) {
   const send = async () => {
     setBusy(true);
     try {
-      const link = await sendNote(server, config, blocks, options);
+      const link = await noted("send-note", () => sendNote(server, config, blocks, options));
       noteDrafts.set([]);
       router.dismissAll();
       router.push({ pathname: "/link/[id]", params: { id: link.id, fresh: "1" } });

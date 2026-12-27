@@ -5,9 +5,11 @@ import { Linking } from "react-native";
 import { useServer } from "@/lib/config";
 import { hostOf } from "@/lib/format";
 import { GITHUB_URL, PRIVACY_URL, reportAbuse } from "@/lib/report";
+import { SUPPORT_ADDRESS, writeToSupport } from "@/lib/support";
 import { setStartWith, settings } from "@/lib/settings";
 import { useStore } from "@/lib/store";
 import { Hint, icons, Row, Rows, SwitchRow } from "@/ui";
+import { GitHubMark } from "@/ui/github-mark";
 import { TabPage } from "@/ui/page";
 import { AccountCard } from "@/ui/sign-in";
 
@@ -55,6 +57,12 @@ export default function Settings() {
           onPress={() => void Linking.openSettings()}
         />
         <Row
+          key="storage"
+          icon={icons.storage}
+          label={t("storage.title")}
+          onPress={() => router.push("/storage")}
+        />
+        <Row
           key="intro"
           icon={icons.info}
           label={t("intro.again")}
@@ -69,8 +77,21 @@ export default function Settings() {
       </Rows>
       <Rows>
         <Row
+          key="support"
+          icon={icons.mail}
+          label={t("support.title")}
+          value={SUPPORT_ADDRESS}
+          onPress={() => writeToSupport(() => router.push("/diagnostics"))}
+        />
+        <Row
+          key="log"
+          icon={icons.log}
+          label={t("log.title")}
+          onPress={() => router.push("/diagnostics")}
+        />
+        <Row
           key="github"
-          icon={icons.github}
+          sign={<GitHubMark size={22} />}
           label={t("settings.github")}
           onPress={() => void Linking.openURL(GITHUB_URL)}
         />

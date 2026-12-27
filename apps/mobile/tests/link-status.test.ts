@@ -40,12 +40,14 @@ describe("refreshLinks", () => {
     expect(found().get("n")).toEqual({ used: 1, gone: false });
   });
 
-  it("takes 404 and 410 as gone and any other problem as no answer", async () => {
-    links.set([link("a"), link("b"), link("c"), link("d")]);
+  it("takes what the server no longer has as gone and any other problem as no answer", async () => {
+    links.set([link("a"), link("b"), link("c"), link("d"), link("e")]);
     server.fetchInfo.mockImplementation((id: string) => {
-      if (id === "a") throw new ApiError(404, "Not found");
-      if (id === "b") throw new ApiError(410, "Gone");
+      if (id === "a") throw new ApiError(404, "Upload not found");
+      if (id === "b") throw new ApiError(410, "Download limit reached");
       if (id === "c") throw new ApiError(429, "Too many");
+      // A proxy in front of a server that is down.
+      if (id === "e") throw new ApiError(404, "Request failed (404)");
       throw new TypeError("Network request failed");
     });
     expect(await refreshLinks()).toBe(false);

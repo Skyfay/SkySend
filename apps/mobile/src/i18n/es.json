@@ -71,7 +71,11 @@
     "noCamera": "SkySend no puede usar la cámara. Puedes permitirlo en los ajustes de tu dispositivo.",
     "options": "Configurar el enlace",
     "selection": "Tu selección",
-    "what": "¿Qué quieres enviar?"
+    "what": "¿Qué quieres enviar?",
+    "notShared": "No se pudo recibir todo de la otra app. Añade los archivos aquí.",
+    "removeAll": "Quitar todo",
+    "removeAllTitle": "¿Quitar todos los archivos de la selección?",
+    "removeAllText": "Los originales de tu dispositivo se conservan."
   },
   "transfer": {
     "sending": "Enviando",
@@ -90,7 +94,10 @@
     "busyStop": "Detenerla y continuar",
     "stopTitle": "¿Detener la transferencia?",
     "goOn": "Dejar que siga",
-    "stop": "Detener"
+    "stop": "Detener",
+    "backgroundSend": "La subida continúa en segundo plano.",
+    "interrupted": "Se detuvo mientras la app estaba en segundo plano. Iníciala de nuevo.",
+    "channel": "Transferencias"
   },
   "link": {
     "ready": "El enlace está listo",
@@ -102,6 +109,9 @@
     "deleteTitle": "¿Eliminar este enlace?",
     "deleteText": "Después nadie podrá abrirlo.",
     "forget": "Quitar de la lista",
+    "keptTitle": "No eliminado en el servidor",
+    "keptText": "El servidor no confirmó que eliminó el enlace. Puedes quitarlo solo de este dispositivo. Es posible que siga funcionando hasta que caduque, y este dispositivo ya no podrá eliminarlo.",
+    "onlyHere": "Quitar solo aquí",
     "gone": "Ya no está disponible, se agotó o se eliminó.",
     "toDevice": "A un dispositivo"
   },
@@ -137,7 +147,10 @@
     "enterCode": "Introducir código",
     "enterCodeText": "De otro dispositivo",
     "unpacked": "Si son varios archivos, se descomprimen en este dispositivo.",
-    "title": "Recibir algo"
+    "title": "Recibir algo",
+    "notSaved": "No guardado",
+    "photosRefused": "Fotos no acepta estos archivos. Guárdalos con «{{action}}».",
+    "photosSome": "Se añadieron {{saved}} de {{total}} archivos. Guarda los demás con «{{action}}»."
   },
   "links": {
     "expired": "Caducados",
@@ -422,5 +435,42 @@
     "keyNote": "Ni siquiera el servidor puede leerlo",
     "endTitle": "Después desaparece",
     "endText": "Tú decides cuánto dura un enlace y cuántas veces se puede abrir. Después el servidor lo elimina todo."
+  },
+  "storage": {
+    "title": "Almacenamiento",
+    "used": "ocupa SkySend en este dispositivo",
+    "temporary": "Archivos temporales",
+    "own": "Enlaces y ajustes",
+    "deleteAll": "Eliminar todas las descargas",
+    "deleteTitle": "¿Eliminar todas las descargas?",
+    "deleteText": "Esto libera {{size}} y solo elimina los archivos de este dispositivo. Tus enlaces y todo lo que hay en el servidor se conservan.",
+    "nothing": "No hay descargas que eliminar.",
+    "hint": "La aplicación en sí no se cuenta. SkySend limpia los archivos temporales por su cuenta."
+  },
+  "support": {
+    "title": "Soporte",
+    "noMail": "No hay ninguna app de correo configurada",
+    "writeTo": "Escribe a {{address}} desde cualquier programa de correo.",
+    "copy": "Copiar dirección",
+    "askTitle": "¿Adjuntar el registro de diagnóstico?",
+    "askText": "Ayuda a encontrar el problema y no contiene enlaces, nombres de archivos ni direcciones de servidores.",
+    "attach": "Adjuntar registro",
+    "view": "Ver antes",
+    "without": "Sin registro",
+    "shareTitle": "Envíalo con tu app de correo",
+    "shareText": "SkySend no puede adjuntar el registro aquí. Elige tu app de correo en el siguiente paso. Se copiará {{address}}."
+  },
+  "log": {
+    "title": "Registro de diagnóstico",
+    "about": "Anota qué hizo la app y qué errores hubo. Solo está en este dispositivo y SkySend nunca lo envía por su cuenta. No contiene enlaces, contraseñas, notas, nombres de archivos ni direcciones de servidores. Las entradas se borran a los {{days}} días.",
+    "share": "Compartir registro",
+    "delete": "Eliminar registro"
+  },
+  "quota": {
+    "title": "Cuota de subida",
+    "remaining": "{{size}} restantes",
+    "exceeded": "Cuota de subida excedida",
+    "resetsIn": "Se restablece en {{time}}",
+    "doesNotFit": "Es más de lo que queda de la cuota ({{remaining}}). Quita algo o envíalo más tarde."
   }
 }

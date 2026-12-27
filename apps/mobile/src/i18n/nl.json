@@ -71,7 +71,11 @@
     "noCamera": "SkySend mag de camera niet gebruiken. Je kunt het toestaan in de instellingen van je apparaat.",
     "options": "Link instellen",
     "selection": "Je selectie",
-    "what": "Wat wil je versturen?"
+    "what": "Wat wil je versturen?",
+    "notShared": "Niet alles kon uit de andere app worden overgenomen. Voeg de bestanden hier toe.",
+    "removeAll": "Alles verwijderen",
+    "removeAllTitle": "Alle bestanden uit de selectie verwijderen?",
+    "removeAllText": "De originelen op je apparaat blijven staan."
   },
   "transfer": {
     "sending": "Bezig met versturen",
@@ -90,7 +94,10 @@
     "busyStop": "Stoppen en doorgaan",
     "stopTitle": "Overdracht stoppen?",
     "goOn": "Laten doorgaan",
-    "stop": "Stoppen"
+    "stop": "Stoppen",
+    "backgroundSend": "Het uploaden gaat op de achtergrond door.",
+    "interrupted": "De overdracht is gestopt terwijl de app op de achtergrond was. Start opnieuw.",
+    "channel": "Overdrachten"
   },
   "link": {
     "ready": "Link is klaar",
@@ -102,6 +109,9 @@
     "deleteTitle": "Deze link verwijderen?",
     "deleteText": "Daarna kan niemand hem meer openen.",
     "forget": "Uit de lijst verwijderen",
+    "keptTitle": "Niet verwijderd op de server",
+    "keptText": "De server heeft niet bevestigd dat de link is verwijderd. Je kunt hem alleen van dit apparaat verwijderen. Hij werkt dan misschien nog tot hij verloopt, en dit apparaat kan hem niet meer verwijderen.",
+    "onlyHere": "Alleen hier verwijderen",
     "gone": "Niet meer beschikbaar, opgebruikt of verwijderd.",
     "toDevice": "Naar apparaat"
   },
@@ -137,7 +147,10 @@
     "enterCode": "Code invoeren",
     "enterCodeText": "Van een ander apparaat",
     "unpacked": "Meerdere bestanden worden op dit apparaat uitgepakt.",
-    "title": "Iets ontvangen"
+    "title": "Iets ontvangen",
+    "notSaved": "Niet bewaard",
+    "photosRefused": "Foto's accepteert deze bestanden niet. Bewaar ze met ‘{{action}}’.",
+    "photosSome": "{{saved}} van {{total}} bestanden zijn toegevoegd. Bewaar de andere met ‘{{action}}’."
   },
   "links": {
     "expired": "Verlopen",
@@ -422,5 +435,42 @@
     "keyNote": "Zelfs de server kan niet meelezen",
     "endTitle": "Daarna is het weg",
     "endText": "Jij bepaalt hoelang een link werkt en hoe vaak hij geopend mag worden. Daarna verwijdert de server alles."
+  },
+  "storage": {
+    "title": "Opslag",
+    "used": "gebruikt door SkySend op dit apparaat",
+    "temporary": "Tijdelijke bestanden",
+    "own": "Links en instellingen",
+    "deleteAll": "Alle downloads verwijderen",
+    "deleteTitle": "Alle downloads verwijderen?",
+    "deleteText": "Dit maakt {{size}} vrij en verwijdert alleen de bestanden op dit apparaat. Je links en alles op de server blijven.",
+    "nothing": "Er zijn geen downloads om te verwijderen.",
+    "hint": "De app zelf telt niet mee. SkySend ruimt tijdelijke bestanden vanzelf op."
+  },
+  "support": {
+    "title": "Ondersteuning",
+    "noMail": "Er is geen mailapp ingesteld",
+    "writeTo": "Schrijf vanuit een willekeurig mailprogramma naar {{address}}.",
+    "copy": "Adres kopiëren",
+    "askTitle": "Diagnoselogboek bijvoegen?",
+    "askText": "Het helpt om het probleem te vinden en bevat geen links, bestandsnamen of serveradressen.",
+    "attach": "Logboek bijvoegen",
+    "view": "Eerst bekijken",
+    "without": "Zonder logboek",
+    "shareTitle": "Versturen met je mailapp",
+    "shareText": "SkySend kan het logboek hier niet zelf bijvoegen. Kies in de volgende stap je mailapp. {{address}} wordt voor je gekopieerd."
+  },
+  "log": {
+    "title": "Diagnoselogboek",
+    "about": "Noteert wat de app deed en welke fouten optraden. Het staat alleen op dit apparaat en SkySend verstuurt het nooit uit zichzelf. Het bevat geen links, wachtwoorden, notities, bestandsnamen of serveradressen. Regels verdwijnen na {{days}} dagen.",
+    "share": "Logboek delen",
+    "delete": "Logboek verwijderen"
+  },
+  "quota": {
+    "title": "Uploadquotum",
+    "remaining": "{{size}} resterend",
+    "exceeded": "Uploadquotum overschreden",
+    "resetsIn": "Reset over {{time}}",
+    "doesNotFit": "Dit is meer dan er van het quotum over is ({{remaining}}). Verwijder iets of verstuur het later."
   }
 }

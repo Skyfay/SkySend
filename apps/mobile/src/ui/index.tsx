@@ -10,6 +10,7 @@ import {
   Switch,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
   type StyleProp,
   type TextInputProps,
@@ -28,6 +29,8 @@ export const icons = {
   person: { ios: "person.fill", android: "person" },
   signOut: { ios: "rectangle.portrait.and.arrow.right", android: "logout" },
   file: { ios: "doc", android: "draft" },
+  several: { ios: "square.on.square", android: "filter_none" },
+  mail: { ios: "envelope", android: "mail" },
   folder: { ios: "folder", android: "folder" },
   offline: { ios: "wifi.slash", android: "wifi_off" },
   photo: { ios: "photo", android: "image" },
@@ -57,6 +60,7 @@ export const icons = {
   down: { ios: "chevron.down", android: "keyboard_arrow_down" },
   play: { ios: "play.fill", android: "play_arrow" },
   language: { ios: "globe", android: "language" },
+  log: { ios: "stethoscope", android: "troubleshoot" },
   report: { ios: "exclamationmark.bubble", android: "flag" },
   info: { ios: "info.circle", android: "info" },
   clock: { ios: "clock", android: "schedule" },
@@ -65,17 +69,24 @@ export const icons = {
   camera: { ios: "camera", android: "photo_camera" },
   qr: { ios: "qrcode", android: "qr_code_2" },
   link: { ios: "link", android: "link" },
-  github: { ios: "arrow.triangle.branch", android: "call_split" },
+  storage: { ios: "internaldrive", android: "storage" },
   minus: { ios: "minus", android: "remove" },
   text: { ios: "textformat", android: "title" },
   grip: { ios: "line.3.horizontal", android: "drag_indicator" },
 } satisfies Record<string, IconName>;
 
 export function Icon({ name, size = 22, color }: { name: IconName; size?: number; color: string }) {
+  const { fontScale } = useWindowDimensions();
   return (
-    // On Android a symbol is a letter of a font, which a screen reader should not spell.
+    // On Android a symbol is a letter of a font, which a screen reader should not spell and which
+    // would outgrow its place with large letters.
     <View importantForAccessibility="no-hide-descendants">
-      <SymbolView name={name} size={size} tintColor={color} style={{ width: size, height: size }} />
+      <SymbolView
+        name={name}
+        size={isIOS ? size : size / fontScale}
+        tintColor={color}
+        style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}
+      />
     </View>
   );
 }
@@ -187,10 +198,13 @@ export function Row({
   after,
   width,
   icon,
+  sign,
   color = "text",
   onPress,
 }: {
   icon?: IconName;
+  /** In place of an icon of the system. */
+  sign?: ReactNode;
   onPress?: () => void;
   label: string;
   value?: string;
@@ -201,7 +215,7 @@ export function Row({
   const colors = useColors();
   const content = (
     <>
-      {icon && <Icon name={icon} size={22} color={colors[color]} />}
+      {icon ? <Icon name={icon} size={22} color={colors[color]} /> : sign}
       <Txt color={color} style={value === undefined ? styles.grow : styles.name}>
         {label}
       </Txt>
@@ -363,12 +377,14 @@ export function Tile({
   title,
   detail,
   busy = false,
+  disabled = false,
   onPress,
 }: {
   icon: IconName;
   title: string;
   detail: string;
   busy?: boolean;
+  disabled?: boolean;
   onPress: () => void;
 }) {
   const colors = useColors();
@@ -378,11 +394,12 @@ export function Tile({
         tap();
         onPress();
       }}
-      disabled={busy}
+      disabled={busy || disabled}
       accessibilityRole="button"
       style={({ pressed }) => [
         styles.tile,
         { backgroundColor: colors.card },
+        disabled && styles.disabled,
         pressed && styles.pressed,
       ]}
     >
@@ -393,7 +410,7 @@ export function Tile({
       )}
       <View>
         <Txt kind="headline">{title}</Txt>
-        <Txt kind="label" color="muted" lines={2}>
+        <Txt kind="label" color="muted" lines={3}>
           {detail}
         </Txt>
       </View>
@@ -407,12 +424,15 @@ export function RoundButton({
   label,
   size = 44,
   color = "text",
+  ground = "control",
   onPress,
 }: {
   icon: IconName;
   label: string;
   size?: number;
   color?: "text" | "danger";
+  /** `card` where it lies on a ground of the color `control`. */
+  ground?: "control" | "card";
   /** Left out where a menu around it takes the tap. */
   onPress?: () => void;
 }) {
@@ -421,7 +441,7 @@ export function RoundButton({
     width: size,
     height: size,
     borderRadius: size / 2,
-    backgroundColor: colors.control,
+    backgroundColor: colors[ground],
     alignItems: "center",
     justifyContent: "center",
   } as const;

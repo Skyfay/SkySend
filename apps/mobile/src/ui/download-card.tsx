@@ -5,7 +5,7 @@ import { formatBytes } from "@/lib/format";
 import { isImage, isMedia, isVideo } from "@/lib/names";
 import type { Received } from "@/lib/received";
 import { Card, Chevron, Icon, icons, ItemRow, styles, Txt } from "./index";
-import { Mosaic, SmallPreview } from "./preview";
+import { FilesPreview, Mosaic } from "./preview";
 import { useColors } from "./theme";
 
 /** What a download is called: its file, or what and how many there are. */
@@ -51,11 +51,10 @@ export function DownloadCard({
     selecting ? onChoose?.() : router.push({ pathname: "/download/[id]", params: { id: item.id } });
   const end = <View style={styles.after}>{selecting ? <Mark on={chosen} /> : <Chevron />}</View>;
   if (media.length < 2) {
-    const first = media[0] ?? item.files[0]!;
     return (
       <Card>
         <ItemRow
-          sign={<SmallPreview uri={first.id} name={first.name} />}
+          sign={<FilesPreview files={item.files.map(({ id, name }) => ({ uri: id, name }))} />}
           title={title}
           detail={detail}
           onPress={press}

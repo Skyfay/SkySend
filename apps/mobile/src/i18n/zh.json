@@ -62,7 +62,11 @@
     "noCamera": "SkySend 无法使用相机。你可以在设备的设置中允许。",
     "options": "设置链接",
     "selection": "你的选择",
-    "what": "你想发送什么？"
+    "what": "你想发送什么？",
+    "notShared": "无法从其他应用获取全部内容。请改为在这里添加文件。",
+    "removeAll": "全部移除",
+    "removeAllTitle": "从所选内容中移除全部文件？",
+    "removeAllText": "设备上的原文件会保留。"
   },
   "transfer": {
     "sending": "正在发送",
@@ -81,7 +85,10 @@
     "busyStop": "停止并继续",
     "stopTitle": "停止传输？",
     "goOn": "继续传输",
-    "stop": "停止"
+    "stop": "停止",
+    "backgroundSend": "上传会在后台继续进行。",
+    "interrupted": "应用在后台时，传输已停止。请重新开始。",
+    "channel": "传输"
   },
   "link": {
     "ready": "链接已就绪",
@@ -93,6 +100,9 @@
     "deleteTitle": "删除此链接？",
     "deleteText": "删除后任何人都无法再打开。",
     "forget": "从列表中移除",
+    "keptTitle": "服务器上未删除",
+    "keptText": "服务器没有确认已删除此链接。你可以仅从这台设备上移除。链接可能会继续有效直到过期，而这台设备将无法再删除它。",
+    "onlyHere": "仅从这里移除",
     "gone": "已不可用，次数已用完或已被删除。",
     "toDevice": "到设备"
   },
@@ -128,7 +138,10 @@
     "enterCode": "输入配对码",
     "enterCodeText": "来自另一台设备",
     "unpacked": "多个文件会在这台设备上解压。",
-    "title": "接收内容"
+    "title": "接收内容",
+    "notSaved": "未保存",
+    "photosRefused": "照片不接受这些文件。请改用“{{action}}”保存。",
+    "photosSome": "已添加 {{total}} 个文件中的 {{saved}} 个。其余请用“{{action}}”保存。"
   },
   "links": {
     "expired": "已过期",
@@ -412,5 +425,42 @@
     "keyNote": "连服务器也无法读取",
     "endTitle": "之后就会消失",
     "endText": "链接有效多久、能打开几次，都由你决定。之后服务器会删除所有内容。"
+  },
+  "storage": {
+    "title": "存储空间",
+    "used": "SkySend 在此设备上的占用",
+    "temporary": "临时文件",
+    "own": "链接和设置",
+    "deleteAll": "删除所有下载",
+    "deleteTitle": "要删除所有下载吗？",
+    "deleteText": "这会释放 {{size}}，并且只删除此设备上的文件。你的链接和服务器上的所有内容都会保留。",
+    "nothing": "没有可删除的下载。",
+    "hint": "不包含应用本身。SkySend 会自动清除临时文件。"
+  },
+  "support": {
+    "title": "支持",
+    "noMail": "未设置邮件应用",
+    "writeTo": "请用任意邮件程序写信到 {{address}}。",
+    "copy": "复制地址",
+    "askTitle": "要附上诊断日志吗？",
+    "askText": "它有助于找出问题，且不含链接、文件名或服务器地址。",
+    "attach": "附上日志",
+    "view": "先查看",
+    "without": "不附日志",
+    "shareTitle": "用你的邮件应用发送",
+    "shareText": "SkySend 在此无法自行附上日志。请在下一步选择你的邮件应用，{{address}} 会为你复制好。"
+  },
+  "log": {
+    "title": "诊断日志",
+    "about": "记录应用的操作和出现的错误。它只保存在此设备上，SkySend 绝不会自行发送。其中不含链接、密码、笔记、文件名或服务器地址。条目会在 {{days}} 天后删除。",
+    "share": "分享日志",
+    "delete": "删除日志"
+  },
+  "quota": {
+    "title": "上传配额",
+    "remaining": "剩余 {{size}}",
+    "exceeded": "已超过上传配额",
+    "resetsIn": "{{time}} 后重置",
+    "doesNotFit": "超出了剩余配额（{{remaining}}）。请移除一些内容或稍后再发送。"
   }
 }

@@ -71,7 +71,11 @@
     "noCamera": "SkySend får ikke bruke kameraet. Du kan tillate det i innstillingene på enheten.",
     "options": "Still inn lenken",
     "selection": "Ditt utvalg",
-    "what": "Hva vil du sende?"
+    "what": "Hva vil du sende?",
+    "notShared": "Ikke alt kunne hentes fra den andre appen. Legg til filene her i stedet.",
+    "removeAll": "Fjern alle",
+    "removeAllTitle": "Fjerne alle filer fra utvalget?",
+    "removeAllText": "Originalene på enheten din blir værende."
   },
   "transfer": {
     "sending": "Sender",
@@ -90,7 +94,10 @@
     "busyStop": "Stopp den og fortsett",
     "stopTitle": "Stoppe overføringen?",
     "goOn": "La den fortsette",
-    "stop": "Stopp"
+    "stop": "Stopp",
+    "backgroundSend": "Opplastingen fortsetter i bakgrunnen.",
+    "interrupted": "Overføringen ble stoppet mens appen var i bakgrunnen. Start den på nytt.",
+    "channel": "Overføringer"
   },
   "link": {
     "ready": "Lenken er klar",
@@ -102,6 +109,9 @@
     "deleteTitle": "Slette denne lenken?",
     "deleteText": "Etterpå kan ingen åpne den.",
     "forget": "Fjern fra listen",
+    "keptTitle": "Ikke slettet på serveren",
+    "keptText": "Serveren bekreftet ikke at den slettet lenken. Du kan fjerne den bare fra denne enheten. Den kan da fortsette å virke til den utløper, og denne enheten kan ikke lenger slette den.",
+    "onlyHere": "Fjern bare her",
     "gone": "Ikke lenger tilgjengelig, brukt opp eller slettet.",
     "toDevice": "Til en enhet"
   },
@@ -137,7 +147,10 @@
     "enterCode": "Skriv inn kode",
     "enterCodeText": "Fra en annen enhet",
     "unpacked": "Flere filer pakkes ut på denne enheten.",
-    "title": "Motta noe"
+    "title": "Motta noe",
+    "notSaved": "Ikke lagret",
+    "photosRefused": "Bilder tar ikke imot disse filene. Lagre dem med «{{action}}» i stedet.",
+    "photosSome": "{{saved}} av {{total}} filer ble lagt til. Lagre de andre med «{{action}}»."
   },
   "links": {
     "expired": "Utløpte",
@@ -422,5 +435,42 @@
     "keyNote": "Ikke engang serveren kan lese det",
     "endTitle": "Så er det borte",
     "endText": "Du bestemmer hvor lenge en lenke virker og hvor ofte den kan åpnes. Deretter sletter serveren alt."
+  },
+  "storage": {
+    "title": "Lagring",
+    "used": "brukt av SkySend på denne enheten",
+    "temporary": "Midlertidige filer",
+    "own": "Lenker og innstillinger",
+    "deleteAll": "Slett alle nedlastinger",
+    "deleteTitle": "Slette alle nedlastinger?",
+    "deleteText": "Dette frigjør {{size}} og sletter bare filene på denne enheten. Lenkene dine og alt på serveren blir værende.",
+    "nothing": "Det er ingen nedlastinger å slette.",
+    "hint": "Selve appen er ikke regnet med. SkySend rydder midlertidige filer selv."
+  },
+  "support": {
+    "title": "Kundestøtte",
+    "noMail": "Ingen e-postapp er satt opp",
+    "writeTo": "Skriv til {{address}} fra et hvilket som helst e-postprogram.",
+    "copy": "Kopier adressen",
+    "askTitle": "Legge ved diagnoseloggen?",
+    "askText": "Den hjelper med å finne problemet og inneholder ingen lenker, filnavn eller serveradresser.",
+    "attach": "Legg ved logg",
+    "view": "Se først",
+    "without": "Uten logg",
+    "shareTitle": "Send med e-postappen din",
+    "shareText": "SkySend kan ikke legge ved loggen selv her. Velg e-postappen din i neste steg. {{address}} kopieres for deg."
+  },
+  "log": {
+    "title": "Diagnoselogg",
+    "about": "Noterer hva appen gjorde og hvilke feil som oppsto. Den ligger bare på denne enheten, og SkySend sender den aldri av seg selv. Den inneholder ingen lenker, passord, notater, filnavn eller serveradresser. Oppføringer forsvinner etter {{days}} dager.",
+    "share": "Del logg",
+    "delete": "Slett logg"
+  },
+  "quota": {
+    "title": "Opplastingskvote",
+    "remaining": "{{size}} igjen",
+    "exceeded": "Opplastingskvoten overskredet",
+    "resetsIn": "Tilbakestilles om {{time}}",
+    "doesNotFit": "Dette er mer enn det som er igjen av kvoten ({{remaining}}). Fjern noe eller send det senere."
   }
 }

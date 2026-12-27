@@ -71,7 +71,11 @@
     "noCamera": "SkySend may not use the camera. You can allow it in the settings of your device.",
     "options": "Set up the link",
     "selection": "Your selection",
-    "what": "What do you want to send?"
+    "what": "What do you want to send?",
+    "notShared": "Not everything could be taken over from the other app. Add the files here instead.",
+    "removeAll": "Remove all",
+    "removeAllTitle": "Remove all files from the selection?",
+    "removeAllText": "The originals on your device stay."
   },
   "transfer": {
     "sending": "Sending",
@@ -90,7 +94,10 @@
     "busyStop": "Stop it and go on",
     "stopTitle": "Stop the transfer?",
     "goOn": "Keep going",
-    "stop": "Stop"
+    "stop": "Stop",
+    "backgroundSend": "The upload goes on in the background.",
+    "interrupted": "It was stopped while the app was in the background. Start it once more.",
+    "channel": "Transfers"
   },
   "link": {
     "ready": "Link is ready",
@@ -102,6 +109,9 @@
     "deleteTitle": "Delete this link?",
     "deleteText": "Nobody can open it after that.",
     "forget": "Remove from the list",
+    "keptTitle": "Not deleted on the server",
+    "keptText": "The server did not confirm that it deleted the link. You can remove it from this device only. It may then keep working until it expires, and this device can no longer delete it.",
+    "onlyHere": "Only remove here",
     "gone": "No longer available, it was used up or deleted.",
     "toDevice": "To a device"
   },
@@ -137,7 +147,10 @@
     "enterCode": "Enter code",
     "enterCodeText": "From another device",
     "unpacked": "Several files are unpacked on this device.",
-    "title": "Receive something"
+    "title": "Receive something",
+    "notSaved": "Not saved",
+    "photosRefused": "Photos does not take these files. Keep them with “{{action}}” instead.",
+    "photosSome": "{{saved}} of {{total}} files were added. Keep the others with “{{action}}”."
   },
   "links": {
     "expired": "Expired",
@@ -422,5 +435,42 @@
     "keyNote": "Not even the server can read along",
     "endTitle": "Then it is gone",
     "endText": "You decide how long a link works and how often it may be opened. After that the server deletes everything."
+  },
+  "storage": {
+    "title": "Storage",
+    "used": "used by SkySend on this device",
+    "temporary": "Temporary files",
+    "own": "Links and settings",
+    "deleteAll": "Delete all downloads",
+    "deleteTitle": "Delete all downloads?",
+    "deleteText": "This frees {{size}} and only deletes the files on this device. Your links and everything on the server stay.",
+    "nothing": "There are no downloads to delete.",
+    "hint": "The app itself is not counted. SkySend clears temporary files on its own."
+  },
+  "support": {
+    "title": "Support",
+    "noMail": "No mail app is set up",
+    "writeTo": "Write to {{address}} from any mail program.",
+    "copy": "Copy address",
+    "askTitle": "Attach the diagnostic log?",
+    "askText": "It helps to find the problem and holds no links, file names or server addresses.",
+    "attach": "Attach log",
+    "view": "View first",
+    "without": "Without log",
+    "shareTitle": "Send it with your mail app",
+    "shareText": "SkySend cannot attach the log itself here. Choose your mail app in the next step. {{address}} is copied for you."
+  },
+  "log": {
+    "title": "Diagnostic log",
+    "about": "Notes what the app did and which errors came up. It lies only on this device, and SkySend never sends it on its own. It holds no links, passwords, notes, file names or server addresses. Entries go after {{days}} days.",
+    "share": "Share log",
+    "delete": "Delete log"
+  },
+  "quota": {
+    "title": "Upload quota",
+    "remaining": "{{size}} remaining",
+    "exceeded": "Upload quota exceeded",
+    "resetsIn": "Resets in {{time}}",
+    "doesNotFit": "This is more than what is left of the quota ({{remaining}}). Remove something or send it later."
   }
 }

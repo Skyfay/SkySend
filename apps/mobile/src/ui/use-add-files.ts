@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Alert } from "react-native";
 import { addPicked } from "@/lib/outgoing";
 import { CameraDeniedError, pickFrom, type Source } from "@/lib/picking";
-import { problemText } from "@/lib/problems";
+import { noted, problemText } from "@/lib/problems";
 import { icons, type IconName } from "./index";
 
 export const SOURCES = [
@@ -17,7 +17,7 @@ export function useAddFiles() {
   /** True when something was added. */
   return async (source: Source): Promise<boolean> => {
     try {
-      const files = await pickFrom(source);
+      const files = await noted(`pick-${source}`, () => pickFrom(source));
       addPicked(files);
       return files.length > 0;
     } catch (err) {

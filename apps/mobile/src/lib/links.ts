@@ -6,6 +6,7 @@ import { File, Paths } from "expo-file-system";
 import * as SecureStore from "expo-secure-store";
 import { fromBase64url, randomBytes, toBase64url } from "@skysend/crypto";
 import { z } from "zod";
+import { record } from "./diagnostics";
 import { createStore } from "./store";
 
 const linkSchema = z.object({
@@ -133,9 +134,12 @@ async function sync(): Promise<void> {
       saved = next;
       edits = edits.slice(count);
     }
-    linksProblem.set(lostFiles().length > 0 ? "lost" : null);
+    const lost = lostFiles().length > 0;
+    linksProblem.set(lost ? "lost" : null);
+    record({ event: "links", state: lost ? "lost" : "ok" });
   } catch {
     linksProblem.set("waiting");
+    record({ event: "links", state: "waiting" });
   }
 }
 

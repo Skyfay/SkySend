@@ -6,6 +6,7 @@
 import { Directory, File, FileMode, Paths } from "expo-file-system";
 import { sanitizeFilename, uniqueNames } from "@skysend/transfer";
 import { CancelledError } from "./bytes";
+import { dropFrames } from "./preview";
 import { createStore } from "./store";
 import { lastPart, listZip, readItem, type ZipSource } from "./unzip";
 
@@ -145,6 +146,7 @@ export function loadReceived(): void {
 
 /** Deletes files by their id, and a download with its last one. */
 export function deleteReceived(ids: ReadonlySet<string>): void {
+  dropFrames(ids);
   const remove = (entry: File | Directory) => {
     try {
       entry.delete();

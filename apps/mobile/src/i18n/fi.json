@@ -71,7 +71,11 @@
     "noCamera": "SkySend ei saa käyttää kameraa. Voit sallia sen laitteesi asetuksissa.",
     "options": "Linkin asetukset",
     "selection": "Valintasi",
-    "what": "Mitä haluat lähettää?"
+    "what": "Mitä haluat lähettää?",
+    "notShared": "Kaikkea ei voitu tuoda toisesta sovelluksesta. Lisää tiedostot täällä.",
+    "removeAll": "Poista kaikki",
+    "removeAllTitle": "Poistetaanko kaikki tiedostot valinnasta?",
+    "removeAllText": "Laitteesi alkuperäiset tiedostot säilyvät."
   },
   "transfer": {
     "sending": "Lähetetään",
@@ -90,7 +94,10 @@
     "busyStop": "Keskeytä ja jatka",
     "stopTitle": "Keskeytetäänkö siirto?",
     "goOn": "Anna jatkua",
-    "stop": "Keskeytä"
+    "stop": "Keskeytä",
+    "backgroundSend": "Lähetys jatkuu taustalla.",
+    "interrupted": "Siirto pysäytettiin, kun sovellus oli taustalla. Aloita se uudelleen.",
+    "channel": "Siirrot"
   },
   "link": {
     "ready": "Linkki on valmis",
@@ -102,6 +109,9 @@
     "deleteTitle": "Poistetaanko tämä linkki?",
     "deleteText": "Sen jälkeen kukaan ei voi avata sitä.",
     "forget": "Poista luettelosta",
+    "keptTitle": "Ei poistettu palvelimelta",
+    "keptText": "Palvelin ei vahvistanut poistaneensa linkkiä. Voit poistaa sen vain tältä laitteelta. Se voi silloin toimia vanhenemiseensa asti, eikä tämä laite voi enää poistaa sitä.",
+    "onlyHere": "Poista vain täältä",
     "gone": "Ei enää saatavilla, käytetty loppuun tai poistettu.",
     "toDevice": "Laitteelle"
   },
@@ -137,7 +147,10 @@
     "enterCode": "Syötä koodi",
     "enterCodeText": "Toiselta laitteelta",
     "unpacked": "Useat tiedostot puretaan tällä laitteella.",
-    "title": "Vastaanota jotain"
+    "title": "Vastaanota jotain",
+    "notSaved": "Ei tallennettu",
+    "photosRefused": "Kuvat ei hyväksy näitä tiedostoja. Tallenna ne valinnalla ”{{action}}”.",
+    "photosSome": "{{saved}}/{{total}} tiedostoa lisättiin. Tallenna muut valinnalla ”{{action}}”."
   },
   "links": {
     "expired": "Vanhentuneet",
@@ -422,5 +435,42 @@
     "keyNote": "Edes palvelin ei voi lukea sisältöä",
     "endTitle": "Sitten se katoaa",
     "endText": "Sinä päätät, kuinka kauan linkki toimii ja montako kertaa sen voi avata. Sen jälkeen palvelin poistaa kaiken."
+  },
+  "storage": {
+    "title": "Tallennustila",
+    "used": "SkySendin käytössä tällä laitteella",
+    "temporary": "Väliaikaiset tiedostot",
+    "own": "Linkit ja asetukset",
+    "deleteAll": "Poista kaikki lataukset",
+    "deleteTitle": "Poistetaanko kaikki lataukset?",
+    "deleteText": "Tämä vapauttaa {{size}} ja poistaa vain tämän laitteen tiedostot. Linkkisi ja kaikki palvelimella oleva säilyvät.",
+    "nothing": "Poistettavia latauksia ei ole.",
+    "hint": "Itse sovellusta ei lasketa mukaan. SkySend siivoaa väliaikaiset tiedostot itse."
+  },
+  "support": {
+    "title": "Tuki",
+    "noMail": "Sähköpostisovellusta ei ole määritetty",
+    "writeTo": "Kirjoita osoitteeseen {{address}} millä tahansa sähköpostiohjelmalla.",
+    "copy": "Kopioi osoite",
+    "askTitle": "Liitetäänkö vianmäärityksen loki?",
+    "askText": "Se auttaa löytämään ongelman, eikä siinä ole linkkejä, tiedostonimiä tai palvelinten osoitteita.",
+    "attach": "Liitä loki",
+    "view": "Katso ensin",
+    "without": "Ilman lokia",
+    "shareTitle": "Lähetä sähköpostisovelluksella",
+    "shareText": "SkySend ei voi itse liittää lokia tässä. Valitse seuraavaksi sähköpostisovelluksesi. {{address}} kopioidaan puolestasi."
+  },
+  "log": {
+    "title": "Vianmäärityksen loki",
+    "about": "Kirjaa, mitä sovellus teki ja mitä virheitä tuli. Se on vain tällä laitteella, eikä SkySend koskaan lähetä sitä itse. Siinä ei ole linkkejä, salasanoja, muistiinpanoja, tiedostonimiä eikä palvelinten osoitteita. Merkinnät poistuvat {{days}} päivän jälkeen.",
+    "share": "Jaa loki",
+    "delete": "Poista loki"
+  },
+  "quota": {
+    "title": "Lähetyskiintiö",
+    "remaining": "{{size}} jäljellä",
+    "exceeded": "Lähetyskiintiö ylitetty",
+    "resetsIn": "Nollautuu {{time}} kuluttua",
+    "doesNotFit": "Tämä on enemmän kuin kiintiötä on jäljellä ({{remaining}}). Poista jotain tai lähetä myöhemmin."
   }
 }

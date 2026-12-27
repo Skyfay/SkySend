@@ -1,15 +1,14 @@
 /** The blocks of a note as short rows, to move them by their grip or to delete them. */
-import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
-import Swipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import Animated, { LinearTransition, useAnimatedStyle } from "react-native-reanimated";
 import type { DraftBlock } from "@web/note-editor";
 import { noteDrafts, removeBlock } from "@/lib/outgoing";
 import { useStore } from "@/lib/store";
 import { Hint, Icon, icons, styles, Txt } from "./index";
 import { iconOf, useBlockText } from "./note-types";
+import { SwipeRow } from "./swipe-row";
 import { useColors } from "./theme";
 import { useBlockDrag, type BlockDrag } from "./use-block-drag";
 
@@ -28,14 +27,14 @@ export function NoteOrder() {
       <View>
         <View style={[local.list, { backgroundColor: colors.card }]}>
           {drafts.map((draft, i) => {
-            // The others make room for the held one, which stays where its gesture began.
+            // The others make room for the held one, whose row stays where its gesture began.
             const from = drafts.indexOf(held ?? draft);
             const to = now?.to ?? i;
             const shift =
               !held || draft === held ? 0 : i > from && i <= to ? -1 : i < from && i >= to ? 1 : 0;
             return (
               <Animated.View
-                key={draft.id}
+                key={drag.keyOf(draft.id)}
                 layout={LinearTransition.duration(140)}
                 style={[local.slot, { top: shift * ROW }, draft === held && local.away]}
               >
@@ -61,52 +60,20 @@ export function NoteOrder() {
 function OrderRow({ block, drag }: { block: DraftBlock; drag: BlockDrag }) {
   const { t } = useTranslation();
   const colors = useColors();
-  const swipe = useRef<SwipeableMethods>(null);
-  const [open, setOpen] = useState(false);
   const { titleOf } = useBlockText();
   const pan = usePanGesture({
     runOnJS: true,
     activeOffsetY: [-4, 4],
     onActivate: () => drag.start(block.id),
     onUpdate: ({ translationY }) => drag.follow(translationY),
-    onDeactivate: ({ canceled }) => {
-      if (!canceled) drag.drop();
-    },
-    onFinalize: () => drag.end(),
+    onDeactivate: ({ canceled }) => drag.drop(canceled),
   });
   return (
-    <Swipeable
-      ref={swipe}
-      friction={2}
-      overshootRight={false}
-      onSwipeableWillOpen={() => setOpen(true)}
-      onSwipeableWillClose={() => setOpen(false)}
-      renderRightActions={() => (
-        <Pressable
-          onPress={() => removeBlock(block.id)}
-          accessibilityRole="button"
-          // It is there all the time, below the row.
-          importantForAccessibility={open ? "yes" : "no-hide-descendants"}
-          accessibilityElementsHidden={!open}
-          style={[local.delete, { backgroundColor: colors.danger }]}
-        >
-          <Txt kind="headline" color="page">
-            {t("common.delete")}
-          </Txt>
-        </Pressable>
-      )}
+    <SwipeRow
+      onDelete={() => removeBlock(block.id)}
+      minus={t("send.remove", { name: titleOf(block) })}
     >
-      <View style={[local.row, { backgroundColor: colors.card }]}>
-        <Pressable
-          onPress={() => (open ? swipe.current?.close() : swipe.current?.openRight())}
-          accessibilityRole="button"
-          accessibilityLabel={t("send.remove", { name: titleOf(block) })}
-          hitSlop={12}
-        >
-          <View style={[local.minus, { backgroundColor: colors.danger }]}>
-            <Icon name={icons.minus} size={15} color={colors.page} />
-          </View>
-        </Pressable>
+      <View style={local.row}>
         <RowBody block={block} />
         <GestureDetector gesture={pan}>
           <View style={styles.iconButton} collapsable={false}>
@@ -114,7 +81,7 @@ function OrderRow({ block, drag }: { block: DraftBlock; drag: BlockDrag }) {
           </View>
         </GestureDetector>
       </View>
-    </Swipeable>
+    </SwipeRow>
   );
 }
 
@@ -164,12 +131,4 @@ const local = StyleSheet.create({
     gap: 14,
   },
   body: { flex: 1, flexDirection: "row", alignItems: "center", gap: 14 },
-  minus: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  delete: { width: 110, alignItems: "center", justifyContent: "center" },
 });

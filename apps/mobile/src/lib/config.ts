@@ -3,6 +3,8 @@ import type { ServerConfig } from "@skysend/transfer";
 import { apiFor } from "./api";
 import { withTimeout } from "./bytes";
 import { defaultsThatFit } from "./defaults";
+import { record } from "./diagnostics";
+import { failureOf } from "./problems";
 import { defaultsOf, setColor, setDefaults, settings } from "./settings";
 import { createStore, useStore } from "./store";
 
@@ -23,10 +25,23 @@ export async function refreshConfig(): Promise<void> {
     const fitting = defaultsThatFit(defaults, config);
     if (fitting !== defaults) setDefaults(server, fitting);
     if (settings.get().server === server) state.set({ server, config, failed: false });
-  } catch {
+    void noteVersion(server);
+  } catch (err) {
+    record({ event: "server", state: "fails", ...failureOf(err) });
     const { config } = state.get();
     if (settings.get().server === server) state.set({ server, config, failed: config === null });
   }
+}
+
+/** The version of a server is only for the log, so it is asked once and may be missing. */
+const versions = new Map<string, string | undefined>();
+
+async function noteVersion(server: string): Promise<void> {
+  if (!versions.has(server)) {
+    const version = await withTimeout(apiFor(server).fetchVersion()).catch(() => undefined);
+    versions.set(server, version);
+  }
+  record({ event: "server", state: "answers", version: versions.get(server) });
 }
 
 /** Whether the chosen server did not answer. */

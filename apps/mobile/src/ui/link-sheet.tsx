@@ -7,13 +7,14 @@ import { copyText } from "@/lib/clipboard";
 import { useConfigOf } from "@/lib/config";
 import { formatBytes, hostOf, timeLeft } from "@/lib/format";
 import { isOver, removeLink, type SavedLink } from "@/lib/links";
-import { problemText } from "@/lib/problems";
+import { isAlbum } from "@/lib/names";
+import { noted } from "@/lib/problems";
 import { deleteShare } from "@/lib/transfer";
 import { Action, Actions, Button, Hint, Icon, icons, Row, Rows, Txt } from "./index";
 import { useLinkName } from "./link-row";
 import { Sheet } from "./page";
 import { PairSend } from "./pair-send";
-import { Hero, HeroSign, SmallPreview } from "./preview";
+import { FilesPreview, Hero, HeroSign } from "./preview";
 import { Qr } from "./qr";
 import { LIMITS } from "./share-options";
 import { isIOS, useColors } from "./theme";
@@ -37,17 +38,28 @@ export function LinkSheet({ link, fresh = false }: { link: SavedLink; fresh?: bo
     return () => clearTimeout(timer);
   }, [copied]);
 
+  const forget = async () => {
+    if (router.canGoBack()) router.back();
+    await removeLink(link.id);
+  };
   const remove = async () => {
     setBusy(true);
     try {
-      if (!over) await deleteShare(link);
-      if (router.canGoBack()) router.back();
-      await removeLink(link.id);
-    } catch (err) {
+      if (!over) await noted("delete-link", () => deleteShare(link));
+    } catch {
       setBusy(false);
-      Alert.alert(t("transfer.failed"), problemText(err));
+      askToForget();
+      return;
     }
+    await forget();
   };
+  /** A server may be gone for good, and its links should not stay for as long as they last. */
+  const askToForget = () =>
+    Alert.alert(t("link.keptTitle"), t("link.keptText"), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("link.onlyHere"), style: "destructive", onPress: () => void forget() },
+      { text: t("common.retry"), onPress: () => void remove() },
+    ]);
   const ask = () =>
     Alert.alert(t("link.deleteTitle"), t("link.deleteText"), [
       { text: t("common.cancel"), style: "cancel" },
@@ -82,22 +94,23 @@ export function LinkSheet({ link, fresh = false }: { link: SavedLink; fresh?: bo
   const { label, icon } = LIMITS[link.type];
   const time = timeLeft(link.expiresAt, openedAt);
   const used = link.used ?? 0;
-  const picture = link.preview ? (
-    <Image
-      source={{ uri: link.preview }}
-      resizeMode="cover"
-      style={StyleSheet.absoluteFill}
-      accessibilityIgnoresInvertColors
-    />
-  ) : (
-    <HeroSign>
-      {link.type === "note" ? (
-        <Icon name={icons.note} size={48} color={colors.accentText} />
-      ) : (
-        <SmallPreview name={link.names[0] ?? ""} />
-      )}
-    </HeroSign>
-  );
+  const picture =
+    link.preview && (link.names.length === 1 || isAlbum(link.names)) ? (
+      <Image
+        source={{ uri: link.preview }}
+        resizeMode="cover"
+        style={StyleSheet.absoluteFill}
+        accessibilityIgnoresInvertColors
+      />
+    ) : (
+      <HeroSign>
+        {link.type === "note" ? (
+          <Icon name={icons.note} size={48} color={colors.accentText} />
+        ) : (
+          <FilesPreview files={link.names.map((name) => ({ name }))} />
+        )}
+      </HeroSign>
+    );
   return (
     <Sheet
       hero={

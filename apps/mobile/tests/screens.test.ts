@@ -5,7 +5,7 @@ vi.mock("expo-file-system", () => ({}));
 import type { ServerConfig } from "@skysend/transfer";
 import type { DraftBlock } from "@web/note-editor";
 import { defaultsThatFit, startingOptions } from "@/lib/defaults";
-import { kindOf, photoName } from "@/lib/names";
+import { isAlbum, isForeign, kindOf, photoName } from "@/lib/names";
 import { placeDraft } from "@/lib/notes";
 import { passwordLines, strengthOf } from "@/lib/password-parts";
 
@@ -26,6 +26,30 @@ describe("placeDraft", () => {
 
   it("leaves the list alone when the block is gone", () => {
     expect(ids(placeDraft(drafts, 9, 0))).toEqual([1, 2, 3]);
+  });
+});
+
+describe("isForeign", () => {
+  const own = "app.skysend.prototype";
+
+  it("takes files of other apps", () => {
+    expect(isForeign("content://media/external/images/media/12", own)).toBe(true);
+    expect(isForeign("content://com.example.files/doc?id=1", own)).toBe(true);
+  });
+
+  it("refuses files of this app, however they are written", () => {
+    for (const uri of [
+      "file:///data/data/app.skysend.prototype/files/links.enc",
+      "content://app.skysend.prototype.FileSystemFileProvider/files/links.enc",
+      "content://app%2Eskysend.prototype.SharingFileProvider/x",
+      "content://0@app.skysend.prototype.SharingFileProvider/x",
+      "content://%/x",
+      "content:///x",
+      "",
+    ]) {
+      expect(isForeign(uri, own), uri).toBe(false);
+    }
+    expect(isForeign("content://media/1", null)).toBe(false);
   });
 });
 
@@ -127,5 +151,12 @@ describe("passwordLines", () => {
 describe("strengthOf", () => {
   it("rises with the bits", () => {
     expect([40, 60, 80, 130].map(strengthOf)).toEqual(["weak", "fair", "strong", "veryStrong"]);
+  });
+});
+
+describe("isAlbum", () => {
+  it("lets a picture stand only for photos and videos", () => {
+    expect(isAlbum(["a.jpg", "b.MP4"])).toBe(true);
+    expect(isAlbum(["a.jpg", "b.pdf"])).toBe(false);
   });
 });

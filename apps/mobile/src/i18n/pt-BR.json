@@ -71,7 +71,11 @@
     "noCamera": "O SkySend não pode usar a câmera. Você pode permitir isso nos ajustes do dispositivo.",
     "options": "Configurar o link",
     "selection": "Sua seleção",
-    "what": "O que você quer enviar?"
+    "what": "O que você quer enviar?",
+    "notShared": "Não foi possível receber tudo do outro app. Adicione os arquivos aqui.",
+    "removeAll": "Remover tudo",
+    "removeAllTitle": "Remover todos os arquivos da seleção?",
+    "removeAllText": "Os originais no seu dispositivo continuam lá."
   },
   "transfer": {
     "sending": "Enviando",
@@ -90,7 +94,10 @@
     "busyStop": "Parar e continuar",
     "stopTitle": "Parar a transferência?",
     "goOn": "Deixar continuar",
-    "stop": "Parar"
+    "stop": "Parar",
+    "backgroundSend": "O envio continua em segundo plano.",
+    "interrupted": "A transferência foi interrompida enquanto o app estava em segundo plano. Inicie novamente.",
+    "channel": "Transferências"
   },
   "link": {
     "ready": "O link está pronto",
@@ -102,6 +109,9 @@
     "deleteTitle": "Excluir este link?",
     "deleteText": "Depois disso ninguém poderá abri-lo.",
     "forget": "Remover da lista",
+    "keptTitle": "Não excluído no servidor",
+    "keptText": "O servidor não confirmou a exclusão do link. Você pode removê-lo somente deste dispositivo. Ele talvez continue funcionando até expirar, e este dispositivo não poderá mais excluí-lo.",
+    "onlyHere": "Remover só aqui",
     "gone": "Não está mais disponível, foi esgotado ou excluído.",
     "toDevice": "Para dispositivo"
   },
@@ -137,7 +147,10 @@
     "enterCode": "Digitar código",
     "enterCodeText": "De outro dispositivo",
     "unpacked": "Vários arquivos são descompactados neste dispositivo.",
-    "title": "Receber algo"
+    "title": "Receber algo",
+    "notSaved": "Não salvo",
+    "photosRefused": "O Fotos não aceita estes arquivos. Salve-os com “{{action}}”.",
+    "photosSome": "{{saved}} de {{total}} arquivos foram adicionados. Salve os outros com “{{action}}”."
   },
   "links": {
     "expired": "Expirados",
@@ -422,5 +435,42 @@
     "keyNote": "Nem o servidor consegue ler",
     "endTitle": "Depois desaparece",
     "endText": "Você decide por quanto tempo um link funciona e quantas vezes pode ser aberto. Depois o servidor apaga tudo."
+  },
+  "storage": {
+    "title": "Armazenamento",
+    "used": "usados pelo SkySend neste dispositivo",
+    "temporary": "Arquivos temporários",
+    "own": "Links e configurações",
+    "deleteAll": "Excluir todos os downloads",
+    "deleteTitle": "Excluir todos os downloads?",
+    "deleteText": "Isso libera {{size}} e exclui apenas os arquivos neste dispositivo. Seus links e tudo no servidor permanecem.",
+    "nothing": "Não há downloads para excluir.",
+    "hint": "O próprio aplicativo não é contado. O SkySend limpa os arquivos temporários sozinho."
+  },
+  "support": {
+    "title": "Suporte",
+    "noMail": "Nenhum app de e-mail configurado",
+    "writeTo": "Escreva para {{address}} em qualquer programa de e-mail.",
+    "copy": "Copiar endereço",
+    "askTitle": "Anexar o registro de diagnóstico?",
+    "askText": "Ele ajuda a encontrar o problema e não contém links, nomes de arquivos nem endereços de servidores.",
+    "attach": "Anexar registro",
+    "view": "Ver antes",
+    "without": "Sem registro",
+    "shareTitle": "Envie com seu app de e-mail",
+    "shareText": "O SkySend não consegue anexar o registro aqui. Escolha seu app de e-mail na próxima etapa. {{address}} será copiado para você."
+  },
+  "log": {
+    "title": "Registro de diagnóstico",
+    "about": "Anota o que o app fez e quais erros ocorreram. Ele fica só neste dispositivo e o SkySend nunca o envia por conta própria. Não contém links, senhas, notas, nomes de arquivos nem endereços de servidores. As entradas somem após {{days}} dias.",
+    "share": "Compartilhar registro",
+    "delete": "Excluir registro"
+  },
+  "quota": {
+    "title": "Cota de envio",
+    "remaining": "{{size}} restante(s)",
+    "exceeded": "Cota de envio excedida",
+    "resetsIn": "Redefine em {{time}}",
+    "doesNotFit": "Isso é mais do que resta da cota ({{remaining}}). Remova algo ou envie mais tarde."
   }
 }

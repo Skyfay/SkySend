@@ -1,6 +1,7 @@
 /**
- * The way back from a login is no page. `src/lib/session.ts` listens for it, and the router stays
- * where it is. When the system ended the app meanwhile, the app starts as always.
+ * The way back from a login is no page, `src/lib/session.ts` listens for it. Neither is what
+ * another app shares, `src/lib/incoming.ts` takes it over. The router stays where it is, or starts
+ * as always when the app was not running.
  */
 export function redirectSystemPath({
   path,
@@ -9,6 +10,6 @@ export function redirectSystemPath({
   path: string;
   initial: boolean;
 }): string | null {
-  if (!path.startsWith("skysend://auth")) return path;
+  if (!/^skysend:\/\/(auth|expo-sharing)/.test(path)) return path;
   return initial ? "/" : null;
 }

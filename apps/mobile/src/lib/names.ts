@@ -17,6 +17,12 @@ export const isImage = (name: string): boolean => IMAGE.test(name);
 /** Whether a file of this name is a video. */
 export const isVideo = (name: string): boolean => /\.(mov|mp4|m4v)$/i.test(name);
 
+/**
+ * Whether one picture can stand for all of these files: a photo does for an album, but not for a
+ * mix with documents.
+ */
+export const isAlbum = (names: readonly string[]): boolean => names.every(isMedia);
+
 /** The ending of a name for its sign, like "PDF". Empty when there is none worth showing. */
 export function kindOf(name: string): string {
   const ending = /[^.]\.([a-z0-9]{1,5})$/i.exec(name)?.[1];
@@ -40,6 +46,21 @@ export function folderName(uri: string): string | null {
   const name = path.replace(/\/+$/, "").split(/[/:]/).pop() ?? "";
   if (name === "com~apple~CloudDocs") return "iCloud Drive";
   return name === "" || name === "File Provider Storage" ? null : name;
+}
+
+/**
+ * Whether an address on Android belongs to another app. `own` is the id of this app, and all its
+ * providers start with it.
+ */
+export function isForeign(uri: string, own: string | null): boolean {
+  const authority = /^content:\/\/([^/?#]+)/.exec(uri)?.[1];
+  if (!authority || !own) return false;
+  try {
+    // The system decodes it, and allows the number of a user in front.
+    return !decodeURIComponent(authority).split("@").pop()!.startsWith(own);
+  } catch {
+    return false;
+  }
 }
 
 /** The name of a photo that was just taken: "Photo 2026-12-27 14.05.09.jpg". */

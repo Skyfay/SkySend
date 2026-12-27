@@ -2,6 +2,7 @@ import { useRouter } from "expo-router";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
+import { goesOnInBackground } from "@/lib/background";
 import { formatBytes, formatSpan } from "@/lib/format";
 import { cancelJob, closeJob, job, type Job } from "@/lib/job";
 import { useStore } from "@/lib/store";
@@ -34,11 +35,17 @@ export default function Transfer() {
   if (current.phase === "done" && current.received) {
     return <DownloadSheet item={current.received} onDeleted={close} />;
   }
+  const hint =
+    current.kind === "receive"
+      ? "transfer.background"
+      : goesOnInBackground
+        ? "transfer.backgroundSend"
+        : "transfer.keepOpen";
   return (
     <Sheet title={t(current.kind === "send" ? "transfer.sending" : "transfer.receiving")}>
       <Progress current={current} />
       <Button kind="plain" title={t("common.cancel")} onPress={cancelJob} />
-      <Hint>{t(current.kind === "send" ? "transfer.keepOpen" : "transfer.background")}</Hint>
+      <Hint>{t(hint)}</Hint>
     </Sheet>
   );
 }
