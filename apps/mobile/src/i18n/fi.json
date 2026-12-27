@@ -422,5 +422,16 @@
     "keyNote": "Edes palvelin ei voi lukea sisältöä",
     "endTitle": "Sitten se katoaa",
     "endText": "Sinä päätät, kuinka kauan linkki toimii ja montako kertaa sen voi avata. Sen jälkeen palvelin poistaa kaiken."
+  },
+  "storage": {
+    "title": "Tallennustila",
+    "used": "SkySendin käytössä tällä laitteella",
+    "temporary": "Väliaikaiset tiedostot",
+    "own": "Linkit ja asetukset",
+    "deleteAll": "Poista kaikki lataukset",
+    "deleteTitle": "Poistetaanko kaikki lataukset?",
+    "deleteText": "Tämä vapauttaa {{size}} ja poistaa vain tämän laitteen tiedostot. Linkkisi ja kaikki palvelimella oleva säilyvät.",
+    "nothing": "Poistettavia latauksia ei ole.",
+    "hint": "Itse sovellusta ei lasketa mukaan. SkySend siivoaa väliaikaiset tiedostot itse."
   }
 }

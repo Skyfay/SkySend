@@ -422,5 +422,16 @@
     "keyNote": "Ikke engang serveren kan lese det",
     "endTitle": "Så er det borte",
     "endText": "Du bestemmer hvor lenge en lenke virker og hvor ofte den kan åpnes. Deretter sletter serveren alt."
+  },
+  "storage": {
+    "title": "Lagring",
+    "used": "brukt av SkySend på denne enheten",
+    "temporary": "Midlertidige filer",
+    "own": "Lenker og innstillinger",
+    "deleteAll": "Slett alle nedlastinger",
+    "deleteTitle": "Slette alle nedlastinger?",
+    "deleteText": "Dette frigjør {{size}} og sletter bare filene på denne enheten. Lenkene dine og alt på serveren blir værende.",
+    "nothing": "Det er ingen nedlastinger å slette.",
+    "hint": "Selve appen er ikke regnet med. SkySend rydder midlertidige filer selv."
   }
 }

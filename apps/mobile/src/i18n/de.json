@@ -422,5 +422,16 @@
     "keyNote": "Nicht einmal der Server kann mitlesen",
     "endTitle": "Danach ist es weg",
     "endText": "Du bestimmst, wie lange ein Link gilt und wie oft man ihn öffnen darf. Danach löscht der Server alles."
+  },
+  "storage": {
+    "title": "Speicher",
+    "used": "belegt SkySend auf diesem Gerät",
+    "temporary": "Temporäre Dateien",
+    "own": "Links und Einstellungen",
+    "deleteAll": "Alle Downloads löschen",
+    "deleteTitle": "Alle Downloads löschen?",
+    "deleteText": "Das gibt {{size}} frei und löscht nur die Dateien auf diesem Gerät. Deine Links und alles auf dem Server bleiben.",
+    "nothing": "Es gibt keine Downloads zum Löschen.",
+    "hint": "Die App selbst ist nicht mitgezählt. Temporäre Dateien räumt SkySend von allein auf."
   }
 }

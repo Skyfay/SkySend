@@ -91,6 +91,7 @@ export default function RootLayout() {
               <Stack.Screen name="download/[id]" options={sheet} />
               <Stack.Screen name="server" options={sheet} />
               <Stack.Screen name="link-defaults" options={sheet} />
+              <Stack.Screen name="storage" options={small} />
               <Stack.Screen name="send-options" options={small} />
               <Stack.Screen name="note-fields" options={sheet} />
               <Stack.Screen name="note-password" options={sheet} />

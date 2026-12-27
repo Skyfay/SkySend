@@ -8,6 +8,7 @@ import { GITHUB_URL, PRIVACY_URL, reportAbuse } from "@/lib/report";
 import { setStartWith, settings } from "@/lib/settings";
 import { useStore } from "@/lib/store";
 import { Hint, icons, Row, Rows, SwitchRow } from "@/ui";
+import { GitHubMark } from "@/ui/github-mark";
 import { TabPage } from "@/ui/page";
 import { AccountCard } from "@/ui/sign-in";
 
@@ -55,6 +56,12 @@ export default function Settings() {
           onPress={() => void Linking.openSettings()}
         />
         <Row
+          key="storage"
+          icon={icons.storage}
+          label={t("storage.title")}
+          onPress={() => router.push("/storage")}
+        />
+        <Row
           key="intro"
           icon={icons.info}
           label={t("intro.again")}
@@ -70,7 +77,7 @@ export default function Settings() {
       <Rows>
         <Row
           key="github"
-          icon={icons.github}
+          sign={<GitHubMark size={22} />}
           label={t("settings.github")}
           onPress={() => void Linking.openURL(GITHUB_URL)}
         />

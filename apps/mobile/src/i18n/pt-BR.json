@@ -422,5 +422,16 @@
     "keyNote": "Nem o servidor consegue ler",
     "endTitle": "Depois desaparece",
     "endText": "Você decide por quanto tempo um link funciona e quantas vezes pode ser aberto. Depois o servidor apaga tudo."
+  },
+  "storage": {
+    "title": "Armazenamento",
+    "used": "usados pelo SkySend neste dispositivo",
+    "temporary": "Arquivos temporários",
+    "own": "Links e configurações",
+    "deleteAll": "Excluir todos os downloads",
+    "deleteTitle": "Excluir todos os downloads?",
+    "deleteText": "Isso libera {{size}} e exclui apenas os arquivos neste dispositivo. Seus links e tudo no servidor permanecem.",
+    "nothing": "Não há downloads para excluir.",
+    "hint": "O próprio aplicativo não é contado. O SkySend limpa os arquivos temporários sozinho."
   }
 }

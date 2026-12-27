@@ -28,14 +28,14 @@ export function NoteOrder() {
       <View>
         <View style={[local.list, { backgroundColor: colors.card }]}>
           {drafts.map((draft, i) => {
-            // The others make room for the held one, which stays where its gesture began.
+            // The others make room for the held one, whose row stays where its gesture began.
             const from = drafts.indexOf(held ?? draft);
             const to = now?.to ?? i;
             const shift =
               !held || draft === held ? 0 : i > from && i <= to ? -1 : i < from && i >= to ? 1 : 0;
             return (
               <Animated.View
-                key={draft.id}
+                key={drag.keyOf(draft.id)}
                 layout={LinearTransition.duration(140)}
                 style={[local.slot, { top: shift * ROW }, draft === held && local.away]}
               >
@@ -69,10 +69,7 @@ function OrderRow({ block, drag }: { block: DraftBlock; drag: BlockDrag }) {
     activeOffsetY: [-4, 4],
     onActivate: () => drag.start(block.id),
     onUpdate: ({ translationY }) => drag.follow(translationY),
-    onDeactivate: ({ canceled }) => {
-      if (!canceled) drag.drop();
-    },
-    onFinalize: () => drag.end(),
+    onDeactivate: ({ canceled }) => drag.drop(canceled),
   });
   return (
     <Swipeable

@@ -422,5 +422,16 @@
     "keyNote": "Nemmeno il server può leggere",
     "endTitle": "Poi sparisce",
     "endText": "Decidi tu quanto dura un link e quante volte si può aprire. Dopo, il server elimina tutto."
+  },
+  "storage": {
+    "title": "Spazio",
+    "used": "usati da SkySend su questo dispositivo",
+    "temporary": "File temporanei",
+    "own": "Link e impostazioni",
+    "deleteAll": "Elimina tutti i download",
+    "deleteTitle": "Eliminare tutti i download?",
+    "deleteText": "Libera {{size}} ed elimina solo i file su questo dispositivo. I tuoi link e tutto ciò che è sul server restano.",
+    "nothing": "Non ci sono download da eliminare.",
+    "hint": "L'app stessa non è inclusa. SkySend rimuove i file temporanei da solo."
   }
 }

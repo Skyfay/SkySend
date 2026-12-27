@@ -20,6 +20,21 @@ export function videoFrame(uri: string): Promise<string | null> {
   return frame;
 }
 
+/** Deletes the frames of videos that go themselves, since a frame shows what was in them. */
+export function dropFrames(uris: Iterable<string>): void {
+  for (const uri of uris) {
+    const frame = frames.get(uri);
+    frames.delete(uri);
+    void frame?.then((picture) => {
+      try {
+        if (picture) new File(picture).delete();
+      } catch {
+        // It is gone already.
+      }
+    });
+  }
+}
+
 /** Wide enough for the head of a sheet, small enough to lie in the list of links. */
 const WIDTH = 480;
 

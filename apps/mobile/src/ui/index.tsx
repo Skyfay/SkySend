@@ -65,7 +65,7 @@ export const icons = {
   camera: { ios: "camera", android: "photo_camera" },
   qr: { ios: "qrcode", android: "qr_code_2" },
   link: { ios: "link", android: "link" },
-  github: { ios: "arrow.triangle.branch", android: "call_split" },
+  storage: { ios: "internaldrive", android: "storage" },
   minus: { ios: "minus", android: "remove" },
   text: { ios: "textformat", android: "title" },
   grip: { ios: "line.3.horizontal", android: "drag_indicator" },
@@ -187,10 +187,13 @@ export function Row({
   after,
   width,
   icon,
+  sign,
   color = "text",
   onPress,
 }: {
   icon?: IconName;
+  /** In place of an icon of the system. */
+  sign?: ReactNode;
   onPress?: () => void;
   label: string;
   value?: string;
@@ -201,7 +204,7 @@ export function Row({
   const colors = useColors();
   const content = (
     <>
-      {icon && <Icon name={icon} size={22} color={colors[color]} />}
+      {icon ? <Icon name={icon} size={22} color={colors[color]} /> : sign}
       <Txt color={color} style={value === undefined ? styles.grow : styles.name}>
         {label}
       </Txt>

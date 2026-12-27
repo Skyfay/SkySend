@@ -422,5 +422,16 @@
     "keyNote": "Zelfs de server kan niet meelezen",
     "endTitle": "Daarna is het weg",
     "endText": "Jij bepaalt hoelang een link werkt en hoe vaak hij geopend mag worden. Daarna verwijdert de server alles."
+  },
+  "storage": {
+    "title": "Opslag",
+    "used": "gebruikt door SkySend op dit apparaat",
+    "temporary": "Tijdelijke bestanden",
+    "own": "Links en instellingen",
+    "deleteAll": "Alle downloads verwijderen",
+    "deleteTitle": "Alle downloads verwijderen?",
+    "deleteText": "Dit maakt {{size}} vrij en verwijdert alleen de bestanden op dit apparaat. Je links en alles op de server blijven.",
+    "nothing": "Er zijn geen downloads om te verwijderen.",
+    "hint": "De app zelf telt niet mee. SkySend ruimt tijdelijke bestanden vanzelf op."
   }
 }

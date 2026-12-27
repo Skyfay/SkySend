@@ -442,5 +442,16 @@
     "keyNote": "Nawet serwer nie może tego odczytać",
     "endTitle": "Potem to znika",
     "endText": "Ty decydujesz, jak długo działa link i ile razy można go otworzyć. Potem serwer usuwa wszystko."
+  },
+  "storage": {
+    "title": "Pamięć",
+    "used": "zajmuje SkySend na tym urządzeniu",
+    "temporary": "Pliki tymczasowe",
+    "own": "Linki i ustawienia",
+    "deleteAll": "Usuń wszystkie pobrane",
+    "deleteTitle": "Usunąć wszystkie pobrane?",
+    "deleteText": "To zwolni {{size}} i usunie tylko pliki na tym urządzeniu. Twoje linki i wszystko na serwerze pozostaną.",
+    "nothing": "Nie ma pobranych plików do usunięcia.",
+    "hint": "Sama aplikacja nie jest wliczona. SkySend sam usuwa pliki tymczasowe."
   }
 }

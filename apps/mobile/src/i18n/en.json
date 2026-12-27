@@ -422,5 +422,16 @@
     "keyNote": "Not even the server can read along",
     "endTitle": "Then it is gone",
     "endText": "You decide how long a link works and how often it may be opened. After that the server deletes everything."
+  },
+  "storage": {
+    "title": "Storage",
+    "used": "used by SkySend on this device",
+    "temporary": "Temporary files",
+    "own": "Links and settings",
+    "deleteAll": "Delete all downloads",
+    "deleteTitle": "Delete all downloads?",
+    "deleteText": "This frees {{size}} and only deletes the files on this device. Your links and everything on the server stay.",
+    "nothing": "There are no downloads to delete.",
+    "hint": "The app itself is not counted. SkySend clears temporary files on its own."
   }
 }

@@ -422,5 +422,16 @@
     "keyNote": "Même le serveur ne peut pas lire",
     "endTitle": "Ensuite, tout disparaît",
     "endText": "Vous décidez combien de temps un lien fonctionne et combien de fois on peut l'ouvrir. Ensuite, le serveur supprime tout."
+  },
+  "storage": {
+    "title": "Stockage",
+    "used": "utilisés par SkySend sur cet appareil",
+    "temporary": "Fichiers temporaires",
+    "own": "Liens et réglages",
+    "deleteAll": "Supprimer tous les téléchargements",
+    "deleteTitle": "Supprimer tous les téléchargements ?",
+    "deleteText": "Cela libère {{size}} et ne supprime que les fichiers sur cet appareil. Vos liens et tout ce qui est sur le serveur restent.",
+    "nothing": "Il n'y a aucun téléchargement à supprimer.",
+    "hint": "L'application elle-même n'est pas comptée. SkySend supprime les fichiers temporaires tout seul."
   }
 }

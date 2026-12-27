@@ -64,10 +64,10 @@ export function discardPicked(files: readonly PickedFile[]): void {
   }
 }
 
-/** Deletes the copies of picked files that an earlier run left in the cache. */
+/** Deletes the copies of picked files and the frames of videos an earlier run left in the cache. */
 export function clearPicked(): void {
-  for (const picker of ["DocumentPicker", "ImagePicker"]) {
-    deleteFolder(new Directory(Paths.cache, picker));
+  for (const folder of ["DocumentPicker", "ImagePicker", "VideoThumbnails"]) {
+    deleteFolder(new Directory(Paths.cache, folder));
   }
 }
 

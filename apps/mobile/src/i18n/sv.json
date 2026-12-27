@@ -422,5 +422,16 @@
     "keyNote": "Inte ens servern kan läsa det",
     "endTitle": "Sedan är det borta",
     "endText": "Du bestämmer hur länge en länk fungerar och hur ofta den får öppnas. Därefter raderar servern allt."
+  },
+  "storage": {
+    "title": "Lagring",
+    "used": "används av SkySend på den här enheten",
+    "temporary": "Tillfälliga filer",
+    "own": "Länkar och inställningar",
+    "deleteAll": "Radera alla nedladdningar",
+    "deleteTitle": "Radera alla nedladdningar?",
+    "deleteText": "Det frigör {{size}} och raderar bara filerna på den här enheten. Dina länkar och allt på servern finns kvar.",
+    "nothing": "Det finns inga nedladdningar att radera.",
+    "hint": "Själva appen räknas inte med. SkySend rensar tillfälliga filer på egen hand."
   }
 }
