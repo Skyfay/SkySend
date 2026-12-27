@@ -15,6 +15,7 @@ import { createStorage } from "./storage/index.js";
 import { removeOrphanBlobs, startCleanupJob, runCleanup } from "./lib/cleanup.js";
 import { createRequestLogger } from "./middleware/request-logger.js";
 import { createRateLimiter, setTrustedProxies, skipsRateLimit } from "./middleware/rate-limit.js";
+import { createNoteQuota } from "./middleware/note-quota.js";
 import { createUploadQuota } from "./middleware/quota.js";
 import { BRANDING_PREFIX, createBrandingStatic } from "./middleware/branding.js";
 import { createPasswordLockout } from "./lib/password-lockout.js";
@@ -25,6 +26,7 @@ import { createConfigRoute, publicConfig } from "./routes/config.js";
 import { createUploadRoute } from "./routes/upload.js";
 import { createUploadWsRoute } from "./routes/upload-ws.js";
 import { WS_MAX_PAYLOAD, WsBufferMemory } from "./lib/ws-upload.js";
+import { closeStalledResponses } from "./lib/stalled-responses.js";
 import { guardUpgrades } from "./lib/upgrade-guard.js";
 import { bucketConnectSources } from "./lib/bucket-csp.js";
 import { metaRoute } from "./routes/meta.js";
@@ -194,6 +196,8 @@ app.use(
 );
 // Upload quota middleware (only on upload endpoint)
 const quota = createUploadQuota(config);
+// The limits of notes, checked by the note route itself
+const noteQuota = createNoteQuota(config);
 
 // Global error handler
 // no-store: caching proxies (e.g. Traefik with Souin) must never cache error
@@ -245,13 +249,13 @@ if (config.TRUSTED_PROXIES) setTrustedProxies(config.TRUSTED_PROXIES);
 const rateLimiter = createRateLimiter(config);
 const passwordLockout = createPasswordLockout(config.PASSWORD_MAX_ATTEMPTS, config.PASSWORD_LOCKOUT_MS);
 const passwordRoute = createPasswordRoute(passwordLockout);
-const noteRoute = createNoteRoute(passwordLockout);
+const noteRoute = createNoteRoute(passwordLockout, noteQuota);
 api.use("*", async (c, next) => {
   if (skipsRateLimit(c.req.path)) return next();
   return rateLimiter(c, next);
 });
 
-api.route("/config", createConfigRoute({ quota }));
+api.route("/config", createConfigRoute({ quota, noteQuota }));
 api.route("/health", healthRoute);
 
 // File service routes - guarded by ENABLED_SERVICES
@@ -339,12 +343,15 @@ setInterval(() => pairRelay.sweep(), 1000).unref();
 api.route("/pair", createPairRoute(pairRelay));
 
 // Note routes (E2EE encrypted notes) - guarded by ENABLED_SERVICES
-api.use("/note/*", async (c: Context, next: Next) => {
+const noteServiceGuard = async (c: Context, next: Next) => {
   if (!config.ENABLED_SERVICES.includes("note")) {
     return c.json({ error: "Note service is disabled" }, 403);
   }
   return next();
-});
+};
+api.use("/note/*", noteServiceGuard);
+api.use("/quota/note", noteServiceGuard);
+api.get("/quota/note", (c) => c.json(noteQuota.getStatus(c)));
 
 // OIDC guard: protect note creation when configured
 if (config.OIDC_ENABLED && config.OIDC_PROTECT_NOTES && oidcAdapter) {
@@ -414,7 +421,13 @@ app.get("*", async (c, next) => {
   if (!cachedIndexHtml) {
     cachedIndexHtml = renderIndexHtml(await readFile(indexHtmlPath, "utf-8"), config);
   }
-  const page = injectServerConfig(cachedIndexHtml, publicConfig(config, quota.storageLow()));
+  const page = injectServerConfig(
+    cachedIndexHtml,
+    publicConfig(config, {
+      storageLow: quota.storageLow(),
+      noteStorageLow: noteQuota.storageLow(),
+    }),
+  );
   // no-store: browsers and intermediate proxies (e.g. Traefik with a caching middleware)
   // must never cache index.html. no-cache would allow storage with revalidation, but
   // revalidation requires ETag/Last-Modified headers which we do not set - leaving some
@@ -461,6 +474,12 @@ const server = serve(
     if (config.STORAGE_MAX_SIZE > 0) {
       console.log(`[skysend] Storage limit: ${(config.STORAGE_MAX_SIZE / (1024 ** 2)).toFixed(0)} MB`);
     }
+    if (config.NOTE_UPLOAD_QUOTA_BYTES > 0) {
+      console.log(`[skysend] Note quota: ${(config.NOTE_UPLOAD_QUOTA_BYTES / (1024 ** 2)).toFixed(0)} MB / ${config.NOTE_UPLOAD_QUOTA_WINDOW}s`);
+    }
+    if (config.NOTE_STORAGE_MAX_SIZE > 0) {
+      console.log(`[skysend] Note storage limit: ${(config.NOTE_STORAGE_MAX_SIZE / (1024 ** 2)).toFixed(0)} MB`);
+    }
   },
 );
 
@@ -493,6 +512,8 @@ const nodeServer = server as unknown as import("node:http").Server;
 nodeServer.headersTimeout = 60_000;
 nodeServer.requestTimeout = 0;
 nodeServer.keepAliveTimeout = 120_000;
+// With both timeouts off, this is what ends an answer the client does not read.
+closeStalledResponses(nodeServer);
 
 // Attach the WebSocket adapter so /api/upload/ws and /api/request/:id/upload/ws can accept
 // upgrade requests. Always through the guard, never on the server directly, see upgrade-guard.ts.

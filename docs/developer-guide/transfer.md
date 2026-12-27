@@ -61,6 +61,8 @@ The events of an upload, `onPhase`, `onProgress`, `onTransport`, `onStorage` and
 
 `openRequestLink` reads an upload link the way every sender does: the keys from its fragment, then from the server how much the request still takes and its brief, which only the key from the link opens. It answers `invalid` for a link that does not decode, `gone` for a request the server does not have, `broken` for a brief that is missing or does not open, and otherwise the request with its cleaned title, what it asks for and its note template. The public key of the request comes from the link and never from the server, which could swap in its own. The upload itself is `uploadEncrypted` with a `request` target, its metadata marked with a `newSubmission`.
 
+`fetchInbox` reads the listing of an inbox first and then the encrypted metadata of its uploads in pages, so no single answer grows with the inbox. `listInbox` stops after the listing, which is enough to count uploads. A server up to 3.5.0 sends the metadata with the listing, and `fetchInbox` takes it from there.
+
 `openInbox` opens the vault of an inbox and every upload in it, each on its own, so a damaged or crafted upload shows as damaged and does not hide the others. `readInboxNote` checks the size of a note before it reads it and cleans every label a sender wrote. Names and titles go through `sanitizeFilename` and `sanitizeTitle` before anyone sees them. The CLI adds what a local disk needs on top.
 
 Making a request stays in the web app, which keeps its links in the browser. The CLI sends into requests that ask for files and opens inboxes, see the [CLI commands](/user-guide/client-cli/commands#inbox).

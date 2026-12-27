@@ -486,7 +486,11 @@
       "pair.problems.too_long.text",
       "pair.sending",
       "pair.sendingText",
-      "pair.copyCode"
+      "pair.copyCode",
+      "note.storageLow",
+      "errors.noteStorageFull",
+      "quota.noteTooLarge",
+      "share.pasteHint"
     ],
     "_contributorNote": "Tradução para Português do Brasil (pt-BR) criada seguindo as convenções do projeto. Revisão por falante nativo recomendada."
   },
@@ -537,6 +541,7 @@
     "unlimited": "Ilimitado",
     "creating": "Criptografando...",
     "tooLarge": "A nota excede o tamanho máximo de {{size}}",
+    "storageLow": "Este servidor está ficando sem armazenamento para notas. Uma nota grande pode ser recusada agora, mesmo abaixo de {{size}}.",
     "plainText": "Texto simples",
     "edit": "Editar",
     "preview": "Pré-visualizar",
@@ -701,6 +706,7 @@
     "remaining": "{{size}} restante(s)",
     "exceeded": "Cota de envio excedida",
     "fileTooLarge": "Arquivo excede a cota restante ({{remaining}} disponível)",
+    "noteTooLarge": "A nota excede a cota restante ({{remaining}} disponível)",
     "resetsIn": "Redefine em {{time}}"
   },
   "colorScheme": {
@@ -800,6 +806,7 @@
     "originNotAllowed": "O servidor bloqueou esta origem",
     "s3CorsError": "CORS S3 não configurado",
     "storageFull": "Este servidor não tem armazenamento livre suficiente para este envio no momento. Tente novamente mais tarde.",
+    "noteStorageFull": "Este servidor não tem armazenamento livre suficiente para esta nota no momento. Sua nota continua aqui, tente novamente mais tarde.",
     "linkRewritten": "O link foi modificado em trânsito",
     "linkRewrittenDesc": "Um filtro de segurança de e-mail reescreveu este link, então a chave de descriptografia ficou visível para o servidor. Se o conteúdo for confidencial, peça ao remetente que o exclua assim que você o tiver.",
     "linkRewrittenInboxDesc": "Um filtro de segurança de e-mail reescreveu este link, então a chave desta caixa ficou visível para o servidor. Baixe o que precisar e depois exclua a solicitação.",
@@ -822,6 +829,7 @@
     "trustDeleted": "Excluído automaticamente",
     "dropTitle": "Solte arquivos ou uma pasta aqui",
     "dropSubtitle": "Eles são criptografados antes de o envio começar.",
+    "pasteHint": "Você também pode colar arquivos e capturas de tela da área de transferência.",
     "addMore": "Adicionar mais",
     "zipHint": "enviado como um único ZIP",
     "removeFile": "Remover {{name}}",

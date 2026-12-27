@@ -51,6 +51,7 @@
     "unlimited": "Bez limitu",
     "creating": "Szyfrowanie...",
     "tooLarge": "Notatka przekracza maksymalny rozmiar {{size}}",
+    "storageLow": "Na tym serwerze kończy się miejsce na notatki. Duża notatka może zostać teraz odrzucona, nawet poniżej {{size}}.",
     "plainText": "Zwykły tekst",
     "edit": "Edytuj",
     "preview": "Podgląd",
@@ -227,6 +228,7 @@
     "remaining": "Pozostało {{size}}",
     "exceeded": "Przekroczono limit przesyłania",
     "fileTooLarge": "Plik przekracza pozostały limit (pozostało {{remaining}})",
+    "noteTooLarge": "Notatka przekracza pozostały limit (pozostało {{remaining}})",
     "resetsIn": "Resetuje się za {{time}}"
   },
   "colorScheme": {
@@ -326,6 +328,7 @@
     "originNotAllowed": "Serwer zablokował to źródło",
     "s3CorsError": "CORS S3 nie jest skonfigurowany",
     "storageFull": "Na tym serwerze brakuje teraz wolnego miejsca na ten plik. Spróbuj ponownie później.",
+    "noteStorageFull": "Na tym serwerze brakuje teraz wolnego miejsca na tę notatkę. Notatka nadal tu jest, spróbuj ponownie później.",
     "linkRewritten": "Link został zmieniony w trakcie przesyłania",
     "linkRewrittenDesc": "Filtr bezpieczeństwa poczty przepisał ten link, przez co klucz deszyfrujący był widoczny dla serwera. Jeśli treść jest poufna, poproś nadawcę o jej usunięcie, gdy tylko ją pobierzesz.",
     "linkRewrittenInboxDesc": "Filtr bezpieczeństwa poczty przepisał ten link, więc klucz do tej skrzynki był widoczny dla serwera. Pobierz to, czego potrzebujesz, a potem usuń prośbę.",
@@ -348,6 +351,7 @@
     "trustDeleted": "Usuwane automatycznie",
     "dropTitle": "Upuść tutaj pliki lub folder",
     "dropSubtitle": "Zostaną zaszyfrowane, zanim rozpocznie się przesyłanie.",
+    "pasteHint": "Możesz też wkleić pliki i zrzuty ekranu ze schowka.",
     "addMore": "Dodaj więcej",
     "zipHint": "wysłane jako jeden ZIP",
     "removeFile": "Usuń {{name}}",

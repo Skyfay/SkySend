@@ -392,7 +392,7 @@ describe("createApiClient", () => {
             maxFilesPerUpload: 2,
           });
         }
-        if (url === "/api/inbox/r" && request.method === "GET") {
+        if (url === "/api/inbox/r?metadata=omit" && request.method === "GET") {
           return json({
             vault: "dg",
             vaultNonce: "bg",
@@ -423,10 +423,92 @@ describe("createApiClient", () => {
         ]),
       ).toEqual([
         ["GET", "/api/request/r", ["x-upload-token"]],
-        ["GET", "/api/inbox/r", ["x-inbox-token"]],
+        ["GET", "/api/inbox/r?metadata=omit", ["x-inbox-token"]],
         ["DELETE", `/api/inbox/r/file/${ID}`, ["x-inbox-owner-token"]],
         ["DELETE", "/api/inbox/r", ["x-inbox-owner-token"]],
       ]);
+    });
+
+    describe("the metadata of an inbox", () => {
+      const uuid = (n: number) => `11111111-2222-4333-8444-${String(n).padStart(12, "0")}`;
+      const listing = (count: number, extra: object = {}) => ({
+        vault: "dg",
+        vaultNonce: "bg",
+        brief: null,
+        hasPassword: false,
+        open: true,
+        closesAt: "x",
+        createdAt: "x",
+        maxUploads: 1,
+        maxSize: 1,
+        usedUploads: 0,
+        usedBytes: 0,
+        uploads: Array.from({ length: count }, (_, i) => ({
+          id: uuid(i),
+          size: 1,
+          fileCount: 1,
+          salt: "a",
+          wrapEnc: "a",
+          wrapCiphertext: "a",
+          downloadCount: 0,
+          maxDownloads: 1,
+          expiresAt: "x",
+          createdAt: "x",
+          ...extra,
+        })),
+      });
+      const asked = (url: string) => new URL(url, "http://x").searchParams.get("ids")!.split(",");
+
+      it("asks again for what did not fit and leaves out an upload that is gone", async () => {
+        // Answers at most 20 per request. Upload 3 went away after the listing.
+        const { sent, fetch } = server((url) =>
+          url.includes("/metadata?")
+            ? json({
+                uploads: asked(url)
+                  .slice(0, 20)
+                  .map((id) =>
+                    id === uuid(3)
+                      ? { id, encryptedMeta: null, metaNonce: null }
+                      : { id, encryptedMeta: `m${id}`, metaNonce: "bg" },
+                  ),
+              })
+            : json(listing(60)),
+        );
+        const { uploads } = await createApiClient({ baseUrl: "", fetch }).fetchInbox("r", "t");
+        expect(uploads.map((upload) => upload.id)).toEqual(
+          Array.from({ length: 60 }, (_, i) => uuid(i)).filter((id) => id !== uuid(3)),
+        );
+        expect(uploads.every((upload) => upload.encryptedMeta === `m${upload.id}`)).toBe(true);
+        expect(sent).toHaveLength(4);
+        expect(sent.slice(1).every((r) => r.headers["x-inbox-token"] === "t")).toBe(true);
+        expect(Math.max(...sent.slice(1).map((r) => asked(r.url).length))).toBe(50);
+      });
+
+      it("takes it from the listing of an older server", async () => {
+        const { sent, fetch } = server(() =>
+          json(listing(2, { encryptedMeta: "bQ", metaNonce: "bg" })),
+        );
+        const { uploads } = await createApiClient({ baseUrl: "", fetch }).fetchInbox("r", "t");
+        expect(uploads.map((upload) => upload.encryptedMeta)).toEqual(["bQ", "bQ"]);
+        expect(sent).toHaveLength(1);
+      });
+
+      it("stops when the server answers with none of it", async () => {
+        const { sent, fetch } = server((url) =>
+          json(url.includes("/metadata?") ? { uploads: [] } : listing(1)),
+        );
+        await expect(createApiClient({ baseUrl: "", fetch }).fetchInbox("r", "t")).rejects.toThrow(
+          "The inbox did not load completely",
+        );
+        expect(sent).toHaveLength(2);
+      });
+
+      it("is not fetched for a listing", async () => {
+        const { sent, fetch } = server(() => json(listing(2)));
+        const { uploads } = await createApiClient({ baseUrl: "", fetch }).listInbox("r", "t");
+        expect(uploads).toHaveLength(2);
+        expect(sent).toHaveLength(1);
+      });
     });
 
     it("refuses an inbox longer than any request takes", async () => {

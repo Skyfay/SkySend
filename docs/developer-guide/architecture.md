@@ -199,6 +199,7 @@ POST /api/request  ------>    vault, tokens, title
                                        <------  init / chunk / finalize
                                                 (ciphertext, sealed secret, metadata)
 GET /api/inbox/:id ------>    vault + uploads
+GET /api/inbox/:id/metadata   encrypted file names
 GET /api/inbox/:id/file/:uid  ciphertext
 ```
 
@@ -289,7 +290,7 @@ apps/web/src/
     HowItWorks.tsx      # How the encryption works
     NotFound.tsx        # 404 page
   components/
-    UploadZone.tsx      # Drag & drop file selection
+    UploadZone.tsx      # File selection by drag & drop, picker or paste
     UploadProgress.tsx  # Upload progress indicator
     ShareOptions.tsx    # Expiry, download or view limit, password
     ShareLink.tsx       # Share link display + copy

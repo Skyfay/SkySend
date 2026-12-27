@@ -88,6 +88,7 @@ export type {
   CreateNoteResponse,
   CreateRequestBody,
   Inbox,
+  InboxListing,
   InboxUpload,
   NoteInfo,
   NoteViewResponse,

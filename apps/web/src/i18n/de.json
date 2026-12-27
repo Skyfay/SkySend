@@ -46,6 +46,7 @@
     "unlimited": "Unbegrenzt",
     "creating": "Verschlüsseln...",
     "tooLarge": "Notiz überschreitet maximale Größe von {{size}}",
+    "storageLow": "Auf diesem Server wird der Speicherplatz für Notizen knapp. Eine große Notiz kann gerade abgelehnt werden, auch unter {{size}}.",
     "plainText": "Klartext",
     "edit": "Bearbeiten",
     "preview": "Vorschau",
@@ -210,6 +211,7 @@
     "remaining": "{{size}} verbleibend",
     "exceeded": "Upload-Kontingent erschöpft",
     "fileTooLarge": "Datei überschreitet das verbleibende Kontingent ({{remaining}} übrig)",
+    "noteTooLarge": "Notiz überschreitet das verbleibende Kontingent ({{remaining}} übrig)",
     "resetsIn": "Wird zurückgesetzt in {{time}}"
   },
   "colorScheme": {
@@ -309,6 +311,7 @@
     "originNotAllowed": "Server hat diesen Ursprung blockiert",
     "s3CorsError": "S3 CORS nicht konfiguriert",
     "storageFull": "Auf diesem Server ist gerade nicht genug Speicherplatz für diesen Upload frei. Versuchen Sie es später wieder.",
+    "noteStorageFull": "Auf diesem Server ist gerade nicht genug Speicherplatz für diese Notiz frei. Ihre Notiz bleibt hier stehen, versuchen Sie es später wieder.",
     "linkRewritten": "Link wurde unterwegs verändert",
     "linkRewrittenDesc": "Ein Mail-Security-Filter hat diesen Link umgeschrieben, dadurch war der Schlüssel für den Server sichtbar. Lass den Inhalt bei vertraulichen Daten vom Absender löschen, sobald du ihn hast.",
     "linkRewrittenInboxDesc": "Ein Mail-Sicherheitsfilter hat diesen Link umgeschrieben, deshalb war der Schlüssel zu dieser Inbox für den Server sichtbar. Laden Sie herunter, was Sie brauchen, und löschen Sie danach die Anfrage.",
@@ -331,6 +334,7 @@
     "trustDeleted": "Wird automatisch gelöscht",
     "dropTitle": "Dateien oder einen Ordner hier ablegen",
     "dropSubtitle": "Sie werden verschlüsselt, bevor der Upload beginnt.",
+    "pasteHint": "Sie können Dateien und Screenshots auch aus der Zwischenablage einfügen.",
     "addMore": "Weitere hinzufügen",
     "zipHint": "als ein ZIP gesendet",
     "removeFile": "{{name}} entfernen",

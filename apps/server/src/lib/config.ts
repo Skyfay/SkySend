@@ -194,6 +194,29 @@ const configSchema = z.object({
     .transform((v) => parseByteSize(v))
     .pipe(z.number().positive()),
 
+  /** Most bytes of notes one sender may store per window, apart from files. 0 turns it off. */
+  NOTE_UPLOAD_QUOTA_BYTES: z
+    .string()
+    .default("0")
+    .transform((v) => (/^\d+$/.test(v.trim()) ? parseInt(v, 10) : parseByteSize(v)))
+    .pipe(z.number().int().min(0)),
+
+  NOTE_UPLOAD_QUOTA_WINDOW: z
+    .string()
+    .default("86400")
+    .transform((v) => parseInt(v, 10))
+    .pipe(z.number().int().positive()),
+
+  /**
+   * Most bytes all notes together may take in the database. Notes do not count against
+   * STORAGE_MAX_SIZE, which is about the storage backend. 0 turns the limit off.
+   */
+  NOTE_STORAGE_MAX_SIZE: z
+    .string()
+    .default("10GB")
+    .transform((v) => (/^\d+$/.test(v.trim()) ? parseInt(v, 10) : parseByteSize(v)))
+    .pipe(z.number().int().min(0)),
+
   NOTE_EXPIRE_OPTIONS_SEC: commaSeparatedDurations.default(() => [300, 3600, 86400, 604800]),
 
   NOTE_DEFAULT_EXPIRE_SEC: z
@@ -709,6 +732,15 @@ export function loadConfig(): Config {
         "[config] STORAGE_MAX_SIZE is below FILE_MAX_SIZE, so an upload of the largest allowed size never fits and the upload pages always show that storage is low.",
       );
     }
+  }
+
+  if (
+    _config.NOTE_STORAGE_MAX_SIZE > 0 &&
+    _config.NOTE_STORAGE_MAX_SIZE < _config.NOTE_MAX_SIZE
+  ) {
+    console.warn(
+      "[config] NOTE_STORAGE_MAX_SIZE is below NOTE_MAX_SIZE, so a note of the largest allowed size never fits and the note page always shows that storage is low.",
+    );
   }
 
   // Cross-field validation - OIDC

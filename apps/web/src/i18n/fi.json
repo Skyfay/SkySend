@@ -51,6 +51,7 @@
     "unlimited": "Rajaton",
     "creating": "Salataan...",
     "tooLarge": "Muistiinpano ylittää enimmäiskoon {{size}}",
+    "storageLow": "Tämän palvelimen muistiinpanoille varattu tallennustila on vähissä. Suuri muistiinpano voidaan nyt hylätä, vaikka se olisi alle {{size}}.",
     "plainText": "Pelkkä teksti",
     "edit": "Muokkaa",
     "preview": "Esikatselu",
@@ -215,6 +216,7 @@
     "remaining": "{{size}} jäljellä",
     "exceeded": "Lähetyskiintiö ylitetty",
     "fileTooLarge": "Tiedosto ylittää jäljellä olevan kiintiön ({{remaining}} jäljellä)",
+    "noteTooLarge": "Muistiinpano ylittää jäljellä olevan kiintiön ({{remaining}} jäljellä)",
     "resetsIn": "Nollautuu {{time}} kuluttua"
   },
   "colorScheme": {
@@ -314,6 +316,7 @@
     "originNotAllowed": "Palvelin esti tämän alkuperän",
     "s3CorsError": "S3 CORS ei ole määritetty",
     "storageFull": "Tällä palvelimella ei ole juuri nyt tarpeeksi vapaata tallennustilaa tälle lataukselle. Yritä myöhemmin uudelleen.",
+    "noteStorageFull": "Tällä palvelimella ei ole juuri nyt tarpeeksi vapaata tallennustilaa tälle muistiinpanolle. Muistiinpanosi on yhä tässä, yritä myöhemmin uudelleen.",
     "linkRewritten": "Linkkiä muutettiin siirron aikana",
     "linkRewrittenDesc": "Sähköpostin suojaussuodatin kirjoitti tämän linkin uudelleen, joten salauksen purkuavain näkyi palvelimelle. Jos sisältö on luottamuksellista, pyydä lähettäjää poistamaan se heti kun olet saanut sen.",
     "linkRewrittenInboxDesc": "Sähköpostin tietoturvasuodatin muutti tätä linkkiä, joten näiden saapuneiden avain näkyi palvelimelle. Lataa tarvitsemasi ja poista sitten pyyntö.",
@@ -336,6 +339,7 @@
     "trustDeleted": "Poistetaan automaattisesti",
     "dropTitle": "Pudota tiedostot tai kansio tähän",
     "dropSubtitle": "Ne salataan ennen kuin lähetys alkaa.",
+    "pasteHint": "Voit myös liittää tiedostoja ja kuvakaappauksia leikepöydältä.",
     "addMore": "Lisää tiedostoja",
     "zipHint": "lähetetään yhtenä ZIP-tiedostona",
     "removeFile": "Poista {{name}}",

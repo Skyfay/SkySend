@@ -177,8 +177,15 @@ const TARGETS: Target[] = [
   variant("requests-only", 3640, { ENABLED_SERVICES: "request" }),
   // Slow enough that an upload is still running when the test cancels it.
   variant("slow-uploads", 3650, { FILE_UPLOAD_SPEED_LIMIT: "1MB" }),
-  // Room for one upload of 1.6 MB, after which less than FILE_MAX_SIZE is left.
-  variant("storage-limit", 3690, { FILE_MAX_SIZE: "2MB", STORAGE_MAX_SIZE: "3MB" }),
+  // Room for one upload of 1.6 MB, after which less than FILE_MAX_SIZE is left, and for one note
+  // of 60 KB.
+  variant("storage-limit", 3690, {
+    FILE_MAX_SIZE: "2MB",
+    STORAGE_MAX_SIZE: "3MB",
+    NOTE_MAX_SIZE: "80KB",
+    NOTE_STORAGE_MAX_SIZE: "100KB",
+    NOTE_UPLOAD_QUOTA_BYTES: "1MB",
+  }),
   {
     // Downloads come from the store through presigned URLs, in the Service Worker of Chromium
     // and in the page of WebKit, which needs the store's CORS. Firefox goes the way of Chromium.

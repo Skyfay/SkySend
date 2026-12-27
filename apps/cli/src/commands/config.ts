@@ -43,6 +43,12 @@ export async function showConfig(ctx: CliContext, options: ConfigOptions): Promi
   console.log("Note Settings");
   console.log("-------------");
   console.log(`Max Note Size:      ${formatBytes(config.NOTE_MAX_SIZE)}`);
+  console.log(
+    `Note Quota:         ${config.NOTE_UPLOAD_QUOTA_BYTES === 0 ? "disabled" : `${formatBytes(config.NOTE_UPLOAD_QUOTA_BYTES)} / ${formatExpiry(config.NOTE_UPLOAD_QUOTA_WINDOW)}`}`,
+  );
+  console.log(
+    `Note Storage Limit: ${config.NOTE_STORAGE_MAX_SIZE === 0 ? "disabled" : formatBytes(config.NOTE_STORAGE_MAX_SIZE)}`,
+  );
   console.log(`Expire Options:     ${config.NOTE_EXPIRE_OPTIONS_SEC.map(formatExpiry).join(", ")}`);
   console.log(`Default Expiry:     ${formatExpiry(config.NOTE_DEFAULT_EXPIRE_SEC)}`);
   console.log(`View Options:       ${config.NOTE_VIEW_OPTIONS.map((v: number) => v === 0 ? "∞" : String(v)).join(", ")}`);

@@ -170,13 +170,13 @@ export function Layout() {
                 <img
                   src={logoSrc}
                   alt=""
-                  className="h-7 w-7 shrink-0"
+                  className="h-8 w-8 shrink-0"
                   onError={() => setFailedLogoSrc(logoSrc)}
                 />
                 <span className="truncate">{title}</span>
               </>
             ) : (
-              <span className="h-7 w-7 shrink-0" aria-hidden="true" />
+              <span className="h-8 w-8 shrink-0" aria-hidden="true" />
             )}
           </Link>
 

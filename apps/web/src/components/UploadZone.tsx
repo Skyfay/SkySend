@@ -1,8 +1,9 @@
-import { useCallback, useRef, useState, type DragEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowUp, FolderOpen, Plus, Upload, X } from "lucide-react";
 import { cn, formatBytes } from "@/lib/utils";
 import { fileBadge } from "@/lib/file-badge";
+import { pastedFiles } from "@/lib/pasted-files";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
@@ -63,6 +64,19 @@ export function UploadZone({
     },
     [files, maxFiles, onFilesChange],
   );
+
+  // On the document, since a paste goes to the body while nothing has the focus.
+  useEffect(() => {
+    if (disabled) return;
+    const handlePaste = (e: ClipboardEvent) => {
+      const pasted = pastedFiles(e);
+      if (pasted.length === 0) return;
+      e.preventDefault();
+      addFiles(pasted);
+    };
+    document.addEventListener("paste", handlePaste);
+    return () => document.removeEventListener("paste", handlePaste);
+  }, [addFiles, disabled]);
 
   const handleDragOver = (e: DragEvent) => {
     e.preventDefault();
@@ -149,7 +163,11 @@ export function UploadZone({
               {t("upload.browseFolder")}
             </Button>
           </div>
-          <p className="text-xs text-muted-foreground">{limits}</p>
+          <div className="space-y-1 text-xs text-muted-foreground">
+            {/* A phone has no key to paste with. */}
+            <p className="pointer-coarse:hidden">{t("share.pasteHint")}</p>
+            <p>{limits}</p>
+          </div>
         </div>
       ) : (
         <div
