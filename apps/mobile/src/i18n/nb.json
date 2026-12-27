@@ -72,7 +72,10 @@
     "options": "Still inn lenken",
     "selection": "Ditt utvalg",
     "what": "Hva vil du sende?",
-    "notShared": "Ikke alt kunne hentes fra den andre appen. Legg til filene her i stedet."
+    "notShared": "Ikke alt kunne hentes fra den andre appen. Legg til filene her i stedet.",
+    "removeAll": "Fjern alle",
+    "removeAllTitle": "Fjerne alle filer fra utvalget?",
+    "removeAllText": "Originalene på enheten din blir værende."
   },
   "transfer": {
     "sending": "Sender",
@@ -106,6 +109,9 @@
     "deleteTitle": "Slette denne lenken?",
     "deleteText": "Etterpå kan ingen åpne den.",
     "forget": "Fjern fra listen",
+    "keptTitle": "Ikke slettet på serveren",
+    "keptText": "Serveren bekreftet ikke at den slettet lenken. Du kan fjerne den bare fra denne enheten. Den kan da fortsette å virke til den utløper, og denne enheten kan ikke lenger slette den.",
+    "onlyHere": "Fjern bare her",
     "gone": "Ikke lenger tilgjengelig, brukt opp eller slettet.",
     "toDevice": "Til en enhet"
   },
@@ -445,6 +451,26 @@
     "title": "Kundestøtte",
     "noMail": "Ingen e-postapp er satt opp",
     "writeTo": "Skriv til {{address}} fra et hvilket som helst e-postprogram.",
-    "copy": "Kopier adressen"
+    "copy": "Kopier adressen",
+    "askTitle": "Legge ved diagnoseloggen?",
+    "askText": "Den hjelper med å finne problemet og inneholder ingen lenker, filnavn eller serveradresser.",
+    "attach": "Legg ved logg",
+    "view": "Se først",
+    "without": "Uten logg",
+    "shareTitle": "Send med e-postappen din",
+    "shareText": "SkySend kan ikke legge ved loggen selv her. Velg e-postappen din i neste steg. {{address}} kopieres for deg."
+  },
+  "log": {
+    "title": "Diagnoselogg",
+    "about": "Noterer hva appen gjorde og hvilke feil som oppsto. Den ligger bare på denne enheten, og SkySend sender den aldri av seg selv. Den inneholder ingen lenker, passord, notater, filnavn eller serveradresser. Oppføringer forsvinner etter {{days}} dager.",
+    "share": "Del logg",
+    "delete": "Slett logg"
+  },
+  "quota": {
+    "title": "Opplastingskvote",
+    "remaining": "{{size}} igjen",
+    "exceeded": "Opplastingskvoten overskredet",
+    "resetsIn": "Tilbakestilles om {{time}}",
+    "doesNotFit": "Dette er mer enn det som er igjen av kvoten ({{remaining}}). Fjern noe eller send det senere."
   }
 }

@@ -39,24 +39,15 @@ import {
 import { z } from "zod";
 import { nativeArgon2id } from "@/crypto";
 import { apiFor } from "./api";
-import { abortable, CancelledError, joinParts, zipName } from "./bytes";
+import { abortable, CancelledError, joinParts, withTimeout, zipName } from "./bytes";
 import { refreshConfig } from "./config";
 import { streamFile, writeStream, type PickedFile } from "./files";
+import { isGone } from "./link-status";
 import { addLink, type SavedLink } from "./links";
 import { smallPicture } from "./preview";
+import { AppError } from "./problems";
 import { keepFile, keepUnzipped, newDownloadFolder, type Received } from "./received";
 import { dropSession, tokenFor } from "./session";
-
-/** A problem the app has a sentence for, `problem.<code>` in the translations. */
-export class AppError extends Error {
-  constructor(
-    public readonly code:
-      "tooMany" | "tooLarge" | "namesTooLong" | "password" | "wrongPassword" | "oldServer",
-    public readonly values: Record<string, string | number> = {},
-  ) {
-    super(code);
-  }
-}
 
 /** How a link is limited: how long it lives, how often it opens and its password, "" for none. */
 export interface ShareOptions {
@@ -217,16 +208,17 @@ export async function sendNote(
   return link;
 }
 
-/** Deletes a share on its server. One that is gone already counts as deleted. */
+/** Deletes a share on its server. One the server no longer has counts as deleted. */
 export async function deleteShare(link: SavedLink): Promise<void> {
   const api = apiFor(link.server);
   try {
-    if (link.type === "file") await api.deleteUpload(link.id, link.ownerToken);
-    else await api.deleteNote(link.id, link.ownerToken);
+    await withTimeout(
+      link.type === "file"
+        ? api.deleteUpload(link.id, link.ownerToken)
+        : api.deleteNote(link.id, link.ownerToken),
+    );
   } catch (err) {
-    if (!(err instanceof Error && "status" in err && (err.status === 404 || err.status === 410))) {
-      throw err;
-    }
+    if (!isGone(err)) throw err;
   }
 }
 

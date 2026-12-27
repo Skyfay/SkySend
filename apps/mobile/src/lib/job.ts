@@ -4,9 +4,11 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import type { ServerConfig } from "@skysend/transfer";
 import { goOnInBackground } from "./background";
 import { createSpeedMeter } from "./bytes";
+import { countStep, record, sizeStep } from "./diagnostics";
 import type { PickedFile } from "./files";
 import type { SavedLink } from "./links";
-import { isCancelled, problemText } from "./problems";
+import { failureOf, isCancelled, problemText } from "./problems";
+import { refreshQuota } from "./quota";
 import type { Received } from "./received";
 import { createStore } from "./store";
 import { Alert } from "react-native";
@@ -87,6 +89,20 @@ async function run(kind: Job["kind"], title: string, total: number, work: Work):
   };
   job.set({ kind, title, phase: "preparing", loaded: 0, total, speed: 0 });
   const speedAt = createSpeedMeter();
+  const startedAt = Date.now();
+  // Of this transfer, also once another one took its place on the screen.
+  let phase: "preparing" | "moving" | "finishing" = "preparing";
+  let part = 0;
+  const noteEnd = (result: "done" | "cancelled" | "failed", err?: unknown) =>
+    record({
+      event: "transfer-end",
+      kind,
+      result,
+      phase: result === "done" ? undefined : phase,
+      percent: Math.floor(part * 100),
+      seconds: Math.round((Date.now() - startedAt) / 1000),
+      ...(err === undefined ? {} : failureOf(err)),
+    });
   let shownAt = 0;
   void activateKeepAwakeAsync("transfer").catch(() => {});
   const background = goOnInBackground(kind, () => {
@@ -100,24 +116,32 @@ async function run(kind: Job["kind"], title: string, total: number, work: Work):
       {
         onProgress(loaded, size) {
           const now = Date.now();
+          phase = "moving";
+          part = size > 0 ? Math.min(loaded / size, 1) : 0;
           if (now - shownAt < PROGRESS_INTERVAL_MS && loaded < size) return;
           shownAt = now;
-          if (running === controller) background.update(size > 0 ? Math.min(loaded / size, 1) : 0);
+          if (running === controller) background.update(part);
           update({ phase: "moving", loaded, total: size, speed: speedAt(loaded, now) });
         },
-        onFinishing: () => update({ phase: "finishing" }),
+        onFinishing() {
+          phase = "finishing";
+          update({ phase });
+        },
       },
       controller.signal,
     );
     update({ ...result, phase: "done" });
     success = true;
+    noteEnd("done");
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     return true;
   } catch (err) {
     if (isCancelled(err) || controller.signal.aborted) {
+      noteEnd("cancelled");
       if (running === controller) job.set(null);
       return false;
     }
+    noteEnd("failed", err);
     if (running === controller) job.set(null);
     Alert.alert(i18n.t("transfer.failed"), problemText(err));
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -127,6 +151,7 @@ async function run(kind: Job["kind"], title: string, total: number, work: Work):
     const last = running === controller;
     if (last) void deactivateKeepAwake("transfer").catch(() => {});
     background.stop(success, last);
+    if (kind === "send") void refreshQuota();
   }
 }
 
@@ -138,6 +163,12 @@ export function startSend(
   options: ShareOptions,
 ): Promise<boolean> {
   const total = files.reduce((sum, file) => sum + file.size, 0);
+  record({
+    event: "transfer",
+    kind: "send",
+    size: sizeStep(total),
+    files: countStep(files.length),
+  });
   return run("send", title, total, async (events, signal) => ({
     link: await sendFiles(
       server,
@@ -155,6 +186,12 @@ export function startReceive(
   opened: OpenedFile,
   title: string,
 ): Promise<boolean> {
+  record({
+    event: "transfer",
+    kind: "receive",
+    size: sizeStep(found.info.size),
+    files: countStep(found.info.fileCount),
+  });
   return run("receive", title, found.info.size, async (events, signal) => ({
     received: await receiveFile(
       found.link,

@@ -72,7 +72,10 @@
     "options": "Ställ in länken",
     "selection": "Ditt urval",
     "what": "Vad vill du skicka?",
-    "notShared": "Allt kunde inte hämtas från den andra appen. Lägg till filerna här i stället."
+    "notShared": "Allt kunde inte hämtas från den andra appen. Lägg till filerna här i stället.",
+    "removeAll": "Ta bort alla",
+    "removeAllTitle": "Ta bort alla filer från urvalet?",
+    "removeAllText": "Originalen på din enhet finns kvar."
   },
   "transfer": {
     "sending": "Skickar",
@@ -106,6 +109,9 @@
     "deleteTitle": "Ta bort den här länken?",
     "deleteText": "Därefter kan ingen öppna den.",
     "forget": "Ta bort från listan",
+    "keptTitle": "Inte borttagen på servern",
+    "keptText": "Servern bekräftade inte att den tog bort länken. Du kan ta bort den bara från den här enheten. Den kan då fortsätta att fungera tills den går ut, och den här enheten kan inte längre ta bort den.",
+    "onlyHere": "Ta bara bort här",
     "gone": "Inte längre tillgänglig, förbrukad eller borttagen.",
     "toDevice": "Till en enhet"
   },
@@ -445,6 +451,26 @@
     "title": "Support",
     "noMail": "Ingen mejlapp är konfigurerad",
     "writeTo": "Skriv till {{address}} från valfritt mejlprogram.",
-    "copy": "Kopiera adressen"
+    "copy": "Kopiera adressen",
+    "askTitle": "Bifoga diagnosloggen?",
+    "askText": "Den hjälper till att hitta problemet och innehåller inga länkar, filnamn eller serveradresser.",
+    "attach": "Bifoga logg",
+    "view": "Visa först",
+    "without": "Utan logg",
+    "shareTitle": "Skicka med din e-postapp",
+    "shareText": "SkySend kan inte bifoga loggen själv här. Välj din e-postapp i nästa steg. {{address}} kopieras åt dig."
+  },
+  "log": {
+    "title": "Diagnoslogg",
+    "about": "Noterar vad appen gjorde och vilka fel som uppstod. Den finns bara på den här enheten och SkySend skickar den aldrig på egen hand. Den innehåller inga länkar, lösenord, anteckningar, filnamn eller serveradresser. Poster försvinner efter {{days}} dagar.",
+    "share": "Dela logg",
+    "delete": "Radera logg"
+  },
+  "quota": {
+    "title": "Uppladdningskvot",
+    "remaining": "{{size}} kvar",
+    "exceeded": "Uppladdningskvoten överskriden",
+    "resetsIn": "Återställs om {{time}}",
+    "doesNotFit": "Det är mer än vad som är kvar av kvoten ({{remaining}}). Ta bort något eller skicka senare."
   }
 }

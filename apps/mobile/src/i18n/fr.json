@@ -72,7 +72,10 @@
     "options": "Régler le lien",
     "selection": "Votre sélection",
     "what": "Que voulez-vous envoyer ?",
-    "notShared": "Tout n'a pas pu être repris de l'autre app. Ajoutez plutôt les fichiers ici."
+    "notShared": "Tout n'a pas pu être repris de l'autre app. Ajoutez plutôt les fichiers ici.",
+    "removeAll": "Tout retirer",
+    "removeAllTitle": "Retirer tous les fichiers de la sélection ?",
+    "removeAllText": "Les originaux restent sur votre appareil."
   },
   "transfer": {
     "sending": "Envoi",
@@ -106,6 +109,9 @@
     "deleteTitle": "Supprimer ce lien ?",
     "deleteText": "Plus personne ne pourra l'ouvrir.",
     "forget": "Retirer de la liste",
+    "keptTitle": "Non supprimé sur le serveur",
+    "keptText": "Le serveur n'a pas confirmé la suppression du lien. Vous pouvez le retirer de cet appareil uniquement. Il fonctionnera peut-être encore jusqu'à son expiration, et cet appareil ne pourra plus le supprimer.",
+    "onlyHere": "Retirer ici seulement",
     "gone": "Plus disponible, épuisé ou supprimé.",
     "toDevice": "Vers un appareil"
   },
@@ -445,6 +451,26 @@
     "title": "Assistance",
     "noMail": "Aucune app de messagerie n'est configurée",
     "writeTo": "Écrivez à {{address}} depuis n'importe quel logiciel de messagerie.",
-    "copy": "Copier l'adresse"
+    "copy": "Copier l'adresse",
+    "askTitle": "Joindre le journal de diagnostic ?",
+    "askText": "Il aide à trouver le problème et ne contient ni liens, ni noms de fichiers, ni adresses de serveurs.",
+    "attach": "Joindre le journal",
+    "view": "Voir d'abord",
+    "without": "Sans journal",
+    "shareTitle": "Envoyer avec votre app de messagerie",
+    "shareText": "SkySend ne peut pas joindre le journal ici. Choisissez votre app de messagerie à l'étape suivante. {{address}} sera copié."
+  },
+  "log": {
+    "title": "Journal de diagnostic",
+    "about": "Note ce que l'app a fait et les erreurs survenues. Il reste sur cet appareil et SkySend ne l'envoie jamais de lui-même. Il ne contient ni liens, ni mots de passe, ni notes, ni noms de fichiers, ni adresses de serveurs. Les entrées disparaissent après {{days}} jours.",
+    "share": "Partager le journal",
+    "delete": "Supprimer le journal"
+  },
+  "quota": {
+    "title": "Quota d'envoi",
+    "remaining": "{{size}} restants",
+    "exceeded": "Quota d'envoi dépassé",
+    "resetsIn": "Réinitialisation dans {{time}}",
+    "doesNotFit": "C'est plus que ce qui reste du quota ({{remaining}}). Retirez quelque chose ou envoyez plus tard."
   }
 }

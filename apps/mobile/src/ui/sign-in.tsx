@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Alert, View } from "react-native";
 import type { ServerConfig } from "@skysend/transfer";
 import { hostOf } from "@/lib/format";
-import { problemText } from "@/lib/problems";
+import { noted, problemText } from "@/lib/problems";
 import { isValid, loadSession, sessions, signIn, signingIn, signOut } from "@/lib/session";
 import { useStore } from "@/lib/store";
 import { Button, Card, Hint, icons, ItemRow, Row, Rows, Sign, styles, Txt } from "./index";
@@ -44,7 +44,9 @@ function useSignInButton(server: string) {
   const { t } = useTranslation();
   const busy = useStore(signingIn);
   const open = () => {
-    signIn(server).catch((err: unknown) => Alert.alert(t("signIn.failed"), problemText(err)));
+    noted("sign-in", () => signIn(server)).catch((err: unknown) =>
+      Alert.alert(t("signIn.failed"), problemText(err)),
+    );
   };
   return { busy, open };
 }

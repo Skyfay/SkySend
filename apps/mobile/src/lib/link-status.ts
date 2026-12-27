@@ -4,6 +4,15 @@ import { apiFor } from "./api";
 import { withTimeout } from "./bytes";
 import { links, loadLinks, updateLinks, type LinkStatus, type SavedLink } from "./links";
 
+/**
+ * Whether the server itself says that it no longer has something. A proxy answers with 404 as well
+ * while the server behind it is down, but it does not know these words.
+ */
+export const isGone = (err: unknown): boolean =>
+  err instanceof ApiError &&
+  (err.status === 404 || err.status === 410) &&
+  /not found|expired|limit reached/i.test(err.message);
+
 /** What the server says about a link, null when it does not answer. Looking uses up nothing. */
 async function statusOf(link: SavedLink): Promise<LinkStatus | null> {
   const api = apiFor(link.server);
@@ -14,7 +23,7 @@ async function statusOf(link: SavedLink): Promise<LinkStatus | null> {
         : (await withTimeout(api.fetchNoteInfo(link.id))).viewCount;
     return { used, gone: false };
   } catch (err) {
-    if (err instanceof ApiError && (err.status === 404 || err.status === 410)) {
+    if (isGone(err)) {
       return { used: link.used ?? 0, gone: true };
     }
     return null;

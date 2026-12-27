@@ -81,7 +81,13 @@ export default function Settings() {
           icon={icons.mail}
           label={t("support.title")}
           value={SUPPORT_ADDRESS}
-          onPress={() => void writeToSupport()}
+          onPress={() => writeToSupport(() => router.push("/diagnostics"))}
+        />
+        <Row
+          key="log"
+          icon={icons.log}
+          label={t("log.title")}
+          onPress={() => router.push("/diagnostics")}
         />
         <Row
           key="github"

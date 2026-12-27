@@ -1,10 +1,11 @@
 /** Brings received files to where the person wants them. */
 import { Directory, File } from "expo-file-system";
 import { folderName, numberedName } from "./names";
+import { DeniedError } from "./problems";
 import type { ReceivedFile } from "./received";
 
 /** The app may not add to the photo library. */
-export class PhotosDeniedError extends Error {}
+export class PhotosDeniedError extends DeniedError {}
 
 /** Asks for a folder and copies the files there. Null when nothing was chosen. */
 export async function saveToFolder(

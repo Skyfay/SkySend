@@ -12,6 +12,7 @@ import i18n from "@/i18n";
 import { pickedFile, SHARED_FOLDER, type PickedFile } from "./files";
 import { isForeign, isImage, isMedia } from "./names";
 import { isBlank } from "./notes";
+import { noted } from "./problems";
 import { addBlock, addPicked, editDrafts, noteDrafts } from "./outgoing";
 import { createStore } from "./store";
 
@@ -40,7 +41,7 @@ export async function takeShared(): Promise<void> {
     if (Platform.OS === "android" && !files.every(({ value }) => isForeign(value, applicationId))) {
       throw new Error("Not a file of another app");
     }
-    const taken = await takeFiles();
+    const taken = await noted("take-shared", takeFiles);
     addPicked(taken);
     if (taken.length < files.length) complain();
     if (taken.length > 0) sharedPage.set("/files");

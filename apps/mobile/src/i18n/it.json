@@ -72,7 +72,10 @@
     "options": "Imposta il link",
     "selection": "La tua selezione",
     "what": "Cosa vuoi inviare?",
-    "notShared": "Non è stato possibile importare tutto dall'altra app. Aggiungi i file qui."
+    "notShared": "Non è stato possibile importare tutto dall'altra app. Aggiungi i file qui.",
+    "removeAll": "Rimuovi tutti",
+    "removeAllTitle": "Rimuovere tutti i file dalla selezione?",
+    "removeAllText": "Gli originali sul tuo dispositivo restano."
   },
   "transfer": {
     "sending": "Invio in corso",
@@ -106,6 +109,9 @@
     "deleteTitle": "Eliminare questo link?",
     "deleteText": "Dopo nessuno potrà più aprirlo.",
     "forget": "Rimuovi dall'elenco",
+    "keptTitle": "Non eliminato sul server",
+    "keptText": "Il server non ha confermato di aver eliminato il link. Puoi rimuoverlo solo da questo dispositivo. Potrebbe continuare a funzionare fino alla scadenza, e questo dispositivo non potrà più eliminarlo.",
+    "onlyHere": "Rimuovi solo qui",
     "gone": "Non più disponibile, esaurito o eliminato.",
     "toDevice": "A un dispositivo"
   },
@@ -445,6 +451,26 @@
     "title": "Assistenza",
     "noMail": "Nessuna app di posta configurata",
     "writeTo": "Scrivi a {{address}} da qualsiasi programma di posta.",
-    "copy": "Copia indirizzo"
+    "copy": "Copia indirizzo",
+    "askTitle": "Allegare il registro di diagnostica?",
+    "askText": "Aiuta a trovare il problema e non contiene link, nomi di file o indirizzi di server.",
+    "attach": "Allega registro",
+    "view": "Guarda prima",
+    "without": "Senza registro",
+    "shareTitle": "Invia con la tua app di posta",
+    "shareText": "Qui SkySend non può allegare il registro da solo. Scegli la tua app di posta nel passaggio successivo. {{address}} viene copiato per te."
+  },
+  "log": {
+    "title": "Registro di diagnostica",
+    "about": "Annota cosa ha fatto l'app e quali errori si sono verificati. Si trova solo su questo dispositivo e SkySend non lo invia mai da solo. Non contiene link, password, note, nomi di file o indirizzi di server. Le voci spariscono dopo {{days}} giorni.",
+    "share": "Condividi registro",
+    "delete": "Elimina registro"
+  },
+  "quota": {
+    "title": "Quota di caricamento",
+    "remaining": "{{size}} rimanenti",
+    "exceeded": "Quota di caricamento superata",
+    "resetsIn": "Si ripristina tra {{time}}",
+    "doesNotFit": "È più di quanto resta della quota ({{remaining}}). Rimuovi qualcosa o invia più tardi."
   }
 }

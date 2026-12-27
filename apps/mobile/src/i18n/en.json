@@ -72,7 +72,10 @@
     "options": "Set up the link",
     "selection": "Your selection",
     "what": "What do you want to send?",
-    "notShared": "Not everything could be taken over from the other app. Add the files here instead."
+    "notShared": "Not everything could be taken over from the other app. Add the files here instead.",
+    "removeAll": "Remove all",
+    "removeAllTitle": "Remove all files from the selection?",
+    "removeAllText": "The originals on your device stay."
   },
   "transfer": {
     "sending": "Sending",
@@ -106,6 +109,9 @@
     "deleteTitle": "Delete this link?",
     "deleteText": "Nobody can open it after that.",
     "forget": "Remove from the list",
+    "keptTitle": "Not deleted on the server",
+    "keptText": "The server did not confirm that it deleted the link. You can remove it from this device only. It may then keep working until it expires, and this device can no longer delete it.",
+    "onlyHere": "Only remove here",
     "gone": "No longer available, it was used up or deleted.",
     "toDevice": "To a device"
   },
@@ -445,6 +451,26 @@
     "title": "Support",
     "noMail": "No mail app is set up",
     "writeTo": "Write to {{address}} from any mail program.",
-    "copy": "Copy address"
+    "copy": "Copy address",
+    "askTitle": "Attach the diagnostic log?",
+    "askText": "It helps to find the problem and holds no links, file names or server addresses.",
+    "attach": "Attach log",
+    "view": "View first",
+    "without": "Without log",
+    "shareTitle": "Send it with your mail app",
+    "shareText": "SkySend cannot attach the log itself here. Choose your mail app in the next step. {{address}} is copied for you."
+  },
+  "log": {
+    "title": "Diagnostic log",
+    "about": "Notes what the app did and which errors came up. It lies only on this device, and SkySend never sends it on its own. It holds no links, passwords, notes, file names or server addresses. Entries go after {{days}} days.",
+    "share": "Share log",
+    "delete": "Delete log"
+  },
+  "quota": {
+    "title": "Upload quota",
+    "remaining": "{{size}} remaining",
+    "exceeded": "Upload quota exceeded",
+    "resetsIn": "Resets in {{time}}",
+    "doesNotFit": "This is more than what is left of the quota ({{remaining}}). Remove something or send it later."
   }
 }

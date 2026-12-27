@@ -63,7 +63,10 @@
     "options": "設定連結",
     "selection": "你的選擇",
     "what": "你想傳送什麼？",
-    "notShared": "無法從其他應用程式取得所有內容。請改在這裡加入檔案。"
+    "notShared": "無法從其他應用程式取得所有內容。請改在這裡加入檔案。",
+    "removeAll": "全部移除",
+    "removeAllTitle": "要從選取項目中移除全部檔案嗎？",
+    "removeAllText": "裝置上的原始檔案會保留。"
   },
   "transfer": {
     "sending": "正在傳送",
@@ -97,6 +100,9 @@
     "deleteTitle": "要刪除此連結嗎？",
     "deleteText": "刪除後任何人都無法再開啟。",
     "forget": "從清單中移除",
+    "keptTitle": "伺服器上未刪除",
+    "keptText": "伺服器沒有確認已刪除此連結。你可以只從這部裝置移除。連結可能會繼續有效直到過期，而這部裝置將無法再刪除它。",
+    "onlyHere": "只從這裡移除",
     "gone": "已無法使用，次數已用完或已被刪除。",
     "toDevice": "到裝置"
   },
@@ -435,6 +441,26 @@
     "title": "支援",
     "noMail": "尚未設定郵件應用程式",
     "writeTo": "請用任何郵件程式寫信到 {{address}}。",
-    "copy": "複製地址"
+    "copy": "複製地址",
+    "askTitle": "要附上診斷記錄嗎？",
+    "askText": "它有助於找出問題，且不含連結、檔案名稱或伺服器位址。",
+    "attach": "附上記錄",
+    "view": "先查看",
+    "without": "不附記錄",
+    "shareTitle": "用你的郵件 App 傳送",
+    "shareText": "SkySend 在此無法自行附上記錄。請在下一步選擇你的郵件 App，{{address}} 會為你拷貝好。"
+  },
+  "log": {
+    "title": "診斷記錄",
+    "about": "記下 App 的動作和出現的錯誤。它只存放在這部裝置上，SkySend 絕不會自行傳送。其中不含連結、密碼、筆記、檔案名稱或伺服器位址。項目會在 {{days}} 天後刪除。",
+    "share": "分享記錄",
+    "delete": "刪除記錄"
+  },
+  "quota": {
+    "title": "上傳配額",
+    "remaining": "剩餘 {{size}}",
+    "exceeded": "已超過上傳配額",
+    "resetsIn": "將於 {{time}} 後重設",
+    "doesNotFit": "超出了剩餘配額（{{remaining}}）。請移除一些內容或稍後再傳送。"
   }
 }

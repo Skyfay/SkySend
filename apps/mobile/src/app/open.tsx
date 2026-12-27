@@ -8,7 +8,7 @@ import { formatBytes, hostOf, timeLeft } from "@/lib/format";
 import { job, startReceive, whenFree } from "@/lib/job";
 import { reportAbuse } from "@/lib/report";
 import { opened as openedShare } from "@/lib/opened";
-import { problemText } from "@/lib/problems";
+import { noted, problemText } from "@/lib/problems";
 import { useStore } from "@/lib/store";
 import { readNoteBlocks, unlockFile, type FoundShare, type OpenedFile } from "@/lib/transfer";
 import {
@@ -100,7 +100,7 @@ function FileShare({ found }: { found: Extract<FoundShare, { kind: "file" }> }) 
   const unlock = async (password: string) => {
     setBusy(true);
     try {
-      setShare(await unlockFile(link, info, password));
+      setShare(await noted("unlock-file", () => unlockFile(link, info, password)));
     } catch (err) {
       Alert.alert(t("transfer.failed"), problemText(err));
     } finally {
@@ -110,7 +110,7 @@ function FileShare({ found }: { found: Extract<FoundShare, { kind: "file" }> }) 
   useEffect(() => {
     if (info.hasPassword) return;
     let current = true;
-    unlockFile(link, info, "")
+    noted("unlock-file", () => unlockFile(link, info, ""))
       .then(
         (done) => current && setShare(done),
         (err: unknown) => current && setProblem(problemText(err)),
@@ -179,7 +179,7 @@ function NoteShare({ found }: { found: Extract<FoundShare, { kind: "note" }> }) 
   const show = async (password: string) => {
     setBusy(true);
     try {
-      setBlocks(await readNoteBlocks(link, info, password));
+      setBlocks(await noted("open-note", () => readNoteBlocks(link, info, password)));
     } catch (err) {
       Alert.alert(t("transfer.failed"), problemText(err));
     } finally {

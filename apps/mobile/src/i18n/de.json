@@ -72,7 +72,10 @@
     "options": "Link einstellen",
     "selection": "Deine Auswahl",
     "what": "Was möchtest du senden?",
-    "notShared": "Aus der anderen App liess sich nicht alles übernehmen. Füge die Dateien stattdessen hier hinzu."
+    "notShared": "Aus der anderen App liess sich nicht alles übernehmen. Füge die Dateien stattdessen hier hinzu.",
+    "removeAll": "Alle entfernen",
+    "removeAllTitle": "Alle Dateien aus der Auswahl entfernen?",
+    "removeAllText": "Die Originale auf deinem Gerät bleiben."
   },
   "transfer": {
     "sending": "Wird gesendet",
@@ -106,6 +109,9 @@
     "deleteTitle": "Diesen Link löschen?",
     "deleteText": "Danach kann ihn niemand mehr öffnen.",
     "forget": "Aus der Liste entfernen",
+    "keptTitle": "Auf dem Server nicht gelöscht",
+    "keptText": "Der Server hat das Löschen nicht bestätigt. Du kannst den Link nur von diesem Gerät entfernen. Er funktioniert dann vielleicht weiter, bis er abläuft, und lässt sich von diesem Gerät aus nicht mehr löschen.",
+    "onlyHere": "Nur hier entfernen",
     "gone": "Nicht mehr verfügbar, aufgebraucht oder gelöscht.",
     "toDevice": "An Gerät"
   },
@@ -445,6 +451,26 @@
     "title": "Support",
     "noMail": "Es ist keine Mail-App eingerichtet",
     "writeTo": "Schreib von einem beliebigen Mailprogramm aus an {{address}}.",
-    "copy": "Adresse kopieren"
+    "copy": "Adresse kopieren",
+    "askTitle": "Diagnose-Protokoll anhängen?",
+    "askText": "Es hilft, das Problem zu finden, und enthält keine Links, Dateinamen oder Serveradressen.",
+    "attach": "Protokoll anhängen",
+    "view": "Vorher ansehen",
+    "without": "Ohne Protokoll",
+    "shareTitle": "Mit deiner Mail-App senden",
+    "shareText": "SkySend kann das Protokoll hier nicht selbst anhängen. Wähle im nächsten Schritt deine Mail-App. {{address}} wird für dich kopiert."
+  },
+  "log": {
+    "title": "Diagnose-Protokoll",
+    "about": "Hält fest, was die App getan hat und welche Fehler auftraten. Es liegt nur auf diesem Gerät, und SkySend verschickt es nie von selbst. Es enthält keine Links, Passwörter, Notizen, Dateinamen oder Serveradressen. Einträge verschwinden nach {{days}} Tagen.",
+    "share": "Protokoll teilen",
+    "delete": "Protokoll löschen"
+  },
+  "quota": {
+    "title": "Upload-Kontingent",
+    "remaining": "{{size}} verbleibend",
+    "exceeded": "Upload-Kontingent erschöpft",
+    "resetsIn": "Wird zurückgesetzt in {{time}}",
+    "doesNotFit": "Das ist mehr, als vom Kontingent übrig ist ({{remaining}}). Entferne etwas oder sende es später."
   }
 }

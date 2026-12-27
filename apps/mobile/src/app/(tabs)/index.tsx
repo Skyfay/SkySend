@@ -4,15 +4,18 @@ import { ActivityIndicator, View } from "react-native";
 import { blocksToSend } from "@web/note-editor";
 import { useServer } from "@/lib/config";
 import { isOver, links } from "@/lib/links";
-import { addBlock, noteDrafts, pickedFiles } from "@/lib/outgoing";
+import { useQuota } from "@/lib/quota";
+import { addBlock, noteDrafts, pickedFiles, removePicked } from "@/lib/outgoing";
 import type { Source } from "@/lib/picking";
 import { useStore } from "@/lib/store";
-import { Hint, icons, ItemRow, Rows, SectionTitle, styles, Tile } from "@/ui";
+import { Card, Hint, icons, ItemRow, SectionTitle, styles, Tile } from "@/ui";
 import { LinkRows } from "@/ui/link-row";
 import { NoServer, OfflineNotice } from "@/ui/no-server";
 import { TabPage } from "@/ui/page";
 import { FilesPreview } from "@/ui/preview";
+import { QuotaCard } from "@/ui/quota-card";
 import { useSignIn } from "@/ui/sign-in";
+import { SwipeRow } from "@/ui/swipe-row";
 import { useColors } from "@/ui/theme";
 import { useAddFiles } from "@/ui/use-add-files";
 import { useNow } from "@/ui/use-now";
@@ -33,6 +36,7 @@ export default function Send() {
     config,
     !!config && (config.oidcProtectFiles || config.oidcProtectNotes),
   );
+  const quota = useQuota(server, config);
   if (!server) return null;
   return (
     <TabPage title={t("send.what")} server>
@@ -44,7 +48,8 @@ export default function Send() {
         <>
           <OfflineNotice />
           {signIn.notice}
-          <Start services={config.enabledServices} />
+          <Start services={config.enabledServices} full={quota !== null && quota.remaining <= 0} />
+          {quota && <QuotaCard quota={quota} />}
         </>
       )}
       {active.length > 0 && (
@@ -62,7 +67,8 @@ export default function Send() {
   );
 }
 
-function Start({ services }: { services: readonly string[] }) {
+/** `full` when the server takes no more files for now, notes do not count. */
+function Start({ services, full }: { services: readonly string[]; full: boolean }) {
   const { t } = useTranslation();
   const router = useRouter();
   const picked = useStore(pickedFiles);
@@ -93,12 +99,14 @@ function Start({ services }: { services: readonly string[] }) {
             icon={icons.photo}
             title={t("send.photos")}
             detail={t("send.photosHint")}
+            disabled={full}
             onPress={pick("photos")}
           />
           <Tile
             icon={icons.camera}
             title={t("send.camera")}
             detail={t("send.cameraHint")}
+            disabled={full}
             onPress={pick("camera")}
           />
         </View>
@@ -109,6 +117,7 @@ function Start({ services }: { services: readonly string[] }) {
             icon={icons.folder}
             title={t("send.files")}
             detail={t("send.filesHint")}
+            disabled={full}
             onPress={pick("files")}
           />
         )}
@@ -117,14 +126,16 @@ function Start({ services }: { services: readonly string[] }) {
       {!withFiles && <Hint>{t("send.offFiles")}</Hint>}
       {!withNotes && <Hint>{t("send.offNote")}</Hint>}
       {picked.length > 0 && (
-        <Rows>
-          <ItemRow
-            sign={<FilesPreview files={picked} />}
-            title={t("send.selection")}
-            detail={t("common.files", { count: picked.length })}
-            onPress={() => router.push("/files")}
-          />
-        </Rows>
+        <Card>
+          <SwipeRow onDelete={() => removePicked(picked)}>
+            <ItemRow
+              sign={<FilesPreview files={picked} />}
+              title={t("send.selection")}
+              detail={t("common.files", { count: picked.length })}
+              onPress={() => router.push("/files")}
+            />
+          </SwipeRow>
+        </Card>
       )}
     </>
   );

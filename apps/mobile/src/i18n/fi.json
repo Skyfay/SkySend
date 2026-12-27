@@ -72,7 +72,10 @@
     "options": "Linkin asetukset",
     "selection": "Valintasi",
     "what": "Mitä haluat lähettää?",
-    "notShared": "Kaikkea ei voitu tuoda toisesta sovelluksesta. Lisää tiedostot täällä."
+    "notShared": "Kaikkea ei voitu tuoda toisesta sovelluksesta. Lisää tiedostot täällä.",
+    "removeAll": "Poista kaikki",
+    "removeAllTitle": "Poistetaanko kaikki tiedostot valinnasta?",
+    "removeAllText": "Laitteesi alkuperäiset tiedostot säilyvät."
   },
   "transfer": {
     "sending": "Lähetetään",
@@ -106,6 +109,9 @@
     "deleteTitle": "Poistetaanko tämä linkki?",
     "deleteText": "Sen jälkeen kukaan ei voi avata sitä.",
     "forget": "Poista luettelosta",
+    "keptTitle": "Ei poistettu palvelimelta",
+    "keptText": "Palvelin ei vahvistanut poistaneensa linkkiä. Voit poistaa sen vain tältä laitteelta. Se voi silloin toimia vanhenemiseensa asti, eikä tämä laite voi enää poistaa sitä.",
+    "onlyHere": "Poista vain täältä",
     "gone": "Ei enää saatavilla, käytetty loppuun tai poistettu.",
     "toDevice": "Laitteelle"
   },
@@ -445,6 +451,26 @@
     "title": "Tuki",
     "noMail": "Sähköpostisovellusta ei ole määritetty",
     "writeTo": "Kirjoita osoitteeseen {{address}} millä tahansa sähköpostiohjelmalla.",
-    "copy": "Kopioi osoite"
+    "copy": "Kopioi osoite",
+    "askTitle": "Liitetäänkö vianmäärityksen loki?",
+    "askText": "Se auttaa löytämään ongelman, eikä siinä ole linkkejä, tiedostonimiä tai palvelinten osoitteita.",
+    "attach": "Liitä loki",
+    "view": "Katso ensin",
+    "without": "Ilman lokia",
+    "shareTitle": "Lähetä sähköpostisovelluksella",
+    "shareText": "SkySend ei voi itse liittää lokia tässä. Valitse seuraavaksi sähköpostisovelluksesi. {{address}} kopioidaan puolestasi."
+  },
+  "log": {
+    "title": "Vianmäärityksen loki",
+    "about": "Kirjaa, mitä sovellus teki ja mitä virheitä tuli. Se on vain tällä laitteella, eikä SkySend koskaan lähetä sitä itse. Siinä ei ole linkkejä, salasanoja, muistiinpanoja, tiedostonimiä eikä palvelinten osoitteita. Merkinnät poistuvat {{days}} päivän jälkeen.",
+    "share": "Jaa loki",
+    "delete": "Poista loki"
+  },
+  "quota": {
+    "title": "Lähetyskiintiö",
+    "remaining": "{{size}} jäljellä",
+    "exceeded": "Lähetyskiintiö ylitetty",
+    "resetsIn": "Nollautuu {{time}} kuluttua",
+    "doesNotFit": "Tämä on enemmän kuin kiintiötä on jäljellä ({{remaining}}). Poista jotain tai lähetä myöhemmin."
   }
 }

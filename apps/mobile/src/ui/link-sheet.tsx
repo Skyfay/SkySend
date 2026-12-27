@@ -8,7 +8,7 @@ import { useConfigOf } from "@/lib/config";
 import { formatBytes, hostOf, timeLeft } from "@/lib/format";
 import { isOver, removeLink, type SavedLink } from "@/lib/links";
 import { isAlbum } from "@/lib/names";
-import { problemText } from "@/lib/problems";
+import { noted } from "@/lib/problems";
 import { deleteShare } from "@/lib/transfer";
 import { Action, Actions, Button, Hint, Icon, icons, Row, Rows, Txt } from "./index";
 import { useLinkName } from "./link-row";
@@ -38,17 +38,28 @@ export function LinkSheet({ link, fresh = false }: { link: SavedLink; fresh?: bo
     return () => clearTimeout(timer);
   }, [copied]);
 
+  const forget = async () => {
+    if (router.canGoBack()) router.back();
+    await removeLink(link.id);
+  };
   const remove = async () => {
     setBusy(true);
     try {
-      if (!over) await deleteShare(link);
-      if (router.canGoBack()) router.back();
-      await removeLink(link.id);
-    } catch (err) {
+      if (!over) await noted("delete-link", () => deleteShare(link));
+    } catch {
       setBusy(false);
-      Alert.alert(t("transfer.failed"), problemText(err));
+      askToForget();
+      return;
     }
+    await forget();
   };
+  /** A server may be gone for good, and its links should not stay for as long as they last. */
+  const askToForget = () =>
+    Alert.alert(t("link.keptTitle"), t("link.keptText"), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("link.onlyHere"), style: "destructive", onPress: () => void forget() },
+      { text: t("common.retry"), onPress: () => void remove() },
+    ]);
   const ask = () =>
     Alert.alert(t("link.deleteTitle"), t("link.deleteText"), [
       { text: t("common.cancel"), style: "cancel" },

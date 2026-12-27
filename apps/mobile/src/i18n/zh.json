@@ -63,7 +63,10 @@
     "options": "设置链接",
     "selection": "你的选择",
     "what": "你想发送什么？",
-    "notShared": "无法从其他应用获取全部内容。请改为在这里添加文件。"
+    "notShared": "无法从其他应用获取全部内容。请改为在这里添加文件。",
+    "removeAll": "全部移除",
+    "removeAllTitle": "从所选内容中移除全部文件？",
+    "removeAllText": "设备上的原文件会保留。"
   },
   "transfer": {
     "sending": "正在发送",
@@ -97,6 +100,9 @@
     "deleteTitle": "删除此链接？",
     "deleteText": "删除后任何人都无法再打开。",
     "forget": "从列表中移除",
+    "keptTitle": "服务器上未删除",
+    "keptText": "服务器没有确认已删除此链接。你可以仅从这台设备上移除。链接可能会继续有效直到过期，而这台设备将无法再删除它。",
+    "onlyHere": "仅从这里移除",
     "gone": "已不可用，次数已用完或已被删除。",
     "toDevice": "到设备"
   },
@@ -435,6 +441,26 @@
     "title": "支持",
     "noMail": "未设置邮件应用",
     "writeTo": "请用任意邮件程序写信到 {{address}}。",
-    "copy": "复制地址"
+    "copy": "复制地址",
+    "askTitle": "要附上诊断日志吗？",
+    "askText": "它有助于找出问题，且不含链接、文件名或服务器地址。",
+    "attach": "附上日志",
+    "view": "先查看",
+    "without": "不附日志",
+    "shareTitle": "用你的邮件应用发送",
+    "shareText": "SkySend 在此无法自行附上日志。请在下一步选择你的邮件应用，{{address}} 会为你复制好。"
+  },
+  "log": {
+    "title": "诊断日志",
+    "about": "记录应用的操作和出现的错误。它只保存在此设备上，SkySend 绝不会自行发送。其中不含链接、密码、笔记、文件名或服务器地址。条目会在 {{days}} 天后删除。",
+    "share": "分享日志",
+    "delete": "删除日志"
+  },
+  "quota": {
+    "title": "上传配额",
+    "remaining": "剩余 {{size}}",
+    "exceeded": "已超过上传配额",
+    "resetsIn": "{{time}} 后重置",
+    "doesNotFit": "超出了剩余配额（{{remaining}}）。请移除一些内容或稍后再发送。"
   }
 }

@@ -6,14 +6,20 @@ import { AppState, useColorScheme } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import i18n, { pickLanguage } from "@/i18n";
+import { record, startLog } from "@/lib/diagnostics";
 import { clearPicked } from "@/lib/files";
 import { sharedPage, takeShared } from "@/lib/incoming";
 import { linksProblem, loadLinks } from "@/lib/links";
 import { watchNetwork } from "@/lib/network";
+import { watchCrashes } from "@/lib/problems";
 import { loadReceived } from "@/lib/received";
 import { settings } from "@/lib/settings";
 import { useStore } from "@/lib/store";
 import { isIOS, useColors } from "@/ui/theme";
+
+// Before the first screen, so an error there is in the log as well.
+startLog();
+watchCrashes();
 
 export default function RootLayout() {
   const dark = useColorScheme() === "dark";
@@ -31,6 +37,9 @@ export default function RootLayout() {
     void takeShared();
     // The keychain is locked with the device, so the list may only open once someone is there.
     const active = AppState.addEventListener("change", (state) => {
+      if (state !== "inactive") {
+        record({ event: "app", state: state === "active" ? "active" : "background" });
+      }
       if (state !== "active") return;
       if (linksProblem.get() === "waiting") void loadLinks();
       void takeShared();
@@ -106,6 +115,7 @@ export default function RootLayout() {
               <Stack.Screen name="server" options={sheet} />
               <Stack.Screen name="link-defaults" options={sheet} />
               <Stack.Screen name="storage" options={small} />
+              <Stack.Screen name="diagnostics" options={sheet} />
               <Stack.Screen name="send-options" options={small} />
               <Stack.Screen name="note-fields" options={sheet} />
               <Stack.Screen name="note-password" options={sheet} />

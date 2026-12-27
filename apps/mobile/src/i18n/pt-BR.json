@@ -72,7 +72,10 @@
     "options": "Configurar o link",
     "selection": "Sua seleção",
     "what": "O que você quer enviar?",
-    "notShared": "Não foi possível receber tudo do outro app. Adicione os arquivos aqui."
+    "notShared": "Não foi possível receber tudo do outro app. Adicione os arquivos aqui.",
+    "removeAll": "Remover tudo",
+    "removeAllTitle": "Remover todos os arquivos da seleção?",
+    "removeAllText": "Os originais no seu dispositivo continuam lá."
   },
   "transfer": {
     "sending": "Enviando",
@@ -106,6 +109,9 @@
     "deleteTitle": "Excluir este link?",
     "deleteText": "Depois disso ninguém poderá abri-lo.",
     "forget": "Remover da lista",
+    "keptTitle": "Não excluído no servidor",
+    "keptText": "O servidor não confirmou a exclusão do link. Você pode removê-lo somente deste dispositivo. Ele talvez continue funcionando até expirar, e este dispositivo não poderá mais excluí-lo.",
+    "onlyHere": "Remover só aqui",
     "gone": "Não está mais disponível, foi esgotado ou excluído.",
     "toDevice": "Para dispositivo"
   },
@@ -445,6 +451,26 @@
     "title": "Suporte",
     "noMail": "Nenhum app de e-mail configurado",
     "writeTo": "Escreva para {{address}} em qualquer programa de e-mail.",
-    "copy": "Copiar endereço"
+    "copy": "Copiar endereço",
+    "askTitle": "Anexar o registro de diagnóstico?",
+    "askText": "Ele ajuda a encontrar o problema e não contém links, nomes de arquivos nem endereços de servidores.",
+    "attach": "Anexar registro",
+    "view": "Ver antes",
+    "without": "Sem registro",
+    "shareTitle": "Envie com seu app de e-mail",
+    "shareText": "O SkySend não consegue anexar o registro aqui. Escolha seu app de e-mail na próxima etapa. {{address}} será copiado para você."
+  },
+  "log": {
+    "title": "Registro de diagnóstico",
+    "about": "Anota o que o app fez e quais erros ocorreram. Ele fica só neste dispositivo e o SkySend nunca o envia por conta própria. Não contém links, senhas, notas, nomes de arquivos nem endereços de servidores. As entradas somem após {{days}} dias.",
+    "share": "Compartilhar registro",
+    "delete": "Excluir registro"
+  },
+  "quota": {
+    "title": "Cota de envio",
+    "remaining": "{{size}} restante(s)",
+    "exceeded": "Cota de envio excedida",
+    "resetsIn": "Redefine em {{time}}",
+    "doesNotFit": "Isso é mais do que resta da cota ({{remaining}}). Remova algo ou envie mais tarde."
   }
 }

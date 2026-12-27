@@ -12,6 +12,8 @@ import {
 } from "@skysend/transfer";
 import { formatCodeInput } from "@web/pair-code-input";
 import { apiFor } from "./api";
+import { record } from "./diagnostics";
+import { noted } from "./problems";
 
 /** The label has no entry for the app yet, so the other device only names the system. */
 const thisDevice: PairDevice = {
@@ -52,7 +54,11 @@ export function usePairSender(server: string, link: string) {
             onFailedAttempt: setFailures,
             onConfirm: (device, confirmBy) => setView({ phase: "confirm", device, confirmBy }),
             onSending: () => setView({ phase: "sending" }),
-            onEnd: (end) => setView({ phase: "end", end }),
+            onEnd(end) {
+              const result = end === "sent" ? "done" : end === "cancelled" ? end : "failed";
+              record({ event: "action", action: "pair-send", result });
+              setView({ phase: "end", end });
+            },
           },
         });
       })
@@ -113,17 +119,19 @@ export function usePairReceiver(server: string, channelDigits: number) {
     setState({ phase: "connecting", code });
     try {
       const { pairKem } = await import("./pair-kem");
-      const link = await receivePairedLink({
-        api: apiFor(server),
-        kem: pairKem,
-        origin: server,
-        code: parsed,
-        device: thisDevice,
-        signal: controller.signal,
-        onStatus: (phase) => {
-          if (!controller.signal.aborted) setState({ phase, code });
-        },
-      });
+      const link = await noted("pair-receive", () =>
+        receivePairedLink({
+          api: apiFor(server),
+          kem: pairKem,
+          origin: server,
+          code: parsed,
+          device: thisDevice,
+          signal: controller.signal,
+          onStatus: (phase) => {
+            if (!controller.signal.aborted) setState({ phase, code });
+          },
+        }),
+      );
       if (!controller.signal.aborted) setState({ phase: "received", link });
     } catch (err) {
       if (controller.signal.aborted) return;

@@ -8,7 +8,7 @@ import { formatBytes } from "@/lib/format";
 import { whenFree } from "@/lib/job";
 import { measureNote } from "@/lib/notes";
 import { noteDrafts, pickedFiles, sendPicked } from "@/lib/outgoing";
-import { problemText } from "@/lib/problems";
+import { noted, problemText } from "@/lib/problems";
 import { useStore } from "@/lib/store";
 import { sendNote } from "@/lib/transfer";
 import { Button, Card, Hint, icons, ItemRow, Sign } from "@/ui";
@@ -79,7 +79,7 @@ function NoteOptions({ server, config }: Props) {
   const send = async () => {
     setBusy(true);
     try {
-      const link = await sendNote(server, config, blocks, options);
+      const link = await noted("send-note", () => sendNote(server, config, blocks, options));
       noteDrafts.set([]);
       router.dismissAll();
       router.push({ pathname: "/link/[id]", params: { id: link.id, fresh: "1" } });

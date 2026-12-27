@@ -3,9 +3,10 @@ import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { pickedFile, type PickedFile } from "./files";
 import { photoName } from "./names";
+import { DeniedError } from "./problems";
 
 /** The app may not use the camera. */
-export class CameraDeniedError extends Error {}
+export class CameraDeniedError extends DeniedError {}
 
 export type Source = "photos" | "camera" | "files";
 

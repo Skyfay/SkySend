@@ -72,7 +72,10 @@
     "options": "Link instellen",
     "selection": "Je selectie",
     "what": "Wat wil je versturen?",
-    "notShared": "Niet alles kon uit de andere app worden overgenomen. Voeg de bestanden hier toe."
+    "notShared": "Niet alles kon uit de andere app worden overgenomen. Voeg de bestanden hier toe.",
+    "removeAll": "Alles verwijderen",
+    "removeAllTitle": "Alle bestanden uit de selectie verwijderen?",
+    "removeAllText": "De originelen op je apparaat blijven staan."
   },
   "transfer": {
     "sending": "Bezig met versturen",
@@ -106,6 +109,9 @@
     "deleteTitle": "Deze link verwijderen?",
     "deleteText": "Daarna kan niemand hem meer openen.",
     "forget": "Uit de lijst verwijderen",
+    "keptTitle": "Niet verwijderd op de server",
+    "keptText": "De server heeft niet bevestigd dat de link is verwijderd. Je kunt hem alleen van dit apparaat verwijderen. Hij werkt dan misschien nog tot hij verloopt, en dit apparaat kan hem niet meer verwijderen.",
+    "onlyHere": "Alleen hier verwijderen",
     "gone": "Niet meer beschikbaar, opgebruikt of verwijderd.",
     "toDevice": "Naar apparaat"
   },
@@ -445,6 +451,26 @@
     "title": "Ondersteuning",
     "noMail": "Er is geen mailapp ingesteld",
     "writeTo": "Schrijf vanuit een willekeurig mailprogramma naar {{address}}.",
-    "copy": "Adres kopiëren"
+    "copy": "Adres kopiëren",
+    "askTitle": "Diagnoselogboek bijvoegen?",
+    "askText": "Het helpt om het probleem te vinden en bevat geen links, bestandsnamen of serveradressen.",
+    "attach": "Logboek bijvoegen",
+    "view": "Eerst bekijken",
+    "without": "Zonder logboek",
+    "shareTitle": "Versturen met je mailapp",
+    "shareText": "SkySend kan het logboek hier niet zelf bijvoegen. Kies in de volgende stap je mailapp. {{address}} wordt voor je gekopieerd."
+  },
+  "log": {
+    "title": "Diagnoselogboek",
+    "about": "Noteert wat de app deed en welke fouten optraden. Het staat alleen op dit apparaat en SkySend verstuurt het nooit uit zichzelf. Het bevat geen links, wachtwoorden, notities, bestandsnamen of serveradressen. Regels verdwijnen na {{days}} dagen.",
+    "share": "Logboek delen",
+    "delete": "Logboek verwijderen"
+  },
+  "quota": {
+    "title": "Uploadquotum",
+    "remaining": "{{size}} resterend",
+    "exceeded": "Uploadquotum overschreden",
+    "resetsIn": "Reset over {{time}}",
+    "doesNotFit": "Dit is meer dan er van het quotum over is ({{remaining}}). Verwijder iets of verstuur het later."
   }
 }

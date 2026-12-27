@@ -10,6 +10,7 @@ import {
   Switch,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
   type StyleProp,
   type TextInputProps,
@@ -59,6 +60,7 @@ export const icons = {
   down: { ios: "chevron.down", android: "keyboard_arrow_down" },
   play: { ios: "play.fill", android: "play_arrow" },
   language: { ios: "globe", android: "language" },
+  log: { ios: "stethoscope", android: "troubleshoot" },
   report: { ios: "exclamationmark.bubble", android: "flag" },
   info: { ios: "info.circle", android: "info" },
   clock: { ios: "clock", android: "schedule" },
@@ -74,10 +76,17 @@ export const icons = {
 } satisfies Record<string, IconName>;
 
 export function Icon({ name, size = 22, color }: { name: IconName; size?: number; color: string }) {
+  const { fontScale } = useWindowDimensions();
   return (
-    // On Android a symbol is a letter of a font, which a screen reader should not spell.
+    // On Android a symbol is a letter of a font, which a screen reader should not spell and which
+    // would outgrow its place with large letters.
     <View importantForAccessibility="no-hide-descendants">
-      <SymbolView name={name} size={size} tintColor={color} style={{ width: size, height: size }} />
+      <SymbolView
+        name={name}
+        size={isIOS ? size : size / fontScale}
+        tintColor={color}
+        style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}
+      />
     </View>
   );
 }
@@ -368,12 +377,14 @@ export function Tile({
   title,
   detail,
   busy = false,
+  disabled = false,
   onPress,
 }: {
   icon: IconName;
   title: string;
   detail: string;
   busy?: boolean;
+  disabled?: boolean;
   onPress: () => void;
 }) {
   const colors = useColors();
@@ -383,11 +394,12 @@ export function Tile({
         tap();
         onPress();
       }}
-      disabled={busy}
+      disabled={busy || disabled}
       accessibilityRole="button"
       style={({ pressed }) => [
         styles.tile,
         { backgroundColor: colors.card },
+        disabled && styles.disabled,
         pressed && styles.pressed,
       ]}
     >
@@ -398,7 +410,7 @@ export function Tile({
       )}
       <View>
         <Txt kind="headline">{title}</Txt>
-        <Txt kind="label" color="muted" lines={2}>
+        <Txt kind="label" color="muted" lines={3}>
           {detail}
         </Txt>
       </View>
@@ -412,12 +424,15 @@ export function RoundButton({
   label,
   size = 44,
   color = "text",
+  ground = "control",
   onPress,
 }: {
   icon: IconName;
   label: string;
   size?: number;
   color?: "text" | "danger";
+  /** `card` where it lies on a ground of the color `control`. */
+  ground?: "control" | "card";
   /** Left out where a menu around it takes the tap. */
   onPress?: () => void;
 }) {
@@ -426,7 +441,7 @@ export function RoundButton({
     width: size,
     height: size,
     borderRadius: size / 2,
-    backgroundColor: colors.control,
+    backgroundColor: colors[ground],
     alignItems: "center",
     justifyContent: "center",
   } as const;
