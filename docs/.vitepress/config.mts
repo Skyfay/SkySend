@@ -15,8 +15,8 @@ export default defineConfig({
     /localhost/
   ],
   head: [
-    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/logo.svg' }],
-    ['link', { rel: 'icon', type: 'image/png', href: '/logo.png' }],
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
+    ['link', { rel: 'icon', type: 'image/png', href: '/favicon.png' }],
     ['meta', { name: 'keywords', content: 'file sharing, encrypted notes, file requests, end-to-end encryption, self-hosted, zero knowledge, encrypted upload, docker, open source' }],
     ['meta', { name: 'author', content: 'Skyfay' }],
     ['meta', { name: 'robots', content: 'index, follow' }],
