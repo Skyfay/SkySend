@@ -277,7 +277,6 @@ test.describe("files", () => {
     baseURL,
     guard,
   }) => {
-    test.fail(true, "The app only notices a cancel when it reads on, and sends the rest anyway");
     const file = randomFile(15 * MIB);
     watch(guard, [file]);
     await expect(device.sendFiles(baseURL!, [file], { cancelAfter: 10 * MIB })).rejects.toThrow(
