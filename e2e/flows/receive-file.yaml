@@ -1,0 +1,15 @@
+# Opens the copied link and downloads its file.
+appId: app.skysend.prototype
+---
+- tapOn: Receive
+- tapOn: Paste link
+- extendedWaitUntil:
+    visible: Download
+    timeout: 60000
+- assertVisible: ${NAME}
+- tapOn: Download
+- extendedWaitUntil:
+    visible: Choose where to save
+    timeout: 180000
+- tapOn: Close
+- assertVisible: ${NAME}

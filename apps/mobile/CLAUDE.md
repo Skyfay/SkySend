@@ -46,4 +46,11 @@ pnpm --filter @skysend/mobile android      # Development build on an emulator or
 pnpm --filter @skysend/mobile start        # Metro for a development build
 ```
 
+The end-to-end tests run on an Android emulator, see [e2e/CLAUDE.md](../../e2e/CLAUDE.md). `e2e/` in this folder is the entry of their test build, and nothing of it is in the app people get. Run them after a change to the crypto, a transfer, the list of links or a label the flows in `e2e/flows/` tap on:
+
+```bash
+pnpm test:e2e:app:build
+pnpm test:e2e:app
+```
+
 The app has no `build` and no `dev` script on purpose, so the root commands leave it out. An Android build talks to a server without TLS only when it was generated with `SKYSEND_DEV_HTTP=1`.

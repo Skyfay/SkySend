@@ -8,6 +8,8 @@ pnpm test:e2e             # Builds, then runs everything (test:e2e:ui for the Pl
 pnpm test:e2e:large       # Builds, then only large.spec.ts with a file of 5 GiB
 ```
 
+The mobile app has a run of its own, `pnpm test:e2e:app`, see below.
+
 `pnpm validate` does not run these, CI does in the **E2E Tests** job. The Playwright UI only renders through `localhost`.
 
 ## How a run is wired
@@ -55,6 +57,18 @@ Quirks that are not bugs of the app:
 
 - `crafted-note.spec.ts` checks the rendered `main` itself, not only that nothing ran. The CSP blocks most scripts even when the sanitizer fails.
 - `large.spec.ts` needs about 11 GB of free disk and checks for it. Nothing large goes to the temp folder, which is often a tmpfs in memory. Its proxy records no bodies, so `scanServer` refuses a content needle there instead of passing.
+
+## The mobile app
+
+`app*.spec.ts` run on an Android emulator with `E2E_APP=1`, which `pnpm test:e2e:app` sets, and in no CI job yet. Every other run leaves them out.
+
+- Run `pnpm test:e2e:app:build` after a change to `apps/mobile` or a package it uses. The tests install what lies in `e2e/.app/` and cannot tell that it is old.
+- `app.spec.ts` drives the modules of the app through `apps/mobile/e2e/`, with `device` from `support/device.ts`. A new command goes into `commands.ts` and `run.ts` there, and calls what the screens call instead of rebuilding it.
+- Taps are flows of Maestro in `flows/`, started with `runFlow`, and only for the way through the screens. What the bytes and keys do belongs to `app.spec.ts`, which is many times faster.
+- Always talk to the device through `adb` of `support/device.ts`. It names the device in every call and never picks a phone by itself, since the tests delete the app with its list of links.
+- `support/stored.ts` plays a server that lies. It changes the announced size along with the ciphertext, otherwise the download breaks off and the checks of the stream never run.
+- In a flow, wait for the page before `inputText`, since the keys go to whatever has the focus. Submit a field with `pressKey: Enter`, the keyboard covers the button below it. After a copy, wait until the bar of the system is gone, it takes the taps on the tabs.
+- Maestro only asks the adb server on port 5037 for devices.
 
 ## Benchmark
 

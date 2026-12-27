@@ -1,0 +1,18 @@
+# Starts the app like new and leads it to the server of the tests, the short way.
+appId: app.skysend.prototype
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Skip
+    timeout: 120000
+- tapOn: Skip
+- scrollUntilVisible:
+    element: Use this server
+    timeout: 120000
+- tapOn: Address of your server
+- inputText: ${SERVER}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: What do you want to send\?
+    timeout: 60000

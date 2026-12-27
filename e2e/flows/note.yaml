@@ -1,0 +1,12 @@
+# Writes the note TEXT, sends it and opens it again through the copied link.
+appId: app.skysend.prototype
+---
+- runFlow: connect.yaml
+- runFlow: send-note.yaml
+- assertNotVisible: ${TEXT}
+- tapOn: Receive
+- tapOn: Paste link
+- tapOn: Show note
+- extendedWaitUntil:
+    visible: ${TEXT}
+    timeout: 60000
