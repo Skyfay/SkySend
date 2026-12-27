@@ -24,17 +24,26 @@ export function placeDraft(drafts: readonly DraftBlock[], id: number, index: num
   return next;
 }
 
-/** The blocks that go out, and whether the note they make fits. */
+/** What the encryption adds to a note. */
+const TAG_BYTES = 16;
+
+/** The blocks that go out, whether the note they make fits, and what it takes on the server. */
 export function measureNote(
   drafts: readonly DraftBlock[],
   maxSize: number,
-): { blocks: NoteBlock[]; bytes: number; tooLarge: boolean } {
+): { blocks: NoteBlock[]; bytes: number; tooLarge: boolean; stored: number } {
   const blocks = blocksToSend(drafts);
-  if (blocks.length === 0) return { blocks, bytes: 0, tooLarge: false };
+  if (blocks.length === 0) return { blocks, bytes: 0, tooLarge: false, stored: 0 };
   const document = serializeNote(blocks);
   const bytesOf = (text: string) => new TextEncoder().encode(text).byteLength;
   // The server measures the padded note.
-  return { blocks, bytes: bytesOf(document), tooLarge: bytesOf(padNote(document)) > maxSize };
+  const padded = bytesOf(padNote(document));
+  return {
+    blocks,
+    bytes: bytesOf(document),
+    tooLarge: padded > maxSize,
+    stored: padded + TAG_BYTES,
+  };
 }
 
 /**

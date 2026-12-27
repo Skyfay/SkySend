@@ -9,6 +9,7 @@ import { whenFree } from "@/lib/job";
 import { measureNote } from "@/lib/notes";
 import { noteDrafts, pickedFiles, sendPicked } from "@/lib/outgoing";
 import { noted, problemText } from "@/lib/problems";
+import { refreshQuota } from "@/lib/quota";
 import { useStore } from "@/lib/store";
 import { sendNote } from "@/lib/transfer";
 import { Button, Card, Hint, icons, ItemRow, Sign } from "@/ui";
@@ -85,6 +86,7 @@ function NoteOptions({ server, config }: Props) {
       router.push({ pathname: "/link/[id]", params: { id: link.id, fresh: "1" } });
     } catch (err) {
       setBusy(false);
+      void refreshQuota();
       Alert.alert(t("transfer.failed"), problemText(err));
     }
   };

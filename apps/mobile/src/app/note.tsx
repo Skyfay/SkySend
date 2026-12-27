@@ -8,8 +8,21 @@ import { useServer } from "@/lib/config";
 import { formatBytes } from "@/lib/format";
 import { isBlank, measureNote } from "@/lib/notes";
 import { addBlock, editDrafts, noteDrafts } from "@/lib/outgoing";
+import { useNoteQuota } from "@/lib/quota";
 import { useStore } from "@/lib/store";
-import { Hint, Icon, icons, Pill, Rows, SectionTitle, styles, tap, TextButton, Txt } from "@/ui";
+import {
+  Hint,
+  Icon,
+  icons,
+  Notice,
+  Pill,
+  Rows,
+  SectionTitle,
+  styles,
+  tap,
+  TextButton,
+  Txt,
+} from "@/ui";
 import { OfflineNotice } from "@/ui/no-server";
 import { BlockCard } from "@/ui/note-cards";
 import { NoteOrder } from "@/ui/note-order";
@@ -41,7 +54,9 @@ export default function Note() {
   };
 
   const maxSize = config?.noteMaxSize ?? Infinity;
-  const { blocks, bytes, tooLarge } = measureNote(drafts, maxSize);
+  const { blocks, bytes, tooLarge, stored } = measureNote(drafts, maxSize);
+  const quota = useNoteQuota(server, config);
+  const overQuota = quota !== null && stored > quota.remaining;
   const signIn = useSignIn(server, config, config?.oidcProtectNotes ?? false);
   if (ordering) {
     return (
@@ -61,7 +76,7 @@ export default function Note() {
       right={
         <Pill
           title={t("common.next")}
-          disabled={blocks.length === 0 || tooLarge || !config || signIn.missing}
+          disabled={blocks.length === 0 || tooLarge || overQuota || !config || signIn.missing}
           onPress={() => {
             Keyboard.dismiss();
             router.push({ pathname: "/send-options", params: { kind: "note" } });
@@ -71,6 +86,9 @@ export default function Note() {
     >
       <OfflineNotice />
       {signIn.notice}
+      {overQuota && (
+        <Notice>{t("quota.doesNotFit", { remaining: formatBytes(quota.remaining) })}</Notice>
+      )}
       {fresh && <SectionTitle>{t("note.what")}</SectionTitle>}
       {drafts.map((draft) => (
         <BlockCard

@@ -29,7 +29,22 @@ describe("drafts", () => {
   });
 
   it("counts empty blocks as nothing to send", () => {
-    expect(measureNote(drafts, 1000)).toEqual({ blocks: [], bytes: 0, tooLarge: false });
+    expect(measureNote(drafts, 1000)).toEqual({
+      blocks: [],
+      bytes: 0,
+      tooLarge: false,
+      stored: 0,
+    });
+  });
+
+  it("knows what a note takes on the server, padded and encrypted", () => {
+    const written = drafts.map((draft) =>
+      draft.type === "text" ? { ...draft, text: "Hello" } : draft,
+    );
+    const { bytes, stored, tooLarge } = measureNote(written, 1024);
+    expect(bytes).toBeLessThan(1024);
+    expect(stored).toBe(1024 + 16);
+    expect(tooLarge).toBe(false);
   });
 });
 
