@@ -90,6 +90,12 @@ const config: ExpoConfig = {
   ),
   ios: {
     bundleIdentifier: ID,
+    icon: {
+      light: "./assets/icon.png",
+      dark: "./assets/icon-dark.png",
+      // In grays, the system gives it the color the person chose.
+      tinted: "./assets/icon-tinted.png",
+    },
     supportsTablet: true,
     infoPlist: {
       // To add a received photo or video. The app never asks to see the others.
@@ -100,7 +106,11 @@ const config: ExpoConfig = {
   },
   android: {
     package: ID,
-    adaptiveIcon: { foregroundImage: "./assets/icon-foreground.png", backgroundColor: "#eef0f6" },
+    adaptiveIcon: {
+      foregroundImage: "./assets/icon-foreground.png",
+      monochromeImage: "./assets/icon-monochrome.png",
+      backgroundColor: "#ffffff",
+    },
     softwareKeyboardLayoutMode: "resize",
     // The links and their keys never go into a cloud backup.
     allowBackup: false,
@@ -110,10 +120,12 @@ const config: ExpoConfig = {
     [
       "expo-splash-screen",
       {
-        image: "./assets/icon-foreground.png",
-        imageWidth: 200,
-        backgroundColor: "#eef0f6",
-        dark: { image: "./assets/icon-foreground.png", backgroundColor: "#06070c" },
+        // Drawn on the ground of the page, since Expo leaves a dark line around a transparent image.
+        image: "./assets/splash.png",
+        imageWidth: 240,
+        // The ground of the pages, `page` in src/lib/palette.ts. The images have to match it.
+        backgroundColor: "#f3f3f5",
+        dark: { image: "./assets/splash-dark.png", backgroundColor: "#111113" },
       },
     ],
     ["expo-secure-store", { faceIDPermission: false }],
