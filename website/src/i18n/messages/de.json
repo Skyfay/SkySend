@@ -62,7 +62,10 @@
     "github": "GitHub",
     "discord": "Discord",
     "blog": "Blog",
-    "sponsor": "Sponsern"
+    "sponsor": "Sponsern",
+    "legal": "Rechtliches",
+    "legalNotice": "Impressum",
+    "privacy": "Datenschutz"
   },
   "units": {
     "minutes": "{count} Min.",
