@@ -1,0 +1,40 @@
+# The first start: the introduction, an address that is no server and the server of the tests,
+# which the second start then uses at once.
+appId: app.skysend
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Send what you want
+    timeout: 120000
+- tapOn: Next
+- assertVisible: Only you hold the key
+- tapOn: Next
+- assertVisible: Then it is gone
+- tapOn: Choose a server
+- assertVisible: Where to with your files\?
+- tapOn: Always start with this server
+- scrollUntilVisible:
+    element: Use this server
+    timeout: 120000
+- tapOn: Address of your server
+- inputText: localhost:1
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: No SkySend server answers at localhost:1\.
+    timeout: 60000
+- tapOn: OK
+- tapOn: localhost:1
+- eraseText
+- inputText: ${SERVER}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: What do you want to send\?
+    timeout: 60000
+# From now on the app starts with this server.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: What do you want to send\?
+    timeout: 120000
+- assertNotVisible: Where to with your files\?

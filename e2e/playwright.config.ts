@@ -32,6 +32,8 @@ type Target = Omit<TargetOptions, "storage"> & {
   engines?: Engine[];
   /** The large-file setup, which runs alone and only with E2E_LARGE=1. */
   large?: boolean;
+  /** A setup of the mobile app, which needs a device and runs alone with E2E_APP=1. */
+  app?: boolean;
 };
 
 // What goes over the wire, which is what a reverse proxy or an upload transport can break.
@@ -48,6 +50,7 @@ const GUARD = "**/guard.spec.ts";
 const COMPAT = "**/compat.spec.ts";
 const CONFIG = "**/config.spec.ts";
 const LARGE = "**/large.spec.ts";
+const APP = "**/app*.spec.ts";
 // The engines behind a reverse proxy. WebKit on Linux speaks HTTP/2 and TLS through libsoup,
 // a network stack no Safari has, so behind a proxy it would only test that. Chromium and
 // Firefox ship the network stacks people use, and WebKit keeps its own path in the direct
@@ -160,6 +163,57 @@ const TARGETS: Target[] = [
     testMatch: [LARGE],
     engines: ["chromium"],
     large: true,
+  },
+  {
+    // The mobile app on an Android emulator or phone, with Chromium and the CLI as the other
+    // side. The device reaches this server through `adb reverse`, see tests/support/device.ts.
+    name: "app",
+    origin: "http://localhost:3160",
+    proxyPort: 3160,
+    protocol: "http/1.1",
+    // What Chromium takes here. The app itself always sends chunks.
+    uploadTransport: "ws",
+    // A link sent by clicks with the default options outlives its first download.
+    env: { TRUST_PROXY: "true", FILE_DEFAULT_DOWNLOAD: "10" },
+    testMatch: ["**/app.spec.ts", "**/app-ui.spec.ts"],
+    engines: ["chromium"],
+    app: true,
+  },
+  {
+    // The app fetches a file from the bucket itself, on a path of its own.
+    name: "app-s3",
+    origin: "http://localhost:3150",
+    proxyPort: 3150,
+    protocol: "http/1.1",
+    uploadTransport: "ws",
+    service: { kind: "s3", port: 3158 },
+    testMatch: ["**/app-s3.spec.ts"],
+    engines: ["chromium"],
+    app: true,
+  },
+  {
+    // Sending waits for a login, which the app hands to the browser of the device.
+    name: "app-oidc",
+    origin: "http://localhost:3140",
+    proxyPort: 3140,
+    protocol: "http/1.1",
+    uploadTransport: "ws",
+    service: { kind: "oidc", port: 3148 },
+    testMatch: ["**/app-oidc.spec.ts"],
+    engines: ["chromium"],
+    app: true,
+  },
+  {
+    // Room for a few uploads of 1 MB, counted for the address the emulator and this computer share.
+    name: "app-quota",
+    origin: "http://localhost:3130",
+    proxyPort: 3130,
+    protocol: "http/1.1",
+    uploadTransport: "ws",
+    env: { FILE_UPLOAD_QUOTA_BYTES: "20MB" },
+    testMatch: ["**/app-quota.spec.ts"],
+    engines: ["chromium"],
+    app: true,
   },
   // A logo other than the built-in /logo.svg, so the test can tell the two apart.
   variant("branding", 3600, {
@@ -316,11 +370,17 @@ function shifted(target: Target): Target {
  * The temp folder lives in memory on some systems, where gigabytes do not fit.
  */
 const LARGE_RUN = !!process.env.E2E_LARGE;
+/**
+ * E2E_APP=1 (`pnpm test:e2e:app`) runs the setups of the mobile app and nothing else, one test
+ * after the other, since they share the one device.
+ */
+const APP_RUN = !!process.env.E2E_APP;
 const LARGE_FILES = join(import.meta.dirname, ".large-files");
 const LARGE_DOWNLOADS = join(LARGE_FILES, `downloads${SUFFIX}`);
 if (LARGE_RUN) mkdirSync(LARGE_DOWNLOADS, { recursive: true });
 const selected = TARGETS.map(shifted).filter(
-  (target) => enginesOf(target).length > 0 && !!target.large === LARGE_RUN,
+  (target) =>
+    enginesOf(target).length > 0 && !!target.large === LARGE_RUN && !!target.app === APP_RUN,
 );
 for (const [name, tool] of Object.entries(tools)) {
   if (tool.ready || !selected.some((target) => needs(target) === name)) continue;
@@ -366,8 +426,9 @@ export default defineConfig<TargetOptions>({
   fullyParallel: true,
   forbidOnly: CI,
   retries: CI ? 1 : 0,
-  workers: CI ? 3 : undefined,
-  timeout: 60_000,
+  workers: APP_RUN ? 1 : CI ? 3 : undefined,
+  // An emulator without KVM is many times slower than a phone.
+  timeout: APP_RUN ? 15 * 60_000 : 60_000,
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
     locale: "en-US",
@@ -385,7 +446,7 @@ export default defineConfig<TargetOptions>({
           name: target.name === "direct" ? engine : `${engine}-${target.name}`,
           ...(target.testMatch
             ? { testMatch: target.testMatch }
-            : { testIgnore: [COMPAT, CONFIG, LARGE] }),
+            : { testIgnore: [COMPAT, CONFIG, LARGE, APP] }),
           ...(target.tag ? { grep: new RegExp(`\\[${target.tag.replaceAll(".", "\\.")}\\]`) } : {}),
           use: {
             ...device,

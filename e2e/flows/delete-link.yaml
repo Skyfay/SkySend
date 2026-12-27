@@ -1,0 +1,15 @@
+# Deletes the link of the file NAME from the list, after thinking about it once.
+appId: app.skysend
+---
+- tapOn: My links
+- tapOn: ${NAME}
+- tapOn: Delete
+- assertVisible: Delete this link\?
+- tapOn: Cancel
+- assertVisible: Share link
+- tapOn: Delete
+- assertVisible: Delete this link\?
+- tapOn: Delete
+- extendedWaitUntil:
+    visible: No links yet
+    timeout: 60000

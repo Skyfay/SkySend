@@ -38,6 +38,27 @@ export async function scanServer(request: APIRequestContext, needles: Needle[]) 
 }
 
 /**
+ * Runs `work` while the proxy answers in place of the server, the way a proxy does whose server
+ * is down. No other test of the same setup may run beside it.
+ */
+export async function duringOutage<T>(
+  request: APIRequestContext,
+  answer: { status: number; body: string },
+  work: () => Promise<T>,
+): Promise<T> {
+  const set = async (value: typeof answer | null) =>
+    expect((await request.post("/__e2e__/outage", { data: JSON.stringify(value) })).ok()).toBe(
+      true,
+    );
+  await set(answer);
+  try {
+    return await work();
+  } finally {
+    await set(null);
+  }
+}
+
+/**
  * What must never reach the server. A test adds what it shares, and after the test the
  * recording of the proxy in scripts/serve.mjs is searched for every one of them.
  */

@@ -6,6 +6,7 @@
   "scripts": {
     "test:e2e": "playwright test",
     "test:e2e:large": "E2E_LARGE=1 playwright test",
+    "test:e2e:app": "E2E_APP=1 playwright test",
     "typecheck": "tsc --noEmit",
     "compat:seed": "node compat/seed.mjs",
     "bench": "node bench/transfer.mjs"

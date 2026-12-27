@@ -1,0 +1,115 @@
+# ─── E2E App ─────────────────────────────────────────────────
+# Builds the mobile app and runs its end-to-end tests on an Android emulator,
+# on a pull request that changes the app or something its tests run against.
+# Can also be started by hand. iOS is not covered.
+#
+# Its own workflow rather than a job of Validate, since the release calls
+# Validate and the app is not part of a release. No ruleset requires it, so an
+# emulator that fails for no reason holds up nothing.
+
+name: E2E App
+
+on:
+  pull_request:
+    branches:
+      - main
+      - dev
+    # Of the web app only the modules the app imports through @web, all in lib.
+    paths:
+      - "apps/mobile/**"
+      - "apps/server/**"
+      - "apps/web/src/lib/**"
+      - "packages/**"
+      - "e2e/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/e2e-app.yml"
+      - "!**/CLAUDE.md"
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-app-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: E2E App (Android)
+    # Skips the release preparation pull request of the release bot, like validate.yml.
+    if: ${{ !(github.head_ref == 'skyfay/release-next' && github.actor == 'skyfay-secretary[bot]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      MAESTRO_VERSION: 2.14.0
+      MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      # Only a head start for the S3 store, like in validate.yml.
+      - run: nohup node e2e/scripts/images.mjs s3 > "$RUNNER_TEMP/images.log" 2>&1 &
+
+      - run: pnpm install --frozen-lockfile
+
+      # Also builds the server, the web app and the CLI the tests run against. Takes 15 minutes,
+      # most of it native code. A cache of ~/.gradle saved nothing and took 2 GB, so there is none.
+      - name: Build the app
+        run: JAVA_HOME="$JAVA_HOME_21_X64" pnpm test:e2e:app:build
+
+      # Chromium is the other side of the transfers. Cached and installed like in validate.yml.
+      - id: playwright
+        run: echo "version=$(pnpm --filter @skysend/e2e exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-chromium-${{ steps.playwright.outputs.version }}
+      - run: bash e2e/scripts/install-browser.sh chromium
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/maestro.zip" \
+            "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
+          echo "$MAESTRO_SHA256  $RUNNER_TEMP/maestro.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+
+      # The emulator takes many times longer without hardware acceleration.
+      - name: Allow KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - run: df -h /
+
+      # The tests read the files of the app as root, which needs an image without the Play Store.
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_8
+          cores: 4
+          ram-size: 4096M
+          disk-size: 6G
+          script: pnpm --filter @skysend/e2e test:e2e:app
+
+      # The report, and per flow the log of Maestro with a screenshot of where it failed.
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-report-app-android
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          retention-days: 7

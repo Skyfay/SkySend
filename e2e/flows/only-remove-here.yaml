@@ -1,0 +1,24 @@
+# Tries to delete the only link while its server does not answer, keeps it, and then removes it from
+# the device only.
+appId: app.skysend
+---
+- tapOn: My links
+- tapOn: Note
+- tapOn: Delete
+- assertVisible: Delete this link\?
+- tapOn: Delete
+- extendedWaitUntil:
+    visible: Not deleted on the server
+    timeout: 60000
+- tapOn: Cancel
+- assertVisible: Share link
+- tapOn: Delete
+- assertVisible: Delete this link\?
+- tapOn: Delete
+- extendedWaitUntil:
+    visible: Not deleted on the server
+    timeout: 60000
+- tapOn: Only remove here
+- extendedWaitUntil:
+    visible: No links yet
+    timeout: 60000

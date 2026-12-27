@@ -50,6 +50,7 @@ test-results/
 playwright-report/
 e2e/.tools/
 e2e/.large-files/
+e2e/.app/
 # Mutation tests (Stryker): its sandbox, the reports and the incremental state
 .stryker-tmp/
 **/reports/mutation/

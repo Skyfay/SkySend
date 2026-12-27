@@ -1,0 +1,31 @@
+# Hands the link on the screen to the test, read from the share sheet of the system, and leaves a
+# copy of it in the clipboard.
+appId: app.skysend
+---
+- extendedWaitUntil:
+    visible: Link is ready
+    timeout: 180000
+- tapOn: Share link
+- extendedWaitUntil:
+    visible:
+      id: .*content_preview_text
+    timeout: 60000
+- copyTextFrom:
+    id: .*content_preview_text
+- evalScript: "${http.post(REPORT, { body: maestro.copiedText })}"
+- back
+# The share sheet of the system has a button to copy as well, so it has to be gone.
+- extendedWaitUntil:
+    notVisible:
+      id: .*content_preview_text
+    timeout: 20000
+- tapOn: Copy
+- back
+- extendedWaitUntil:
+    notVisible: Link is ready
+    timeout: 20000
+# Android shows what was copied for a while, in a bar with a button to close it. The bar covers
+# the tabs of the app and takes the taps on them.
+- extendedWaitUntil:
+    notVisible: Close
+    timeout: 60000
