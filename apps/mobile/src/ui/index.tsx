@@ -274,6 +274,8 @@ export function SwitchRow({
       </View>
       <Switch
         accessibilityLabel={label}
+        // On iOS a switch stands at the top of its row unless told otherwise.
+        style={styles.switch}
         value={value}
         disabled={disabled}
         onValueChange={onChange}
@@ -749,7 +751,10 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
   },
+  /** What a wide window holds stays together in the middle, so a row does not fall apart. */
+  column: { width: "100%", maxWidth: 720, alignSelf: "center" },
   grow: { flex: 1 },
+  switch: { alignSelf: "center" },
   iconButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   button: {
     minHeight: 54,

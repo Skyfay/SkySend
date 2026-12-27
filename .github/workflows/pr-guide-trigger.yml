@@ -1,0 +1,20 @@
+# Starts the comment for contributors (Skyfay Workflows' pr-guide.yml, https://github.com/Skyfay/Workflows):
+# one empty job without permissions on every pull request of someone who is not the owner, a
+# collaborator or a bot. When it is done, the workflow Contributor guide (pr-guide.yml) runs on
+# workflow_run with the bot's token and writes the comment. GitHub blocks pull_request_target in
+# public repositories by default, so the guide does not use it.
+name: Contributor guide trigger
+
+on:
+  pull_request:
+    types: [opened, reopened, edited, labeled, unlabeled]
+
+permissions: {}
+
+jobs:
+  trigger:
+    name: Contributor guide trigger
+    if: github.event.pull_request.user.type != 'Bot' && !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "The workflow Contributor guide writes the comment."

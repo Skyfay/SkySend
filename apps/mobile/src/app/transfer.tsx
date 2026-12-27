@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { goesOnInBackground } from "@/lib/background";
@@ -19,14 +19,19 @@ import { useColors } from "@/ui/theme";
 export default function Transfer() {
   const { t } = useTranslation();
   const router = useRouter();
-  const current = useStore(job);
+  const latest = useStore(job);
+  // Stays in place while the sheet closes, also when its result was just deleted.
+  const [current, setCurrent] = useState(latest);
+  if (latest && latest !== current) setCurrent(latest);
   const close = () => {
     if (router.canGoBack()) router.back();
   };
 
+  // Whoever deletes a result closes the sheet as well.
+  const stopped = !latest && current?.phase !== "done";
   useEffect(() => {
-    if (!current && router.canGoBack()) router.back();
-  }, [current, router]);
+    if (stopped && router.canGoBack()) router.back();
+  }, [stopped, router]);
   // A result that was seen needs no tile.
   useEffect(() => closeJob, []);
 

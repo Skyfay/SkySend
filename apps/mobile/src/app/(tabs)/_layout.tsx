@@ -18,6 +18,8 @@ export default function Tabs() {
         backgroundColor={colors.card}
         indicatorColor={colors.control}
         minimizeBehavior="onScrollDown"
+        // Before iOS 26 the bar had no ground at the end of a page, and the text showed through.
+        disableTransparentOnScrollEdge
         // Android would show only the name of the chosen one.
         labelVisibilityMode="labeled"
       >

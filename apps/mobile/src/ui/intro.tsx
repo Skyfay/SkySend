@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } fr
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { Button, Icon, icons, styles, Txt, type IconName } from "./index";
-import { Glow } from "./page";
+import { above, Glow } from "./page";
 import { GUTTER, MONO, useColors } from "./theme";
 
 const PAGES = [
@@ -18,12 +18,20 @@ export function Intro({ last, onDone }: { last: string; onDone: () => void }) {
   const { t } = useTranslation();
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const width = useWindowDimensions().width - insets.left - insets.right;
   const pages = useRef<ComponentRef<typeof ScrollView>>(null);
   const [at, setAt] = useState(0);
   const end = at === PAGES.length - 1;
   return (
-    <View style={{ flex: 1, backgroundColor: colors.page, paddingTop: insets.top }}>
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: colors.page,
+        paddingTop: above(insets),
+        paddingLeft: insets.left,
+        paddingRight: insets.right,
+      }}
+    >
       <Glow />
       <View style={local.skip}>
         <Pressable
@@ -41,6 +49,8 @@ export function Intro({ last, onDone }: { last: string; onDone: () => void }) {
         showsHorizontalScrollIndicator={false}
         contentInsetAdjustmentBehavior="never"
         scrollEventThrottle={32}
+        // A window that changes its size, like when a phone unfolds, stays on its page.
+        onLayout={() => pages.current?.scrollTo({ x: at * width, animated: false })}
         onScroll={({ nativeEvent }) => {
           const now = Math.round(nativeEvent.contentOffset.x / width);
           if (now !== at && PAGES[now]) setAt(now);
@@ -53,15 +63,17 @@ export function Intro({ last, onDone }: { last: string; onDone: () => void }) {
             contentContainerStyle={local.page}
             showsVerticalScrollIndicator={false}
           >
-            <View style={local.art} importantForAccessibility="no-hide-descendants">
-              <Art />
+            <View style={[styles.column, local.words]}>
+              <View style={local.art} importantForAccessibility="no-hide-descendants">
+                <Art />
+              </View>
+              <Txt kind="large" heading style={styles.center}>
+                {t(title)}
+              </Txt>
+              <Txt color="muted" style={styles.center}>
+                {t(text)}
+              </Txt>
             </View>
-            <Txt kind="large" heading style={styles.center}>
-              {t(title)}
-            </Txt>
-            <Txt color="muted" style={styles.center}>
-              {t(text)}
-            </Txt>
           </ScrollView>
         ))}
       </ScrollView>
@@ -78,12 +90,14 @@ export function Intro({ last, onDone }: { last: string; onDone: () => void }) {
             />
           ))}
         </View>
-        <Button
-          title={end ? last : t("common.next")}
-          onPress={() =>
-            end ? onDone() : pages.current?.scrollTo({ x: (at + 1) * width, animated: true })
-          }
-        />
+        <View style={styles.column}>
+          <Button
+            title={end ? last : t("common.next")}
+            onPress={() =>
+              end ? onDone() : pages.current?.scrollTo({ x: (at + 1) * width, animated: true })
+            }
+          />
+        </View>
       </View>
     </View>
   );
@@ -205,8 +219,8 @@ const local = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 32,
     paddingBottom: 24,
-    gap: 12,
   },
+  words: { gap: 12 },
   art: { minHeight: 300, alignItems: "center", justifyContent: "center" },
   foot: { paddingHorizontal: GUTTER, gap: 20 },
   dots: { flexDirection: "row", justifyContent: "center", gap: 8 },
