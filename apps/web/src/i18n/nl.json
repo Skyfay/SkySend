@@ -339,6 +339,7 @@
     "trustDeleted": "Automatisch verwijderd",
     "dropTitle": "Sleep bestanden of een map hierheen",
     "dropSubtitle": "Ze worden versleuteld voordat de upload begint.",
+    "pasteHint": "Je kunt ook bestanden en schermafbeeldingen vanaf het klembord plakken.",
     "addMore": "Meer toevoegen",
     "zipHint": "als één ZIP verzonden",
     "removeFile": "{{name}} verwijderen",

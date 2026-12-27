@@ -5,7 +5,7 @@ This guide walks you through uploading and sharing your first file with SkySend.
 ## Upload a File
 
 1. Open SkySend in your browser (default: [http://localhost:3000](http://localhost:3000))
-2. **Drag & drop** files or a folder onto the upload zone, or use **Browse files** or **Browse folder**
+2. **Drag & drop** files or a folder onto the upload zone, use **Browse files** or **Browse folder**, or [paste them](#paste-from-the-clipboard)
 3. Optionally change the settings below the files. Each pill shows its value, and a click opens its choices, on a phone in a sheet from the bottom:
    - **Expires after** - One of the offered times
    - **Downloads** - How often the file can be downloaded before it is deleted
@@ -40,6 +40,12 @@ SkySend supports uploading multiple files or entire folders:
 When uploading multiple files, your browser packs them into one zip while it encrypts and uploads it, without compression, so the upload starts at once. The server only ever sees a single encrypted blob.
 
 The recipient downloads a `.zip` file containing all original files with their names preserved.
+
+## Paste from the Clipboard
+
+Press `Ctrl+V` or `Cmd+V` on the upload page to add a screenshot, or files you copied in your file manager, to the list. It works like dropping them, so files already in the list stay. A screenshot is named after the time of the paste, for example `clipboard-2026-12-27-143005.png`.
+
+SkySend reads the clipboard only when you paste, and the browser asks for no permission. A paste into a text field, like the password, stays in that field. To share text from the clipboard, paste it into a [note](#share-a-note).
 
 ## Request Files
 

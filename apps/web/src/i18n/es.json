@@ -339,6 +339,7 @@
     "trustDeleted": "Se elimina automáticamente",
     "dropTitle": "Suelte archivos o una carpeta aquí",
     "dropSubtitle": "Se cifran antes de que empiece la subida.",
+    "pasteHint": "También puede pegar archivos y capturas de pantalla desde el portapapeles.",
     "addMore": "Añadir más",
     "zipHint": "se envían como un solo ZIP",
     "removeFile": "Quitar {{name}}",

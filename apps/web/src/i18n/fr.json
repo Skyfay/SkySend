@@ -339,6 +339,7 @@
     "trustDeleted": "Supprimé automatiquement",
     "dropTitle": "Déposez des fichiers ou un dossier ici",
     "dropSubtitle": "Ils sont chiffrés avant le début de l'envoi.",
+    "pasteHint": "Vous pouvez aussi coller des fichiers et des captures d'écran depuis le presse-papiers.",
     "addMore": "Ajouter d'autres",
     "zipHint": "envoyés dans un seul ZIP",
     "removeFile": "Retirer {{name}}",

@@ -339,6 +339,7 @@
     "trustDeleted": "自動刪除",
     "dropTitle": "將檔案或資料夾拖放到這裡",
     "dropSubtitle": "它們會在上傳開始前加密。",
+    "pasteHint": "也可以從剪貼簿貼上檔案和螢幕截圖。",
     "addMore": "新增更多",
     "zipHint": "以單一 ZIP 傳送",
     "removeFile": "移除 {{name}}",

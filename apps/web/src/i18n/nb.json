@@ -339,6 +339,7 @@
     "trustDeleted": "Slettes automatisk",
     "dropTitle": "Slipp filer eller en mappe her",
     "dropSubtitle": "De krypteres før opplastingen starter.",
+    "pasteHint": "Du kan også lime inn filer og skjermbilder fra utklippstavlen.",
     "addMore": "Legg til flere",
     "zipHint": "sendes som én ZIP",
     "removeFile": "Fjern {{name}}",

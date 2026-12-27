@@ -351,6 +351,7 @@
     "trustDeleted": "Usuwane automatycznie",
     "dropTitle": "Upuść tutaj pliki lub folder",
     "dropSubtitle": "Zostaną zaszyfrowane, zanim rozpocznie się przesyłanie.",
+    "pasteHint": "Możesz też wkleić pliki i zrzuty ekranu ze schowka.",
     "addMore": "Dodaj więcej",
     "zipHint": "wysłane jako jeden ZIP",
     "removeFile": "Usuń {{name}}",

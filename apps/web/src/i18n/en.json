@@ -334,6 +334,7 @@
     "trustDeleted": "Deleted automatically",
     "dropTitle": "Drop files or a folder here",
     "dropSubtitle": "They are encrypted before the upload starts.",
+    "pasteHint": "You can also paste files and screenshots from the clipboard.",
     "addMore": "Add more",
     "zipHint": "sent as one ZIP",
     "removeFile": "Remove {{name}}",
