@@ -81,7 +81,10 @@
     "busyStop": "停止并继续",
     "stopTitle": "停止传输？",
     "goOn": "继续传输",
-    "stop": "停止"
+    "stop": "停止",
+    "backgroundSend": "上传会在后台继续进行。",
+    "interrupted": "应用在后台时，传输已停止。请重新开始。",
+    "channel": "传输"
   },
   "link": {
     "ready": "链接已就绪",

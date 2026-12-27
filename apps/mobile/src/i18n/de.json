@@ -90,7 +90,10 @@
     "busyStop": "Fortfahren",
     "stopTitle": "Übertragung abbrechen?",
     "goOn": "Weiterlaufen lassen",
-    "stop": "Abbrechen"
+    "stop": "Abbrechen",
+    "backgroundSend": "Das Hochladen läuft im Hintergrund weiter.",
+    "interrupted": "Die Übertragung wurde im Hintergrund beendet. Starte sie nochmals.",
+    "channel": "Übertragungen"
   },
   "link": {
     "ready": "Link ist bereit",

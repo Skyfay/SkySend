@@ -90,7 +90,10 @@
     "busyStop": "Stop it and go on",
     "stopTitle": "Stop the transfer?",
     "goOn": "Keep going",
-    "stop": "Stop"
+    "stop": "Stop",
+    "backgroundSend": "The upload goes on in the background.",
+    "interrupted": "It was stopped while the app was in the background. Start it once more.",
+    "channel": "Transfers"
   },
   "link": {
     "ready": "Link is ready",

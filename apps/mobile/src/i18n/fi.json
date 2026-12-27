@@ -90,7 +90,10 @@
     "busyStop": "Keskeytä ja jatka",
     "stopTitle": "Keskeytetäänkö siirto?",
     "goOn": "Anna jatkua",
-    "stop": "Keskeytä"
+    "stop": "Keskeytä",
+    "backgroundSend": "Lähetys jatkuu taustalla.",
+    "interrupted": "Siirto pysäytettiin, kun sovellus oli taustalla. Aloita se uudelleen.",
+    "channel": "Siirrot"
   },
   "link": {
     "ready": "Linkki on valmis",

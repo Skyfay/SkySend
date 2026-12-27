@@ -90,7 +90,10 @@
     "busyStop": "L'arrêter et continuer",
     "stopTitle": "Arrêter le transfert ?",
     "goOn": "Laisser continuer",
-    "stop": "Arrêter"
+    "stop": "Arrêter",
+    "backgroundSend": "L'envoi continue en arrière-plan.",
+    "interrupted": "Le transfert a été arrêté alors que l'app était en arrière-plan. Relancez-le.",
+    "channel": "Transferts"
   },
   "link": {
     "ready": "Le lien est prêt",

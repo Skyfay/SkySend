@@ -1,0 +1,10 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["KeepRunningModule"],
+    "appDelegateSubscribers": ["KeepRunningAppDelegate"]
+  },
+  "android": {
+    "modules": ["app.skysend.keeprunning.KeepRunningModule"]
+  }
+}

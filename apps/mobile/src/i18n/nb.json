@@ -90,7 +90,10 @@
     "busyStop": "Stopp den og fortsett",
     "stopTitle": "Stoppe overføringen?",
     "goOn": "La den fortsette",
-    "stop": "Stopp"
+    "stop": "Stopp",
+    "backgroundSend": "Opplastingen fortsetter i bakgrunnen.",
+    "interrupted": "Overføringen ble stoppet mens appen var i bakgrunnen. Start den på nytt.",
+    "channel": "Overføringer"
   },
   "link": {
     "ready": "Lenken er klar",

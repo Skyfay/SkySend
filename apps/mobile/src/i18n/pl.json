@@ -108,7 +108,10 @@
     "busyStop": "Przerwij i przejdź dalej",
     "stopTitle": "Przerwać przesyłanie?",
     "goOn": "Kontynuuj",
-    "stop": "Przerwij"
+    "stop": "Przerwij",
+    "backgroundSend": "Wysyłanie trwa dalej w tle.",
+    "interrupted": "Transfer został zatrzymany, gdy aplikacja działała w tle. Rozpocznij go ponownie.",
+    "channel": "Transfery"
   },
   "link": {
     "ready": "Link jest gotowy",

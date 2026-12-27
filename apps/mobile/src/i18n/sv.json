@@ -90,7 +90,10 @@
     "busyStop": "Fortsätt",
     "stopTitle": "Avbryta överföringen?",
     "goOn": "Låt den fortsätta",
-    "stop": "Avbryt"
+    "stop": "Avbryt",
+    "backgroundSend": "Uppladdningen fortsätter i bakgrunden.",
+    "interrupted": "Överföringen stoppades medan appen var i bakgrunden. Starta den igen.",
+    "channel": "Överföringar"
   },
   "link": {
     "ready": "Länken är klar",

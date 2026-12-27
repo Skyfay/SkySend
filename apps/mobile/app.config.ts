@@ -102,6 +102,9 @@ const config: ExpoConfig = {
       NSPhotoLibraryAddUsageDescription: SAVE_PHOTOS.en!,
       // The app brings its own encryption (OpenSSL, ML-KEM in JavaScript) and not the one of iOS.
       ITSAppUsesNonExemptEncryption: true,
+      // A transfer that goes on in the background, see modules/keep-running.
+      BGTaskSchedulerPermittedIdentifiers: [`${ID}.transfer`],
+      UIBackgroundModes: ["processing"],
     },
   },
   android: {

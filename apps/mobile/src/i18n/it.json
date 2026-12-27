@@ -90,7 +90,10 @@
     "busyStop": "Interrompi e continua",
     "stopTitle": "Interrompere il trasferimento?",
     "goOn": "Lascialo continuare",
-    "stop": "Interrompi"
+    "stop": "Interrompi",
+    "backgroundSend": "Il caricamento continua in background.",
+    "interrupted": "Il trasferimento è stato interrotto mentre l'app era in background. Avvialo di nuovo.",
+    "channel": "Trasferimenti"
   },
   "link": {
     "ready": "Il link è pronto",

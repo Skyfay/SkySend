@@ -81,7 +81,10 @@
     "busyStop": "停止並繼續",
     "stopTitle": "停止傳輸？",
     "goOn": "繼續傳輸",
-    "stop": "停止"
+    "stop": "停止",
+    "backgroundSend": "上傳會在背景繼續進行。",
+    "interrupted": "應用程式在背景時，傳輸已停止。請重新開始。",
+    "channel": "傳輸"
   },
   "link": {
     "ready": "連結已就緒",

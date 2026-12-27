@@ -2,6 +2,7 @@
 import * as Haptics from "expo-haptics";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import type { ServerConfig } from "@skysend/transfer";
+import { goOnInBackground } from "./background";
 import { createSpeedMeter } from "./bytes";
 import type { PickedFile } from "./files";
 import type { SavedLink } from "./links";
@@ -88,6 +89,12 @@ async function run(kind: Job["kind"], title: string, total: number, work: Work):
   const speedAt = createSpeedMeter();
   let shownAt = 0;
   void activateKeepAwakeAsync("transfer").catch(() => {});
+  const background = goOnInBackground(kind, () => {
+    if (running !== controller || job.get()?.phase === "done") return false;
+    cancelJob();
+    return true;
+  });
+  let success = false;
   try {
     const result = await work(
       {
@@ -95,6 +102,7 @@ async function run(kind: Job["kind"], title: string, total: number, work: Work):
           const now = Date.now();
           if (now - shownAt < PROGRESS_INTERVAL_MS && loaded < size) return;
           shownAt = now;
+          if (running === controller) background.update(size > 0 ? Math.min(loaded / size, 1) : 0);
           update({ phase: "moving", loaded, total: size, speed: speedAt(loaded, now) });
         },
         onFinishing: () => update({ phase: "finishing" }),
@@ -102,6 +110,7 @@ async function run(kind: Job["kind"], title: string, total: number, work: Work):
       controller.signal,
     );
     update({ ...result, phase: "done" });
+    success = true;
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     return true;
   } catch (err) {
@@ -114,7 +123,10 @@ async function run(kind: Job["kind"], title: string, total: number, work: Work):
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     return false;
   } finally {
-    if (running === controller) void deactivateKeepAwake("transfer").catch(() => {});
+    // Another transfer that took its place goes on with both.
+    const last = running === controller;
+    if (last) void deactivateKeepAwake("transfer").catch(() => {});
+    background.stop(success, last);
   }
 }
 

@@ -90,7 +90,10 @@
     "busyStop": "Parar e continuar",
     "stopTitle": "Parar a transferência?",
     "goOn": "Deixar continuar",
-    "stop": "Parar"
+    "stop": "Parar",
+    "backgroundSend": "O envio continua em segundo plano.",
+    "interrupted": "A transferência foi interrompida enquanto o app estava em segundo plano. Inicie novamente.",
+    "channel": "Transferências"
   },
   "link": {
     "ready": "O link está pronto",

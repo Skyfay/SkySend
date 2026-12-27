@@ -90,7 +90,10 @@
     "busyStop": "Stoppen en doorgaan",
     "stopTitle": "Overdracht stoppen?",
     "goOn": "Laten doorgaan",
-    "stop": "Stoppen"
+    "stop": "Stoppen",
+    "backgroundSend": "Het uploaden gaat op de achtergrond door.",
+    "interrupted": "De overdracht is gestopt terwijl de app op de achtergrond was. Start opnieuw.",
+    "channel": "Overdrachten"
   },
   "link": {
     "ready": "Link is klaar",
