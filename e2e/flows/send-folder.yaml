@@ -1,0 +1,36 @@
+# Chooses the folder LARGE, which has more files than the server takes, and sends FOLDER instead,
+# which has the subfolder BELOW and COUNT files.
+appId: app.skysend
+---
+- runFlow: connect.yaml
+- tapOn: Files
+- tapOn: Choose a folder
+- tapOn: Download
+- scrollUntilVisible:
+    element: ${LARGE}
+    timeout: 60000
+- tapOn: ${LARGE}
+- tapOn: Use this folder
+- tapOn: Allow
+- extendedWaitUntil:
+    visible: There are too many files in “${LARGE}”.*
+    timeout: 60000
+- tapOn: Choose another folder
+# Opens where it was closed.
+- tapOn: Download
+- scrollUntilVisible:
+    element: ${FOLDER}
+    timeout: 60000
+- tapOn: ${FOLDER}
+- tapOn: Use this folder
+- tapOn: Allow
+- extendedWaitUntil:
+    visible: ${COUNT} files, .*, arrives as a ZIP
+    timeout: 60000
+- tapOn: Show contents
+- assertVisible: .*, 1 subfolder
+- assertVisible: ${BELOW}
+- tapOn: Back
+- tapOn: Next
+- tapOn: Send ${COUNT} files
+- runFlow: report-link.yaml

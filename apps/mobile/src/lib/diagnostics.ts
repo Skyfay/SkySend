@@ -86,7 +86,7 @@ const eventSchema = z.discriminatedUnion("event", [
         "delete-link",
         "sign-in",
       ] as const),
-      ...(["pick-photos", "pick-camera", "pick-files", "take-shared"] as const),
+      ...(["pick-photos", "pick-camera", "pick-files", "pick-folder", "take-shared"] as const),
       ...(["save-photos", "save-folder", "pair-send", "pair-receive"] as const),
     ]),
     result,

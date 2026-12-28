@@ -1,8 +1,8 @@
 import { execFile } from "node:child_process";
-import { writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { text } from "node:stream/consumers";
 import { promisify } from "node:util";
 import { expect, type TestInfo } from "@playwright/test";
@@ -59,6 +59,19 @@ export async function offerFile(file: SharedFile, testInfo: TestInfo) {
     ...["-d", `file://${onDevice}`],
   );
   return { remove: () => adb("shell", "rm", "-f", onDevice) };
+}
+
+/** Puts a folder into the downloads of the device, its files named by their path in there. */
+export async function offerFolder(name: string, files: Record<string, Buffer>, testInfo: TestInfo) {
+  for (const [path, data] of Object.entries(files)) {
+    const file = testInfo.outputPath(name, path);
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, data);
+  }
+  await adb("push", testInfo.outputPath(name), "/sdcard/Download/");
+  // The picker opens where it was closed last, also when that was in another test.
+  await adb("shell", "pm", "clear", "com.google.android.documentsui");
+  return { remove: () => adb("shell", "rm", "-rf", `'/sdcard/Download/${name}'`) };
 }
 
 /** The decrypted files the app keeps, read past its sandbox, which needs an emulator with root. */
