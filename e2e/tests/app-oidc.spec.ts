@@ -14,6 +14,8 @@ test.beforeAll(async ({ baseURL }) => {
   const port = Number(new URL(baseURL!).port);
   // The provider listens eight ports above the server, see playwright.config.ts.
   await installApp("app.apk", [port, port + 8]);
+  // Runs again before a retry. A sign-in left from the first try would skip the page of the login.
+  await adb("shell", "pm", "clear", CHROME);
   await adb("shell", `echo 'chrome --ignore-certificate-errors --disable-fre' > ${FLAGS}`);
   await adb("shell", "am", "set-debug-app", "--persistent", CHROME);
   await adb("shell", "am", "force-stop", CHROME);

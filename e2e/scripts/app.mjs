@@ -29,7 +29,10 @@ const apk = join(android, "app", "build", "outputs", "apk", "release", "app-rele
 const build = (name, more) => {
   run(
     "./gradlew",
-    ["app:assembleRelease", `-PreactNativeArchitectures=${abi}`, "--console=plain", "--quiet"],
+    [
+      ...["app:assembleRelease", `-PreactNativeArchitectures=${abi}`],
+      ...["--build-cache", "--console=plain", "--quiet"],
+    ],
     android,
     more,
   );
