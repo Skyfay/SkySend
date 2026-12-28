@@ -233,7 +233,7 @@ E2E_LARGE_SIZE=314572800 pnpm test:e2e:large
 
 ### The mobile app
 
-`pnpm test:e2e:app` runs the app of `apps/mobile` on an Android emulator against a real server, with Chromium and the CLI as the other side. It needs the Android SDK with `ANDROID_HOME` set, a running emulator with a Google APIs image, and [Maestro](https://docs.maestro.dev/) in the `PATH`. In CI the **E2E App** workflow runs it on a pull request that changes the app, a package, the server or the tests. It is not a required check.
+`pnpm test:e2e:app` runs the app of `apps/mobile` on an Android emulator against a real server, with Chromium and the CLI as the other side. It needs the Android SDK with `ANDROID_HOME` set, a running emulator with a Google APIs image, and [Maestro](https://docs.maestro.dev/) in the `PATH`. In CI the **E2E App** workflow runs it on a pull request into `dev` that changes the app or something it is built from, and on `dev` after every merge that also changes the server, the web app or the tests. It is not a required check. The builds of the app and its compiled native code are kept between the runs, so the app is built again only when it changed.
 
 ```bash
 # Both test builds of the app, again after every change to apps/mobile or a package it uses
