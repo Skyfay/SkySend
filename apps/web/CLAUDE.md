@@ -35,6 +35,7 @@ Key derivation and stream framing come from `@skysend/crypto`, the flows from `@
 
 - The worker is an adapter around `uploadEncrypted`. Keep its `[upload-worker] transport=` console line, the end-to-end tests read it.
 - Several files go up as one stored zip, written while the upload reads it. Do not go back to packing before the upload, which held the whole zip in memory.
+- Files go in through `fileSource` (`lib/file-source.ts`), never as they are. `File.stream()` in WebKit reads the whole file into memory, which made Safari on an iPhone reload the page.
 - Names in the zip come from the metadata, since WebKit drops `webkitRelativePath` when it posts a File to a worker.
 - Check the metadata against `MAX_ENCRYPTED_METADATA_BYTES` before the upload, the server only gets it at the end.
 

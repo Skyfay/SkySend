@@ -31,7 +31,7 @@ The package uses only standard APIs: Web Crypto, Web Streams, `fetch`, `WebSocke
 | `openWebSocket(url)` | `new WebSocket(url)`, the session cookie goes along | A WebSocket with `Authorization: Bearer` when the server wants OIDC | None, the WebSocket of React Native does not tell how much it still has to send, so a large file would pile up in memory |
 | `chunkBody`, the body of a chunk request | The default, a `Blob` | The default, a `Blob` | One `Uint8Array`, since React Native cannot make a `Blob` from bytes |
 | `argon2id` | hash-wasm in the browser | hash-wasm in Node or Bun | `react-native-quick-crypto` |
-| A file, `SourceFile` | A `File` of the file input | `fs.openAsBlob`, which reads only what the upload takes | An open file handle, read piece by piece |
+| A file, `SourceFile` | A `File` of the file input, read in slices of 4 MiB in Safari, whose `File.stream()` loads the whole file into memory | `fs.openAsBlob`, which reads only what the upload takes | An open file handle, read piece by piece |
 | ML-KEM-1024 for pairing, `kem` | `@noble/post-quantum`, loaded only when a pairing starts | The same, in Node or Bun | The same, in Hermes |
 | Where a download goes | The four download tiers of the browser | A hidden `.part` file next to the target, renamed at the end | The system downloads the ciphertext to disk, then it is decrypted from there |
 
