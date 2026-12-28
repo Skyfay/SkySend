@@ -12,6 +12,7 @@
 import type { RequestUploadMetadata } from "@skysend/crypto";
 import { createApiClient, plaintextOf, uploadEncrypted } from "@skysend/transfer";
 import { hashWasmArgon2 } from "./argon2";
+import { fileSource } from "./file-source";
 
 // ── Message Types ──────────────────────────────────────
 
@@ -92,7 +93,7 @@ self.onmessage = async (e: MessageEvent<UploadWorkerRequest>) => {
       expireSec: msg.expireSec,
       fileCount: msg.fileCount,
       metadata: msg.metadata,
-      plaintext: plaintextOf(files, msg.metadata),
+      plaintext: plaintextOf(files.map(fileSource), msg.metadata),
       ...(msg.request
         ? { request: { ...msg.request, publicKey: new Uint8Array(msg.request.publicKey) } }
         : {}),
