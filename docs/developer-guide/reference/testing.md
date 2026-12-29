@@ -257,7 +257,7 @@ There are two release builds from the same native code, both with Hermes, R8 and
 | --- | --- |
 | `app.spec.ts` | The native crypto against the one of Node. What the app stored, decrypted with nothing but `node:crypto`. Files and notes to and from the web app and the CLI byte for byte, at every size around the limits of a record, a read and a chunk, with passwords, limits and a cancel. A link whose server is down, which stays in the list. Changed, cut, repeated, reordered and swapped ciphertext, changed metadata and a wrong key, all refused with nothing kept. Pairing both ways. The encrypted list of links across a restart |
 | `app-s3.spec.ts` | Files to and from a server with S3, where the app downloads from the bucket itself |
-| `app-ui.spec.ts` | By taps: the first start with the choice of a server, a file sent, downloaded and its link deleted, a note sent and read, a link removed from the device while its server is down. Then the diagnostic log, which must hold nothing of what was shared or where |
+| `app-ui.spec.ts` | By taps: the first start with the choice of a server, that server while it is down and once it is back, a file sent, downloaded and its link deleted, a note sent and read, a link removed from the device while its server is down. Then the diagnostic log, which must hold nothing of what was shared or where |
 | `app-oidc.spec.ts` | By taps: the sign-in through the browser of the system, then a note |
 | `app-quota.spec.ts` | A server with an upload quota: an upload beyond it is refused, the start page shows what is left, and a file that no longer fits cannot be sent |
 

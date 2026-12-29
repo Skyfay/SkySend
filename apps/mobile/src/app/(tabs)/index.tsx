@@ -1,22 +1,23 @@
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, View, type ViewStyle } from "react-native";
+import { View, type ViewStyle } from "react-native";
 import { blocksToSend } from "@web/note-editor";
 import { useServer } from "@/lib/config";
+import { hostOf } from "@/lib/format";
 import { isOver, links } from "@/lib/links";
+import { offline } from "@/lib/network";
 import { useQuota } from "@/lib/quota";
 import { addBlock, noteDrafts, pickedFiles, removePicked } from "@/lib/outgoing";
 import { arriving, cancelArriving, type Source } from "@/lib/picking";
 import { useStore } from "@/lib/store";
 import { Card, Hint, icons, ItemRow, SectionTitle, Sign, styles, tap, Tile } from "@/ui";
 import { LinkRows } from "@/ui/link-row";
-import { NoServer, OfflineNotice } from "@/ui/no-server";
+import { Connecting, NoServer, OfflineNotice, SilentServer } from "@/ui/no-server";
 import { TabPage } from "@/ui/page";
 import { FilesPreview } from "@/ui/preview";
 import { QuotaCard } from "@/ui/quota-card";
 import { useSignIn } from "@/ui/sign-in";
 import { SwipeRow } from "@/ui/swipe-row";
-import { useColors } from "@/ui/theme";
 import { useAddFiles } from "@/ui/use-add-files";
 import { useNow } from "@/ui/use-now";
 import { WideMenu } from "@/ui/wide-menu";
@@ -31,8 +32,7 @@ const FILL = { flexGrow: 1, flexShrink: 0, flexBasis: "auto" } as const;
 export default function Send() {
   const { t } = useTranslation();
   const router = useRouter();
-  const colors = useColors();
-  const { server, config, failed } = useServer();
+  const { server, config, failed, retrying } = useServer();
   const now = useNow(30_000);
   const active = useStore(links).filter((link) => !isOver(link, now));
   const signIn = useSignIn(
@@ -41,13 +41,21 @@ export default function Send() {
     !!config && (config.oidcProtectFiles || config.oidcProtectNotes),
   );
   const quota = useQuota(server, config);
+  const noNetwork = useStore(offline);
   if (!server) return null;
+  if (failed && !noNetwork) {
+    return (
+      <TabPage title={t("send.offline", { host: hostOf(server) })} glow>
+        <SilentServer server={server} retrying={retrying} />
+      </TabPage>
+    );
+  }
   return (
     <TabPage title={t("send.what")} server>
       {failed ? (
-        <NoServer server={server} />
+        <NoServer server={server} retrying={retrying} />
       ) : !config ? (
-        <ActivityIndicator color={colors.accentText} style={{ padding: 32 }} />
+        <Connecting server={server} />
       ) : (
         <>
           <OfflineNotice />

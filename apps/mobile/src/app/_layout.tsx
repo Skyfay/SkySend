@@ -123,6 +123,10 @@ export default function RootLayout() {
               <Stack.Screen name="note-code" options={sheet} />
               <Stack.Screen name="note-key" options={sheet} />
             </Stack.Protected>
+            {/* The start page opens them as well, before there is a server. */}
+            <Stack.Screen name="server-community" options={sheet} />
+            <Stack.Screen name="server-official" options={sheet} />
+            <Stack.Screen name="server-own" options={sheet} />
           </Stack>
         </KeyboardProvider>
       </GestureHandlerRootView>

@@ -52,31 +52,34 @@ export const above = ({ top }: { top: number }) => Math.max(top, 16);
 export function TabPage({
   title,
   server = false,
+  glow = server,
   refreshing = false,
   onRefresh,
-  below = 0,
+  footer,
   children,
 }: {
   title: string;
   /** Shows the server in use, where it matters. */
   server?: boolean;
+  /** The light from above, where a page starts something. */
+  glow?: boolean;
   refreshing?: boolean;
   onRefresh?: () => void;
-  /** What has to stay visible below the field that has the focus, like its button. */
-  below?: number;
+  /** What stays in reach at the bottom of a page without the tab bar. */
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const busy = useStore(job) !== null;
   const [scrolled, setScrolled] = useState(false);
-  const bottom = isIOS ? insets.bottom + TAB_BAR : 0;
+  const bottom = isIOS && !footer ? insets.bottom + TAB_BAR : 0;
   return (
     <View style={[local.page, { backgroundColor: colors.page }]}>
       {/* Stays the first view, so the tab bar finds it and gets small while it scrolls. */}
       <KeyboardAwareScrollView
         {...scrolling}
-        bottomOffset={KEYBOARD_GAP + below}
+        bottomOffset={KEYBOARD_GAP}
         scrollEventThrottle={32}
         onScroll={({ nativeEvent }) => {
           const now = nativeEvent.contentOffset.y > 8;
@@ -99,7 +102,7 @@ export function TabPage({
           { paddingTop: above(insets) + 12, paddingBottom: bottom + (busy ? TILE : 0) + 24 },
         ]}
       >
-        {server && <Glow />}
+        {glow && <Glow />}
         <View style={[styles.column, local.content]}>
           {server && <ServerPill />}
           <Txt kind="large" heading>
@@ -108,6 +111,11 @@ export function TabPage({
           {children}
         </View>
       </KeyboardAwareScrollView>
+      {footer && (
+        <View style={[besides(insets), local.under, { paddingBottom: insets.bottom + 16 }]}>
+          <View style={[styles.column, local.stack]}>{footer}</View>
+        </View>
+      )}
       {/* What scrolls by does not mix with the clock. */}
       {scrolled && (
         <View style={[local.status, { height: insets.top, backgroundColor: colors.page }]} />
@@ -265,7 +273,7 @@ function ServerPill() {
     <Pressable
       onPress={() => router.push("/server")}
       accessibilityRole="button"
-      accessibilityLabel={`${t("send.chooseServer")}, ${hostOf(server)}`}
+      accessibilityLabel={`${t("server.switch")}, ${hostOf(server)}`}
       style={({ pressed }) => [
         local.server,
         { backgroundColor: colors.control },
@@ -327,6 +335,8 @@ const local = StyleSheet.create({
   sheetHead: { paddingTop: 16, paddingBottom: 8 },
   hero: { marginTop: -(16 + HEAD + 8) },
   footer: { paddingHorizontal: GUTTER, paddingTop: 8 },
+  under: { paddingTop: 8 },
+  stack: { gap: 14 },
   head: { minHeight: HEAD, flexDirection: "row", alignItems: "center", gap: 8 },
   side: { minWidth: HEAD, flexGrow: 1, flexBasis: 0, alignItems: "flex-start" },
   end: { alignItems: "flex-end" },

@@ -8,10 +8,12 @@ import { formatBytes } from "@/lib/format";
 import { whenFree } from "@/lib/job";
 import { measureNote } from "@/lib/notes";
 import { noteDrafts, pickedFiles, sendPicked } from "@/lib/outgoing";
-import { noted, problemText } from "@/lib/problems";
+import { offline } from "@/lib/network";
+import { isSilence, noted, problemText } from "@/lib/problems";
 import { refreshQuota } from "@/lib/quota";
 import { useStore } from "@/lib/store";
 import { sendNote } from "@/lib/transfer";
+import { askAfterSilence } from "@/ui/ask-after-silence";
 import { Button, Card, Hint, icons, ItemRow, Sign } from "@/ui";
 import { useBlockText } from "@/ui/note-types";
 import { Sheet } from "@/ui/page";
@@ -24,7 +26,8 @@ export default function SendOptions() {
   const { server, config } = useServer();
   if (!server || !config) return null;
   return kind === "note" ? (
-    <NoteOptions server={server} config={config} />
+    // After a change of the server its own options count.
+    <NoteOptions key={server} server={server} config={config} />
   ) : (
     <FileOptions server={server} config={config} />
   );
@@ -42,7 +45,9 @@ function FileOptions({ server, config }: Props) {
   const title = files.length === 1 ? files[0]!.name : t("common.files", { count: files.length });
   const send = () =>
     whenFree(() => {
-      void sendPicked(server, config, title, options);
+      void sendPicked(server, config, title, options).then((end) => {
+        if (end === "silent") askAfterSilence(server, t("offline.notSent"), send);
+      });
       router.dismissAll();
       router.push("/transfer");
     });
@@ -87,7 +92,11 @@ function NoteOptions({ server, config }: Props) {
     } catch (err) {
       setBusy(false);
       void refreshQuota();
-      Alert.alert(t("transfer.failed"), problemText(err));
+      if (isSilence(err) && !offline.get()) {
+        askAfterSilence(server, t("offline.noteNotSent"), () => void send());
+      } else {
+        Alert.alert(t("transfer.failed"), problemText(err));
+      }
     }
   };
   const named = blocks[0];

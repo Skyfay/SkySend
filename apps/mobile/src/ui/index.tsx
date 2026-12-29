@@ -26,6 +26,10 @@ export const icons = {
   send: { ios: "paperplane.fill", android: "send" },
   receive: { ios: "arrow.down.circle.fill", android: "download" },
   server: { ios: "server.rack", android: "dns" },
+  /** Servers other people run, and one of your own. */
+  community: { ios: "person.2", android: "group" },
+  home: { ios: "house", android: "home" },
+  guide: { ios: "book", android: "menu_book" },
   person: { ios: "person.fill", android: "person" },
   signOut: { ios: "rectangle.portrait.and.arrow.right", android: "logout" },
   file: { ios: "doc", android: "draft" },
@@ -312,7 +316,18 @@ export function TextButton({
 }
 
 /** The square in front of an entry: a sign, a flag or a preview in its place. */
-export function Sign({ icon, flag, text }: { icon?: IconName; flag?: string; text?: string }) {
+export function Sign({
+  icon,
+  flag,
+  text,
+  children,
+}: {
+  icon?: IconName;
+  flag?: string;
+  text?: string;
+  /** A drawing in place of a sign of the system. */
+  children?: ReactNode;
+}) {
   const colors = useColors();
   return (
     <View style={[styles.sign, { backgroundColor: colors.control }]}>
@@ -323,8 +338,25 @@ export function Sign({ icon, flag, text }: { icon?: IconName; flag?: string; tex
       ) : text ? (
         <Txt kind="headline">{text}</Txt>
       ) : (
-        icon && <Icon name={icon} size={24} color={colors.text} />
+        (children ?? (icon && <Icon name={icon} size={24} color={colors.text} />))
       )}
+    </View>
+  );
+}
+
+/** The mark of the one that is chosen, where only one can be. */
+export function Radio({ on }: { on: boolean }) {
+  const colors = useColors();
+  return (
+    <View
+      style={[
+        styles.radio,
+        on
+          ? { backgroundColor: colors.accent, borderColor: colors.accent }
+          : { borderColor: colors.muted },
+      ]}
+    >
+      {on && <Icon name={icons.check} size={14} color={colors.onAccent} />}
     </View>
   );
 }
@@ -334,13 +366,22 @@ export function ItemRow({
   sign,
   title,
   detail,
+  warning = false,
   after,
+  selected,
+  remove,
   onPress,
 }: {
   sign: ReactNode;
   title: string;
   detail: string;
+  /** The second line says that something is wrong. */
+  warning?: boolean;
   after?: ReactNode;
+  /** Whether it is the one in use, where the row stands for a choice. */
+  selected?: boolean;
+  /** For screen readers, where a swipe takes the row away. */
+  remove?: { label: string; onPress: () => void };
   onPress?: () => void;
 }) {
   const colors = useColors();
@@ -349,6 +390,9 @@ export function ItemRow({
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? "button" : undefined}
+      accessibilityState={selected === undefined ? undefined : { selected }}
+      accessibilityActions={remove && [{ name: "remove", label: remove.label }]}
+      onAccessibilityAction={remove?.onPress}
       android_ripple={onPress ? { color: colors.control } : undefined}
       style={({ pressed }) => [
         styles.item,
@@ -358,7 +402,7 @@ export function ItemRow({
       {sign}
       <View style={styles.grow}>
         <Txt lines={1}>{title}</Txt>
-        <Txt kind="label" color="muted" lines={2}>
+        <Txt kind="label" color={warning ? "warning" : "muted"} lines={2}>
           {detail}
         </Txt>
       </View>
@@ -784,6 +828,14 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
   },
   flag: { fontSize: 28, lineHeight: 34 },
+  radio: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   tiles: { flexDirection: "row", gap: 12 },
   tile: {
     flex: 1,

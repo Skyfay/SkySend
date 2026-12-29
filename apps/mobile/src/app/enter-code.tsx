@@ -9,7 +9,7 @@ import { useOpenLink } from "@/ui/use-open-link";
 /** Receives a link from another device. The page stays below the opened link, so nothing is lost. */
 export default function EnterCode() {
   const { t } = useTranslation();
-  const { server, config, failed } = useServer();
+  const { server, config, failed, retrying } = useServer();
   const { open, busy } = useOpenLink();
   return (
     <Page title={t("receive.enterCode")}>
@@ -22,7 +22,7 @@ export default function EnterCode() {
           onOpen={(url) => void open(url)}
         />
       ) : server && failed ? (
-        <NoServer server={server} />
+        <NoServer server={server} retrying={retrying} />
       ) : (
         <ActivityIndicator />
       )}

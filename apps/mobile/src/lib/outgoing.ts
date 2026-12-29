@@ -6,7 +6,7 @@ import type { ServerConfig } from "@skysend/transfer";
 import type { NoteBlockType } from "@skysend/note-format";
 import type { DraftBlock } from "@web/note-editor";
 import { discardPicked, type PickedFile } from "./files";
-import { startSend } from "./job";
+import { startSend, type JobEnd } from "./job";
 import { addDraft } from "./notes";
 import { createStore } from "./store";
 import type { ShareOptions } from "./transfer";
@@ -33,11 +33,13 @@ export async function sendPicked(
   config: ServerConfig,
   title: string,
   options: ShareOptions,
-): Promise<void> {
+): Promise<JobEnd> {
   const files = pickedFiles.get();
   pickedFiles.set([]);
-  if (await startSend(server, config, files, title, options)) discardPicked(files);
+  const end = await startSend(server, config, files, title, options);
+  if (end === "done") discardPicked(files);
   else pickedFiles.set([...files, ...pickedFiles.get()]);
+  return end;
 }
 
 /** Adds a block at the end and returns its id, null when the note is full. */

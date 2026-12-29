@@ -1,0 +1,18 @@
+# Starts with the fixed server HOST while it is down. The app offers others and stays usable.
+appId: app.skysend
+---
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: ${HOST} does not answer
+    timeout: 120000
+- assertVisible: Another server
+- assertVisible: On the next start the app tries ${HOST} again\.
+- tapOn: Try again
+- extendedWaitUntil:
+    visible: Try again
+    timeout: 60000
+- assertVisible: ${HOST} does not answer
+- tapOn: My links
+- assertNotVisible: ${HOST} does not answer
+- tapOn: Send

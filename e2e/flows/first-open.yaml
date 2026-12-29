@@ -5,29 +5,37 @@ appId: app.skysend
 - launchApp:
     clearState: true
 - extendedWaitUntil:
-    visible: Send what you want
+    visible: Welcome to SkySend
     timeout: 120000
 - tapOn: Next
 - assertVisible: Only you hold the key
 - tapOn: Next
-- assertVisible: Then it is gone
+- assertVisible: One project, many servers
 - tapOn: Choose a server
 - assertVisible: Where to with your files\?
 - tapOn: Always start with this server
 - scrollUntilVisible:
-    element: Use this server
+    element: Your own server
     timeout: 120000
+- tapOn: Your own server
+- extendedWaitUntil:
+    visible: Use this server
+    timeout: 60000
 - tapOn: Address of your server
 - inputText: localhost:1
 - pressKey: Enter
 - extendedWaitUntil:
-    visible: No SkySend server answers at localhost:1\.
+    visible: None answers at localhost:1\. Check the address\.
     timeout: 60000
 - tapOn: OK
 - tapOn: localhost:1
 - eraseText
 - inputText: ${SERVER}
 - pressKey: Enter
+- extendedWaitUntil:
+    notVisible: Use this server
+    timeout: 60000
+- tapOn: Get started
 - extendedWaitUntil:
     visible: What do you want to send\?
     timeout: 60000

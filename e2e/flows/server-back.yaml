@@ -1,0 +1,13 @@
+# The server HOST of silent-server.yaml answers again, and is the one the app starts with.
+appId: app.skysend
+---
+- tapOn: Try again
+- extendedWaitUntil:
+    visible: What do you want to send\?
+    timeout: 60000
+- tapOn: Change server, ${HOST}
+- extendedWaitUntil:
+    visible: Your servers
+    timeout: 60000
+- scrollUntilVisible:
+    element: Always start with ${HOST}
