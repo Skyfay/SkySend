@@ -4,7 +4,6 @@ import { ContributorsPill } from "@/components/site/home/contributors-pill";
 import { Lens } from "@/components/site/home/lens";
 import { Counters, CryptoMarquee } from "@/components/site/home/hero-strips";
 import { CONIC, DotGrid, Floor, Glow, Stars } from "@/components/site/fx";
-import { CHANGELOG_URL } from "@/lib/content";
 import { localePath, type Locale } from "@/i18n/config";
 import { createTranslator, type MessageKey, type Translator } from "@/i18n/translate";
 
@@ -75,10 +74,8 @@ export function Hero({ locale }: { locale: Locale }) {
       <Floor className="top-[640px] h-[700px]" />
 
       <div className="relative z-[2] mx-auto flex max-w-[1280px] flex-col items-center gap-[26px] px-6 pt-[124px] text-center sm:pt-[172px]">
-        <a
-          href={CHANGELOG_URL}
-          target="_blank"
-          rel="noreferrer"
+        <Link
+          href={localePath(locale, "/#app")}
           className="relative inline-flex max-w-full overflow-hidden rounded-full bg-foreground/10 p-px"
         >
           <span
@@ -98,7 +95,7 @@ export function Hero({ locale }: { locale: Locale }) {
             <span className="hidden truncate sm:inline">{t("hero.news")}</span>
             <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
           </span>
-        </a>
+        </Link>
 
         <h1 className="text-[40px] leading-[1.1] font-semibold tracking-[-0.045em] sm:text-[56px] sm:leading-[1.08] lg:text-[76px]">
           <span className="flex flex-wrap items-center justify-center gap-x-[0.26em] gap-y-2">
