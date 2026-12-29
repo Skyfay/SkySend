@@ -343,6 +343,15 @@ describe("config", () => {
     });
   });
 
+  describe("IOS_APP_BANNER", () => {
+    it("should be off unless set to true", async () => {
+      expect((await loadFreshConfig()).IOS_APP_BANNER).toBe(false);
+      vi.resetModules();
+      process.env.IOS_APP_BANNER = "true";
+      expect((await loadFreshConfig()).IOS_APP_BANNER).toBe(true);
+    });
+  });
+
   describe("CUSTOM_LOGO", () => {
     it("should accept an absolute path starting with /", async () => {
       process.env.CUSTOM_LOGO = "/branding/logo.svg";

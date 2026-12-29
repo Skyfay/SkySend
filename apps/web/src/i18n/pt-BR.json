@@ -490,7 +490,12 @@
       "note.storageLow",
       "errors.noteStorageFull",
       "quota.noteTooLarge",
-      "share.pasteHint"
+      "share.pasteHint",
+      "how.appTitle",
+      "how.appText",
+      "how.appStore",
+      "how.appSoon",
+      "how.appCredit"
     ],
     "_contributorNote": "Tradução para Português do Brasil (pt-BR) criada seguindo as convenções do projeto. Revisão por falante nativo recomendada."
   },
@@ -968,6 +973,11 @@
     "faq3A": "Quem pegar o link ainda precisa da senha. Envie a senha por um canal diferente do link.",
     "faq4Q": "Quando meus dados são excluídos?",
     "faq4A": "Quando o prazo acaba ou o limite de downloads ou de visualizações é atingido, o que ocorrer primeiro. Você também pode excluir um compartilhamento antes, em Meus links.",
+    "appTitle": "SkySend como app",
+    "appText": "A mesma criptografia, direto do menu de compartilhamento. O app também funciona com este servidor.",
+    "appStore": "Baixar na App Store",
+    "appSoon": "Em breve",
+    "appCredit": "Apple, o logotipo da Apple e App Store são marcas da Apple Inc., registradas nos EUA e em outros países. Google Play é uma marca da Google LLC.",
     "ctaTitle": "Pronto para compartilhar algo?",
     "ctaText": "Leva poucos segundos, e ninguém além do destinatário consegue ler.",
     "ctaButton": "Começar a compartilhar"

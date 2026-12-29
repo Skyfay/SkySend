@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  injectAppBanner,
   injectServerConfig,
   isPreviewImage,
   renderIndexHtml,
@@ -167,5 +168,24 @@ describe("injectServerConfig", () => {
     expect(html.match(/<\/script>/g)).toHaveLength(1);
     const json = html.slice(html.indexOf(">") + 1, html.lastIndexOf("</script>"));
     expect(JSON.parse(json).customTitle).toBe("</script><script>alert(1)</script>");
+  });
+});
+
+// ── injectAppBanner ───────────────────────────────────────────────────────────
+
+describe("injectAppBanner", () => {
+  const TAG =
+    '<meta name="apple-itunes-app" content="app-id=6852605603, app-argument=skysend://" />';
+
+  it("should add the banner to the home page and to How it works", () => {
+    for (const path of ["/", "/how", "/how/"]) {
+      expect(injectAppBanner(TEMPLATE, path)).toContain(`${TAG}\n  </head>`);
+    }
+  });
+
+  it("should leave the pages of links and of the account alone", () => {
+    for (const path of ["/file/abc", "/note/abc", "/d/abc", "/request/abc", "/inbox/abc", "/pair", "/cli-login", "/uploads"]) {
+      expect(injectAppBanner(TEMPLATE, path)).toBe(TEMPLATE);
+    }
   });
 });

@@ -8,7 +8,7 @@ import { join, resolve } from "node:path";
 import { readFile } from "node:fs/promises";
 
 import { loadConfig } from "./lib/config.js";
-import { injectServerConfig, renderIndexHtml } from "./lib/index-html.js";
+import { injectAppBanner, injectServerConfig, renderIndexHtml } from "./lib/index-html.js";
 import { createAssetHandler, hasFileExtension } from "./lib/static-assets.js";
 import { initDatabase, closeDatabase } from "./db/index.js";
 import { createStorage } from "./storage/index.js";
@@ -422,7 +422,7 @@ app.get("*", async (c, next) => {
     cachedIndexHtml = renderIndexHtml(await readFile(indexHtmlPath, "utf-8"), config);
   }
   const page = injectServerConfig(
-    cachedIndexHtml,
+    config.IOS_APP_BANNER ? injectAppBanner(cachedIndexHtml, c.req.path) : cachedIndexHtml,
     publicConfig(config, {
       storageLow: quota.storageLow(),
       noteStorageLow: noteQuota.storageLow(),

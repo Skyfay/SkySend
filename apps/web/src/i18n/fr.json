@@ -478,6 +478,11 @@
     "faq3A": "Quiconque met la main sur le lien a encore besoin du mot de passe. Envoyez-le par un autre canal que le lien.",
     "faq4Q": "Quand mes données sont-elles supprimées ?",
     "faq4A": "Lorsque le délai expire ou que la limite de téléchargements ou de vues est atteinte, selon ce qui arrive en premier. Vous pouvez aussi supprimer un partage plus tôt dans Mes liens.",
+    "appTitle": "SkySend en application",
+    "appText": "Le même chiffrement, directement depuis le menu de partage. L’application fonctionne aussi avec ce serveur.",
+    "appStore": "Télécharger dans l’App Store",
+    "appSoon": "Bientôt disponible",
+    "appCredit": "Apple, le logo Apple et App Store sont des marques d’Apple Inc., déposées aux États-Unis et dans d’autres pays. Google Play est une marque de Google LLC.",
     "ctaTitle": "Prêt à partager quelque chose ?",
     "ctaText": "Cela prend quelques secondes, et personne d'autre que le destinataire ne peut le lire.",
     "ctaButton": "Commencer à partager"

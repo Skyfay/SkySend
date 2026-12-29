@@ -478,6 +478,11 @@
     "faq3A": "即使有人取得連結，仍需要密碼才能開啟。請透過與連結不同的管道傳送密碼。",
     "faq4Q": "我的資料何時會被刪除？",
     "faq4A": "時間到期，或達到下載或檢視次數上限時，以先發生者為準。您也可以在「我的連結」中提前刪除分享內容。",
+    "appTitle": "SkySend App",
+    "appText": "相同的加密，直接從分享選單使用。此 App 也支援這個伺服器。",
+    "appStore": "在 App Store 下載",
+    "appSoon": "即將推出",
+    "appCredit": "Apple、Apple 標誌和 App Store 是 Apple Inc. 在美國及其他國家和地區註冊的商標。Google Play 是 Google LLC 的商標。",
     "ctaTitle": "準備好分享了嗎？",
     "ctaText": "只需要幾秒鐘，除了接收者之外，沒有人能讀取內容。",
     "ctaButton": "開始分享"

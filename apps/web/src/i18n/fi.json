@@ -478,6 +478,11 @@
     "faq3A": "Linkin haltuunsa saanut tarvitsee silti salasanan. Lähetä se eri kanavaa pitkin kuin linkki.",
     "faq4Q": "Milloin tietoni poistetaan?",
     "faq4A": "Kun aika loppuu tai lataus- tai katseluraja täyttyy, sen mukaan kumpi tapahtuu ensin. Voit myös poistaa jaon aiemmin kohdassa Omat linkit.",
+    "appTitle": "SkySend sovelluksena",
+    "appText": "Sama salaus suoraan jakovalikosta. Sovellus toimii myös tämän palvelimen kanssa.",
+    "appStore": "Lataa App Storesta",
+    "appSoon": "Tulossa pian",
+    "appCredit": "Apple, Apple-logo ja App Store ovat Apple Inc:n tavaramerkkejä, jotka on rekisteröity Yhdysvalloissa ja muissa maissa. Google Play on Google LLC:n tavaramerkki.",
     "ctaTitle": "Valmis jakamaan jotain?",
     "ctaText": "Se vie vain muutaman sekunnin, eikä kukaan muu kuin vastaanottaja voi lukea sitä.",
     "ctaButton": "Aloita jakaminen"

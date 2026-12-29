@@ -434,6 +434,15 @@ const configSchema = z.object({
     .url("Must be a valid URL (https://...)")
     .optional(),
 
+  /**
+   * Offer the iPhone app in Safari through Apple's Smart App Banner. Off by default, since
+   * Safari asks Apple about the app for every visitor who gets the banner.
+   */
+  IOS_APP_BANNER: z
+    .string()
+    .default("false")
+    .transform((v) => v.toLowerCase() === "true"),
+
   // --- UI defaults ---
 
   // Since v3 DEFAULT_THEME picks the visual theme. Its old values moved to
