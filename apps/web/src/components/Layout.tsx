@@ -55,6 +55,13 @@ export function Layout() {
     if (brandingReady) document.title = `${title} | ${t("common.tabSubtitle")}`;
   }, [brandingReady, title, t]);
 
+  // The server names the home page as the canonical address there. It has to go once the app moves
+  // on without a reload: Safari and Chrome share the canonical address in place of the one in the
+  // address bar, so sharing the page of a link would send the home page.
+  useEffect(() => {
+    if (location.pathname !== "/") document.querySelector('link[rel="canonical"]')?.remove();
+  }, [location.pathname]);
+
   const [lastPathname, setLastPathname] = useState(location.pathname);
   if (lastPathname !== location.pathname) {
     setLastPathname(location.pathname);

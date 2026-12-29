@@ -4,6 +4,7 @@ import { accentCss, deriveAccent } from "@skysend/transfer";
 import {
   injectAppBanner,
   injectServerConfig,
+  injectSiteIdentity,
   isPreviewImage,
   renderIndexHtml,
   resolveOgImage,
@@ -202,5 +203,46 @@ describe("injectAppBanner", () => {
     for (const path of ["/file/abc", "/note/abc", "/d/abc", "/request/abc", "/inbox/abc", "/pair", "/cli-login", "/uploads"]) {
       expect(injectAppBanner(TEMPLATE, path)).toBe(TEMPLATE);
     }
+  });
+});
+
+// ── injectSiteIdentity ────────────────────────────────────────────────────────
+
+describe("injectSiteIdentity", () => {
+  function readJsonLd(html: string): unknown {
+    const json = /<script type="application\/ld\+json">(.*?)<\/script>/s.exec(html)?.[1];
+    return JSON.parse(json ?? "null");
+  }
+
+  it("should name the address and the title of the instance on the home page", () => {
+    const html = injectSiteIdentity(TEMPLATE, "/", makeConfig({ CUSTOM_TITLE: "My Share" }));
+
+    expect(html).toContain('<link rel="canonical" href="https://send.example.com/" />');
+    expect(readJsonLd(html)).toEqual({
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "My Share",
+      url: "https://send.example.com/",
+    });
+    expect(html.indexOf("ld+json")).toBeLessThan(html.indexOf("</head>"));
+  });
+
+  it("should leave every other page alone", () => {
+    for (const path of ["/how", "/file/abc", "/note/abc", "/d/abc", "/request/abc", "/inbox/abc", "/pair", "/cli-login", "/uploads", "//", "/unknown"]) {
+      expect(injectSiteIdentity(TEMPLATE, path, makeConfig())).toBe(TEMPLATE);
+    }
+  });
+
+  it("should keep a value from breaking out of its element", () => {
+    const title = `</script><script>alert("$&")</script>`;
+    const html = injectSiteIdentity(
+      TEMPLATE,
+      "/",
+      makeConfig({ CUSTOM_TITLE: title, BASE_URL: `https://send.example.com/a"&<b>` }),
+    );
+
+    expect(html.match(/<\/script>/g)).toHaveLength(1);
+    expect(readJsonLd(html)).toMatchObject({ name: title });
+    expect(html).toContain('href="https://send.example.com/a%22&amp;%3Cb%3E/"');
   });
 });

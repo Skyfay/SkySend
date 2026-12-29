@@ -8,7 +8,7 @@ Complete reference of all environment variables supported by SkySend.
 | :--- | :---: | :--- | :--- |
 | `PORT` | ❌ | `3000` | Server port (1-65535). |
 | `HOST` | ❌ | `0.0.0.0` | Server bind address. |
-| `BASE_URL` | ✅ | - | Public URL of the instance (used for CORS and generated links). |
+| `BASE_URL` | ✅ | - | Public URL of the instance (used for CORS, generated links and the address search engines get for the home page). |
 | `DATA_DIR` | ❌ | `./data` | Directory for the database (`DATA_DIR/db/skysend.db`). |
 | `UPLOADS_DIR` | ❌ | `{DATA_DIR}/uploads` | Directory for encrypted upload files. In Docker, defaults to `/uploads`. It belongs to one instance: SkySend removes every blob in it that its own database does not name and that nobody wrote to for over an hour. |
 | `BRANDING_DIR` | ❌ | `{DATA_DIR}/branding` | Directory for your own branding assets. Its contents are served under `/branding/`. Created automatically on startup. |
@@ -136,7 +136,7 @@ The storage limit is one for everyone who uploads. Without `FILE_UPLOAD_QUOTA_BY
 
 | Variable | Required | Default | Description |
 | :--- | :---: | :--- | :--- |
-| `CUSTOM_TITLE` | ❌ | `SkySend` | Displayed site title in the UI. |
+| `CUSTOM_TITLE` | ❌ | `SkySend` | Displayed site title in the UI. The home page also gives it to search engines as the name of the site. |
 | `CUSTOM_COLOR` | ❌ | _(none)_ | Primary brand color as 6-digit hex code (e.g. `46c89d`). The `#` prefix is optional. |
 | `CUSTOM_LOGO` | ❌ | _(none)_ | Path to a custom logo. Put the file into `BRANDING_DIR` and reference it as `/branding/logo.svg`. An external URL (`https://example.com/logo.svg`) also works but is not recommended. |
 | `CUSTOM_OG_IMAGE` | ❌ | `CUSTOM_LOGO` or built-in logo | Image shown when a link to your instance is shared on messengers and social networks. Same path or URL rules as `CUSTOM_LOGO`. Use PNG or JPEG, SVG is not rendered in link previews. See [Link preview image](#link-preview-image). |

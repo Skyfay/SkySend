@@ -135,6 +135,23 @@ test.describe("[branding]", () => {
     expect(backgrounds).toHaveLength(1);
     expect(backgrounds[0]).toContain("gradient");
   });
+
+  test("only the home page names itself as the canonical address", async ({ page, baseURL }) => {
+    const canonical = page.locator("link[rel='canonical']");
+    await page.goto("/");
+    await expect(canonical).toHaveAttribute("href", `${baseURL}/`);
+    const site = await page.locator("script[type='application/ld+json']").textContent();
+    expect(JSON.parse(site ?? "")).toMatchObject({ name: "E2E Branding", url: `${baseURL}/` });
+
+    // Browsers share the canonical address, so it must not stay behind when the app moves on.
+    await page.getByRole("link", { name: "Request" }).click();
+    await expect(page).toHaveURL(/\/requests$/);
+    await expect(canonical).toHaveCount(0);
+
+    await page.goto("/how");
+    await expect(page.locator("main")).toBeVisible();
+    await expect(canonical).toHaveCount(0);
+  });
 });
 
 test.describe("[forced-passwords]", () => {
