@@ -8,6 +8,9 @@ vi.mock("../../src/hooks/useServerConfig.js", () => ({
   useServerConfig: () => ({ config: server }),
 }));
 
+const copyText = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+vi.mock("../../src/lib/clipboard.js", () => ({ copyText }));
+
 import { OpenInApp } from "../../src/components/OpenInApp.js";
 
 const share = <OpenInApp type="file" id="abc" secret="key" />;
@@ -68,6 +71,27 @@ describe("OpenInApp", () => {
     vi.advanceTimersByTime(60_000);
     render(share);
     expect(help()).toBeNull();
+  });
+
+  it("copies the whole link", () => {
+    render(share);
+    tap();
+    act(() => void vi.advanceTimersByTime(2000));
+    fireEvent.click(screen.getByRole("button", { name: /openInApp.copy/ }));
+    expect(copyText).toHaveBeenCalledWith(`${window.location.origin}/file/abc#key`);
+  });
+
+  it("works where the browser blocks its storage", () => {
+    const blocked = () => {
+      throw new DOMException("blocked", "SecurityError");
+    };
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(blocked);
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(blocked);
+    render(share);
+    expect(help()).toBeNull();
+    tap();
+    act(() => void vi.advanceTimersByTime(2000));
+    expect(help()).not.toBeNull();
   });
 
   it("offers nothing when the app opened, also after coming back", () => {
