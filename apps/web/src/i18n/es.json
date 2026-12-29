@@ -478,6 +478,11 @@
     "faq3A": "Quien consiga el enlace aún necesita la contraseña. Envíela por un canal distinto al del enlace.",
     "faq4Q": "¿Cuándo se eliminan mis datos?",
     "faq4A": "Cuando se agota el tiempo o se alcanza el límite de descargas o de vistas, lo que ocurra primero. También puede eliminarlo antes en Mis enlaces.",
+    "appTitle": "SkySend como app",
+    "appText": "El mismo cifrado, directamente desde el menú de compartir. La app también funciona con este servidor.",
+    "appStore": "Descárgalo en el App Store",
+    "appSoon": "Próximamente",
+    "appCredit": "Apple, el logotipo de Apple y App Store son marcas de Apple Inc., registradas en EE. UU. y otros países. Google Play es una marca de Google LLC.",
     "ctaTitle": "¿Listo para compartir algo?",
     "ctaText": "Solo lleva unos segundos, y nadie salvo el destinatario puede leerlo.",
     "ctaButton": "Empezar a compartir"

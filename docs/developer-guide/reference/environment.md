@@ -520,6 +520,15 @@ All file-related variables have been renamed with a `FILE_` prefix (e.g. `MAX_FI
 | Validation | Must be a valid URL (`https://...`) |
 | Description | URL to a report or abuse page. When set, a "Report" link is displayed in the footer. |
 
+### CUSTOM_IOS_APP_BANNER
+
+| Property | Value |
+| --- | --- |
+| Required | No |
+| Type | Boolean |
+| Default | `true` |
+| Description | Adds the Smart App Banner of Apple to the home page and to "How it works", so Safari on an iPhone or iPad offers the SkySend app. The page of a link never gets it. The server only writes the tag with the ID of the app and contacts nobody. Safari itself loads the name and the icon of the app, presumably from Apple. `false` removes the banner. |
+
 ### DEFAULT_THEME
 
 | Property | Value |

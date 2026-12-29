@@ -500,6 +500,11 @@
     "faq3A": "Kto zdobędzie link, nadal potrzebuje hasła. Wyślij je innym kanałem niż link.",
     "faq4Q": "Kiedy moje dane są usuwane?",
     "faq4A": "Gdy skończy się czas albo zostanie osiągnięty limit pobrań lub wyświetleń, zależnie od tego, co nastąpi pierwsze. Udostępnienie możesz też usunąć wcześniej w sekcji Moje linki.",
+    "appTitle": "SkySend jako aplikacja",
+    "appText": "To samo szyfrowanie, prosto z menu udostępniania. Aplikacja działa również z tym serwerem.",
+    "appStore": "Pobierz w App Store",
+    "appSoon": "Już wkrótce",
+    "appCredit": "Apple, logo Apple i App Store są znakami towarowymi Apple Inc., zastrzeżonymi w USA i innych krajach. Google Play jest znakiem towarowym Google LLC.",
     "ctaTitle": "Chcesz coś udostępnić?",
     "ctaText": "To zajmuje kilka sekund, a przeczytać to może tylko odbiorca.",
     "ctaButton": "Zacznij udostępniać"

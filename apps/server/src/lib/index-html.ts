@@ -81,6 +81,24 @@ export function renderIndexHtml(template: string, config: IndexHtmlConfig): stri
   );
 }
 
+/** The SkySend app in the App Store. */
+const IOS_APP_ID = "6852605603";
+
+/** The only pages with the banner. No share link opens one of them. */
+const APP_BANNER_PATHS = new Set(["/", "/how", "/how/"]);
+
+/**
+ * Adds Apple's Smart App Banner to the home page and to "How it works" (CUSTOM_IOS_APP_BANNER).
+ * Never on the page of a link: the app would open without its content, and the address holds
+ * the secret. The fixed app-argument only opens the app. It keeps Safari from picking an address
+ * of its own, also when someone moves on to a link while the banner is still there.
+ */
+export function injectAppBanner(html: string, path: string): string {
+  if (!APP_BANNER_PATHS.has(path)) return html;
+  const tag = `<meta name="apple-itunes-app" content="app-id=${IOS_APP_ID}, app-argument=skysend://" />`;
+  return html.replace("</head>", () => `  ${tag}\n  </head>`);
+}
+
 /**
  * Writes the public config into the page as a JSON data block, which the SPA reads before its
  * first render. Without it the app drew the built-in SkySend branding until /api/config answered.
