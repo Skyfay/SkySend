@@ -25,6 +25,21 @@
   <a href="https://skysend.app/roadmap/">Roadmap</a>
 </p>
 
+<!-- The App Store badge is the artwork of Apple, which allows no change to it. Google has no badge for
+     an app that is still to come, so Google Play gets a plain label of our own until the app is there. -->
+<p align="center">
+  <a href="https://apps.apple.com/app/skysend-encrypted-sharing/id6852605603"><img src="https://raw.githubusercontent.com/Skyfay/SkySend/main/website/public/app/app-store-en.svg" alt="Download on the App Store" width="144"></a>
+  &nbsp;&nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Skyfay/SkySend/main/docs/public/google-play-soon-dark.svg">
+    <img src="https://raw.githubusercontent.com/Skyfay/SkySend/main/docs/public/google-play-soon-light.svg" alt="Coming soon to Google Play" width="150">
+  </picture>
+</p>
+
+<p align="center">
+  <sub>On Android today: <a href="https://github.com/Skyfay/SkySend/releases/latest/download/skysend.apk">download the APK</a></sub>
+</p>
+
 <!-- Premium Sponsors ($500 a month): their logo at the very top, linking to their site. Kept by hand,
      uncomment and fill in, one link per sponsor:
 <p align="center">
@@ -170,3 +185,5 @@ A formal security audit by an external firm has not been done yet. Independent s
 ## 📝 License
 
 [GNU Affero General Public License v3.0](LICENSE). Any hosted instance must release its source code.
+
+<sub>Apple, the Apple logo and App Store are trademarks of Apple Inc., registered in the U.S. and other countries. Google Play is a trademark of Google LLC.</sub>
