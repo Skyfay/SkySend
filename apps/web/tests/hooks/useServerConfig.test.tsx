@@ -3,7 +3,7 @@ import { StrictMode, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { ServerConfigProvider, useServerConfig } from "../../src/hooks/useServerConfig";
-import { accentCss, deriveAccent } from "../../src/lib/accent";
+import { accentCss, deriveAccent } from "@skysend/transfer";
 
 // The real fetchConfig() parses the response with the real Zod schema, so a payload that
 // drifts from what the server sends fails here instead of passing silently.
@@ -194,6 +194,19 @@ describe("useServerConfig", () => {
     rerender();
 
     expect(styles()).toHaveLength(1);
+  });
+
+  it("leaves the accent style the server wrote into the page untouched", () => {
+    vi.stubGlobal("fetch", vi.fn());
+    const served = document.createElement("style");
+    served.id = "skysend-accent";
+    served.textContent = accentCss(deriveAccent("#ff6b35"));
+    document.head.appendChild(served);
+    embed({ ...payload, customColor: "#ff6b35" });
+    render();
+
+    expect(styles()).toEqual([served]);
+    expect(served.textContent).toBe(accentCss(deriveAccent("#ff6b35")));
   });
 
   it("ignores a response that arrives after the provider unmounted", async () => {

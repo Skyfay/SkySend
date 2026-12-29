@@ -7,6 +7,18 @@
  * imports a submodule.
  */
 
+// The accent of an instance's CUSTOM_COLOR, which the server writes into the web app's page
+export {
+  DEFAULT_ACCENT_DARK,
+  DEFAULT_ACCENT_LIGHT,
+  TEXT_CONTRAST,
+  accentCss,
+  contrast,
+  deriveAccent,
+  parseHex,
+} from "./accent.js";
+export type { Accent, AccentShades } from "./accent.js";
+
 // Several files as one zip, written while the upload reads it
 export { crc32, zipSize, zipStream } from "./zip.js";
 export type { ZipEntry, ZipEntryInfo } from "./zip.js";

@@ -1,5 +1,5 @@
 /** The colors of the app, derived from the one color an instance sets. */
-import { deriveAccent, type AccentShades } from "@web/accent";
+import { deriveAccent, type AccentShades } from "@skysend/transfer";
 
 /**
  * One set for everything, page or sheet: the ground, a card on it, and a control on either of them.

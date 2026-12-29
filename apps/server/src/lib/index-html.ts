@@ -1,4 +1,5 @@
 import { extname } from "node:path";
+import { accentCss, deriveAccent } from "@skysend/transfer";
 import type { Config } from "./config.js";
 
 type IndexHtmlConfig = Pick<
@@ -6,6 +7,7 @@ type IndexHtmlConfig = Pick<
   | "BASE_URL"
   | "CUSTOM_TITLE"
   | "CUSTOM_LOGO"
+  | "CUSTOM_COLOR"
   | "CUSTOM_OG_IMAGE"
   | "CUSTOM_OG_IMAGE_STYLE"
   | "DEFAULT_THEME"
@@ -69,8 +71,20 @@ export function renderIndexHtml(template: string, config: IndexHtmlConfig): stri
       )
     : html;
 
+  // The accent of CUSTOM_COLOR, last in <head> so it wins over the stylesheet. Applied by the
+  // app instead, it came after the first style calculation, and every element with a color
+  // transition faded from the built-in green to the custom color. The CSS holds only hex and
+  // rgba values deriveAccent() computes, so nothing of the operator's text reaches it.
+  const accented = config.CUSTOM_COLOR
+    ? favicon.replace(
+        "</head>",
+        () =>
+          `<style id="skysend-accent">${accentCss(deriveAccent(config.CUSTOM_COLOR))}</style>\n  </head>`,
+      )
+    : favicon;
+
   return (
-    favicon
+    accented
       .replace(/__CUSTOM_TITLE__/g, () => escapeHtml(config.CUSTOM_TITLE))
       // Both are Zod enums. The theme styles the page through <html data-theme>, and
       // public/theme-init.js reads the color scheme before the first paint.
