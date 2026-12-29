@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["Y889363NGR.app.skysend"],
+        "components": [{ "/": "/file/*" }, { "/": "/note/*" }, { "/": "/d/*" }]
+      }
+    ]
+  }
+}
