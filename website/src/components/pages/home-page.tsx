@@ -1,6 +1,7 @@
 import { Hero } from "@/components/site/home/hero";
 import { Features } from "@/components/site/home/features";
 import { KeyBand } from "@/components/site/home/key-band";
+import { AppSection } from "@/components/site/home/app-section";
 import { CliSection } from "@/components/site/home/cli-section";
 import { QuickStart } from "@/components/site/home/quick-start";
 import { Instances } from "@/components/site/home/instances";
@@ -50,6 +51,7 @@ export function HomePage({ locale }: { locale: Locale }) {
       <Hero locale={locale} />
       <Features locale={locale} />
       <KeyBand />
+      <AppSection locale={locale} />
       <CliSection />
       <QuickStart />
       <Instances />

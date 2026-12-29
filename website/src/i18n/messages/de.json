@@ -65,7 +65,8 @@
     "sponsor": "Sponsern",
     "legal": "Rechtliches",
     "legalNotice": "Impressum",
-    "privacy": "Datenschutz"
+    "privacy": "Datenschutz",
+    "trademarks": "Apple, das Apple-Logo und App Store sind Marken von Apple Inc., eingetragen in den USA und weiteren Ländern. Google Play ist eine Marke von Google LLC."
   },
   "units": {
     "minutes": "{count} Min.",
@@ -88,8 +89,8 @@
   "hero": {
     "intro": "Einleitung",
     "new": "Neu",
-    "news": "Version 3.0, mit Datei-Anfragen und Notizen aus Blöcken",
-    "newsShort": "Datei-Anfragen in 3.0",
+    "news": "SkySend gibt es jetzt als App für iPhone und iPad",
+    "newsShort": "Jetzt als App fürs iPhone",
     "share": "Teilen Sie",
     "tickerFiles": "Dateien",
     "tickerPasswords": "Passwörter",
@@ -260,6 +261,18 @@
     "ownerToken": "Erlaubt dem Hochladenden, die Freigabe zu löschen",
     "sentDerived": "Gesendet, abgeleitet",
     "staysHere": "Bleibt hier"
+  },
+  "app": {
+    "eyebrow": "App",
+    "title": "SkySend für iPhone und iPad",
+    "lead": "Senden Sie Fotos, Dateien und Notizen direkt über das Teilen-Menü. Die App verschlüsselt alles auf dem Gerät und arbeitet mit jedem SkySend-Server, auch mit Ihrem eigenen.",
+    "point1": "Gleiche Verschlüsselung wie im Browser",
+    "point2": "Öffnet Links und Pairing-Codes",
+    "point3": "Kostenlos, ohne Konto und Open Source",
+    "appStore": "Laden im App Store",
+    "soon": "Bald verfügbar",
+    "apk": "Android schon jetzt: <link>APK von GitHub laden</link>",
+    "screenshot": "Der Startbildschirm der SkySend-App auf einem iPhone"
   },
   "cli": {
     "eyebrow": "CLI und Terminal-Oberfläche",
