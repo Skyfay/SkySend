@@ -1,0 +1,26 @@
+# A link opened the app before anyone chose a server. Its file is downloaded without one, and what
+# was downloaded stays in reach. The introduction comes only for who wants to send something.
+appId: app.skysend
+---
+- extendedWaitUntil:
+    visible: ${NAME}
+    timeout: 120000
+- assertVisible: From this server, .*
+- tapOn: Download
+- extendedWaitUntil:
+    visible: Choose where to save
+    timeout: 180000
+- tapOn: Close
+- assertNotVisible: Download
+# The date stands only on the download, not on the file of the link.
+- tapOn: .*${NAME}, .*, .*
+- extendedWaitUntil:
+    visible: Choose where to save
+    timeout: 60000
+- tapOn: Close
+- scrollUntilVisible:
+    element: Send something yourself
+- tapOn: Send something yourself
+- extendedWaitUntil:
+    visible: Send what you want
+    timeout: 60000

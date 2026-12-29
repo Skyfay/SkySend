@@ -69,6 +69,7 @@ Quirks that are not bugs of the app:
 - `support/stored.ts` plays a server that lies. It changes the announced size along with the ciphertext, otherwise the download breaks off and the checks of the stream never run.
 - `duringOutage` lets the recording proxy answer like one whose server is down. A test of the screens ends with `harmlessLog`, which searches the diagnostic log of the app for everything the guard knows.
 - In a flow, wait for the page before `inputText`, since the keys go to whatever has the focus. Submit a field with `pressKey: Enter`, the keyboard covers the button below it. After a copy, wait until the bar of the system is gone, it takes the taps on the tabs.
+- `openInApp` opens an address with the app like the system does. Nothing on the emulator can check the domains of the app, so a direct link of skysend.app is only checked as far as Android offers the app for it.
 - Maestro only asks the adb server on port 5037 for devices.
 
 ## Benchmark

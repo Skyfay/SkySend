@@ -248,6 +248,13 @@ system('bash', File.join(__dir__, '..', 'scripts', 'openssl-ios.sh')) || raise('
   });
 };
 
+/**
+ * The servers of SkySend itself, whose links open in the app without asking. Both systems check it
+ * against files on skysend.app (`website/public/.well-known`). Servers of others cannot be in here,
+ * the domains are part of the signed app. Their pages open the app through its scheme instead.
+ */
+const OWN_SERVERS = "*.skysend.app";
+
 /** The most files of a kind another app can hand over at once. Without a number iOS takes none. */
 const MAX_SHARED = 1000;
 
@@ -280,6 +287,7 @@ const config: ExpoConfig = {
       tinted: "./assets/icon-tinted.png",
     },
     supportsTablet: true,
+    associatedDomains: [`applinks:${OWN_SERVERS}`],
     // What the packages need is added by `pod install`.
     privacyManifests: {
       NSPrivacyTracking: false,
@@ -316,6 +324,19 @@ const config: ExpoConfig = {
     // The links and their keys never go into a cloud backup.
     allowBackup: false,
     blockedPermissions: UNUSED_PERMISSIONS,
+    // Only shares of files and notes. Up to Android 14 the file on skysend.app cannot say it.
+    intentFilters: [
+      {
+        action: "VIEW",
+        autoVerify: true,
+        category: ["BROWSABLE", "DEFAULT"],
+        data: ["/file/", "/note/", "/d/"].map((pathPrefix) => ({
+          scheme: "https",
+          host: OWN_SERVERS,
+          pathPrefix,
+        })),
+      },
+    ],
   },
   plugins: [
     // Runs after all others, the last plugin comes first.

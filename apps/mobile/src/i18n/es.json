@@ -503,5 +503,14 @@
     "exceeded": "Cuota de subida excedida",
     "resetsIn": "Se restablece en {{time}}",
     "doesNotFit": "Es más de lo que queda de la cuota ({{remaining}}). Quita algo o envíalo más tarde."
+  },
+  "openLink": {
+    "newServer": "Servidor nuevo",
+    "fromServer": "De este servidor",
+    "about": "Solo guarda datos cifrados, que se descifran en este dispositivo.",
+    "stays": "Sigues enviando a través de {{host}}.",
+    "unreachable": "El enlace apunta a este servidor. Puede que ahora no esté disponible.",
+    "sendToo": "Enviar algo tú también",
+    "sendTooText": "Primero elige un servidor"
   }
 }

@@ -503,5 +503,14 @@
     "exceeded": "Opplastingskvoten overskredet",
     "resetsIn": "Tilbakestilles om {{time}}",
     "doesNotFit": "Dette er mer enn det som er igjen av kvoten ({{remaining}}). Fjern noe eller send det senere."
+  },
+  "openLink": {
+    "newServer": "Ny server",
+    "fromServer": "Fra denne serveren",
+    "about": "Den lagrer bare krypterte data, som dekrypteres på denne enheten.",
+    "stays": "Du fortsetter å sende via {{host}}.",
+    "unreachable": "Lenken peker til denne serveren. Den er kanskje ikke tilgjengelig akkurat nå.",
+    "sendToo": "Send noe selv",
+    "sendTooText": "Velg en server først"
   }
 }

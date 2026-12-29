@@ -503,5 +503,14 @@
     "exceeded": "Quota di caricamento superata",
     "resetsIn": "Si ripristina tra {{time}}",
     "doesNotFit": "È più di quanto resta della quota ({{remaining}}). Rimuovi qualcosa o invia più tardi."
+  },
+  "openLink": {
+    "newServer": "Nuovo server",
+    "fromServer": "Da questo server",
+    "about": "Conserva solo dati crittografati, che vengono decifrati su questo dispositivo.",
+    "stays": "Continui a inviare tramite {{host}}.",
+    "unreachable": "Il link punta a questo server. Forse in questo momento non è raggiungibile.",
+    "sendToo": "Invia qualcosa anche tu",
+    "sendTooText": "Scegli prima un server"
   }
 }
