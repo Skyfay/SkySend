@@ -138,6 +138,18 @@ export function injectSiteIdentity(
   return html.replace("</head>", () => `  ${tags}\n  </head>`);
 }
 
+/** The pages a link opens. React Router matches paths in any case, so this does too. */
+const LINK_PAGE = /^\/(?:(?:file|note|request|inbox|d)\/|templates)/i;
+
+/**
+ * Whether search engines must leave a page out, because a link opens it. A link someone posted in
+ * public would otherwise be listed with its ID, and one that a mail gateway rewrote ("#" to "%23")
+ * even with its key. robots.txt must not block these paths, or no crawler gets to see the header.
+ */
+export function isLinkPage(path: string): boolean {
+  return LINK_PAGE.test(path);
+}
+
 /** JSON for a script element. "<" is escaped so no value can close the element. */
 function jsonForScript(value: unknown): string {
   return JSON.stringify(value).replace(/</g, "\\u003c");

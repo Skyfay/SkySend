@@ -5,6 +5,7 @@ import {
   injectAppBanner,
   injectServerConfig,
   injectSiteIdentity,
+  isLinkPage,
   isPreviewImage,
   renderIndexHtml,
   resolveOgImage,
@@ -244,5 +245,21 @@ describe("injectSiteIdentity", () => {
     expect(html.match(/<\/script>/g)).toHaveLength(1);
     expect(readJsonLd(html)).toMatchObject({ name: title });
     expect(html).toContain('href="https://send.example.com/a%22&amp;%3Cb%3E/"');
+  });
+});
+
+// ── isLinkPage ────────────────────────────────────────────────────────────────
+
+describe("isLinkPage", () => {
+  it("should keep every page a link opens out of search engines", () => {
+    for (const path of ["/file/abc", "/note/abc", "/request/abc", "/inbox/abc", "/d/abc", "/FILE/abc", "/file/abc%23key", "/file/abc#key", "/templates", "/templates%23export"]) {
+      expect(isLinkPage(path), path).toBe(true);
+    }
+  });
+
+  it("should leave the home page and the pages of the app alone", () => {
+    for (const path of ["/", "/how", "/requests", "/uploads", "/pair", "/settings"]) {
+      expect(isLinkPage(path), path).toBe(false);
+    }
   });
 });

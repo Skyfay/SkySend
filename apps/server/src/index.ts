@@ -12,6 +12,7 @@ import {
   injectAppBanner,
   injectServerConfig,
   injectSiteIdentity,
+  isLinkPage,
   renderIndexHtml,
 } from "./lib/index-html.js";
 import { createAssetHandler, hasFileExtension } from "./lib/static-assets.js";
@@ -434,6 +435,7 @@ app.get("*", async (c, next) => {
       noteStorageLow: noteQuota.storageLow(),
     }),
   );
+  if (isLinkPage(c.req.path)) c.header("X-Robots-Tag", "noindex");
   // no-store: browsers and intermediate proxies (e.g. Traefik with a caching middleware)
   // must never cache index.html. no-cache would allow storage with revalidation, but
   // revalidation requires ETag/Last-Modified headers which we do not set - leaving some

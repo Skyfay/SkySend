@@ -152,6 +152,15 @@ test.describe("[branding]", () => {
     await expect(page.locator("main")).toBeVisible();
     await expect(canonical).toHaveCount(0);
   });
+
+  test("search engines may list the home page but no page of a link", async ({ request }) => {
+    const robots = async (path: string) => (await request.get(path)).headers()["x-robots-tag"];
+    expect(await robots("/")).toBeUndefined();
+    expect(await robots("/how")).toBeUndefined();
+    for (const page of ["file", "note", "request", "inbox", "d"]) {
+      expect(await robots(`/${page}/00000000-0000-4000-8000-000000000000`)).toBe("noindex");
+    }
+  });
 });
 
 test.describe("[forced-passwords]", () => {
