@@ -77,6 +77,8 @@ const configResponseSchema = z.object({
   customLinkUrl: z.string().nullable(),
   customLinkName: z.string().nullable(),
   customReportUrl: z.string().nullable(),
+  /** Whether the page of a link offers to open it in the mobile app. */
+  appButton: z.boolean().optional().default(false),
   // UI defaults
   // A server from before v3 sends a color scheme as defaultTheme, catch() keeps the default.
   defaultTheme: z.enum(["aurora", "midnight", "graphite"]).catch("graphite"),

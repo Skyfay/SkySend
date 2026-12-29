@@ -970,5 +970,14 @@
         "text": "The server could not be reached or this browser lacks what pairing needs."
       }
     }
+  },
+  "openInApp": {
+    "button": "Open in the app",
+    "helpTitle": "The app did not open?",
+    "helpText": "It may not be installed. You can also go on right here.",
+    "get": "Get the app",
+    "getText": "Then tap the button above again",
+    "copy": "Copy link",
+    "copyText": "And paste it in the app under Receive"
   }
 }

@@ -107,3 +107,46 @@ test("no page scrolls sideways on a phone", async ({ page, openRecipient, guard 
   await expect(visitor.getByText(file.name)).toBeVisible();
   await expectNoSidewaysScroll(visitor, "an inbox with a long file name");
 });
+
+test("a link offers the app on a phone, and only there", async ({
+  page,
+  browser,
+  browserName,
+  openRecipient,
+  guard,
+}) => {
+  const file = randomFile(60_000);
+  guard.text(file.name);
+  const link = await shareFiles(page, [file]);
+  guard.secretOf(link);
+
+  // The engines of the tests claim to run on a computer.
+  const computer = await openRecipient();
+  await computer.goto(link);
+  await expect(computer.getByRole("button", { name: "Download" })).toBeVisible();
+  await expect(computer.getByRole("link", { name: "Open in the app" })).toHaveCount(0);
+
+  const context = await browser.newContext({
+    userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) Mobile/15E148 Safari/604.1",
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+  });
+  const phone = await context.newPage();
+  await phone.goto(link);
+  const button = phone.getByRole("link", { name: "Open in the app" });
+  await expect(button).toHaveAttribute("href", `skysend://open?link=${encodeURIComponent(link)}`);
+  await expectNoSidewaysScroll(phone, "the page of a link");
+  // Only Chromium does nothing without an app for the address. The others leave the page for one
+  // that names the error, where Safari on an iPhone shows an alert and stays.
+  if (browserName === "chromium") {
+    await button.click();
+    await expect(phone.getByText("The app did not open?")).toBeVisible();
+    await expect(phone.getByRole("link", { name: /^Get the app/ })).toBeVisible();
+    await expectNoSidewaysScroll(phone, "the help");
+    expect(phone.url()).toBe(link);
+    // Chrome on Android loads the page again when the app is missing.
+    await phone.reload();
+    await expect(phone.getByText("The app did not open?")).toBeVisible();
+  }
+  await context.close();
+});

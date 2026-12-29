@@ -161,6 +161,7 @@ Returns server limits and options for the client UI. Each field comes from the [
   "customLinkUrl": null,
   "customLinkName": null,
   "customReportUrl": null,
+  "appButton": true,
   "defaultTheme": "graphite",
   "defaultColorScheme": "system",
   "defaultTab": "file",
