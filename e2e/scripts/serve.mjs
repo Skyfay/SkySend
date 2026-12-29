@@ -116,6 +116,19 @@ function scan(req, res) {
   });
 }
 
+/** While it is set, the proxy answers like one whose server is down, see setOutage(). */
+let outage = null;
+
+/** Takes `{ status, body }` for an outage, or null to end it. Nothing reaches the server in one. */
+function setOutage(req, res) {
+  const chunks = [];
+  req.on("data", (chunk) => chunks.push(chunk));
+  req.on("end", () => {
+    outage = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    res.writeHead(204).end();
+  });
+}
+
 /**
  * Unmasks the frames a client sends over a WebSocket and records each message. Client frames
  * are always masked, so the raw bytes would hide what they carry.
@@ -157,6 +170,12 @@ function frameRecorder(label) {
 
 const proxy = http.createServer((req, res) => {
   if (req.url === "/__e2e__/scan" && req.method === "POST") return scan(req, res);
+  if (req.url === "/__e2e__/outage" && req.method === "POST") return setOutage(req, res);
+  if (outage) {
+    req.resume();
+    res.writeHead(outage.status, { "content-type": "text/plain; charset=utf-8" });
+    return res.end(outage.body);
+  }
 
   const label = `${req.method} ${req.url}`;
   const body = [];

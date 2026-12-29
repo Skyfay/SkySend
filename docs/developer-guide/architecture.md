@@ -290,7 +290,7 @@ apps/web/src/
     HowItWorks.tsx      # How the encryption works
     NotFound.tsx        # 404 page
   components/
-    UploadZone.tsx      # Drag & drop file selection
+    UploadZone.tsx      # File selection by drag & drop, picker or paste
     UploadProgress.tsx  # Upload progress indicator
     ShareOptions.tsx    # Expiry, download or view limit, password
     ShareLink.tsx       # Share link display + copy

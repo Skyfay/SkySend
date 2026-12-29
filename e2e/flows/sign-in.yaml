@@ -1,0 +1,30 @@
+# Signs in at a server that only takes notes from people it knows, and sends one.
+appId: app.skysend
+---
+- runFlow: connect.yaml
+- assertVisible: Sign-in needed
+- tapOn: Sign in
+# The login of the test provider in the browser of the system, see scripts/oidc.mjs.
+- extendedWaitUntil:
+    visible: Sign-in
+    timeout: 180000
+- tapOn: Enter any login
+- inputText: e2e-app-user
+- hideKeyboard
+- tapOn: and password
+- inputText: any-password
+- hideKeyboard
+- tapOn: Sign-in
+- extendedWaitUntil:
+    visible: Continue
+    timeout: 60000
+- tapOn: Continue
+- extendedWaitUntil:
+    visible: Allow
+    timeout: 60000
+- tapOn: Allow
+- extendedWaitUntil:
+    visible: What do you want to send\?
+    timeout: 60000
+- assertNotVisible: Sign-in needed
+- runFlow: send-note.yaml

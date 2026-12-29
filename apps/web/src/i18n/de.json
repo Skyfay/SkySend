@@ -334,6 +334,7 @@
     "trustDeleted": "Wird automatisch gelöscht",
     "dropTitle": "Dateien oder einen Ordner hier ablegen",
     "dropSubtitle": "Sie werden verschlüsselt, bevor der Upload beginnt.",
+    "pasteHint": "Sie können Dateien und Screenshots auch aus der Zwischenablage einfügen.",
     "addMore": "Weitere hinzufügen",
     "zipHint": "als ein ZIP gesendet",
     "removeFile": "{{name}} entfernen",
@@ -472,6 +473,11 @@
     "faq3A": "Wer an den Link kommt, braucht trotzdem noch das Passwort. Senden Sie es über einen anderen Kanal als den Link.",
     "faq4Q": "Wann werden meine Daten gelöscht?",
     "faq4A": "Wenn die Zeit abläuft oder das Download- oder Aufruflimit erreicht ist, je nachdem, was zuerst eintritt. Unter Meine Links können Sie eine Freigabe auch früher löschen.",
+    "appTitle": "SkySend als App",
+    "appText": "Gleiche Verschlüsselung, direkt aus dem Teilen-Menü. Die App funktioniert auch mit diesem Server.",
+    "appStore": "Laden im App Store",
+    "appSoon": "Bald verfügbar",
+    "appCredit": "Apple, das Apple-Logo und App Store sind Marken von Apple Inc., eingetragen in den USA und weiteren Ländern. Google Play ist eine Marke von Google LLC.",
     "ctaTitle": "Bereit, etwas zu teilen?",
     "ctaText": "Es dauert nur wenige Sekunden, und niemand außer dem Empfänger kann es lesen.",
     "ctaButton": "Jetzt teilen"
@@ -820,7 +826,13 @@
     "refusedTitle": "Anmeldung abgelehnt",
     "refusedText": "Der Kommandozeilen-Client wurde nicht angemeldet. Sie können diesen Tab schliessen.",
     "goneTitle": "Anmeldeanfrage abgelaufen",
-    "goneText": "Sie wurde schon verwendet oder hat zu lange gewartet. Führen Sie skysend auth login erneut aus."
+    "goneText": "Sie wurde schon verwendet oder hat zu lange gewartet. Starten Sie die Anmeldung erneut.",
+    "appTitle": "SkySend-App anmelden?",
+    "appText": "Die SkySend-App auf diesem Gerät möchte sich als {{account}} anmelden.",
+    "appWarning": "Erlauben Sie das nur, wenn Sie gerade selbst in der App auf Anmelden getippt haben.",
+    "appAllowedText": "Die App ist angemeldet. Sie können zu ihr zurückkehren.",
+    "appRefusedText": "Die App wurde nicht angemeldet. Sie können zu ihr zurückkehren.",
+    "openApp": "Zurück zur App"
   },
   "pair": {
     "send": "An anderes Gerät senden",

@@ -351,6 +351,7 @@
     "trustDeleted": "Usuwane automatycznie",
     "dropTitle": "Upuść tutaj pliki lub folder",
     "dropSubtitle": "Zostaną zaszyfrowane, zanim rozpocznie się przesyłanie.",
+    "pasteHint": "Możesz też wkleić pliki i zrzuty ekranu ze schowka.",
     "addMore": "Dodaj więcej",
     "zipHint": "wysłane jako jeden ZIP",
     "removeFile": "Usuń {{name}}",
@@ -499,6 +500,11 @@
     "faq3A": "Kto zdobędzie link, nadal potrzebuje hasła. Wyślij je innym kanałem niż link.",
     "faq4Q": "Kiedy moje dane są usuwane?",
     "faq4A": "Gdy skończy się czas albo zostanie osiągnięty limit pobrań lub wyświetleń, zależnie od tego, co nastąpi pierwsze. Udostępnienie możesz też usunąć wcześniej w sekcji Moje linki.",
+    "appTitle": "SkySend jako aplikacja",
+    "appText": "To samo szyfrowanie, prosto z menu udostępniania. Aplikacja działa również z tym serwerem.",
+    "appStore": "Pobierz w App Store",
+    "appSoon": "Już wkrótce",
+    "appCredit": "Apple, logo Apple i App Store są znakami towarowymi Apple Inc., zastrzeżonymi w USA i innych krajach. Google Play jest znakiem towarowym Google LLC.",
     "ctaTitle": "Chcesz coś udostępnić?",
     "ctaText": "To zajmuje kilka sekund, a przeczytać to może tylko odbiorca.",
     "ctaButton": "Zacznij udostępniać"
@@ -889,7 +895,13 @@
     "refusedTitle": "Logowanie odrzucone",
     "refusedText": "Klient wiersza poleceń nie został zalogowany. Możesz zamknąć tę kartę.",
     "goneTitle": "Żądanie logowania wygasło",
-    "goneText": "Zostało już użyte lub czekało zbyt długo. Uruchom ponownie skysend auth login."
+    "goneText": "Zostało już użyte lub czekało zbyt długo. Rozpocznij logowanie ponownie.",
+    "appTitle": "Zalogować aplikację SkySend?",
+    "appText": "Aplikacja SkySend na tym urządzeniu chce zalogować się jako {{account}}.",
+    "appWarning": "Zezwól tylko wtedy, gdy przed chwilą samodzielnie wybrano Zaloguj się w aplikacji.",
+    "appAllowedText": "Aplikacja jest zalogowana. Możesz do niej wrócić.",
+    "appRefusedText": "Aplikacja nie została zalogowana. Możesz do niej wrócić.",
+    "openApp": "Wróć do aplikacji"
   },
   "pair": {
     "send": "Wyślij na inne urządzenie",

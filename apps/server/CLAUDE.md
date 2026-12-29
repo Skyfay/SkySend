@@ -33,9 +33,10 @@ An opaque ID, the ciphertext blob, the HKDF salt, `authToken` and `ownerToken` (
 
 ## OIDC
 
-- It gates who may create uploads, notes and file requests (`OIDC_PROTECT_*`), never who may read a link. `createOidcGuard` accepts the `skysend-auth` cookie or an `Authorization: Bearer` token for the CLI.
+- It gates who may create uploads, notes and file requests (`OIDC_PROTECT_*`), never who may read a link. `createOidcGuard` accepts the `skysend-auth` cookie or an `Authorization: Bearer` token for the CLI and the app.
 - Every `/auth` response is `no-store`.
 - A CLI login never sends the token straight to the loopback address, since any web page can start a login in a signed-in browser. The callback keeps the token in memory (`lib/cli-login.ts`, five minutes, once) and redirects to `/cli-login#<code>`, where the user allows it.
+- A login of the mobile app takes the same way with `app_challenge` in place of an address. `skysend://auth` carries only a code, never the token, since any app can claim the scheme. `/auth/app/token` wants the verifier, 60 seconds and one try.
 - Every session JWT carries a `jti`. `/auth/logout` writes it to `revoked_sessions`, and `readSession` refuses a revoked one.
 - Discovery is lazy. A provider that is unreachable at startup must not stop the server from booting.
 

@@ -1,8 +1,18 @@
+import type { Locale } from "@/i18n/config";
 import type { MessageKey } from "@/i18n/translate";
 
 export const GITHUB_REPO = "Skyfay/SkySend";
 export const GITHUB_URL = `https://github.com/${GITHUB_REPO}`;
 export const SPONSOR_URL = "https://github.com/sponsors/Skyfay";
+/** The legal pages of every Skyfay site live on skyfay.ch, English at the root and German under /de/. */
+export const LEGAL_NOTICE_URL: Record<Locale, string> = {
+  en: "https://skyfay.ch/legal/",
+  de: "https://skyfay.ch/de/legal/",
+};
+export const PRIVACY_URL: Record<Locale, string> = {
+  en: "https://skyfay.ch/privacy/",
+  de: "https://skyfay.ch/de/privacy/",
+};
 export const SECURITY_URL = `${GITHUB_URL}/security/policy`;
 export const DISCORD_URL = "https://dc.skyfay.ch";
 
@@ -14,6 +24,10 @@ export const ENV_VARS_URL = `${DOCS_URL}/user-guide/configuration/environment-va
 export const REVERSE_PROXY_URL = `${DOCS_URL}/user-guide/self-hosting/reverse-proxy`;
 export const S3_URL = `${DOCS_URL}/user-guide/configuration/s3`;
 export const CLI_URL = `${DOCS_URL}/user-guide/client-cli/`;
+
+/** The mobile app. The APK hangs on every release under the same name. */
+export const APP_STORE_URL = "https://apps.apple.com/app/skysend-encrypted-sharing/id6852605603";
+export const APK_URL = `${GITHUB_URL}/releases/latest/download/skysend.apk`;
 
 /** The page of the official instance that encrypts a sample text step by step. */
 export const HOW_IT_WORKS_URL = "https://ch.skysend.app/how";

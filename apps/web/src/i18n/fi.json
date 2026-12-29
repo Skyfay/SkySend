@@ -339,6 +339,7 @@
     "trustDeleted": "Poistetaan automaattisesti",
     "dropTitle": "Pudota tiedostot tai kansio tähän",
     "dropSubtitle": "Ne salataan ennen kuin lähetys alkaa.",
+    "pasteHint": "Voit myös liittää tiedostoja ja kuvakaappauksia leikepöydältä.",
     "addMore": "Lisää tiedostoja",
     "zipHint": "lähetetään yhtenä ZIP-tiedostona",
     "removeFile": "Poista {{name}}",
@@ -477,6 +478,11 @@
     "faq3A": "Linkin haltuunsa saanut tarvitsee silti salasanan. Lähetä se eri kanavaa pitkin kuin linkki.",
     "faq4Q": "Milloin tietoni poistetaan?",
     "faq4A": "Kun aika loppuu tai lataus- tai katseluraja täyttyy, sen mukaan kumpi tapahtuu ensin. Voit myös poistaa jaon aiemmin kohdassa Omat linkit.",
+    "appTitle": "SkySend sovelluksena",
+    "appText": "Sama salaus suoraan jakovalikosta. Sovellus toimii myös tämän palvelimen kanssa.",
+    "appStore": "Lataa App Storesta",
+    "appSoon": "Tulossa pian",
+    "appCredit": "Apple, Apple-logo ja App Store ovat Apple Inc:n tavaramerkkejä, jotka on rekisteröity Yhdysvalloissa ja muissa maissa. Google Play on Google LLC:n tavaramerkki.",
     "ctaTitle": "Valmis jakamaan jotain?",
     "ctaText": "Se vie vain muutaman sekunnin, eikä kukaan muu kuin vastaanottaja voi lukea sitä.",
     "ctaButton": "Aloita jakaminen"
@@ -825,7 +831,13 @@
     "refusedTitle": "Kirjautuminen hylätty",
     "refusedText": "Komentoriviasiakasta ei kirjattu sisään. Voit sulkea tämän välilehden.",
     "goneTitle": "Kirjautumispyyntö vanheni",
-    "goneText": "Se on jo käytetty tai odotti liian kauan. Aja skysend auth login uudelleen."
+    "goneText": "Se on jo käytetty tai odotti liian kauan. Aloita kirjautuminen uudelleen.",
+    "appTitle": "Kirjataanko SkySend-sovellus sisään?",
+    "appText": "Tämän laitteen SkySend-sovellus haluaa kirjautua käyttäjänä {{account}}.",
+    "appWarning": "Salli tämä vain, jos napautit juuri itse Kirjaudu sisään sovelluksessa.",
+    "appAllowedText": "Sovellus on kirjautunut sisään. Voit palata siihen.",
+    "appRefusedText": "Sovellusta ei kirjattu sisään. Voit palata siihen.",
+    "openApp": "Takaisin sovellukseen"
   },
   "pair": {
     "send": "Lähetä toiselle laitteelle",

@@ -62,7 +62,11 @@
     "github": "GitHub",
     "discord": "Discord",
     "blog": "Blog",
-    "sponsor": "Sponsor"
+    "sponsor": "Sponsor",
+    "legal": "Legal",
+    "legalNotice": "Legal notice",
+    "privacy": "Privacy",
+    "trademarks": "Apple, the Apple logo and App Store are trademarks of Apple Inc., registered in the U.S. and other countries. Google Play is a trademark of Google LLC."
   },
   "units": {
     "minutes": "{count} min",
@@ -85,8 +89,8 @@
   "hero": {
     "intro": "Intro",
     "new": "New",
-    "news": "Version 3.0, with file requests and notes made of blocks",
-    "newsShort": "File requests in 3.0",
+    "news": "SkySend is now an app for iPhone and iPad",
+    "newsShort": "Now an app for iPhone",
     "share": "Share",
     "tickerFiles": "files",
     "tickerPasswords": "passwords",
@@ -257,6 +261,18 @@
     "ownerToken": "Lets the uploader delete the share",
     "sentDerived": "Sent, derived",
     "staysHere": "Stays here"
+  },
+  "app": {
+    "eyebrow": "App",
+    "title": "SkySend for iPhone and iPad",
+    "lead": "Send photos, files and notes right from the share menu. The app encrypts everything on the device and works with every SkySend server, your own included.",
+    "point1": "The same encryption as in the browser",
+    "point2": "Opens links and pairing codes",
+    "point3": "Free, without an account and open source",
+    "appStore": "Download on the App Store",
+    "soon": "Coming soon",
+    "apk": "On Android already: <link>get the APK from GitHub</link>",
+    "screenshot": "The start screen of the SkySend app on an iPhone"
   },
   "cli": {
     "eyebrow": "CLI and terminal UI",

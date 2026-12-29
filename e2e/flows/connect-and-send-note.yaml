@@ -1,0 +1,5 @@
+# Writes the note TEXT in a new app and sends it.
+appId: app.skysend
+---
+- runFlow: connect.yaml
+- runFlow: send-note.yaml

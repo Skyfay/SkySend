@@ -339,6 +339,7 @@
     "trustDeleted": "Eliminato automaticamente",
     "dropTitle": "Rilascia qui file o una cartella",
     "dropSubtitle": "Vengono crittografati prima che inizi il caricamento.",
+    "pasteHint": "Puoi anche incollare file e screenshot dagli appunti.",
     "addMore": "Aggiungi altri",
     "zipHint": "inviati come un unico ZIP",
     "removeFile": "Rimuovi {{name}}",
@@ -477,6 +478,11 @@
     "faq3A": "Chi entra in possesso del link ha comunque bisogno della password. Inviala su un canale diverso da quello del link.",
     "faq4Q": "Quando vengono eliminati i miei dati?",
     "faq4A": "Quando il tempo scade o viene raggiunto il limite di download o visualizzazioni, a seconda di quale avviene per primo. Puoi anche eliminare una condivisione in anticipo da I miei link.",
+    "appTitle": "SkySend come app",
+    "appText": "La stessa crittografia, direttamente dal menu di condivisione. L’app funziona anche con questo server.",
+    "appStore": "Scarica su App Store",
+    "appSoon": "Prossimamente",
+    "appCredit": "Apple, il logo Apple e App Store sono marchi di Apple Inc., registrati negli Stati Uniti e in altri Paesi. Google Play è un marchio di Google LLC.",
     "ctaTitle": "Pronto a condividere qualcosa?",
     "ctaText": "Bastano pochi secondi, e nessuno tranne il destinatario può leggerlo.",
     "ctaButton": "Inizia a condividere"
@@ -825,7 +831,13 @@
     "refusedTitle": "Accesso rifiutato",
     "refusedText": "Il client a riga di comando non ha effettuato l'accesso. Puoi chiudere questa scheda.",
     "goneTitle": "Richiesta di accesso scaduta",
-    "goneText": "È già stata usata o ha atteso troppo. Esegui di nuovo skysend auth login."
+    "goneText": "È già stata usata o ha atteso troppo a lungo. Avvia di nuovo l'accesso.",
+    "appTitle": "Accedere con l'app SkySend?",
+    "appText": "L'app SkySend su questo dispositivo vuole accedere come {{account}}.",
+    "appWarning": "Consentilo solo se hai appena toccato Accedi nell'app.",
+    "appAllowedText": "L'app ha effettuato l'accesso. Puoi tornare all'app.",
+    "appRefusedText": "L'app non ha effettuato l'accesso. Puoi tornare all'app.",
+    "openApp": "Torna all'app"
   },
   "pair": {
     "send": "Invia a un altro dispositivo",

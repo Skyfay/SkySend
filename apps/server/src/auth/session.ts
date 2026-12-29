@@ -86,6 +86,8 @@ export interface PkceState {
   codeChallenge: string;
   /** Optional CLI callback URL (only http://localhost or http://127.0.0.1). */
   cliCallback?: string;
+  /** Optional S256 challenge of the mobile app, which alone can fetch the session. */
+  appChallenge?: string;
 }
 
 /**
@@ -117,6 +119,9 @@ export async function createPkceJwt(
   if (pkce.cliCallback) {
     payload["cliCallback"] = pkce.cliCallback;
   }
+  if (pkce.appChallenge) {
+    payload["appChallenge"] = pkce.appChallenge;
+  }
   return new SignJWT(payload)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
@@ -130,7 +135,7 @@ export async function createPkceJwt(
 export async function verifyPkceJwt(
   token: string,
   secret: string,
-): Promise<{ state: string; nonce: string; codeVerifier: string; cliCallback?: string } | null> {
+): Promise<Omit<PkceState, "codeChallenge"> | null> {
   try {
     const key = await importSecret(secret);
     const { payload } = await jwtVerify(token, key, { algorithms: ["HS256"] });
@@ -144,6 +149,8 @@ export async function verifyPkceJwt(
         nonce: payload["nonce"],
         codeVerifier: payload["codeVerifier"],
         cliCallback: typeof payload["cliCallback"] === "string" ? payload["cliCallback"] : undefined,
+        appChallenge:
+          typeof payload["appChallenge"] === "string" ? payload["appChallenge"] : undefined,
       };
     }
     return null;

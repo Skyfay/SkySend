@@ -1,0 +1,212 @@
+# ─── E2E App ─────────────────────────────────────────────────
+# Builds the mobile app and runs its end-to-end tests on an Android emulator:
+#
+#   on a pull request into dev that changes the app or something it is built from
+#   on dev after a merge, also when only the server or the tests changed
+#
+# The run on dev tests what a release is made from, so the release pull request
+# into main does not wait for another one. Can also be started by hand. iOS is
+# not covered.
+#
+# Its own workflow rather than a job of Validate, since the release calls
+# Validate. No ruleset requires it, so an emulator that fails for no reason
+# holds up nothing, and neither does a pull request that skips it.
+
+name: E2E App
+
+on:
+  pull_request:
+    branches:
+      - dev
+    # Of the web app only the modules the app imports through @web. The same files as in the key of
+    # the cache below, and apps/mobile/tests/e2e-app-workflow.test.ts checks that none is missing.
+    paths:
+      - "apps/mobile/**"
+      - "apps/web/src/lib/accent.ts"
+      - "apps/web/src/lib/code-languages.ts"
+      - "apps/web/src/lib/note-editor.ts"
+      - "apps/web/src/lib/pair-code-input.ts"
+      - "apps/web/src/lib/password-generator.ts"
+      - "apps/web/src/lib/ssh-keygen.ts"
+      - "packages/**"
+      - "pnpm-lock.yaml"
+      - "e2e/flows/**"
+      - "e2e/scripts/app.mjs"
+      - "e2e/tests/app*.spec.ts"
+      - "e2e/tests/support/device.ts"
+      - "e2e/tests/support/maestro.ts"
+      - "e2e/tests/support/stored.ts"
+      - ".github/workflows/e2e-app.yml"
+      - "!**/CLAUDE.md"
+  push:
+    branches:
+      - dev
+    paths:
+      - "apps/mobile/**"
+      - "apps/server/**"
+      - "apps/client/**"
+      - "apps/web/**"
+      - "packages/**"
+      - "e2e/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/e2e-app.yml"
+      - "!**/CLAUDE.md"
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-app-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: E2E App (Android)
+    # Skips the release preparation pull request of the release bot, like validate.yml.
+    if: ${{ !(github.head_ref == 'skyfay/release-next' && github.actor == 'skyfay-secretary[bot]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      MAESTRO_VERSION: 2.14.0
+      MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
+    steps:
+      - uses: actions/checkout@v7
+
+      # Both test builds of the app, which only a change to what they are made of makes old. Looked
+      # up before anything is built, so no output counts for the key.
+      - name: Look for a finished build of the app
+        id: app
+        uses: actions/cache/restore@v6
+        with:
+          path: e2e/.app
+          key: >-
+            e2e-app-${{ runner.os }}-${{ hashFiles(
+            'apps/mobile/**', '!apps/mobile/tests/**',
+            'apps/web/src/lib/accent.ts',
+            'apps/web/src/lib/code-languages.ts',
+            'apps/web/src/lib/note-editor.ts',
+            'apps/web/src/lib/pair-code-input.ts',
+            'apps/web/src/lib/password-generator.ts',
+            'apps/web/src/lib/ssh-keygen.ts',
+            'packages/**', '!packages/*/tests/**',
+            'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'package.json',
+            'e2e/scripts/app.mjs', '.github/workflows/e2e-app.yml',
+            '!**/CLAUDE.md') }}
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      # Only a head start for the S3 store, like in validate.yml.
+      - run: nohup node e2e/scripts/images.mjs s3 > "$RUNNER_TEMP/images.log" 2>&1 &
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build the server, the web app and the CLI
+        run: pnpm test:e2e:build
+
+      # The compiled native code, from ccache for C++ and the build cache of Gradle for the rest.
+      # Both compare what goes in, so an old entry is never used for changed code. With them the
+      # build takes about a third of the time. The downloads of Gradle are not in here, a cache of
+      # all of ~/.gradle saved nothing and took 2 GB.
+      - name: Restore the compiled native code
+        id: native
+        if: steps.app.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches/build-cache-1
+            ~/.cache/ccache
+          key: e2e-app-native-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'apps/mobile/app.config.ts', 'apps/mobile/modules/**', 'e2e/scripts/app.mjs') }}
+          restore-keys: e2e-app-native-${{ runner.os }}-
+
+      - name: Build the app
+        if: steps.app.outputs.cache-hit != 'true'
+        env:
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+          CCACHE_DIR: /home/runner/.cache/ccache
+          CCACHE_MAXSIZE: 500M
+          CCACHE_COMPILERCHECK: content
+          CCACHE_NOHASHDIR: "1"
+          # An installation gives every header a new date.
+          CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_ctime,include_file_mtime
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ccache
+          JAVA_HOME="$JAVA_HOME_21_X64" node e2e/scripts/app.mjs
+          ccache --show-stats
+
+      # Right after the build, so a test that fails does not cost the next run another build.
+      - name: Keep the build of the app
+        if: steps.app.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: e2e/.app
+          key: ${{ steps.app.outputs.cache-primary-key }}
+
+      # Only from dev, whose caches every pull request into it can read.
+      - name: Keep the compiled native code
+        if: >-
+          github.ref == 'refs/heads/dev' && steps.app.outputs.cache-hit != 'true' &&
+          steps.native.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.gradle/caches/build-cache-1
+            ~/.cache/ccache
+          key: ${{ steps.native.outputs.cache-primary-key }}
+
+      # Chromium is the other side of the transfers. Cached and installed like in validate.yml.
+      - id: playwright
+        run: echo "version=$(pnpm --filter @skysend/e2e exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-chromium-${{ steps.playwright.outputs.version }}
+      - run: bash e2e/scripts/install-browser.sh chromium
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/maestro.zip" \
+            "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
+          echo "$MAESTRO_SHA256  $RUNNER_TEMP/maestro.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+
+      # The emulator takes many times longer without hardware acceleration.
+      - name: Allow KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - run: df -h /
+
+      # The tests read the files of the app as root, which needs an image without the Play Store.
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_8
+          cores: 4
+          ram-size: 4096M
+          disk-size: 6G
+          script: pnpm --filter @skysend/e2e test:e2e:app
+
+      # The report, and per flow the log of Maestro with a screenshot of where it failed.
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-report-app-android
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          retention-days: 7

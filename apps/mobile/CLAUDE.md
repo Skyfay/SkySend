@@ -1,0 +1,89 @@
+# Mobile app
+
+Expo app for iOS and Android on the shared core. It sends files and notes, opens links, sends and receives links by a pairing code, and keeps the links it made. It has no file requests and no app links yet.
+
+## Rules
+
+- **Everything of the protocol stays in `packages/*`.** This app only hands in what the platform does differently, see the table in `docs/developer-guide/transfer.md`. Never copy crypto or API code in here.
+- Pure modules of the web app (note editor, accent color, SSH keys, password generator, code input) are imported through `@web/*` instead of copied. Only modules without React and without the DOM. Before a real release they belong in a package.
+- `index.ts` imports `src/crypto.ts` first, since Hermes has no Web Crypto and the core expects `globalThis.crypto`.
+- **Never read a whole file into memory.** `src/lib/files.ts` reads and writes in pieces.
+- No WebSocket for uploads: React Native never updates `bufferedAmount`, so there is no backpressure.
+- A download goes through `File.createDownloadTask` to disk and is decrypted from there. The response body of `fetch` has no backpressure either.
+- Received files lie decrypted in the cache until someone deletes them (`src/lib/received.ts`), so they are in no backup, but the system may clear them. A zip of several files is unpacked by `src/lib/unzip.ts` piece by piece and never beyond what the sender announced. A single file that is a zip itself stays as it is. `Paths.document` holds the settings and the list of links, so never open it to the Files app.
+- `expo-media-library` is for iOS only and only adds, it never reads the library. `package.json` leaves it out of the Android build, so import it lazily behind a check of the platform.
+- **Page or sheet.** Main steps are pages, what belongs to one of them is a sheet of the system (`formSheet` in `src/app/_layout.tsx`). Both use one set of colors: `page` below, `card` for what lies on it, `control` for what someone touches on a card. Never add a shade for a single screen.
+- **Every screen starts with `TabPage`, `Page` or `Sheet` from `src/ui/page.tsx`.** They draw their own head and keep `contentInsetAdjustmentBehavior="never"`, so a list rests at offset zero. With the head of the system and automatic insets React Native restores a wrong offset, and the page jumps when it opens or when its content changes. For the same reason the tabs set `disableAutomaticContentInsets`.
+- A sheet closes with its button or by pulling it down. It has no grabber.
+- **The sides are not free either.** On an iPhone Duo the status bar and the tab bar can stand at the right. `TabPage`, `Page` and `Sheet` keep clear of them, anything drawn outside of these three has to add the insets itself. Nothing is reserved at the top then, so the distance there comes from `above`. A sheet measures its own sides, since it can stand in the middle of the window. Never lay out by the orientation or by the kind of device, and never take the width of the window for the width of the content. A menu as wide as its row is a `WideMenu`. In a wide window the content stays in the middle (`styles.column`), only the glow and the picture of a sheet fill it.
+- The tab bar keeps its ground (`disableTransparentOnScrollEdge`). Before iOS 26 it would have none at the end of a page, and the text would show through.
+- One transfer runs at a time (`src/lib/job.ts`). It outlives its sheet and goes on in the tile above the tabs: `BottomAccessory` on iOS 26 and later, drawn by the app elsewhere. Start one through `whenFree`. Its tile goes away with the link or the download it stands for.
+- **A transfer goes on while the app is in the background**, since `modules/keep-running` keeps the app running, not since the system takes over the transfer. So no part of a file is written to disk for it, not even encrypted, and the server sees the same upload. iOS 26 does it with a `BGContinuedProcessingTask`, Android with a foreground service of the type `dataSync`. Older iOS gives about half a minute. What the system shows names no file, it shows on a locked screen.
+- **A cancel leaves nothing on the server**, whenever it comes. Every way to stop a transfer goes through `cancelJob`.
+- **What other apps share** comes in through `expo-sharing` and `src/lib/incoming.ts`, and only lands in the selection or in a note, never on a server by itself. The extension of iOS copies the files into the App Group and opens the app, which moves them into its cache and clears the group. On Android a shared address may point to a file of this app, so `isForeign` refuses those. Never resolve a shared text or address, Expo would open it.
+- What someone puts together lives in `src/lib/outgoing.ts`, only in memory. The sheets of the note get the number of a block as a route parameter, never its content.
+- Errors are alerts of the system. `Hint` and `Notice` are for what is true for as long as the page is open.
+- Reports of abuse go to the address the operator set, to the website for servers on the public list, otherwise the app names the operator (`src/lib/report.ts`). A report holds the whole link, since nobody can check it without the key. The app only copies the link, and says before that whoever gets it can open the content. This is the only place where a link leaves the app without being shared or copied on purpose.
+- What new links start with is saved per server, for files and notes apart. A value the server no longer offers goes back to its suggestion (`defaultsThatFit`), and a password the server requires cannot be switched off.
+- A row that was moved by hand must not animate to its new place again. `useBlockDrag` gives a dropped row a new key for that.
+- The frame of a video lies decrypted in the cache like the video, so it goes with it (`dropFrames`).
+- Several files that someone looks at are all of the same size (`FileGrid`), only a single one is large. Where one small preview stands for all of them, it is a picture only when all are photos or videos (`isAlbum`), otherwise a stack called ZIP. Words never lie on a picture that may have words itself.
+- What someone saved is confirmed by an alert, like an error. A mail to the support (`src/lib/support.ts`) names only the app, the system and the model of the device, never a link, a file or a server. The diagnostic log goes along only when the person says so.
+- **The diagnostic log takes no free text** (`src/lib/diagnostics.ts`). It knows a fixed list of events with fixed values, everything else is dropped. A new event needs a line in its schema, never a field for a message, a name or an address. An error goes in through `failureOf`, an action through `noted`. It lies in the cache, and the app never sends it on its own.
+- Previews of sent files are small pictures in the encrypted list of links (`src/lib/preview.ts`). They never leave the device.
+- The camera takes photos only, so the app asks for no microphone. The photo picker needs no permission.
+- Text fields sit in `Page` or `Sheet`, whose `KeyboardAwareScrollView` moves a field only as far as the keyboard needs. Never add `automaticallyAdjustKeyboardInsets`, it pushes the field to the top on iOS.
+- `offline` in `src/lib/network.ts` means no network at all. A server in the own network needs no internet, so never ask for `isInternetReachable`.
+- A link holds its key. It never goes into a route parameter, a log or an unencrypted file. The list of links is encrypted with a key from the keychain (`src/lib/links.ts`).
+- **Nothing may lose the list of links**, the owner tokens in it exist nowhere else. A read that fails never leads to a write, a list no key opens is set aside, and a new list replaces the old one only once it is complete.
+- A link counts as gone only when its own server says so (`isGone`), since a proxy answers with 404 as well while the server is down. When a server does not confirm a delete, the person may remove the link from this device only, with a warning that it may keep working.
+- The sign-in (`src/lib/session.ts`) runs in the authentication window of the system, never in a web view. The session lies in the keychain and goes only to its server, and only with a request that needs it. A server without `oidcAppLogin` in its config cannot sign the app in, the page then says so.
+- Copy through `src/lib/clipboard.ts`, and what is secret with `copySecret`, so no preview shows it.
+- **The app shows its content only while someone uses it.** `modules/hide-content` puts the launch screen over it in the app switcher of iOS and keeps Android from storing a picture of it.
+- `react-native-quick-crypto` brings an OpenSSL without support. `withOpenSsl` in `app.config.ts` replaces it for Android, `scripts/openssl-ios.sh` builds the same version for iOS on the first `pod install`. Remove both once the package brings a supported version.
+- `UNUSED_PERMISSIONS` in `app.config.ts` takes out what packages ask for and the app never uses. After adding a package, look at the permissions of the finished APK (`aapt2 dump permissions`).
+- Colors come from `useColors()`, derived from the `customColor` of the chosen server and green without one, building blocks from `src/ui`, texts from `src/i18n`. Prefer the control of the system (tabs, menus, sheets) over a drawn one.
+- **The language is the one of the system.** The app has no setting for it, iOS and Android offer one per app. A new language needs a file in `src/i18n`, a line in `src/i18n/index.ts` and one in `LANGUAGES` of `app.config.ts`. A new text goes into all 16 files.
+- Hermes has no `Intl.PluralRules`. `src/i18n/plurals.ts` holds the rules, a test compares them with the ones of Node.
+- A note comes from someone else: text stays text, images never load, and only `safeUrl` decides what a link may open. A link received by pairing opens only after a tap. A table beyond `tablesThatFit` stays text, since every cell is a view.
+- Packages of Expo have to match the SDK. `pnpm dlx expo-doctor` in this folder checks that.
+- `@babel/core` stays on 7. Without the pin pnpm resolves 8 as a peer, which Expo's Babel plugins refuse.
+
+`android/` and `ios/` are generated by `expo prebuild` from `app.config.ts` and never committed.
+
+## App Store
+
+- **The ID `app.skysend` never changes**, on iOS and Android. The share extension (`app.skysend.share`), the App Group (`group.app.skysend`) and the task in the background (`app.skysend.transfer`) come from it. With another ID the system sees another app, and people lose their list of links.
+- The version comes from `package.json`, which the release tool sets. Apple gets it without `-beta.N`. The build number stays 1 in the project, Xcode counts it up on every upload.
+- The signing team never goes into the repo. After `expo prebuild --clean` it is chosen in Xcode for both targets.
+- The app and the extension each have a privacy manifest (`app.config.ts`). `pod install` adds to the one of the app what the packages need, the extension gets nothing added. A package that uses such an API without a manifest of its own needs a line there.
+- `ITSAppUsesNonExemptEncryption` is left out, so App Store Connect asks about the encryption for every build. Set it only once Apple's answer is known.
+- The store takes a Release archive only. The dev client takes itself and its texts out of it.
+
+## Android release
+
+`.github/workflows/release.yml` builds the app for every release and attaches it as `skysend.apk`.
+
+- **The signing key never changes.** Android refuses an update with another one, and people would lose their list of links with the old app.
+- The version comes from `package.json`, which the release tool sets, and the version code from the version (`androidVersionCode`). Never set either by hand.
+- One job builds without the key, another one signs with `scripts/sign-apk.sh` and installs nothing, so no code of a dependency runs next to the key. Keep them apart.
+- The key is only in the GitHub environment `android-signing` (secrets `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`, variable `ANDROID_CERT_SHA256`), which gives it to `main` and `dev`. The script refuses an APK with another ID, version or certificate, a debuggable one and one built with `SKYSEND_DEV_HTTP`. A missing key stops the release before anything is published.
+- `Actions > Release > Run workflow` on `dev` with dry run builds and signs the APK without publishing it. It is the artifact `android-apk` of the run.
+
+## Commands
+
+```bash
+pnpm --filter @skysend/crypto --filter @skysend/note-format --filter @skysend/transfer build
+pnpm --filter @skysend/mobile ios:device   # Release build on a connected iPhone, needs a Mac
+pnpm --filter @skysend/mobile android      # Development build on an emulator or a phone
+pnpm --filter @skysend/mobile start        # Metro for a development build
+```
+
+The end-to-end tests run on an Android emulator, see [e2e/CLAUDE.md](../../e2e/CLAUDE.md). `e2e/` in this folder is the entry of their test build, and nothing of it is in the app people get. Run them after a change to the crypto, a transfer, the list of links or a label the flows in `e2e/flows/` tap on:
+
+```bash
+pnpm test:e2e:app:build
+pnpm test:e2e:app
+```
+
+The app has no `build` and no `dev` script on purpose, so the root commands leave it out. An Android build talks to a server without TLS only when it was generated with `SKYSEND_DEV_HTTP=1`.

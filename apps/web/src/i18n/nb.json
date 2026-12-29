@@ -339,6 +339,7 @@
     "trustDeleted": "Slettes automatisk",
     "dropTitle": "Slipp filer eller en mappe her",
     "dropSubtitle": "De krypteres før opplastingen starter.",
+    "pasteHint": "Du kan også lime inn filer og skjermbilder fra utklippstavlen.",
     "addMore": "Legg til flere",
     "zipHint": "sendes som én ZIP",
     "removeFile": "Fjern {{name}}",
@@ -477,6 +478,11 @@
     "faq3A": "Den som får tak i lenken trenger fortsatt passordet. Send det via en annen kanal enn lenken.",
     "faq4Q": "Når slettes dataene mine?",
     "faq4A": "Når tiden går ut eller grensen for nedlastinger eller visninger nås, avhengig av hva som inntreffer først. Du kan også slette en deling tidligere under Mine lenker.",
+    "appTitle": "SkySend som app",
+    "appText": "Samme kryptering, rett fra delingsmenyen. Appen fungerer også med denne serveren.",
+    "appStore": "Last ned fra App Store",
+    "appSoon": "Kommer snart",
+    "appCredit": "Apple, Apple-logoen og App Store er varemerker for Apple Inc., registrert i USA og andre land. Google Play er et varemerke for Google LLC.",
     "ctaTitle": "Klar til å dele noe?",
     "ctaText": "Det tar bare noen sekunder, og ingen andre enn mottakeren kan lese det.",
     "ctaButton": "Begynn å dele"
@@ -825,7 +831,13 @@
     "refusedTitle": "Innlogging avvist",
     "refusedText": "Kommandolinjeklienten ble ikke logget inn. Du kan lukke denne fanen.",
     "goneTitle": "Innloggingsforespørselen er utløpt",
-    "goneText": "Den er allerede brukt eller ventet for lenge. Kjør skysend auth login på nytt."
+    "goneText": "Den er allerede brukt eller ventet for lenge. Start innloggingen på nytt.",
+    "appTitle": "Logge inn SkySend-appen?",
+    "appText": "SkySend-appen på denne enheten vil logge inn som {{account}}.",
+    "appWarning": "Tillat dette bare hvis du selv nettopp trykket på Logg inn i appen.",
+    "appAllowedText": "Appen er logget inn. Du kan gå tilbake til den.",
+    "appRefusedText": "Appen ble ikke logget inn. Du kan gå tilbake til den.",
+    "openApp": "Tilbake til appen"
   },
   "pair": {
     "send": "Send til en annen enhet",

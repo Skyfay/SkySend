@@ -83,7 +83,7 @@ export function rootMetadata(locale: Locale, siteUrl: string): Metadata {
     metadataBase: new URL(siteUrl),
     title: { default: t("meta.siteTitle"), template: "%s | SkySend" },
     description: t("meta.tagline"),
-    icons: { icon: "/logo.svg", apple: "/apple-touch-icon.png" },
+    icons: { icon: "/favicon.svg", apple: "/apple-touch-icon.png" },
     manifest: "/manifest.webmanifest",
     ...shared,
   };

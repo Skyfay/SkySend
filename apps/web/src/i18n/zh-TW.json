@@ -339,6 +339,7 @@
     "trustDeleted": "自動刪除",
     "dropTitle": "將檔案或資料夾拖放到這裡",
     "dropSubtitle": "它們會在上傳開始前加密。",
+    "pasteHint": "也可以從剪貼簿貼上檔案和螢幕截圖。",
     "addMore": "新增更多",
     "zipHint": "以單一 ZIP 傳送",
     "removeFile": "移除 {{name}}",
@@ -477,6 +478,11 @@
     "faq3A": "即使有人取得連結，仍需要密碼才能開啟。請透過與連結不同的管道傳送密碼。",
     "faq4Q": "我的資料何時會被刪除？",
     "faq4A": "時間到期，或達到下載或檢視次數上限時，以先發生者為準。您也可以在「我的連結」中提前刪除分享內容。",
+    "appTitle": "SkySend App",
+    "appText": "相同的加密，直接從分享選單使用。此 App 也支援這個伺服器。",
+    "appStore": "在 App Store 下載",
+    "appSoon": "即將推出",
+    "appCredit": "Apple、Apple 標誌和 App Store 是 Apple Inc. 在美國及其他國家和地區註冊的商標。Google Play 是 Google LLC 的商標。",
     "ctaTitle": "準備好分享了嗎？",
     "ctaText": "只需要幾秒鐘，除了接收者之外，沒有人能讀取內容。",
     "ctaButton": "開始分享"
@@ -825,7 +831,13 @@
     "refusedTitle": "已拒絕登入",
     "refusedText": "命令列用戶端未登入。你可以關閉此分頁。",
     "goneTitle": "登入請求已到期",
-    "goneText": "它已被使用，或等待時間過久。請重新執行 skysend auth login。"
+    "goneText": "它已被使用或等待過久。請重新開始登入。",
+    "appTitle": "登入 SkySend App？",
+    "appText": "此裝置上的 SkySend App 想以 {{account}} 的身分登入。",
+    "appWarning": "只有在您剛才親自在 App 中點按「登入」時才允許。",
+    "appAllowedText": "App 已登入。您可以返回 App。",
+    "appRefusedText": "App 未登入。您可以返回 App。",
+    "openApp": "返回 App"
   },
   "pair": {
     "send": "傳送至另一台裝置",

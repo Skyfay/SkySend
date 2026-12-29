@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatPairCode, parsePairCode } from "@skysend/crypto";
-import { formatCodeInput, nextCodeInput } from "@/hooks/usePairReceiver";
+import { formatCodeInput, nextCodeInput } from "@/lib/pair-code-input";
 
 // The code field sets the hyphens itself. Every code of an instance has the same length, so a
 // missing or an extra digit never moves it into another channel.

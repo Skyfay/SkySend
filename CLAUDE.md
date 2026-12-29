@@ -22,6 +22,7 @@ Claude Code loads the nearest `CLAUDE.md` when you touch files in a directory. R
 | Note content format, legacy notes | [packages/note-format/CLAUDE.md](packages/note-format/CLAUDE.md) |
 | Shared transfer core, API client, zip | [packages/transfer/CLAUDE.md](packages/transfer/CLAUDE.md) |
 | End-user CLI and the Ink TUI | [apps/client/CLAUDE.md](apps/client/CLAUDE.md) |
+| Mobile app (Expo) | [apps/mobile/CLAUDE.md](apps/mobile/CLAUDE.md) |
 | Admin CLI (runs on the server, direct DB access) | [apps/cli/CLAUDE.md](apps/cli/CLAUDE.md) |
 | Docs site | [docs/CLAUDE.md](docs/CLAUDE.md) |
 | Marketing website (skysend.app) | [website/CLAUDE.md](website/CLAUDE.md) |
@@ -47,10 +48,11 @@ Claude Code loads the nearest `CLAUDE.md` when you touch files in a directory. R
 apps/server/     Hono API + static SPA serving + SQLite. The only long-running process.
 apps/web/        React 19 SPA. Owns all encryption and decryption in the browser.
 apps/client/     End-user CLI + Ink TUI. Talks to the API the same way a browser does.
+apps/mobile/     Expo app for iOS and Android. Not part of a release yet.
 apps/cli/        Admin CLI. Runs beside the server, reads the DB directly.
 packages/crypto/ Shared Web Crypto library. Imported by web, client, and server.
-packages/note-format/ What a note holds before encryption. Imported by web and client.
-packages/transfer/ API client, zip and the transfer pipelines, shared by web and client (and the server's tests).
+packages/note-format/ What a note holds before encryption. Imported by web, client and mobile.
+packages/transfer/ API client, zip and the transfer pipelines, shared by web, client and mobile (and the server's tests).
 docs/            VitePress docs site (docs.skysend.app).
 website/         Next.js marketing site (skysend.app).
 workers/         Cloudflare Workers: instance registry and abuse reports.
@@ -81,10 +83,11 @@ A single workspace: `pnpm --filter @skysend/web build`. First setup: [docs/devel
 This repository uses the shared release flow of [Skyfay/Workflows](https://github.com/Skyfay/Workflows). Read [AGENTS.md](https://github.com/Skyfay/Workflows/blob/v1/AGENTS.md) before you open a pull request or prepare a release. It is the only source for labels, pull request titles, the lines `Issue:`, `Reported-by:` and `Advisory:` in a description, the release preparation pull request and the release pull request into `main`. Never tag or publish a release by hand.
 
 Specific to this repository:
-- Scopes, prereleases and the image are in `.github/release.json`: scopes `web`, `server`, `cli`, `crypto`, `self-hosting`, `docs`, `website`.
+- Scopes, prereleases and the image are in `.github/release.json`: scopes `web`, `mobile`, `server`, `cli`, `crypto`, `self-hosting`, `docs`, `website`. The mobile app has no label of its own, only the scope.
 - The version lives in every workspace `package.json` and in `apps/client/src/version.ts`, all set by the release tool. The Workers and `e2e` are versioned on their own.
-- The release on `main` runs Validate again, builds the CLI binaries for five targets with `checksums.txt` and the image `skyfay/skysend` (Docker Hub and GHCR, amd64 and arm64) with its health check, and waits for the environment `production` before it pushes anything.
+- The release on `main` runs Validate again, builds the CLI binaries for five targets and the signed Android app with `checksums.txt`, and the image `skyfay/skysend` (Docker Hub and GHCR, amd64 and arm64) with its health check, and waits for the environment `production` before it pushes anything.
 - The CLI binaries must stay on every release: `scripts/install.sh`, `scripts/install.ps1` and `skysend update` download them from `releases/latest`.
+- The Android app is on every release as `skysend.apk`, also when it did not change, so `releases/latest/download/skysend.apk` always works. Never rename the file. Its signing is described in [apps/mobile/CLAUDE.md](apps/mobile/CLAUDE.md).
 - Prereleases are `X.Y.Z-beta.N`. They move only the `beta` image tag and are not `releases/latest`.
 - `docs/changelog.md` shows the GitHub releases after v3.5.0 above the old blocks, which stay as they are (the website links to their anchors). Never edit it for a new release.
 

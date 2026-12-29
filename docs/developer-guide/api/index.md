@@ -170,7 +170,8 @@ Returns server limits and options for the client UI. Each field comes from the [
   "oidcEnabled": false,
   "oidcProtectFiles": false,
   "oidcProtectNotes": false,
-  "oidcProtectRequests": false
+  "oidcProtectRequests": false,
+  "oidcAppLogin": false
 }
 ```
 

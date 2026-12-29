@@ -339,6 +339,7 @@
     "trustDeleted": "Raderas automatiskt",
     "dropTitle": "Släpp filer eller en mapp här",
     "dropSubtitle": "De krypteras innan uppladdningen startar.",
+    "pasteHint": "Du kan också klistra in filer och skärmbilder från urklipp.",
     "addMore": "Lägg till fler",
     "zipHint": "skickas som en ZIP",
     "removeFile": "Ta bort {{name}}",
@@ -477,6 +478,11 @@
     "faq3A": "Den som kommer över länken behöver fortfarande lösenordet. Skicka det via en annan kanal än länken.",
     "faq4Q": "När raderas mina data?",
     "faq4A": "När tiden löper ut eller gränsen för nedladdningar eller visningar nås, beroende på vilket som inträffar först. Du kan också radera en delning i förväg under Mina länkar.",
+    "appTitle": "SkySend som app",
+    "appText": "Samma kryptering, direkt från delningsmenyn. Appen fungerar även med den här servern.",
+    "appStore": "Hämta i App Store",
+    "appSoon": "Kommer snart",
+    "appCredit": "Apple, Apples logotyp och App Store är varumärken som tillhör Apple Inc., registrerade i USA och andra länder. Google Play är ett varumärke som tillhör Google LLC.",
     "ctaTitle": "Redo att dela något?",
     "ctaText": "Det tar bara några sekunder, och ingen utom mottagaren kan läsa det.",
     "ctaButton": "Börja dela"
@@ -825,7 +831,13 @@
     "refusedTitle": "Inloggning avvisad",
     "refusedText": "Kommandoradsklienten loggades inte in. Du kan stänga den här fliken.",
     "goneTitle": "Inloggningsbegäran har gått ut",
-    "goneText": "Den har redan använts eller väntade för länge. Kör skysend auth login igen."
+    "goneText": "Den har redan använts eller väntade för länge. Starta inloggningen igen.",
+    "appTitle": "Logga in SkySend-appen?",
+    "appText": "SkySend-appen på den här enheten vill logga in som {{account}}.",
+    "appWarning": "Tillåt bara detta om du själv just tryckte på Logga in i appen.",
+    "appAllowedText": "Appen är inloggad. Du kan gå tillbaka till den.",
+    "appRefusedText": "Appen loggades inte in. Du kan gå tillbaka till den.",
+    "openApp": "Tillbaka till appen"
   },
   "pair": {
     "send": "Skicka till en annan enhet",

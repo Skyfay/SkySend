@@ -32,6 +32,30 @@ test("a note of several blocks reads the same", async ({ page, openRecipient, gu
   await expect(recipient.getByText(secret)).toBeVisible();
 });
 
+test("a long password stays inside its field on a phone", async ({
+  page,
+  openRecipient,
+  guard,
+  browserName,
+}) => {
+  test.skip(browserName !== "webkit", "Only WebKit keeps a row of dots on one line");
+  const secret = randomPassword().repeat(3);
+  guard.text(secret);
+  const link = await shareNote(page, [{ type: "Password", value: secret }]);
+  guard.secretOf(link);
+
+  const recipient = await openRecipient();
+  await recipient.setViewportSize({ width: 390, height: 844 });
+  await recipient.goto(link);
+  await recipient.getByRole("button", { name: "View note" }).click();
+  await expect(recipient.getByRole("button", { name: "Reveal" })).toBeVisible();
+  const overflow = (text: string | RegExp) =>
+    recipient.getByText(text).evaluate((field) => field.scrollWidth - field.clientWidth);
+  expect(await overflow(/^•+$/)).toBe(0);
+  await recipient.getByRole("button", { name: "Reveal" }).click();
+  expect(await overflow(secret)).toBe(0);
+});
+
 test("a password protects a note", async ({ page, openRecipient, guard }) => {
   const text = randomText("Door code");
   const password = randomPassword();

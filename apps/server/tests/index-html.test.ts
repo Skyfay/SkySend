@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  injectAppBanner,
   injectServerConfig,
   isPreviewImage,
   renderIndexHtml,
@@ -15,7 +16,7 @@ const TEMPLATE = `<html data-theme="__DEFAULT_THEME__" data-default-color-scheme
     <meta property="og:image" content="__OG_IMAGE__" />
     <meta name="twitter:card" content="__TWITTER_CARD__" />
     <meta name="twitter:image" content="__OG_IMAGE__" />
-    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>__CUSTOM_TITLE__ | Encrypted File & Note Transfer</title>
   </head>
 </html>`;
@@ -133,7 +134,7 @@ describe("renderIndexHtml", () => {
 
   it("should keep the built-in favicon without a CUSTOM_LOGO", () => {
     const html = renderIndexHtml(TEMPLATE, makeConfig());
-    expect(html).toContain('<link rel="icon" type="image/svg+xml" href="/logo.svg" />');
+    expect(html).toContain('<link rel="icon" type="image/svg+xml" href="/favicon.svg" />');
   });
 
   it("should put CUSTOM_LOGO into the favicon link, escaped and without the SVG type", () => {
@@ -145,7 +146,7 @@ describe("renderIndexHtml", () => {
     expect(html).toContain(
       '<link rel="icon" href="https://cdn.example.com/logo.png?a=1&amp;b=2" />',
     );
-    expect(html).not.toContain("/logo.svg");
+    expect(html).not.toContain("/favicon.svg");
   });
 });
 
@@ -167,5 +168,24 @@ describe("injectServerConfig", () => {
     expect(html.match(/<\/script>/g)).toHaveLength(1);
     const json = html.slice(html.indexOf(">") + 1, html.lastIndexOf("</script>"));
     expect(JSON.parse(json).customTitle).toBe("</script><script>alert(1)</script>");
+  });
+});
+
+// ── injectAppBanner ───────────────────────────────────────────────────────────
+
+describe("injectAppBanner", () => {
+  const TAG =
+    '<meta name="apple-itunes-app" content="app-id=6852605603, app-argument=skysend://" />';
+
+  it("should add the banner to the home page and to How it works", () => {
+    for (const path of ["/", "/how", "/how/"]) {
+      expect(injectAppBanner(TEMPLATE, path)).toContain(`${TAG}\n  </head>`);
+    }
+  });
+
+  it("should leave the pages of links and of the account alone", () => {
+    for (const path of ["/file/abc", "/note/abc", "/d/abc", "/request/abc", "/inbox/abc", "/pair", "/cli-login", "/uploads"]) {
+      expect(injectAppBanner(TEMPLATE, path)).toBe(TEMPLATE);
+    }
   });
 });

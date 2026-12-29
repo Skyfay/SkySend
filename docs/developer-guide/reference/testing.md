@@ -231,6 +231,42 @@ E2E_LARGE_SIZE=314572800 pnpm test:e2e:large
 
 `pnpm test:e2e` leaves it out. The run needs about 11 GB of free disk, since the server holds the ciphertext while the download arrives beside it, and checks that before it writes anything. It keeps everything on the disk of the checkout, the source in `e2e/test-results/` and the server data and the download in `e2e/.large-files/`, never in the temp folder, which some systems keep in memory. A finished run leaves none of it behind.
 
+### The mobile app
+
+`pnpm test:e2e:app` runs the app of `apps/mobile` on an Android emulator against a real server, with Chromium and the CLI as the other side. It needs the Android SDK with `ANDROID_HOME` set, a running emulator with a Google APIs image, and [Maestro](https://docs.maestro.dev/) in the `PATH`. In CI the **E2E App** workflow runs it on a pull request into `dev` that changes the app or something it is built from, and on `dev` after every merge that also changes the server, the web app or the tests. It is not a required check. The builds of the app and its compiled native code are kept between the runs, so the app is built again only when it changed.
+
+```bash
+# Both test builds of the app, again after every change to apps/mobile or a package it uses
+pnpm test:e2e:app:build
+
+# Build the server and the SPA, then run every test on the emulator
+pnpm test:e2e:app
+
+# One spec
+pnpm test:e2e:app tests/app-ui.spec.ts
+```
+
+The tests remove the app and its data from the device before they start. An emulator is picked by itself when only one runs, a phone only when `ANDROID_SERIAL` names it.
+
+There are two release builds from the same native code, both with Hermes, R8 and the native crypto people get:
+
+- **`test.apk`** starts `apps/mobile/e2e/index.tsx` in place of the screens. It asks the test on the computer for commands, over `adb reverse` on port 3168, and runs them on the modules the screens call. What it received goes back to the computer as bytes, so the comparison never relies on what the app says about itself.
+- **`app.apk`** is the app itself. Maestro taps through it with the flows in `e2e/flows/`.
+
+| File | Tests |
+| --- | --- |
+| `app.spec.ts` | The native crypto against the one of Node. What the app stored, decrypted with nothing but `node:crypto`. Files and notes to and from the web app and the CLI byte for byte, at every size around the limits of a record, a read and a chunk, with passwords, limits and a cancel. A link whose server is down, which stays in the list. Changed, cut, repeated, reordered and swapped ciphertext, changed metadata and a wrong key, all refused with nothing kept. Pairing both ways. The encrypted list of links across a restart |
+| `app-s3.spec.ts` | Files to and from a server with S3, where the app downloads from the bucket itself |
+| `app-ui.spec.ts` | By taps: the first start with the choice of a server, a file sent, downloaded and its link deleted, a note sent and read, a link removed from the device while its server is down. Then the diagnostic log, which must hold nothing of what was shared or where |
+| `app-oidc.spec.ts` | By taps: the sign-in through the browser of the system, then a note |
+| `app-quota.spec.ts` | A server with an upload quota: an upload beyond it is refused, the start page shows what is left, and a file that no longer fits cannot be sent |
+
+The search of everything the server recorded runs after these tests as well, so a key, a name or content that reached the server fails them.
+
+An emulator needs hardware acceleration, on Linux access to `/dev/kvm`. Without it `app.spec.ts` still runs in about 15 minutes, but a flow of Maestro takes that long on its own.
+
+Only Android is covered. On iOS the crypto, the transfers in the background, the keychain and the sign-in go through other native code, which needs a Mac and a check on an iPhone.
+
 ### Measuring uploads and downloads
 
 The tests check that a transfer works, `e2e/bench/` measures how well. `transfer.mjs` sends a file up through the real app in a real browser and downloads it again, against the built server, and records the speed of every hop over time: what the upload worker reports and the UI shows, what reaches the server, and with S3 what the server sends to the bucket and the browser downloads from it. Two plain TCP relays count those bytes without changing them. It also samples the CPU and memory of the server and the browser, compares the download with the source, and with S3 lists the multipart uploads a run left in the bucket. It is not a test and runs in no CI job.

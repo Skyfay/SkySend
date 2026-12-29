@@ -26,21 +26,26 @@ import {
 } from "../auth/session.js";
 import { describeError } from "../lib/log-error.js";
 import { requireJson } from "../middleware/require-json.js";
-import { describeCliLogin, holdCliLogin, settleCliLogin } from "../lib/cli-login.js";
+import { describeLogin, holdLogin, redeemAppCode, settleLogin } from "../lib/cli-login.js";
 import { revokeSession } from "../lib/session-revocation.js";
 import { isEmailAllowed, isVerifiedEmailAllowed } from "../auth/allowlist.js";
 
-/** The body of the two requests of the page that allows a CLI login. */
+/** 32 bytes in base64url: a code, or the challenge and the verifier of the app. */
+const secretSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+
+/** The body of the two requests of the page that allows a login of the CLI or the app. */
 const cliLoginBodySchema = z.object({
-  code: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+  code: secretSchema,
   allow: z.boolean().optional(),
 });
 
-/** That body is a code of 43 characters and a boolean, so 1 KiB is plenty. */
+/** These bodies are at most two values of 43 characters, so 1 KiB is plenty. */
 const cliLoginBodyLimit = bodyLimit({
   maxSize: 1024,
   onError: (c) => c.json({ error: "Request body too large" }, 413),
 });
+
+const appTokenBodySchema = z.object({ code: secretSchema, verifier: secretSchema });
 
 /**
  * Create the OIDC auth route group (/auth/*).
@@ -55,7 +60,9 @@ const cliLoginBodyLimit = bodyLimit({
  *   GET /auth/login     - Redirect to OIDC provider (PKCE flow)
  *   GET /auth/callback  - Handle provider callback, set session cookie
  *   GET /auth/logout    - Revoke the session, clear its cookie, redirect home
- *   POST /auth/cli/describe, /auth/cli/confirm - The page that allows a CLI login
+ *   POST /auth/cli/describe, /auth/cli/confirm - The page that allows a login of a CLI or the app
+ *   POST /auth/app/token  - The app exchanges the code of an allowed login for the session
+ *   POST /auth/app/logout - The app revokes its session
  *   GET /auth/session   - Return current user or 401
  */
 export function createAuthRoute(config: Config, adapter: OidcAdapterProfile): Hono {
@@ -92,15 +99,17 @@ export function createAuthRoute(config: Config, adapter: OidcAdapterProfile): Ho
       config.OIDC_CLIENT_SECRET!,
       undefined,
       discoveryOptions,
-    ).then((cfg) => {
-      cachedOidcConfig = cfg;
-      pendingDiscovery = null;
-      console.log(`[oidc] Provider metadata loaded from ${config.OIDC_ISSUER}`);
-      return cfg;
-    }).catch((err) => {
-      pendingDiscovery = null; // allow retry on next request
-      throw err;
-    });
+    )
+      .then((cfg) => {
+        cachedOidcConfig = cfg;
+        pendingDiscovery = null;
+        console.log(`[oidc] Provider metadata loaded from ${config.OIDC_ISSUER}`);
+        return cfg;
+      })
+      .catch((err) => {
+        pendingDiscovery = null; // allow retry on next request
+        throw err;
+      });
 
     return pendingDiscovery;
   }
@@ -142,13 +151,23 @@ export function createAuthRoute(config: Config, adapter: OidcAdapterProfile): Ho
         port < 1 ||
         port > 65535
       ) {
-        return c.json({ error: "Invalid cli_callback: only http://localhost or http://127.0.0.1 is allowed" }, 400);
+        return c.json(
+          { error: "Invalid cli_callback: only http://localhost or http://127.0.0.1 is allowed" },
+          400,
+        );
       }
       cliCallback = cliCallbackParam;
     }
 
-    const pkceBase = await createPkceState();
-    const pkce = cliCallback ? { ...pkceBase, cliCallback } : pkceBase;
+    // The mobile app sends the hash of a secret it keeps instead of an address.
+    const appChallenge = c.req.query("app_challenge");
+    if (appChallenge !== undefined) {
+      if (cliCallback !== undefined || !secretSchema.safeParse(appChallenge).success) {
+        return c.json({ error: "Invalid app_challenge" }, 400);
+      }
+    }
+
+    const pkce = { ...(await createPkceState()), cliCallback, appChallenge };
     const scopes = config.OIDC_SCOPES.split(" ").filter(Boolean);
 
     const authUrl = buildAuthorizationUrl(oidcConfig, {
@@ -216,16 +235,26 @@ export function createAuthRoute(config: Config, adapter: OidcAdapterProfile): Ho
       c.header("Set-Cookie", `${PKCE_COOKIE}=; ${clearCookieOptions()}`, { append: true });
       return c.json({ error: "Email address is not authorized or verified" }, 403);
     }
-    const sessionJwt = await createSessionJwt(user, config.OIDC_SESSION_SECRET!, config.OIDC_SESSION_DURATION);
+    const sessionJwt = await createSessionJwt(
+      user,
+      config.OIDC_SESSION_SECRET!,
+      config.OIDC_SESSION_DURATION,
+    );
 
     c.header("Set-Cookie", `${PKCE_COOKIE}=; ${clearCookieOptions()}`, { append: true });
 
-    // A CLI login waits for the user to allow it on a page of the instance, which then sends
-    // the token to the client's loopback listener. Any web page can start a login, so sending
-    // it on without asking handed a session to whatever listened on the port it named
-    // (GHSA-8m5x-35mm-7jmw). The code goes in the fragment, which no log and no server sees.
-    if (pkce.cliCallback) {
-      const code = holdCliLogin(sessionJwt, pkce.cliCallback, user);
+    // A login of the CLI or the app waits for the user to allow it on a page of the instance,
+    // which then hands it over: the token to the client's loopback listener, a code to the app.
+    // Any web page can start a login, so sending it on without asking handed a session to
+    // whatever listened on the port it named (GHSA-8m5x-35mm-7jmw). The code goes in the
+    // fragment, which no log and no server sees.
+    const target = pkce.cliCallback
+      ? { callback: pkce.cliCallback }
+      : pkce.appChallenge
+        ? { challenge: pkce.appChallenge }
+        : null;
+    if (target) {
+      const code = holdLogin(sessionJwt, target, user);
       return c.redirect(`/cli-login#${code}`, 302);
     }
 
@@ -244,8 +273,7 @@ export function createAuthRoute(config: Config, adapter: OidcAdapterProfile): Ho
     // bearer token the same way.
     const bearer = c.req.header("Authorization");
     const token =
-      getCookie(c, SESSION_COOKIE) ??
-      (bearer?.startsWith("Bearer ") ? bearer.slice(7) : undefined);
+      getCookie(c, SESSION_COOKIE) ?? (bearer?.startsWith("Bearer ") ? bearer.slice(7) : undefined);
     const session = token ? await readSession(token, config.OIDC_SESSION_SECRET!) : null;
     if (session?.id) revokeSession(session.id, session.expiresAt);
 
@@ -263,11 +291,11 @@ export function createAuthRoute(config: Config, adapter: OidcAdapterProfile): Ho
     return c.redirect("/", 302);
   });
 
-  // ── CLI login, allowed on a page of the instance ─────
+  // ── Login of the CLI or the app, allowed on a page of the instance ─────
 
   app.post("/cli/describe", requireJson, cliLoginBodyLimit, async (c) => {
     const body = cliLoginBodySchema.safeParse(await c.req.json().catch(() => null));
-    const login = body.success ? describeCliLogin(body.data.code) : null;
+    const login = body.success ? describeLogin(body.data.code) : null;
     if (!login) return c.json({ error: "Login request expired or already used" }, 404);
     return c.json(login, 200);
   });
@@ -277,11 +305,30 @@ export function createAuthRoute(config: Config, adapter: OidcAdapterProfile): Ho
     if (!body.success || body.data.allow === undefined) {
       return c.json({ error: "Invalid request" }, 400);
     }
-    const redirect = settleCliLogin(body.data.code, body.data.allow);
+    const redirect = settleLogin(body.data.code, body.data.allow);
     if (redirect === undefined) {
       return c.json({ error: "Login request expired or already used" }, 404);
     }
     return c.json(redirect === null ? { ok: true } : { ok: true, redirect }, 200);
+  });
+
+  // ── Session of the app ───────────────────────────────
+
+  app.post("/app/token", requireJson, cliLoginBodyLimit, async (c) => {
+    const body = appTokenBodySchema.safeParse(await c.req.json().catch(() => null));
+    const token = body.success ? redeemAppCode(body.data.code, body.data.verifier) : null;
+    if (!token) return c.json({ error: "Login request expired or already used" }, 404);
+    return c.json({ token }, 200);
+  });
+
+  // Unlike /logout it answers without a redirect, which React Native would follow.
+  app.post("/app/logout", async (c) => {
+    const bearer = c.req.header("Authorization");
+    const session = bearer?.startsWith("Bearer ")
+      ? await readSession(bearer.slice(7), config.OIDC_SESSION_SECRET!)
+      : null;
+    if (session?.id) revokeSession(session.id, session.expiresAt);
+    return c.json({ ok: true }, 200);
   });
 
   // ── Session ──────────────────────────────────────────

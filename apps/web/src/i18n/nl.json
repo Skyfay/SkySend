@@ -339,6 +339,7 @@
     "trustDeleted": "Automatisch verwijderd",
     "dropTitle": "Sleep bestanden of een map hierheen",
     "dropSubtitle": "Ze worden versleuteld voordat de upload begint.",
+    "pasteHint": "Je kunt ook bestanden en schermafbeeldingen vanaf het klembord plakken.",
     "addMore": "Meer toevoegen",
     "zipHint": "als één ZIP verzonden",
     "removeFile": "{{name}} verwijderen",
@@ -477,6 +478,11 @@
     "faq3A": "Wie de link in handen krijgt, heeft nog steeds het wachtwoord nodig. Stuur het via een ander kanaal dan de link.",
     "faq4Q": "Wanneer worden mijn gegevens verwijderd?",
     "faq4A": "Zodra de tijd verstrijkt of de download- of weergavelimiet is bereikt, afhankelijk van wat het eerst gebeurt. Onder Mijn links kunt u een gedeeld item ook eerder verwijderen.",
+    "appTitle": "SkySend als app",
+    "appText": "Dezelfde versleuteling, rechtstreeks vanuit het deelmenu. De app werkt ook met deze server.",
+    "appStore": "Download in de App Store",
+    "appSoon": "Binnenkort beschikbaar",
+    "appCredit": "Apple, het Apple-logo en App Store zijn handelsmerken van Apple Inc., geregistreerd in de VS en andere landen. Google Play is een handelsmerk van Google LLC.",
     "ctaTitle": "Klaar om iets te delen?",
     "ctaText": "Het kost een paar seconden, en niemand behalve de ontvanger kan het lezen.",
     "ctaButton": "Begin met delen"
@@ -825,7 +831,13 @@
     "refusedTitle": "Aanmelding geweigerd",
     "refusedText": "De command-line client is niet aangemeld. Je kunt dit tabblad sluiten.",
     "goneTitle": "Aanmeldverzoek verlopen",
-    "goneText": "Het is al gebruikt of wachtte te lang. Voer skysend auth login opnieuw uit."
+    "goneText": "Het is al gebruikt of heeft te lang gewacht. Start het aanmelden opnieuw.",
+    "appTitle": "SkySend-app aanmelden?",
+    "appText": "De SkySend-app op dit apparaat wil zich aanmelden als {{account}}.",
+    "appWarning": "Sta dit alleen toe als je zelf net op Aanmelden hebt getikt in de app.",
+    "appAllowedText": "De app is aangemeld. Je kunt ernaar terugkeren.",
+    "appRefusedText": "De app is niet aangemeld. Je kunt ernaar terugkeren.",
+    "openApp": "Terug naar de app"
   },
   "pair": {
     "send": "Naar ander apparaat sturen",

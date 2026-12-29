@@ -334,6 +334,7 @@
     "trustDeleted": "Deleted automatically",
     "dropTitle": "Drop files or a folder here",
     "dropSubtitle": "They are encrypted before the upload starts.",
+    "pasteHint": "You can also paste files and screenshots from the clipboard.",
     "addMore": "Add more",
     "zipHint": "sent as one ZIP",
     "removeFile": "Remove {{name}}",
@@ -472,6 +473,11 @@
     "faq3A": "Someone who gets hold of the link still needs the password. Send it on a different channel than the link.",
     "faq4Q": "When is my data deleted?",
     "faq4A": "When the time runs out or the download or view limit is reached, whichever comes first. You can also delete a share early under My Links.",
+    "appTitle": "SkySend as an app",
+    "appText": "The same encryption, right from the share menu. The app works with this server too.",
+    "appStore": "Download on the App Store",
+    "appSoon": "Coming soon",
+    "appCredit": "Apple, the Apple logo and App Store are trademarks of Apple Inc., registered in the U.S. and other countries. Google Play is a trademark of Google LLC.",
     "ctaTitle": "Ready to share something?",
     "ctaText": "It takes a few seconds, and nobody but the recipient can read it.",
     "ctaButton": "Start sharing"
@@ -820,7 +826,13 @@
     "refusedTitle": "Sign-in refused",
     "refusedText": "The command line client was not signed in. You can close this tab.",
     "goneTitle": "Sign-in request expired",
-    "goneText": "It was already used or waited too long. Run skysend auth login again."
+    "goneText": "It was already used or waited too long. Start the sign-in again.",
+    "appTitle": "Sign in the SkySend app?",
+    "appText": "The SkySend app on this device wants to sign in as {{account}}.",
+    "appWarning": "Only allow this if you just tapped Sign in in the app yourself.",
+    "appAllowedText": "The app is signed in. You can go back to it.",
+    "appRefusedText": "The app was not signed in. You can go back to it.",
+    "openApp": "Back to the app"
   },
   "pair": {
     "send": "Send to another device",

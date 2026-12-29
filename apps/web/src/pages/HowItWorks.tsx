@@ -36,6 +36,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { AppCard } from "@/components/AppCard";
 import { Glow } from "@/components/Glow";
 import { cn, formatDuration } from "@/lib/utils";
 
@@ -473,6 +474,7 @@ export function HowItWorksPage() {
       <Features />
       <Specs />
       <Faq />
+      <AppCard />
 
       <section>
         <Card data-emphasis="main" className="mx-auto flex max-w-3xl flex-col items-center gap-4 px-6 py-12 text-center">

@@ -1,6 +1,6 @@
 # Transfer Core
 
-`@skysend/transfer` in `packages/transfer` holds what an upload, a download, a note and a file request need besides the cryptography: the API client, the links, the zip of several files, the upload pipeline with both transports, the decryption of a download with its checks, the creating and opening of a note, and both sides of a file request. The web app, the CLI client and the server's contract tests use it, and a mobile app can later. The cryptography itself stays in [`@skysend/crypto`](/developer-guide/crypto/), the note content in [`@skysend/note-format`](/developer-guide/crypto/note-format).
+`@skysend/transfer` in `packages/transfer` holds what an upload, a download, a note and a file request need besides the cryptography: the API client, the links, the zip of several files, the upload pipeline with both transports, the decryption of a download with its checks, the creating and opening of a note, and both sides of a file request. The web app, the CLI client and the server's contract tests use it, and so does the mobile app in `apps/mobile`. The cryptography itself stays in [`@skysend/crypto`](/developer-guide/crypto/), the note content in [`@skysend/note-format`](/developer-guide/crypto/note-format).
 
 Before this package, the web app and the CLI each had their own copy of the upload, the download, the notes, the links, the cleaning of names and the API schemas, and the copies drifted apart: the CLI read whole files into memory on a slow connection, packed several files with fflate in memory and broke them past 4 GiB, put no stream nonce into the metadata and did not check one on download.
 
@@ -23,22 +23,25 @@ Before this package, the web app and the CLI each had their own copy of the uplo
 
 ## What each platform hands in
 
-The package uses only standard APIs: Web Crypto, Web Streams, `fetch`, `WebSocket`, `Blob`, `TextEncoder` and Zod. It runs in a page, a Web Worker, Node, a Bun binary and later React Native, and what differs between them is handed in:
+The package uses only standard APIs: Web Crypto, Web Streams, `fetch`, `WebSocket`, `Blob`, `TextEncoder` and Zod. It runs in a page, a Web Worker, Node, a Bun binary and React Native, and what differs between them is handed in:
 
-| Part | Web app | CLI |
-| --- | --- | --- |
-| `fetch` and base URL | The page's own origin, `""` | The server of the command or the TUI |
-| `openWebSocket(url)` | `new WebSocket(url)`, the session cookie goes along | A WebSocket with `Authorization: Bearer` when the server wants OIDC |
-| `argon2id` | hash-wasm in the browser | hash-wasm in Node or Bun |
-| A file, `SourceFile` | A `File` of the file input | `fs.openAsBlob`, which reads only what the upload takes |
-| ML-KEM-1024 for pairing, `kem` | `@noble/post-quantum`, loaded only when a pairing starts | The same, in Node or Bun |
-| Where a download goes | The four download tiers of the browser | A hidden `.part` file next to the target, renamed at the end |
+| Part | Web app | CLI | Mobile app |
+| --- | --- | --- | --- |
+| `fetch` and base URL | The page's own origin, `""` | The server of the command or the TUI | The server chosen in the app |
+| `openWebSocket(url)` | `new WebSocket(url)`, the session cookie goes along | A WebSocket with `Authorization: Bearer` when the server wants OIDC | None, the WebSocket of React Native does not tell how much it still has to send, so a large file would pile up in memory |
+| `chunkBody`, the body of a chunk request | The default, a `Blob` | The default, a `Blob` | One `Uint8Array`, since React Native cannot make a `Blob` from bytes |
+| `argon2id` | hash-wasm in the browser | hash-wasm in Node or Bun | `react-native-quick-crypto` |
+| A file, `SourceFile` | A `File` of the file input, read in slices of 4 MiB in Safari, whose `File.stream()` loads the whole file into memory | `fs.openAsBlob`, which reads only what the upload takes | An open file handle, read piece by piece |
+| ML-KEM-1024 for pairing, `kem` | `@noble/post-quantum`, loaded only when a pairing starts | The same, in Node or Bun | The same, in Hermes |
+| Where a download goes | The four download tiers of the browser | A hidden `.part` file next to the target, renamed at the end | The system downloads the ciphertext to disk, then it is decrypted from there |
 
 Streams are read with `getReader()`, never with `for await` or `ReadableStream.from`, which Safari does not have.
 
 ## Upload
 
 `uploadEncrypted` takes the plaintext as a stream of exactly the size the metadata names: one file as it is, or the zip that `plaintextOf` writes while the upload reads it, under the names of the metadata. It derives the keys, sends the stream over the WebSocket when the server offers it and `openWebSocket` is given, and over HTTP chunks otherwise or when the WebSocket handshake fails, then saves the encrypted metadata with the base nonce of the stream in it.
+
+A `signal` cancels a share over HTTP chunks until the moment it is returned. The open requests end, and a finalize followed by a delete leaves nothing on the server: a session that lacks bytes is refused and dropped, a complete one is stored and deleted. The mobile app uses it. The web app ends its worker instead, the CLI its process.
 
 The WebSocket keeps between 8 and 16 MiB in flight. The HTTP transport sends 10 MiB chunks, as many at once as the server's `fileUploadConcurrentChunks` allows, and never more than `CHUNK_WINDOW` (32) chunks past the oldest one still open. The server writes chunks in order and holds at most 64 of them back. Without the window, one chunk that a reverse proxy held for a few seconds let the client run into that limit, the server answered 429 and Nginx turned it into a 502, which broke CLI uploads above about 640 MB behind the Nginx of the docs.
 
