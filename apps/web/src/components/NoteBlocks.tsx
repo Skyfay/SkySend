@@ -198,7 +198,8 @@ function PasswordBlockView({ block }: { block: PasswordBlock }) {
                 {entry.label || t(entryFallback(entry), { number: index + 1 })}
               </p>
               <div className="flex items-center gap-1.5">
-                <div className="min-h-10 min-w-0 flex-1 break-all rounded-xl border border-border bg-card px-4 py-2 font-mono text-sm leading-6">
+                {/* break-all alone keeps a row of dots on one line in WebKit. */}
+                <div className="min-h-10 min-w-0 flex-1 break-all [line-break:anywhere] rounded-xl border border-border bg-card px-4 py-2 font-mono text-sm leading-6">
                   {shown ? entry.value : "•".repeat(Math.min(entry.value.length, 40))}
                 </div>
                 {!plain && (
