@@ -88,7 +88,7 @@ const IOS_APP_ID = "6852605603";
 const APP_BANNER_PATHS = new Set(["/", "/how", "/how/"]);
 
 /**
- * Adds Apple's Smart App Banner to the home page and to "How it works" (IOS_APP_BANNER).
+ * Adds Apple's Smart App Banner to the home page and to "How it works" (CUSTOM_IOS_APP_BANNER).
  * Never on the page of a link: the app would open without its content, and the address holds
  * the secret. The fixed app-argument only opens the app. It keeps Safari from picking an address
  * of its own, also when someone moves on to a link while the banner is still there.

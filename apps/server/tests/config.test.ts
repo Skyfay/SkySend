@@ -343,12 +343,12 @@ describe("config", () => {
     });
   });
 
-  describe("IOS_APP_BANNER", () => {
-    it("should be off unless set to true", async () => {
-      expect((await loadFreshConfig()).IOS_APP_BANNER).toBe(false);
+  describe("CUSTOM_IOS_APP_BANNER", () => {
+    it("should be on unless set to false", async () => {
+      expect((await loadFreshConfig()).CUSTOM_IOS_APP_BANNER).toBe(true);
       vi.resetModules();
-      process.env.IOS_APP_BANNER = "true";
-      expect((await loadFreshConfig()).IOS_APP_BANNER).toBe(true);
+      process.env.CUSTOM_IOS_APP_BANNER = "false";
+      expect((await loadFreshConfig()).CUSTOM_IOS_APP_BANNER).toBe(false);
     });
   });
 

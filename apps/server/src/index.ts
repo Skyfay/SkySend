@@ -422,7 +422,7 @@ app.get("*", async (c, next) => {
     cachedIndexHtml = renderIndexHtml(await readFile(indexHtmlPath, "utf-8"), config);
   }
   const page = injectServerConfig(
-    config.IOS_APP_BANNER ? injectAppBanner(cachedIndexHtml, c.req.path) : cachedIndexHtml,
+    config.CUSTOM_IOS_APP_BANNER ? injectAppBanner(cachedIndexHtml, c.req.path) : cachedIndexHtml,
     publicConfig(config, {
       storageLow: quota.storageLow(),
       noteStorageLow: noteQuota.storageLow(),

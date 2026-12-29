@@ -435,13 +435,13 @@ const configSchema = z.object({
     .optional(),
 
   /**
-   * Offer the iPhone app in Safari through Apple's Smart App Banner. Off by default, since
-   * Safari asks Apple about the app for every visitor who gets the banner.
+   * Offer the iPhone app in Safari through Apple's Smart App Banner. On unless set to false. The
+   * server only writes the tag, Safari itself loads what the banner shows.
    */
-  IOS_APP_BANNER: z
+  CUSTOM_IOS_APP_BANNER: z
     .string()
-    .default("false")
-    .transform((v) => v.toLowerCase() === "true"),
+    .default("true")
+    .transform((v) => v.toLowerCase() !== "false"),
 
   // --- UI defaults ---
 
