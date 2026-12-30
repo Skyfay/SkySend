@@ -1,0 +1,282 @@
+# ─── iOS App ─────────────────────────────────────────────────
+# Builds the iOS app, uploads it to App Store Connect and submits it to Apple for review:
+#
+#   after a release, when the app changed since the version in the store. It is submitted only
+#   while the repository variable IOS_AUTO_SUBMIT is `true`, otherwise it stops at TestFlight.
+#   by hand (Actions > iOS App > Run workflow, on dev or main), also before the release, once the
+#   release preparation is merged and the version is a new one:
+#     testflight          build and upload, nothing is submitted
+#     testflight-submit   build, upload and submit
+#     prepare             fill in the version in the store with the newest build, without submitting
+#     submit              the same, and submit it. For a build that was tested in TestFlight.
+#   on a pull request that changes how the app is built: only the build, without any key
+#
+# Its own workflow rather than a job of Release, since the review of Apple takes days and holds up
+# neither the image nor the Android app. After the approval the app comes out by itself. A version
+# that Apple has already is never submitted twice, so a run by hand before the release is enough.
+#
+# The environment app-store holds the certificate, the profiles and the key of the API and gives
+# them only to main and dev. The jobs that get them install no dependencies.
+
+name: iOS App
+
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: What to do
+        type: choice
+        options: [testflight, testflight-submit, prepare, submit]
+        default: testflight
+  pull_request:
+    branches: [dev]
+    paths:
+      - ".github/workflows/ios.yml"
+      - "scripts/build-ios.sh"
+      - "apps/mobile/app.config.ts"
+      - "apps/mobile/package.json"
+      - "apps/mobile/modules/*/ios/**"
+      - "apps/mobile/scripts/openssl-ios.sh"
+
+run-name: iOS App${{ inputs.mode && format(' ({0})', inputs.mode) || '' }}
+
+# One run at a time for the store, and none is stopped halfway.
+concurrency:
+  group: ios-${{ github.event_name == 'pull_request' && github.ref || 'store' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  # The same Xcode as the app was tested with, see the image of the runner for the ones it has:
+  # https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md
+  DEVELOPER_DIR: /Applications/Xcode_27.3.app
+
+jobs:
+  # ── What is there to do? ─────────────────────────────────────
+  check:
+    name: Check
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    environment:
+      name: app-store
+      deployment: false
+    outputs:
+      build: ${{ steps.check.outputs.build }}
+      submit: ${{ steps.check.outputs.submit }}
+      number: ${{ github.run_number }}.${{ github.run_attempt }}
+    steps:
+      # With the tags, to compare the app with the version in the store.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # Release runs on every push to main, but only a new version is a release.
+      - id: released
+        if: github.event_name == 'workflow_run'
+        run: |
+          TAG="v$(node -p 'require("./package.json").version')"
+          if git tag --points-at HEAD | grep -Fxq "$TAG"; then
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "$TAG is not the commit of this run, nothing was released."
+          fi
+
+      - id: check
+        if: github.event_name == 'workflow_dispatch' || steps.released.outputs.new == 'true'
+        env:
+          MODE: ${{ inputs.mode || 'release' }}
+          AUTO_SUBMIT: ${{ vars.IOS_AUTO_SUBMIT }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: node scripts/app-store.mjs check
+
+  # ── Build ────────────────────────────────────────────────────
+  # Without a cache, like the Android app, so what people install comes only from this commit and
+  # its lockfile.
+  build:
+    name: Build
+    needs: check
+    if: ${{ !cancelled() && (github.event_name == 'pull_request' || needs.check.outputs.build == 'true') }}
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build packages
+        run: pnpm --filter @skysend/crypto --filter @skysend/note-format --filter @skysend/transfer build
+
+      - name: Build the archive
+        env:
+          SKYSEND_BUILD_NUMBER: ${{ needs.check.outputs.number }}
+        run: scripts/build-ios.sh build/SkySend.xcarchive
+
+      # As one file, since an artifact loses the links and the modes of files.
+      - name: Pack the archive
+        if: github.event_name != 'pull_request'
+        run: tar -czf SkySend.xcarchive.tar.gz -C build SkySend.xcarchive
+
+      - uses: actions/upload-artifact@v7
+        if: github.event_name != 'pull_request'
+        with:
+          name: ios-unsigned
+          path: SkySend.xcarchive.tar.gz
+          compression-level: 0
+          retention-days: 1
+
+  # ── Sign and upload ──────────────────────────────────────────
+  upload:
+    name: Sign and upload
+    needs: [check, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.check.outputs.build == 'true' }}
+    runs-on: xcode-27
+    timeout-minutes: 45
+    environment:
+      name: app-store
+      deployment: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: ios-unsigned
+
+      - name: Sign
+        env:
+          IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROFILE_APP_BASE64: ${{ secrets.IOS_PROFILE_APP_BASE64 }}
+          IOS_PROFILE_SHARE_BASE64: ${{ secrets.IOS_PROFILE_SHARE_BASE64 }}
+          NUMBER: ${{ needs.check.outputs.number }}
+        run: |
+          mkdir build
+          tar -xzf SkySend.xcarchive.tar.gz -C build
+          scripts/sign-ios.sh build/SkySend.xcarchive "$NUMBER" SkySend.ipa
+
+      - name: Upload to App Store Connect
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          umask 077
+          API_PRIVATE_KEYS_DIR="$(mktemp -d)"
+          export API_PRIVATE_KEYS_DIR
+          trap 'rm -rf "$API_PRIVATE_KEYS_DIR"' EXIT
+          printf '%s\n' "$ASC_KEY_P8" > "$API_PRIVATE_KEYS_DIR/AuthKey_$ASC_KEY_ID.p8"
+          xcrun altool --upload-app -f SkySend.ipa -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+
+  # ── TestFlight ───────────────────────────────────────────────
+  testflight:
+    name: TestFlight
+    needs: [check, upload]
+    if: ${{ !cancelled() && needs.upload.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    environment:
+      name: app-store
+      deployment: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Wait for Apple to process the build
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          NUMBER: ${{ needs.check.outputs.number }}
+        run: node scripts/app-store.mjs testflight "$NUMBER"
+
+  # ── Links for the reviewers ──────────────────────────────────
+  # The notes for the reviewers hold a link to a file and one to a note to try the app with. They
+  # expire, so every submission gets new ones. They protect only the icon of the app and a greeting,
+  # so they may stand in the outputs of a public run.
+  links:
+    name: Links for the reviewers
+    needs: [check, testflight]
+    if: >-
+      ${{ !cancelled() && needs.check.outputs.submit != '' &&
+      (needs.testflight.result == 'success' || needs.check.outputs.build == 'false') }}
+    runs-on: ubuntu-latest
+    outputs:
+      file: ${{ steps.links.outputs.file }}
+      note: ${{ steps.links.outputs.note }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - id: links
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SERVER: https://ch.skysend.app
+        run: |
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern skysend-linux-x64 --pattern checksums.txt
+          grep ' skysend-linux-x64$' checksums.txt | sha256sum --check
+          chmod +x skysend-linux-x64
+          cp apps/mobile/assets/icon.png SkySend.png
+          FILE="$(./skysend-linux-x64 upload --server "$SERVER" --expires 7d --downloads 100 --json SkySend.png | jq -er .url)"
+          NOTE="$(./skysend-linux-x64 note --server "$SERVER" --expires 30d --views 1000 --json "Hello from SkySend" | jq -er .url)"
+          { echo "file=$FILE"; echo "note=$NOTE"; } >> "$GITHUB_OUTPUT"
+
+  # ── App Store ────────────────────────────────────────────────
+  submit:
+    name: ${{ needs.check.outputs.submit == 'prepare' && 'Prepare the version' || 'Submit for review' }}
+    needs: [check, links]
+    if: ${{ !cancelled() && needs.links.result == 'success' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: app-store
+      deployment: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Fill in the version
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          REVIEW_FILE_URL: ${{ needs.links.outputs.file }}
+          REVIEW_NOTE_URL: ${{ needs.links.outputs.note }}
+          SUBMIT: ${{ needs.check.outputs.submit }}
+          # The build of this run, or the newest one when it built none.
+          NUMBER: ${{ needs.check.outputs.build == 'true' && needs.check.outputs.number || '' }}
+        run: node scripts/app-store.mjs "$SUBMIT" ${NUMBER:+"$NUMBER"}
