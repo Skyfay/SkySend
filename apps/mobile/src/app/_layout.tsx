@@ -97,10 +97,11 @@ export default function RootLayout() {
           <Stack
             screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.page } }}
           >
-            <Stack.Protected guard={!chosen}>
+            {/* Without a name the router takes the first open page of the alphabet. */}
+            <Stack.Protected guard={!chosen} redirectTo={{ name: "(tabs)" }}>
               <Stack.Screen name="welcome" />
             </Stack.Protected>
-            <Stack.Protected guard={chosen}>
+            <Stack.Protected guard={chosen} redirectTo={{ name: "welcome" }}>
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="intro" />
               <Stack.Screen name="files" />
@@ -123,6 +124,11 @@ export default function RootLayout() {
               <Stack.Screen name="note-code" options={sheet} />
               <Stack.Screen name="note-key" options={sheet} />
             </Stack.Protected>
+            {/* The start page opens them as well, before there is a server. */}
+            <Stack.Screen name="server-community" options={sheet} />
+            <Stack.Screen name="server-official" options={sheet} />
+            <Stack.Screen name="server-own" options={sheet} />
+            <Stack.Screen name="server-info" options={sheet} />
           </Stack>
         </KeyboardProvider>
       </GestureHandlerRootView>

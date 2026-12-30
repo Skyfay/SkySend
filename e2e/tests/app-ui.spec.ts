@@ -16,10 +16,16 @@ test.beforeAll(async ({ baseURL }) => {
 });
 test.afterAll(stopApp);
 
-test("the first start leads through the introduction to a server", async ({
+test("the first start leads to a server, which nobody has to wait for while it is down", async ({
   baseURL,
+  request,
 }, testInfo) => {
+  const { host: HOST } = new URL(baseURL!);
   await runFlow("first-open", testInfo, { SERVER: baseURL! });
+  await duringOutage(request, { status: 502, body: "Bad Gateway" }, () =>
+    runFlow("silent-server", testInfo, { HOST }),
+  );
+  await runFlow("server-back", testInfo, { HOST });
 });
 
 test("a file is sent, downloaded again and deleted", async ({ baseURL, guard }, testInfo) => {

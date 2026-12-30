@@ -32,6 +32,7 @@ describe("drafts", () => {
     expect(measureNote(drafts, 1000)).toEqual({
       blocks: [],
       bytes: 0,
+      padded: 0,
       tooLarge: false,
       stored: 0,
     });

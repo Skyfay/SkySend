@@ -4,11 +4,13 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { parseShareLink } from "@skysend/transfer";
 import { received } from "@/lib/received";
+import { settings } from "@/lib/settings";
 import { useStore } from "@/lib/store";
 import { Hint, icons, SectionTitle, styles, Tile } from "@/ui";
 import { DownloadCard } from "@/ui/download-card";
 import { OfflineNotice } from "@/ui/no-server";
 import { TabPage } from "@/ui/page";
+import { ServerCard } from "@/ui/server-card";
 import { useOpenLink } from "@/ui/use-open-link";
 
 function isShareLink(text: string): boolean {
@@ -28,6 +30,7 @@ export default function Receive() {
   const router = useRouter();
   const { open, busy } = useOpenLink();
   const items = useStore(received);
+  const { server } = useStore(settings);
 
   /** A link in the clipboard opens at once, without one there is a page to type it in. */
   const paste = async () => {
@@ -37,8 +40,9 @@ export default function Receive() {
   };
 
   return (
-    <TabPage title={t("receive.title")} server>
+    <TabPage title={t("receive.title")}>
       <OfflineNotice />
+      {server && <ServerCard server={server} />}
       <View style={styles.tiles}>
         <Tile
           icon={icons.paste}

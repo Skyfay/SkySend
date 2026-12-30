@@ -4,14 +4,16 @@ import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
-import { Button, Icon, icons, styles, Txt, type IconName } from "./index";
+import { Button, Icon, icons, styles, Txt } from "./index";
 import { above, Glow } from "./page";
+import { Pigeon } from "./pigeon";
+import { Flags } from "./servers";
 import { GUTTER, MONO, useColors } from "./theme";
 
 const PAGES = [
-  { title: "intro.sendTitle", text: "intro.sendText", Art: Photos },
+  { title: "intro.startTitle", text: "intro.startText", Art: Start },
   { title: "intro.keyTitle", text: "intro.keyText", Art: Key },
-  { title: "intro.endTitle", text: "intro.endText", Art: End },
+  { title: "intro.manyTitle", text: "intro.manyText", Art: Many },
 ] as const;
 
 export function Intro({ last, onDone }: { last: string; onDone: () => void }) {
@@ -103,16 +105,22 @@ export function Intro({ last, onDone }: { last: string; onDone: () => void }) {
   );
 }
 
-/** Three photos, and the button that sends them. */
-function Photos() {
+/** What can be sent, and the pigeon that brings it. */
+function Start() {
   const colors = useColors();
   return (
-    <View style={local.photos}>
+    <View style={local.start}>
       <Photo colors={["#7fb8dc", "#4f87ab", "#1f4f6e"]} style={local.left} />
-      <Photo colors={["#c3a5da", "#8767ad", "#4a3773"]} style={local.right} />
-      <Photo colors={["#ef8a80", "#5b4a86", "#2f2750"]} style={local.front} />
-      <View style={[local.round, { backgroundColor: colors.accent }]}>
-        <Icon name={icons.up} size={32} color={colors.onAccent} />
+      <View style={[local.photo, local.right, local.lines, { backgroundColor: colors.card }]}>
+        {[64, 100, 88, 104, 52].map((width, i) => (
+          <View
+            key={width}
+            style={[local.text, { width, backgroundColor: i ? colors.control : colors.accent }]}
+          />
+        ))}
+      </View>
+      <View style={[local.round, local.front, { backgroundColor: colors.card }]}>
+        <Pigeon size={116} />
       </View>
     </View>
   );
@@ -158,52 +166,48 @@ function Key() {
           </Txt>
         </Txt>
       </View>
-      <Note icon={icons.lock} text={t("intro.keyNote")} />
+      <View style={[local.box, local.line, { backgroundColor: colors.card }]}>
+        <Icon name={icons.clock} size={20} color={colors.accentText} />
+        <Txt style={styles.grow}>{t("intro.deleted")}</Txt>
+        <Txt color="muted">{t("time.days", { count: 7 })}</Txt>
+      </View>
     </View>
   );
 }
 
-function Note({ icon, text }: { icon: IconName; text: string }) {
-  const colors = useColors();
-  return (
-    <View style={local.note}>
-      <Icon name={icon} size={18} color={colors.accentText} />
-      <Txt kind="label" style={{ flexShrink: 1 }}>
-        {text}
-      </Txt>
-    </View>
-  );
-}
+const FLAGS = ["🇩🇪", "🇳🇱", "🇺🇸"].map((flag) => ({ name: flag, url: flag, flag, online: true }));
 
-/** What is left of a link. */
-function End() {
+/** One project, and who runs its servers. */
+function Many() {
   const { t } = useTranslation();
   const colors = useColors();
-  const length = 2 * Math.PI * 80;
+  const servers = [
+    { name: t("intro.official"), sign: <Text style={local.flag}>🇨🇭</Text> },
+    { name: t("intro.community"), sign: <Flags list={FLAGS} size={34} /> },
+    { name: t("intro.own"), sign: <Icon name={icons.home} size={28} color={colors.accentText} /> },
+  ];
   return (
-    <View style={{ alignItems: "center", gap: 28 }}>
-      <View style={local.ring}>
-        <Svg width={176} height={176} viewBox="0 0 176 176" fill="none">
-          <Circle cx={88} cy={88} r={80} stroke={colors.control} strokeWidth={14} />
-          <Circle
-            cx={88}
-            cy={88}
-            r={80}
-            stroke={colors.accent}
-            strokeWidth={14}
-            strokeLinecap="round"
-            strokeDasharray={`${length * 0.78} ${length}`}
-            transform="rotate(-90 88 88)"
-          />
-        </Svg>
-        <View style={[StyleSheet.absoluteFill, local.middle]}>
-          <Txt kind="title">{t("time.days", { count: 7 })}</Txt>
-        </View>
+    <View style={local.many}>
+      <View style={[local.round, local.project, { backgroundColor: colors.card }]}>
+        <Pigeon size={88} />
       </View>
-      <View style={local.signs}>
-        {[icons.clock, icons.receive, icons.lock].map((icon, i) => (
-          <View key={i} style={[local.sign, { backgroundColor: colors.card }]}>
-            <Icon name={icon} size={22} color={colors.accentText} />
+      {/* From the project to the middle of each card. */}
+      <Svg width="100%" height={54} viewBox="0 0 348 54" fill="none">
+        <Path
+          d="M174 0V54M174 0C174 34 54 10 54 54M174 0C174 34 294 10 294 54"
+          stroke={colors.accentText}
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeDasharray="1 7"
+        />
+      </Svg>
+      <View style={local.cards}>
+        {servers.map(({ name, sign }) => (
+          <View key={name} style={[local.server, { backgroundColor: colors.card }]}>
+            <View style={local.sign}>{sign}</View>
+            <Txt kind="label" style={local.name}>
+              {name}
+            </Txt>
           </View>
         ))}
       </View>
@@ -226,49 +230,46 @@ const local = StyleSheet.create({
   dots: { flexDirection: "row", justifyContent: "center", gap: 8 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   current: { width: 22 },
-  photos: { width: 300, height: 260, alignItems: "center", justifyContent: "center" },
+  start: { width: 334, maxWidth: "100%", height: 270 },
   photo: { borderRadius: 24, borderCurve: "continuous", overflow: "hidden" },
   left: {
     position: "absolute",
-    left: 4,
-    top: 26,
-    width: 138,
+    left: 12,
+    top: 14,
+    width: 140,
     height: 180,
-    transform: [{ rotate: "-12deg" }],
+    transform: [{ rotate: "-11deg" }],
   },
   right: {
     position: "absolute",
-    right: 4,
-    top: 22,
-    width: 138,
+    right: 12,
+    top: 14,
+    width: 140,
     height: 180,
     transform: [{ rotate: "11deg" }],
   },
-  front: { position: "absolute", left: 75, top: 20, width: 150, height: 196 },
+  lines: { padding: 20, gap: 12 },
+  text: { height: 8, borderRadius: 4 },
+  front: { position: "absolute", bottom: 0, alignSelf: "center", width: 160, height: 160 },
   small: { width: 56, height: 56, borderRadius: 14 },
-  round: {
-    position: "absolute",
-    bottom: 8,
-    left: 114,
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  round: { borderRadius: 80, alignItems: "center", justifyContent: "center" },
   wide: { alignSelf: "stretch", gap: 14 },
   box: { borderRadius: 24, borderCurve: "continuous", padding: 18 },
   line: { flexDirection: "row", alignItems: "center", gap: 16 },
   cipher: { flex: 1, fontFamily: MONO, fontSize: 14, lineHeight: 21 },
-  note: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
-  ring: { width: 176, height: 176 },
-  middle: { alignItems: "center", justifyContent: "center" },
-  signs: { flexDirection: "row", gap: 12 },
-  sign: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+  many: { alignSelf: "stretch", alignItems: "center", gap: 4 },
+  project: { width: 120, height: 120 },
+  cards: { flexDirection: "row", gap: 12, alignSelf: "stretch" },
+  server: {
+    flex: 1,
+    borderRadius: 24,
+    borderCurve: "continuous",
+    paddingVertical: 16,
+    paddingHorizontal: 4,
     alignItems: "center",
-    justifyContent: "center",
+    gap: 10,
   },
+  sign: { height: 40, justifyContent: "center" },
+  flag: { fontSize: 30, lineHeight: 38 },
+  name: { fontWeight: "600", textAlign: "center" },
 });

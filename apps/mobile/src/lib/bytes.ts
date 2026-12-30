@@ -58,6 +58,9 @@ export function createSpeedMeter(windowMs = 4000) {
   };
 }
 
+/** How long someone waits for a server before the app offers another one. */
+export const CONNECT_MS = 5000;
+
 /** Gives up on an answer that does not come. */
 export function withTimeout<T>(work: Promise<T>, ms = 15_000): Promise<T> {
   let timer: ReturnType<typeof setTimeout>;
