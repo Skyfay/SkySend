@@ -3,7 +3,7 @@ appId: app.skysend
 ---
 - tapOn: Note
 # Typing into a page that is still opening would press the buttons of the one below.
-- tapOn: Free text, with Markdown if you like
+- tapOn: Just start writing.*
 - inputText: ${TEXT}
 - hideKeyboard
 - tapOn: Next

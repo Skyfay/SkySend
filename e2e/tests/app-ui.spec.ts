@@ -106,6 +106,31 @@ test("a note is written, sent and read again", async ({ page, baseURL, guard }, 
   await harmlessLog(guard, [link]);
 });
 
+test("a note of several blocks holds what was filled in, and no part that was left out", async ({
+  page,
+  baseURL,
+  guard,
+}, testInfo) => {
+  const [network, password, text] = [randomText("Net"), randomText("Pass"), randomText("Hello")];
+  guard.text(network, password, text);
+  const link = await runFlow("note-blocks", testInfo, {
+    ...{ SERVER: baseURL!, NETWORK: network, PASSWORD: password, TEXT: text },
+  });
+  guard.secretOf(link);
+  await page.goto(link);
+  await page.getByRole("button", { name: "View note" }).click();
+  await expect(page.getByText(text)).toBeVisible();
+  await expect(page.getByText("Wi-Fi", { exact: true })).toBeVisible();
+  await expect(page.getByText("Network name")).toBeVisible();
+  await expect(page.getByText(network)).toBeVisible();
+  // The password is a secret, so it is there but does not show.
+  await expect(page.getByText("Password", { exact: true })).toBeVisible();
+  await expect(page.getByText(password)).toHaveCount(0);
+  await expect(page.getByText(/^ssh-ed25519 /)).toBeVisible();
+  await expect(page.getByText("Private key", { exact: true })).toHaveCount(0);
+  await harmlessLog(guard, [link]);
+});
+
 test("a link of a server that is gone leaves the list only when its person says so", async ({
   baseURL,
   guard,
