@@ -548,5 +548,14 @@
     "exceeded": "Uploadquotum overschreden",
     "resetsIn": "Reset over {{time}}",
     "doesNotFit": "Dit is meer dan er van het quotum over is ({{remaining}}). Verwijder iets of verstuur het later."
+  },
+  "openLink": {
+    "newServer": "Nieuwe server",
+    "fromServer": "Van deze server",
+    "about": "Hij bewaart alleen versleutelde gegevens, die op dit apparaat worden ontsleuteld.",
+    "stays": "Je blijft versturen via {{host}}.",
+    "unreachable": "De link verwijst naar deze server. Misschien is hij nu niet bereikbaar.",
+    "sendToo": "Zelf iets versturen",
+    "sendTooText": "Kies daarvoor eerst een server"
   }
 }

@@ -586,5 +586,14 @@
     "exceeded": "Przekroczono limit przesyłania",
     "resetsIn": "Resetuje się za {{time}}",
     "doesNotFit": "To więcej, niż zostało z limitu ({{remaining}}). Usuń coś albo wyślij później."
+  },
+  "openLink": {
+    "newServer": "Nowy serwer",
+    "fromServer": "Z tego serwera",
+    "about": "Przechowuje tylko zaszyfrowane dane, odszyfrowywane na tym urządzeniu.",
+    "stays": "Nadal wysyłasz przez {{host}}.",
+    "unreachable": "Link prowadzi do tego serwera. Być może jest teraz niedostępny.",
+    "sendToo": "Wyślij coś od siebie",
+    "sendTooText": "Najpierw wybierz serwer"
   }
 }

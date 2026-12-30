@@ -1,7 +1,7 @@
 import { unzipSync } from "fflate";
-import { installApp, stopApp } from "./support/device.js";
+import { adb, APP_ID, installApp, openInApp, stopApp } from "./support/device.js";
 import { duringOutage, expect, test } from "./support/fixtures.js";
-import { randomFile, randomText } from "./support/flows.js";
+import { randomFile, randomText, shareFiles } from "./support/flows.js";
 import { harmlessLog, offerFile, offerFolder, receivedFiles, runFlow } from "./support/maestro.js";
 import { decryptStored } from "./support/stored.js";
 
@@ -124,4 +124,65 @@ test("a link of a server that is gone leaves the list only when its person says 
   expect(await harmlessLog(guard, [link])).toContainEqual(
     expect.objectContaining({ event: "action", action: "delete-link", result: "failed" }),
   );
+});
+
+test("a link opens in the app, with and without a chosen server", async ({
+  page,
+  baseURL,
+  guard,
+  request,
+}, testInfo) => {
+  const file = randomFile(200_000);
+  guard.text(file.name);
+  guard.content(file.name, file.buffer);
+  const link = await shareFiles(page, [file]);
+  guard.secretOf(link);
+  // The same server under an address the app does not know yet.
+  const foreign = link.replace("localhost", "127.0.0.1");
+  const fromPage = `skysend://open?link=${encodeURIComponent(foreign)}`;
+  const { host } = new URL(baseURL!);
+  const other = new URL(foreign).host;
+
+  await adb("shell", "pm", "clear", APP_ID);
+  // The question of the system would cover the page.
+  await adb("shell", "pm", "grant", APP_ID, "android.permission.POST_NOTIFICATIONS");
+  await openInApp(fromPage);
+  await runFlow("arrived-first", testInfo, { NAME: file.name });
+  const received = await receivedFiles();
+  expect(received.map(({ data }) => data.equals(file.buffer))).toEqual([true]);
+
+  // In the middle of the start, which goes on where it was.
+  await runFlow("introduction", testInfo, {});
+  await openInApp(fromPage);
+  await runFlow("arrived-introduction", testInfo, { NAME: file.name });
+  await openInApp(fromPage);
+  await runFlow("arrived-choice", testInfo, { NAME: file.name });
+
+  await runFlow("connect", testInfo, { SERVER: baseURL! });
+  await openInApp(fromPage);
+  await runFlow("arrived", testInfo, { NAME: file.name, HOST: host });
+  await duringOutage(request, { status: 502, body: "Bad gateway" }, async () => {
+    await openInApp(fromPage);
+    await runFlow("arrived-outage", testInfo, { HOST: other });
+  });
+  await harmlessLog(guard, [link, foreign]);
+});
+
+test("Android offers the app for the links of skysend.app and for nothing else there", async () => {
+  const takes = async (url: string) => {
+    const view = ["-a", "android.intent.action.VIEW", "-c", "android.intent.category.BROWSABLE"];
+    const query = ["cmd", "package", "query-activities", "--brief", ...view, "-d", `'${url}'`];
+    return (await adb("shell", ...query)).includes(APP_ID);
+  };
+  for (const path of ["file/a", "note/a", "d/a"]) {
+    expect(await takes(`https://ch.skysend.app/${path}`), path).toBe(true);
+  }
+  for (const url of [
+    "https://ch.skysend.app/",
+    "https://ch.skysend.app/request/a",
+    "https://docs.skysend.app/user-guide/",
+    "https://files.example.com/file/a",
+  ]) {
+    expect(await takes(url), url).toBe(false);
+  }
 });

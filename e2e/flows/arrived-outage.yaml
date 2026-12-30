@@ -1,0 +1,14 @@
+# The server of an arrived link does not answer. The app says which one, and asks it again.
+appId: app.skysend
+---
+- extendedWaitUntil:
+    visible: ${HOST} does not answer
+    timeout: 60000
+- tapOn: Try again
+- extendedWaitUntil:
+    visible: ${HOST} does not answer
+    timeout: 60000
+- tapOn: Close
+- extendedWaitUntil:
+    visible: What do you want to send\?
+    timeout: 60000

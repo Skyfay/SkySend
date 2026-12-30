@@ -548,5 +548,14 @@
     "exceeded": "Cota de envio excedida",
     "resetsIn": "Redefine em {{time}}",
     "doesNotFit": "Isso é mais do que resta da cota ({{remaining}}). Remova algo ou envie mais tarde."
+  },
+  "openLink": {
+    "newServer": "Servidor novo",
+    "fromServer": "Deste servidor",
+    "about": "Ele só guarda dados criptografados, que são descriptografados neste dispositivo.",
+    "stays": "Você continua enviando por {{host}}.",
+    "unreachable": "O link aponta para este servidor. Talvez ele esteja indisponível agora.",
+    "sendToo": "Enviar algo você também",
+    "sendTooText": "Escolha um servidor primeiro"
   }
 }

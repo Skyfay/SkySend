@@ -548,5 +548,14 @@
     "exceeded": "Quota d'envoi dépassé",
     "resetsIn": "Renouvelé dans {{time}}",
     "doesNotFit": "C'est plus que ce qui reste du quota ({{remaining}}). Retirez quelque chose ou envoyez plus tard."
+  },
+  "openLink": {
+    "newServer": "Nouveau serveur",
+    "fromServer": "De ce serveur",
+    "about": "Il ne stocke que des données chiffrées, déchiffrées sur cet appareil.",
+    "stays": "Vous continuez à envoyer via {{host}}.",
+    "unreachable": "Le lien pointe vers ce serveur. Il est peut-être indisponible en ce moment.",
+    "sendToo": "Envoyer quelque chose vous-même",
+    "sendTooText": "Choisissez d'abord un serveur"
   }
 }

@@ -548,5 +548,14 @@
     "exceeded": "Lähetyskiintiö ylitetty",
     "resetsIn": "Nollautuu {{time}} kuluttua",
     "doesNotFit": "Tämä on enemmän kuin kiintiötä on jäljellä ({{remaining}}). Poista jotain tai lähetä myöhemmin."
+  },
+  "openLink": {
+    "newServer": "Uusi palvelin",
+    "fromServer": "Tältä palvelimelta",
+    "about": "Se säilyttää vain salattua tietoa, jonka salaus puretaan tällä laitteella.",
+    "stays": "Lähetät edelleen palvelimen {{host}} kautta.",
+    "unreachable": "Linkki osoittaa tähän palvelimeen. Se ei ehkä ole juuri nyt tavoitettavissa.",
+    "sendToo": "Lähetä jotain itse",
+    "sendTooText": "Valitse ensin palvelin"
   }
 }

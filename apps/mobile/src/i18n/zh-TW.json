@@ -529,5 +529,14 @@
     "exceeded": "已超過上傳配額",
     "resetsIn": "將於 {{time}} 後重設",
     "doesNotFit": "超出了剩餘配額（{{remaining}}）。請移除一些內容或稍後再傳送。"
+  },
+  "openLink": {
+    "newServer": "新伺服器",
+    "fromServer": "來自此伺服器",
+    "about": "它只儲存加密資料，解密在此裝置上進行。",
+    "stays": "你仍透過 {{host}} 傳送。",
+    "unreachable": "連結指向此伺服器。它現在可能無法連線。",
+    "sendToo": "自己傳送內容",
+    "sendTooText": "請先選擇伺服器"
   }
 }

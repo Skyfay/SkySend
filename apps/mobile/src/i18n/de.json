@@ -548,5 +548,14 @@
     "exceeded": "Upload-Kontingent erschöpft",
     "resetsIn": "Neu in {{time}}",
     "doesNotFit": "Das ist mehr, als vom Kontingent übrig ist ({{remaining}}). Entferne etwas oder sende es später."
+  },
+  "openLink": {
+    "newServer": "Neuer Server",
+    "fromServer": "Von diesem Server",
+    "about": "Er speichert nur Verschlüsseltes, entschlüsselt wird auf diesem Gerät.",
+    "stays": "Du sendest weiter über {{host}}.",
+    "unreachable": "Der Link zeigt auf diesen Server. Vielleicht ist er gerade nicht erreichbar.",
+    "sendToo": "Selbst etwas senden",
+    "sendTooText": "Wähle dafür zuerst einen Server"
   }
 }

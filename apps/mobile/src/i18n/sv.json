@@ -548,5 +548,14 @@
     "exceeded": "Uppladdningskvoten överskriden",
     "resetsIn": "Återställs om {{time}}",
     "doesNotFit": "Det är mer än vad som är kvar av kvoten ({{remaining}}). Ta bort något eller skicka senare."
+  },
+  "openLink": {
+    "newServer": "Ny server",
+    "fromServer": "Från den här servern",
+    "about": "Den lagrar bara krypterade data, som dekrypteras på den här enheten.",
+    "stays": "Du fortsätter att skicka via {{host}}.",
+    "unreachable": "Länken pekar på den här servern. Den kanske inte går att nå just nu.",
+    "sendToo": "Skicka något själv",
+    "sendTooText": "Välj en server först"
   }
 }

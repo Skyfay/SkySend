@@ -1,6 +1,6 @@
 # Mobile app
 
-Expo app for iOS and Android on the shared core. It sends files and notes, opens links, sends and receives links by a pairing code, and keeps the links it made. It has no file requests and no app links yet.
+Expo app for iOS and Android on the shared core. It sends files and notes, opens links, sends and receives links by a pairing code, and keeps the links it made. It has no file requests yet.
 
 ## Rules
 
@@ -47,6 +47,8 @@ Expo app for iOS and Android on the shared core. It sends files and notes, opens
 - A server on the public list may be down, the list says so and is up to 30 minutes old. Those stand grayed out below the others and cannot be chosen, only the own ones can still be tried. **Never connect to a server only to see whether it answers**, not before someone chooses it.
 - `offline` in `src/lib/network.ts` means no network at all. A server in the own network needs no internet, so never ask for `isInternetReachable`.
 - A link holds its key. It never goes into a route parameter, a log or an unencrypted file. The list of links is encrypted with a key from the keychain (`src/lib/links.ts`).
+- **A link from outside** opens the app in two ways, and `src/app/+native-intent.ts` takes both before the router sees them. The page of a share on any server calls `skysend://open?link=<encoded link>`. The links of `*.skysend.app` open directly, which both systems check against the files in `website/public/.well-known`. The domains are part of the signed app, so servers of others can never be added, and the list of public servers has nothing to do with it. Never change the address of the first way, the pages of released servers call it. Any app or page can call it, so it only looks a link up and shows its server. Downloading and showing a note take a tap.
+- Opening a link never changes the chosen server or the list of servers, and works before one is chosen. So `open`, `transfer` and `download/[id]` stand outside of the guards in `src/app/_layout.tsx`, below the tabs, and must work without `settings.server`.
 - **Nothing may lose the list of links**, the owner tokens in it exist nowhere else. A read that fails never leads to a write, a list no key opens is set aside, and a new list replaces the old one only once it is complete.
 - A link counts as gone only when its own server says so (`isGone`), since a proxy answers with 404 as well while the server is down. When a server does not confirm a delete, the person may remove the link from this device only, with a warning that it may keep working.
 - The sign-in (`src/lib/session.ts`) runs in the authentication window of the system, never in a web view. The session lies in the keychain and goes only to its server, and only with a request that needs it. A server without `oidcAppLogin` in its config cannot sign the app in, the page then says so.

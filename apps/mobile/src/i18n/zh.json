@@ -529,5 +529,14 @@
     "exceeded": "已超过上传配额",
     "resetsIn": "{{time}} 后重置",
     "doesNotFit": "超出了剩余配额（{{remaining}}）。请移除一些内容或稍后再发送。"
+  },
+  "openLink": {
+    "newServer": "新服务器",
+    "fromServer": "来自此服务器",
+    "about": "它只存储加密数据，解密在此设备上进行。",
+    "stays": "你仍通过 {{host}} 发送。",
+    "unreachable": "链接指向此服务器。它现在可能无法访问。",
+    "sendToo": "自己发送内容",
+    "sendTooText": "请先选择服务器"
   }
 }

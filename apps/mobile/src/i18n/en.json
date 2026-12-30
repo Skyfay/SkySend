@@ -548,5 +548,14 @@
     "exceeded": "Upload quota exceeded",
     "resetsIn": "Resets in {{time}}",
     "doesNotFit": "This is more than what is left of the quota ({{remaining}}). Remove something or send it later."
+  },
+  "openLink": {
+    "newServer": "New server",
+    "fromServer": "From this server",
+    "about": "It only stores encrypted data, which is decrypted on this device.",
+    "stays": "You keep sending through {{host}}.",
+    "unreachable": "The link points to this server. It may be unavailable right now.",
+    "sendToo": "Send something yourself",
+    "sendTooText": "Choose a server for it first"
   }
 }
