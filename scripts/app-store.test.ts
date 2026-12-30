@@ -10,6 +10,7 @@ import {
   decide,
   filesOfTheApp,
   lockedPackages,
+  previewComment,
   whatsNew,
   withLinks,
 } from "./app-store.mjs";
@@ -130,6 +131,16 @@ describe("the texts for Apple", () => {
     const text = whatsNew([many.join("\n")]);
     expect(text.length).toBeLessThanOrEqual(4000);
     expect(text).toMatch(/of the app$/);
+  });
+
+  it("shows the text on the pull requests of a release, or why the store gets nothing", () => {
+    const release = { version: "3.8.0", live: "3.7.0", changed: true, text: "• Ask @someone" };
+    // In a code block, so nobody is mentioned.
+    expect(previewComment(release)).toContain("```text\n• Ask @someone\n```");
+    const unchanged = previewComment({ ...release, changed: false });
+    expect(unchanged).toContain("The app did not change since 3.7.0.");
+    expect(previewComment({ ...release, version: "3.8.0-beta.1" })).toContain("is a beta");
+    expect(unchanged).not.toContain("@someone");
   });
 
   it("changes only the two links in the notes for the reviewers", () => {

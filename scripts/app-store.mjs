@@ -11,12 +11,15 @@
 //                                                 makes the text "What's New" out of the release
 //                                                 notes in the file NOTES and those of the releases
 //                                                 since the version in the store, needs no key
+//   node scripts/app-store.mjs preview SINCE NOTES COMMENT
+//                                                 writes a comment with that text into the file
+//                                                 COMMENT, for the pull requests of a release
 //
 // The version comes from package.json. Texts, pictures, the contact and the answers about the
 // encryption are taken over from the version in the store, nothing of it is made up here.
 import { execFileSync } from "node:child_process";
 import { createPrivateKey, randomUUID, sign } from "node:crypto";
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -59,6 +62,8 @@ const NOT_IN_THE_APP = [
 const NOTHING_TOLD = "Improvements and bug fixes.";
 /** The most characters Apple takes. */
 const MAX_TEXT = 4000;
+/** Release bot finds its comment by this line. */
+const PREVIEW_MARKER = "<!-- skysend:app-store-notes -->";
 
 const stateOf = (version) => version.attributes.appVersionState ?? version.attributes.appStoreState;
 const nameOf = (version) => version.attributes.versionString;
@@ -179,6 +184,29 @@ export function whatsNew(notes) {
   const unique = [...new Set(lines)];
   while (unique.join("\n").length > MAX_TEXT) unique.pop();
   return unique.join("\n") || NOTHING_TOLD;
+}
+
+/** The comment on a pull request of a release: the text for the store, or why it gets nothing. */
+export function previewComment({ version, live, changed, text }) {
+  const versions = [
+    { attributes: { versionString: live, appVersionState: "READY_FOR_DISTRIBUTION" } },
+  ];
+  const { build, reason } = decide({ mode: "release", version, versions, changed });
+  return [
+    PREVIEW_MARKER,
+    `# App Store release notes of v${version}`,
+    "",
+    ...(build
+      ? [
+          `The text "What's New" as the app gets it in the App Store, in every language. It is made of the \`mobile\` lines of the release notes and updated after every merge into \`dev\`. Lines that name Android are left out.`,
+          "",
+          "```text",
+          text,
+          "```",
+        ]
+      : [`${reason} The App Store gets nothing with this release.`]),
+    "",
+  ].join("\n");
 }
 
 /** The notes for the reviewers with fresh links to a file and a note, since the old ones expire. */
@@ -415,7 +443,7 @@ async function check() {
 }
 
 /** From the notes of this version, and of the releases before it that never got to the store. */
-function tellWhatsNew(since, file) {
+function readWhatsNew(since, file) {
   if (!since || !file) throw new Error("Name the version in the store and the file with the notes");
   const version = packageVersion();
   const between = git("tag", "--list", "v*")
@@ -430,11 +458,28 @@ function tellWhatsNew(since, file) {
         encoding: "utf8",
       }),
     );
-  const text = whatsNew([readFileSync(file, "utf8"), ...between]);
-  report(`What's New in ${version}:\n\n${text}`);
+  return whatsNew([readFileSync(file, "utf8"), ...between]);
+}
+
+function tellWhatsNew(since, file) {
+  const text = readWhatsNew(since, file);
+  report(`What's New in ${packageVersion()}:\n\n${text}`);
   if (!process.env.GITHUB_OUTPUT) return;
   const end = randomUUID();
   appendFileSync(process.env.GITHUB_OUTPUT, `whats-new<<${end}\n${text}\n${end}\n`);
+}
+
+function preview(since, file, comment) {
+  if (!comment) throw new Error("Name the file for the comment");
+  const version = packageVersion();
+  const text = readWhatsNew(since, file);
+  // Submitted before the release and out already: the comment stays as it was.
+  if (compareVersions(version.replace(/-.*/, ""), since) <= 0)
+    return report(`The store has ${since} already.`);
+  console.log(`Changes of the app since ${since}:`);
+  const body = previewComment({ version, live: since, changed: appChanged(`v${since}`), text });
+  writeFileSync(comment, body);
+  report(body);
 }
 
 async function testflight(number) {
@@ -495,16 +540,17 @@ async function fillIn(number, mode) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [command, build, file] = process.argv.slice(2);
+  const [command, build, file, comment] = process.argv.slice(2);
   const run = {
     check,
     testflight: () => testflight(build),
     prepare: () => fillIn(build, "prepare"),
     submit: () => fillIn(build, "submit"),
     "whats-new": () => tellWhatsNew(build, file),
+    preview: () => preview(build, file, comment),
   }[command];
   try {
-    if (!run) throw new Error("Use check, testflight, prepare, submit or whats-new");
+    if (!run) throw new Error("Use check, testflight, prepare, submit, whats-new or preview");
     await run();
   } catch (error) {
     console.log(`::error::${error.message.replaceAll("\n", " ")}`);
