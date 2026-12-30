@@ -60,6 +60,8 @@ const NOT_IN_THE_APP = [
 
 /** For a version whose release notes have no line about the app. */
 const NOTHING_TOLD = "Improvements and bug fixes.";
+/** Ends every text, after an empty line. */
+const SUPPORT = "\n\nQuestions or problems? Write to support@skysend.app";
 /** The most characters Apple takes. */
 const MAX_TEXT = 4000;
 /** Release bot finds its comment by this line. */
@@ -166,7 +168,8 @@ function appChanged(since) {
 
 /**
  * What is new in the app, from release notes with the newest first: their `mobile` lines without
- * names, numbers and Markdown. Lines about Android stay out, Apple refuses texts that name it.
+ * names, numbers and Markdown. Lines about Android stay out, Apple refuses texts that name it. The
+ * address of the support comes last.
  */
 export function whatsNew(notes) {
   const lines = notes
@@ -182,8 +185,8 @@ export function whatsNew(notes) {
     .filter((line) => line && !/android|google play|\bapk\b/i.test(line))
     .map((line) => `• ${line}`);
   const unique = [...new Set(lines)];
-  while (unique.join("\n").length > MAX_TEXT) unique.pop();
-  return unique.join("\n") || NOTHING_TOLD;
+  while (unique.join("\n").length + SUPPORT.length > MAX_TEXT) unique.pop();
+  return (unique.join("\n") || NOTHING_TOLD) + SUPPORT;
 }
 
 /** The comment on a pull request of a release: the text for the store, or why it gets nothing. */
