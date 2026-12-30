@@ -128,10 +128,12 @@ export default function RootLayout() {
               <Stack.Screen name="storage" options={small} />
               <Stack.Screen name="diagnostics" options={sheet} />
               <Stack.Screen name="send-options" options={small} />
-              <Stack.Screen name="note-fields" options={sheet} />
+              <Stack.Screen name="note-add" options={sheet} />
+              <Stack.Screen name="note-name" options={small} />
+              <Stack.Screen name="note-field" options={small} />
               <Stack.Screen name="note-password" options={sheet} />
-              <Stack.Screen name="note-code" options={sheet} />
               <Stack.Screen name="note-key" options={sheet} />
+              <Stack.Screen name="note-key-part" options={small} />
             </Stack.Protected>
             {/* What a link needs, also before there is a server. */}
             <Stack.Screen name="open" />

@@ -33,23 +33,6 @@ export function LabeledInput({
   );
 }
 
-/** Several lines of code or of a key. */
-export function CodeInput({ style, ...input }: TextInputProps) {
-  const colors = useColors();
-  return (
-    <TextInput
-      multiline
-      autoCapitalize="none"
-      autoCorrect={false}
-      spellCheck={false}
-      placeholderTextColor={colors.muted}
-      selectionColor={colors.accent}
-      {...input}
-      style={[local.code, { color: colors.text, backgroundColor: colors.card }, style]}
-    />
-  );
-}
-
 /** Two or three ways to do something, of which one is on. */
 export function Segments({
   values,
@@ -117,16 +100,6 @@ const local = StyleSheet.create({
   },
   input: { fontSize: 17, minHeight: 36, paddingHorizontal: 0, paddingTop: 2, paddingBottom: 8 },
   mono: { fontFamily: MONO, fontSize: 16 },
-  code: {
-    minHeight: 180,
-    borderRadius: 24,
-    borderCurve: "continuous",
-    padding: 16,
-    fontFamily: MONO,
-    fontSize: 14,
-    lineHeight: 20,
-    textAlignVertical: "top",
-  },
   strong: { fontWeight: "600" },
   segments: { flexDirection: "row", borderRadius: 18, padding: 3, flexShrink: 1 },
   segment: {

@@ -1,0 +1,46 @@
+# Sends a note of a template, a key made on the device and a text that was deleted and brought back.
+appId: app.skysend
+---
+- runFlow: connect.yaml
+- tapOn: Note
+- tapOn: Wi-Fi
+# The first field has the keyboard, and its button leads to the next one.
+- extendedWaitUntil:
+    visible: Network name
+    timeout: 20000
+- inputText: ${NETWORK}
+- pressKey: Enter
+- inputText: ${PASSWORD}
+- hideKeyboard
+# Nobody types in it any more, so it hides.
+- assertNotVisible: ${PASSWORD}
+- tapOn: Add something else
+- tapOn:
+    text: Text
+    below: Blocks
+- extendedWaitUntil:
+    visible: Just start writing.*
+    timeout: 20000
+- tapOn: Just start writing.*
+- inputText: ${TEXT}
+- hideKeyboard
+- tapOn: Options of ${TEXT}
+- tapOn: Delete
+- assertVisible: ${TEXT} deleted
+- tapOn: Undo
+- assertVisible: ${TEXT}
+- tapOn: Add something else
+- tapOn: SSH key
+- tapOn: Create key pair
+- tapOn: Create
+- extendedWaitUntil:
+    visible: Ed25519
+    timeout: 60000
+# The private part stays on the device.
+- tapOn: Options of Private key
+- tapOn: In the note
+- tapOn: Close
+- assertVisible: Private key, not in the note
+- tapOn: Next
+- tapOn: Send note
+- runFlow: report-link.yaml
