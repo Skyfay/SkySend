@@ -66,12 +66,11 @@ async function mail(): Promise<void> {
 
 /**
  * On iOS only Apple Mail takes a recipient together with an attachment, and only with an account
- * in it. Any other mail app gets the log as text of the mail, since the share menu names no
- * recipient.
+ * in it. Any other mail app is opened with the recipient, since the share menu names none.
  */
 async function mailWithLog(): Promise<void> {
   try {
-    if (!(await MailComposer.isAvailableAsync())) return await mailWithLogAsText();
+    if (!(await MailComposer.isAvailableAsync())) return mailWithLogAsText();
     await MailComposer.composeAsync({
       recipients: [SUPPORT_ADDRESS],
       subject: SUBJECT,
@@ -79,14 +78,28 @@ async function mailWithLog(): Promise<void> {
       attachments: [writeLogCopy(currentLog())],
     });
   } catch {
-    await mailWithLogAsText();
+    mailWithLogAsText();
   }
 }
 
-async function mailWithLogAsText(): Promise<void> {
+/**
+ * The log is the text of the mail and is copied as well, since some mail apps drop the text and
+ * keep only the recipient and the subject. Infomaniak Mail does.
+ */
+function mailWithLogAsText(): void {
   if (Platform.OS !== "ios") return viaShareMenu();
+  const { t } = i18n;
+  Alert.alert(t("support.shareTitle"), t("support.pasteText"), [
+    { text: t("common.cancel"), style: "cancel" },
+    { text: t("common.next"), onPress: () => void copyLogAndMail() },
+  ]);
+}
+
+async function copyLogAndMail(): Promise<void> {
   try {
-    await Linking.openURL(mailto(SUPPORT_ADDRESS, SUBJECT, currentLog()));
+    const text = currentLog();
+    await copyText(text);
+    await Linking.openURL(mailto(SUPPORT_ADDRESS, SUBJECT, text));
   } catch {
     viaShareMenu();
   }

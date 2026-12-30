@@ -536,6 +536,7 @@
     "view": "Se først",
     "without": "Uten logg",
     "shareTitle": "Send med e-postappen din",
+    "pasteText": "E-postappen din åpnes i neste steg. Loggen kopieres for deg. Hvis den mangler i e-posten, limer du den inn før du sender.",
     "shareText": "SkySend kan ikke legge ved loggen selv her. Velg e-postappen din i neste steg. {{address}} kopieres for deg."
   },
   "log": {

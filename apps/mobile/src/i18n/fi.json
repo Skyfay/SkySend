@@ -536,6 +536,7 @@
     "view": "Katso ensin",
     "without": "Ilman lokia",
     "shareTitle": "Lähetä sähköpostisovelluksella",
+    "pasteText": "Sähköpostisovelluksesi avautuu seuraavaksi. Loki kopioidaan puolestasi. Jos se puuttuu viestistä, liitä se siihen ennen lähettämistä.",
     "shareText": "SkySend ei voi itse liittää lokia tässä. Valitse seuraavaksi sähköpostisovelluksesi. {{address}} kopioidaan puolestasi."
   },
   "log": {

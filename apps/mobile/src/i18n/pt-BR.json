@@ -536,6 +536,7 @@
     "view": "Ver antes",
     "without": "Sem registro",
     "shareTitle": "Envie com seu app de e-mail",
+    "pasteText": "Seu app de e-mail será aberto na próxima etapa. O registro será copiado para você. Se ele não aparecer no e-mail, cole-o antes de enviar.",
     "shareText": "O SkySend não consegue anexar o registro aqui. Escolha seu app de e-mail na próxima etapa. {{address}} será copiado para você."
   },
   "log": {

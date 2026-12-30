@@ -536,6 +536,7 @@
     "view": "Visa först",
     "without": "Utan logg",
     "shareTitle": "Skicka med din e-postapp",
+    "pasteText": "Din e-postapp öppnas i nästa steg. Loggen kopieras åt dig. Om den saknas i mejlet klistrar du in den innan du skickar.",
     "shareText": "SkySend kan inte bifoga loggen själv här. Välj din e-postapp i nästa steg. {{address}} kopieras åt dig."
   },
   "log": {

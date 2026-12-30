@@ -536,6 +536,7 @@
     "view": "Eerst bekijken",
     "without": "Zonder logboek",
     "shareTitle": "Versturen met je mailapp",
+    "pasteText": "In de volgende stap wordt je mailapp geopend. Het logboek wordt voor je gekopieerd. Ontbreekt het in de mail, plak het er dan in voordat je die verstuurt.",
     "shareText": "SkySend kan het logboek hier niet zelf bijvoegen. Kies in de volgende stap je mailapp. {{address}} wordt voor je gekopieerd."
   },
   "log": {
