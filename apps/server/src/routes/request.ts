@@ -42,6 +42,7 @@ import {
 import { createSlotHolds, SLOT_HOLD_PATTERN, type SlotHold } from "../lib/slot-holds.js";
 import type { StorageBackend } from "../storage/types.js";
 import type { QuotaVariables } from "../types.js";
+import { discardBlob } from "../lib/blob-removal.js";
 
 /** What an upload session into a request remembers until finalize. */
 interface RequestUploadSession {
@@ -621,12 +622,12 @@ export function createRequestRoute({
           parsed.data,
         );
       } catch (err) {
-        await storage.delete(uid).catch(() => {});
+        await discardBlob(storage, uid, session.bytesWritten);
         giveBack(meta);
         throw err;
       }
       if (!stored) {
-        await storage.delete(uid).catch(() => {});
+        await discardBlob(storage, uid, session.bytesWritten);
         meta.quotaReservation?.release();
         return notFound(c);
       }

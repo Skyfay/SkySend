@@ -2,7 +2,7 @@ import { describe, expect, it, beforeEach, afterEach, vi } from "vitest";
 import { utimesSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import { createTestDb, createTestStorage, insertTestUpload, insertTestNote, TEST_UUID } from "./helpers.js";
-import { uploads, notes } from "../src/db/schema.js";
+import { uploads, notes, pendingBlobDeletes } from "../src/db/schema.js";
 
 // We need to mock getDb since cleanup.ts imports it directly
 vi.mock("../src/db/index.js", () => ({
@@ -12,11 +12,13 @@ vi.mock("../src/db/index.js", () => ({
 
 import { getDb } from "../src/db/index.js";
 import {
+  deleteUpload,
   ORPHAN_MIN_AGE_MS,
   removeOrphanBlobs,
   runCleanup,
   startCleanupJob,
 } from "../src/lib/cleanup.js";
+import { BLOB_RETRY_MS } from "../src/lib/blob-removal.js";
 
 describe("cleanup", () => {
   let dbCtx: ReturnType<typeof createTestDb>;
@@ -43,6 +45,9 @@ describe("cleanup", () => {
     });
   }
 
+  /** The blobs the storage has not deleted yet. */
+  const queued = () => dbCtx.db.select().from(pendingBlobDeletes).all();
+
   it("should delete expired uploads", async () => {
     const id = TEST_UUID;
     insertTestUpload(dbCtx.db, {
@@ -64,7 +69,7 @@ describe("cleanup", () => {
     expect(await storageCtx.storage.exists(id)).toBe(false);
   });
 
-  it("keeps the row of an upload whose blob could not be deleted, and retries (GHSA-q6pj-x27g-57qg)", async () => {
+  it("drops the row at once and retries a blob that could not be deleted (GHSA-q6pj-x27g-57qg)", async () => {
     insertTestUpload(dbCtx.db, { id: TEST_UUID, expiresAt: new Date(Date.now() - 1000) });
     await storageCtx.storage.save(TEST_UUID, createStream(new Uint8Array([1])));
     const remove = vi
@@ -72,12 +77,71 @@ describe("cleanup", () => {
       .mockRejectedValueOnce(new Error("EACCES"));
     vi.spyOn(console, "warn").mockImplementation(() => {});
 
-    expect(await runCleanup(storageCtx.storage)).toBe(0);
-    expect(dbCtx.db.select().from(uploads).all()).toHaveLength(1);
-
     expect(await runCleanup(storageCtx.storage)).toBe(1);
+    expect(dbCtx.db.select().from(uploads).all()).toHaveLength(0);
+    expect(queued()).toMatchObject([{ id: TEST_UUID, size: 1024 }]);
+
+    await runCleanup(storageCtx.storage);
     expect(remove).toHaveBeenCalledTimes(2);
     expect(await storageCtx.storage.exists(TEST_UUID)).toBe(false);
+    expect(queued()).toHaveLength(0);
+  });
+
+  it("forgets a queued blob that is already gone from the storage", async () => {
+    insertTestUpload(dbCtx.db, { id: TEST_UUID });
+    await deleteUpload(null, TEST_UUID);
+    expect(queued()).toHaveLength(1);
+    // Nothing was ever saved under this ID.
+    await runCleanup(storageCtx.storage);
+    expect(queued()).toHaveLength(0);
+  });
+
+  it("gives a blob up after 30 days of failed deletes and names it in the log", async () => {
+    insertTestUpload(dbCtx.db, { id: TEST_UUID });
+    vi.spyOn(storageCtx.storage, "delete").mockRejectedValue(new Error("NoSuchBucket"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await deleteUpload(storageCtx.storage, TEST_UUID);
+    const age = (ms: number) =>
+      dbCtx.db
+        .update(pendingBlobDeletes)
+        .set({ since: new Date(Date.now() - ms) })
+        .run();
+
+    age(BLOB_RETRY_MS - 60_000);
+    await runCleanup(storageCtx.storage);
+    expect(queued()).toHaveLength(1);
+
+    age(BLOB_RETRY_MS + 1000);
+    warn.mockClear();
+    await runCleanup(storageCtx.storage);
+    expect(queued()).toHaveLength(0);
+    // The one place that still names the file, so the operator can delete it.
+    expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(`${TEST_UUID}.bin`));
+  });
+
+  it("still deletes a blob on the first try after 30 days", async () => {
+    insertTestUpload(dbCtx.db, { id: TEST_UUID });
+    await storageCtx.storage.save(TEST_UUID, createStream(new Uint8Array([1])));
+    await deleteUpload(null, TEST_UUID);
+    dbCtx.db
+      .update(pendingBlobDeletes)
+      .set({ since: new Date(Date.now() - 2 * BLOB_RETRY_MS) })
+      .run();
+    await runCleanup(storageCtx.storage);
+    expect(await storageCtx.storage.exists(TEST_UUID)).toBe(false);
+    expect(queued()).toHaveLength(0);
+  });
+
+  it("leaves the blobs queued without a storage, like the admin CLI on S3", async () => {
+    insertTestUpload(dbCtx.db, { id: TEST_UUID, expiresAt: new Date(Date.now() - 1000) });
+    await storageCtx.storage.save(TEST_UUID, createStream(new Uint8Array([1])));
+    expect(await runCleanup(null)).toBe(1);
+    expect(dbCtx.db.select().from(uploads).all()).toHaveLength(0);
+    expect(queued()).toHaveLength(1);
+    // The server's next run.
+    await runCleanup(storageCtx.storage);
+    expect(await storageCtx.storage.exists(TEST_UUID)).toBe(false);
+    expect(queued()).toHaveLength(0);
   });
 
   it("removes old blobs that no row names, and nothing else (GHSA-q6pj-x27g-57qg)", async () => {

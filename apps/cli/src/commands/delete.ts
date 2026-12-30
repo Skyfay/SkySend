@@ -1,7 +1,11 @@
 import { eq } from "drizzle-orm";
 import { uploads, notes, fileRequests, requestUploads } from "@skysend/server/db/schema";
-import { deleteFileRequest } from "@skysend/server/lib/cleanup";
-import type { CliContext } from "../lib/context.js";
+import {
+  deleteFileRequest,
+  deleteRequestUpload,
+  deleteUpload as deleteStoredUpload,
+} from "@skysend/server/lib/cleanup";
+import { noteFilesLeftToServer, type CliContext } from "../lib/context.js";
 import { formatBytes } from "../lib/format.js";
 
 const UUID_RE = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
@@ -21,9 +25,9 @@ export async function deleteUpload(ctx: CliContext, id: string): Promise<void> {
     .get();
 
   if (upload) {
-    await ctx.storage.delete(id);
-    ctx.db.delete(uploads).where(eq(uploads.id, id)).run();
+    await deleteStoredUpload(ctx.storage, id);
     console.log(`Deleted upload ${id} (${formatBytes(upload.size)}, ${upload.fileCount} file(s))`);
+    noteFilesLeftToServer(ctx);
     return;
   }
 
@@ -56,6 +60,7 @@ export async function deleteUpload(ctx: CliContext, id: string): Promise<void> {
     await deleteFileRequest(ctx.storage, id);
     const size = kept.reduce((sum, u) => sum + u.size, 0);
     console.log(`Deleted file request ${id} with ${kept.length} upload(s) (${formatBytes(size)})`);
+    if (kept.length > 0) noteFilesLeftToServer(ctx);
     return;
   }
 
@@ -71,11 +76,11 @@ export async function deleteUpload(ctx: CliContext, id: string): Promise<void> {
     .get();
 
   if (requestUpload) {
-    await ctx.storage.delete(id);
-    ctx.db.delete(requestUploads).where(eq(requestUploads.id, id)).run();
+    await deleteRequestUpload(ctx.storage, id);
     console.log(
       `Deleted upload ${id} (${formatBytes(requestUpload.size)}) from file request ${requestUpload.requestId}`,
     );
+    noteFilesLeftToServer(ctx);
     return;
   }
 

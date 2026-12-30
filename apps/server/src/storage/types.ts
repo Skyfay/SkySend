@@ -70,7 +70,7 @@ export interface StorageBackend {
 
   /**
    * Removes what uploads left behind that `isKnown` does not name, like the file of an upload
-   * that a restart or a crash cut off, or a blob whose delete failed. The filesystem removes such
+   * that a restart or a crash cut off. The filesystem removes such
    * files, S3 aborts such multipart uploads and keeps finished objects, which are only written
    * together with their row. Nothing written to within `minAgeMs` is touched, so a running
    * upload is never among them. Returns how many entries went.

@@ -110,7 +110,7 @@ skysend-cli delete aa197437-0205-47c4-8d72-37b195c5be76
 Deleted file request aa197437-0205-47c4-8d72-37b195c5be76 with 1 upload(s) (4.9 KB)
 ```
 
-This removes the database records and the encrypted files from disk. Deleting a file request removes every upload in it. The ID must be a valid UUID.
+This removes the database records and the encrypted files from disk. With S3 storage the CLI does not open the bucket, the running server deletes the files on its next cleanup. The same holds for `cleanup`. Deleting a file request removes every upload in it. The ID must be a valid UUID.
 
 ## stats
 
