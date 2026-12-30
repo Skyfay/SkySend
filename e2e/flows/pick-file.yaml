@@ -2,6 +2,7 @@
 appId: app.skysend
 ---
 - tapOn: Files
+- tapOn: Choose files
 - tapOn: Show roots
 - tapOn: Downloads
 - extendedWaitUntil:

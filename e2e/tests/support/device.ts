@@ -60,6 +60,20 @@ export async function installApp(build: "test.apk" | "app.apk", ports: number[])
 
 export const startApp = () => adb("shell", "am", "start", "-W", "-n", `${APP_ID}/.MainActivity`);
 
+/** Opens an address with the app, the way the button on the page of a link does. */
+export const openInApp = (address: string) =>
+  adb(
+    "shell",
+    "am",
+    "start",
+    "-W",
+    "-a",
+    "android.intent.action.VIEW",
+    "-d",
+    `'${address}'`,
+    APP_ID,
+  );
+
 /** Ends the app the way the system does, so the next start reads everything from the disk. */
 export const stopApp = () => adb("shell", "am", "force-stop", APP_ID);
 

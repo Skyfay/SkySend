@@ -79,6 +79,10 @@ Both are data-driven. The instance list originates from `docs/public/instances.j
 
 `robots.ts`, `sitemap.ts`, `json-ld.tsx`, and the social cards are part of the deliverable, not extras. The cards are route handlers at `og.png` and `blog/[slug]/og.png` in each language, drawn in `components/pages/og-image.tsx`. A `.png` path makes the host send them as images, which the `opengraph-image` convention without an extension does not. A new page builds its `metadata` with `pageMetadata()` from `src/lib/seo.ts`, which sets the title, the description, the canonical and the hreflang alternates, matching the pattern in `components/pages/`. The 404 page is `app/global-not-found.tsx`, one English page for every language, since two root layouts need a 404 with its own document. Cloudflare serves it through `not_found_handling` in `wrangler.jsonc`.
 
+## Links that open the app
+
+`public/.well-known/` tells iOS and Android that the app may open the links of `*.skysend.app`, `apple-app-site-association` for iOS and `assetlinks.json` for Android. Both systems ask only skysend.app, never the subdomain of the link, over HTTPS and without a redirect. Apple's servers keep a copy, so a change can take a day. The Apple file names the paths of shares, the Android one the certificate the app is signed with (`ANDROID_CERT_SHA256`). Without them the links open in the browser as before. The other half is in `apps/mobile/app.config.ts`.
+
 ## Conventions
 
 - Files are `kebab-case`, components are named exports in `PascalCase`.

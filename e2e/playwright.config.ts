@@ -215,11 +215,13 @@ const TARGETS: Target[] = [
     engines: ["chromium"],
     app: true,
   },
-  // A logo other than the built-in /logo.svg, so the test can tell the two apart.
+  // A logo other than the built-in /logo.svg, so the test can tell the two apart. Midnight
+  // paints the page background from the accent, before any script of the app runs.
   variant("branding", 3600, {
     CUSTOM_TITLE: "E2E Branding",
     CUSTOM_COLOR: "#ff6b35",
     CUSTOM_LOGO: "/logo.png",
+    DEFAULT_THEME: "midnight",
   }),
   variant("forced-passwords", 3610, {
     FORCE_FILE_PASSWORD: "true",

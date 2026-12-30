@@ -9,8 +9,10 @@ import i18n, { pickLanguage } from "@/i18n";
 import { record, startLog } from "@/lib/diagnostics";
 import { clearPicked } from "@/lib/files";
 import { sharedPage, takeShared } from "@/lib/incoming";
+import { arrivedLink } from "@/lib/link-intent";
 import { linksProblem, loadLinks } from "@/lib/links";
 import { watchNetwork } from "@/lib/network";
+import { opened } from "@/lib/opened";
 import { watchCrashes } from "@/lib/problems";
 import { loadReceived } from "@/lib/received";
 import { settings } from "@/lib/settings";
@@ -29,6 +31,7 @@ export default function RootLayout() {
   const base = dark ? DarkTheme : DefaultTheme;
   const router = useRouter();
   const shared = useStore(sharedPage);
+  const arrived = useStore(arrivedLink);
 
   useEffect(() => {
     clearPicked();
@@ -58,6 +61,15 @@ export default function RootLayout() {
     if (router.canDismiss()) router.dismissAll();
     router.push(shared);
   }, [chosen, shared, router]);
+
+  // Opening a link needs no server of one's own, so this does not wait.
+  useEffect(() => {
+    if (arrived === null) return;
+    arrivedLink.set(null);
+    opened.set({ kind: "arrived", url: arrived });
+    if (router.canDismiss()) router.dismissAll();
+    router.push("/open");
+  }, [arrived, router]);
 
   // Android can change the language while the app runs, iOS starts the app again.
   useEffect(() => {
@@ -97,21 +109,20 @@ export default function RootLayout() {
           <Stack
             screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.page } }}
           >
-            <Stack.Protected guard={!chosen}>
+            {/* Without a name the router takes the first open page of the alphabet. */}
+            <Stack.Protected guard={!chosen} redirectTo={{ name: "(tabs)" }}>
               <Stack.Screen name="welcome" />
             </Stack.Protected>
-            <Stack.Protected guard={chosen}>
+            <Stack.Protected guard={chosen} redirectTo={{ name: "welcome" }}>
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="intro" />
               <Stack.Screen name="files" />
+              <Stack.Screen name="folder" />
               <Stack.Screen name="note" />
               <Stack.Screen name="downloads" />
               <Stack.Screen name="enter-link" />
               <Stack.Screen name="enter-code" />
-              <Stack.Screen name="open" />
-              <Stack.Screen name="transfer" options={sheet} />
               <Stack.Screen name="link/[id]" options={sheet} />
-              <Stack.Screen name="download/[id]" options={sheet} />
               <Stack.Screen name="server" options={sheet} />
               <Stack.Screen name="link-defaults" options={sheet} />
               <Stack.Screen name="storage" options={small} />
@@ -122,6 +133,15 @@ export default function RootLayout() {
               <Stack.Screen name="note-code" options={sheet} />
               <Stack.Screen name="note-key" options={sheet} />
             </Stack.Protected>
+            {/* What a link needs, also before there is a server. */}
+            <Stack.Screen name="open" />
+            <Stack.Screen name="transfer" options={sheet} />
+            <Stack.Screen name="download/[id]" options={sheet} />
+            {/* The start page opens them as well, before there is a server. */}
+            <Stack.Screen name="server-community" options={sheet} />
+            <Stack.Screen name="server-official" options={sheet} />
+            <Stack.Screen name="server-own" options={sheet} />
+            <Stack.Screen name="server-info" options={sheet} />
           </Stack>
         </KeyboardProvider>
       </GestureHandlerRootView>

@@ -43,6 +43,9 @@ function problemOf(err: unknown): NonNullable<Failure["problem"]> {
   return "unknown";
 }
 
+/** Whether the other side did not answer at all. */
+export const isSilence = (err: unknown): boolean => problemOf(err) === "network";
+
 /** The sentence for an error. The person never sees a stack or a status. */
 export function problemText(err: unknown): string {
   const t = i18n.t;

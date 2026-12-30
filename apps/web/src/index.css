@@ -15,8 +15,8 @@
  * `[data-theme]` in their own files.
  *
  * The primary tokens are the accent. They are derived from one color by
- * src/lib/accent.ts, which also writes them for CUSTOM_COLOR. The defaults here are
- * SkySend green and tests/lib/accent.test.ts checks that they match what
+ * accent.ts of @skysend/transfer, which also writes them for CUSTOM_COLOR. The defaults here
+ * are SkySend green and tests/lib/accent-defaults.test.ts checks that they match what
  * deriveAccent() makes of it.
  */
 @theme {

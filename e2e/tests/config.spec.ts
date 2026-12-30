@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { cliWithLogin } from "./support/cli.js";
 import { expect, test } from "./support/fixtures.js";
 import {
@@ -54,6 +54,122 @@ test.describe("[branding]", () => {
     );
     expect(seen).toEqual(["E2E Branding|/logo.png"]);
     expect(configRequested).toBe(false);
+  });
+
+  test("the built-in green never shows, the page background included", async ({ page }) => {
+    // Every channel triple of the built-in accent: the shades index.css carries before an
+    // accent applies. A computed color holding one of them is the green showing through.
+    const css = await readFile(new URL("../../apps/web/src/index.css", import.meta.url), "utf8");
+    const green = [
+      ...new Set(
+        [
+          ...css.matchAll(
+            /--color-primary(?:-text|-soft|-line|-glow)?:\s*(#[0-9a-f]{6}|rgba\([^)]*\))/gi,
+          ),
+        ].map(([, value]) =>
+          value!.startsWith("#")
+            ? [1, 3, 5].map((i) => parseInt(value!.slice(i, i + 2), 16)).join(", ")
+            : value!.slice(5).split(",").slice(0, 3).join(",").trim(),
+        ),
+      ),
+    ];
+    expect(green.length).toBeGreaterThan(1);
+
+    // Held back like on a slow connection: until the bundle runs, only the server's HTML and
+    // CSS paint, and the Midnight theme lights the page background from the accent.
+    await page.route(/\/assets\/.*\.js$/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await route.continue();
+    });
+    // Every frame from the first one, the background of the page and the colors of every element
+    // the app draws, ::before included. A color transition starts at its old value, so a fade
+    // from green shows up in its first frame.
+    await page.addInitScript((triples: string[]) => {
+      const props = [
+        "color",
+        "background-color",
+        "background-image",
+        "border-top-color",
+        "box-shadow",
+      ];
+      const w = window as unknown as Record<string, unknown>;
+      const found: string[] = [];
+      const backgrounds: string[] = [];
+      w.greenFound = found;
+      w.backgrounds = backgrounds;
+      const check = (el: Element, pseudo?: string) => {
+        const style = getComputedStyle(el, pseudo);
+        for (const prop of props) {
+          const value = style.getPropertyValue(prop);
+          if (triples.some((t) => value.includes(`(${t}`))) {
+            found.push(`${el.tagName.toLowerCase()}${pseudo ?? ""} ${prop}: ${value}`);
+          }
+        }
+      };
+      const start = performance.now();
+      const tick = () => {
+        if (document.body) {
+          const background = getComputedStyle(document.body).backgroundImage;
+          if (backgrounds.at(-1) !== background) backgrounds.push(background);
+          document.querySelectorAll("#root *").forEach((el) => {
+            check(el);
+            check(el, "::before");
+          });
+        }
+        if (performance.now() - start < 3000) requestAnimationFrame(tick);
+        else w.done = true;
+      };
+      requestAnimationFrame(tick);
+    }, green);
+
+    await page.goto("/");
+    await expect(page.getByRole("link", { name: "E2E Branding" })).toBeVisible();
+    await page.waitForFunction(() => (window as unknown as Record<string, unknown>).done);
+
+    const { found, backgrounds } = await page.evaluate(() => {
+      const w = window as unknown as Record<string, unknown>;
+      return { found: w.greenFound as string[], backgrounds: w.backgrounds as string[] };
+    });
+    expect(found).toEqual([]);
+    // The background while the bundle was still loading is the one the app ends with.
+    expect(backgrounds).toHaveLength(1);
+    expect(backgrounds[0]).toContain("gradient");
+  });
+
+  test("only the home page names itself as the canonical address", async ({ page, baseURL }) => {
+    const canonical = page.locator("link[rel='canonical']");
+    await page.goto("/");
+    await expect(canonical).toHaveAttribute("href", `${baseURL}/`);
+    const site = await page.locator("script[type='application/ld+json']").textContent();
+    expect(JSON.parse(site ?? "")).toMatchObject({ name: "E2E Branding", url: `${baseURL}/` });
+
+    // Browsers share the canonical address, so it must not stay behind when the app moves on.
+    await page.getByRole("link", { name: "Request" }).click();
+    await expect(page).toHaveURL(/\/requests$/);
+    await expect(canonical).toHaveCount(0);
+
+    await page.goto("/how");
+    await expect(page.locator("main")).toBeVisible();
+    await expect(canonical).toHaveCount(0);
+  });
+
+  test("index.html leads to the home page instead of showing its placeholders", async ({
+    page,
+    baseURL,
+  }) => {
+    const response = await page.goto("/index.html");
+    expect(response?.request().redirectedFrom()?.url()).toBe(`${baseURL}/index.html`);
+    await expect(page).toHaveURL(`${baseURL}/`);
+    expect(await response?.text()).not.toMatch(/__[A-Z_]+__/);
+  });
+
+  test("search engines may list the home page but no page of a link", async ({ request }) => {
+    const robots = async (path: string) => (await request.get(path)).headers()["x-robots-tag"];
+    expect(await robots("/")).toBeUndefined();
+    expect(await robots("/how")).toBeUndefined();
+    for (const page of ["file", "note", "request", "inbox", "d"]) {
+      expect(await robots(`/${page}/00000000-0000-4000-8000-000000000000`)).toBe("noindex");
+    }
   });
 });
 

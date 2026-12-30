@@ -22,7 +22,6 @@ on:
     # the cache below, and apps/mobile/tests/e2e-app-workflow.test.ts checks that none is missing.
     paths:
       - "apps/mobile/**"
-      - "apps/web/src/lib/accent.ts"
       - "apps/web/src/lib/code-languages.ts"
       - "apps/web/src/lib/note-editor.ts"
       - "apps/web/src/lib/pair-code-input.ts"
@@ -85,7 +84,6 @@ jobs:
           key: >-
             e2e-app-${{ runner.os }}-${{ hashFiles(
             'apps/mobile/**', '!apps/mobile/tests/**',
-            'apps/web/src/lib/accent.ts',
             'apps/web/src/lib/code-languages.ts',
             'apps/web/src/lib/note-editor.ts',
             'apps/web/src/lib/pair-code-input.ts',
