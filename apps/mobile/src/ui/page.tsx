@@ -49,15 +49,12 @@ export const above = ({ top }: { top: number }) => Math.max(top, 16);
 /** The first page of a tab. Its title scrolls away with the content. */
 export function TabPage({
   title,
-  glow = false,
   refreshing = false,
   onRefresh,
   footer,
   children,
 }: {
   title: string;
-  /** The light from above, where a page starts something. */
-  glow?: boolean;
   refreshing?: boolean;
   onRefresh?: () => void;
   /** What stays in reach at the bottom of a page without the tab bar. */
@@ -97,7 +94,7 @@ export function TabPage({
           { paddingTop: above(insets) + 12, paddingBottom: bottom + (busy ? TILE : 0) + 24 },
         ]}
       >
-        {glow && <Glow />}
+        <Glow />
         <View style={[styles.column, local.content]}>
           <Txt kind="large" heading>
             {title}

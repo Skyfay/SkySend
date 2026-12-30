@@ -40,7 +40,7 @@ export default function Receive() {
   };
 
   return (
-    <TabPage title={t("receive.title")} glow>
+    <TabPage title={t("receive.title")}>
       <OfflineNotice />
       <View style={styles.tiles}>
         <Tile

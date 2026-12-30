@@ -49,7 +49,6 @@ function Choice() {
   const choice = useStore(selected) ?? own ?? null;
   return (
     <TabPage
-      glow
       title={t("server.welcome")}
       footer={
         <>

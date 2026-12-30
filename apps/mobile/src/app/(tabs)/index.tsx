@@ -45,13 +45,13 @@ export default function Send() {
   if (!server) return null;
   if (failed && !noNetwork) {
     return (
-      <TabPage title={t("send.offline", { host: hostOf(server) })} glow>
+      <TabPage title={t("send.offline", { host: hostOf(server) })}>
         <SilentServer server={server} retrying={retrying} />
       </TabPage>
     );
   }
   return (
-    <TabPage title={t("send.what")} glow>
+    <TabPage title={t("send.what")}>
       {failed ? (
         <>
           <NoServer server={server} retrying={retrying} />
