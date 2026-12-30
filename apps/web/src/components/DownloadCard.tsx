@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Download, Loader2, Check, AlertCircle, Archive, Lock, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,8 @@ interface DownloadCardProps {
   error: string | null;
   onDownload: () => void;
   onCancel?: () => void;
+  /** Another way to open the share, below the download button. */
+  alternative?: ReactNode;
 }
 
 /** A name from the sender's metadata, shown cleaned like in an inbox, the badge included. */
@@ -63,6 +66,7 @@ export function DownloadCard({
   error,
   onDownload,
   onCancel,
+  alternative,
 }: DownloadCardProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -171,6 +175,7 @@ export function DownloadCard({
             <Download />
             {t("download.download")}
           </Button>
+          {alternative}
           <p className="flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
             <Lock className="h-3.5 w-3.5 shrink-0" />
             {t("share.decryptHint")}

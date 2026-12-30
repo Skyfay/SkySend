@@ -443,6 +443,15 @@ const configSchema = z.object({
     .default("true")
     .transform((v) => v.toLowerCase() !== "false"),
 
+  /**
+   * Offer to open a link in the mobile app, on the page of a file or note and only on phones and
+   * tablets. On unless set to false.
+   */
+  CUSTOM_APP_BUTTON: z
+    .string()
+    .default("true")
+    .transform((v) => v.toLowerCase() !== "false"),
+
   // --- UI defaults ---
 
   // Since v3 DEFAULT_THEME picks the visual theme. Its old values moved to

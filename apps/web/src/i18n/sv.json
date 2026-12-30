@@ -975,5 +975,14 @@
         "text": "Servern gick inte att nå eller webbläsaren stöder inte parkoppling."
       }
     }
+  },
+  "openInApp": {
+    "button": "Öppna i appen",
+    "helpTitle": "Öppnades inte appen?",
+    "helpText": "Den kanske inte är installerad. Du kan också fortsätta här.",
+    "get": "Hämta appen",
+    "getText": "Tryck sedan på knappen ovan igen",
+    "copy": "Kopiera länk",
+    "copyText": "Och klistra in den i appen under Ta emot"
   }
 }

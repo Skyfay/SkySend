@@ -975,5 +975,14 @@
         "text": "Il server non è raggiungibile o questo browser non supporta l'abbinamento."
       }
     }
+  },
+  "openInApp": {
+    "button": "Apri nell'app",
+    "helpTitle": "L'app non si è aperta?",
+    "helpText": "Forse non è installata. Può anche continuare qui.",
+    "get": "Scarica l'app",
+    "getText": "Poi tocchi di nuovo il pulsante qui sopra",
+    "copy": "Copia link",
+    "copyText": "E lo incolli nell'app, in Ricevi"
   }
 }

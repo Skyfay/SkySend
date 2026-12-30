@@ -352,6 +352,15 @@ describe("config", () => {
     });
   });
 
+  describe("CUSTOM_APP_BUTTON", () => {
+    it("should be on unless set to false", async () => {
+      expect((await loadFreshConfig()).CUSTOM_APP_BUTTON).toBe(true);
+      vi.resetModules();
+      process.env.CUSTOM_APP_BUTTON = "false";
+      expect((await loadFreshConfig()).CUSTOM_APP_BUTTON).toBe(false);
+    });
+  });
+
   describe("CUSTOM_LOGO", () => {
     it("should accept an absolute path starting with /", async () => {
       process.env.CUSTOM_LOGO = "/branding/logo.svg";

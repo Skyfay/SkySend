@@ -529,6 +529,15 @@ All file-related variables have been renamed with a `FILE_` prefix (e.g. `MAX_FI
 | Default | `true` |
 | Description | Adds the Smart App Banner of Apple to the home page and to "How it works", so Safari on an iPhone or iPad offers the SkySend app. The page of a link never gets it. The server only writes the tag with the ID of the app and contacts nobody. Safari itself loads the name and the icon of the app, presumably from Apple. `false` removes the banner. |
 
+### CUSTOM_APP_BUTTON
+
+| Property | Value |
+| --- | --- |
+| Required | No |
+| Type | Boolean |
+| Default | `true` |
+| Description | Shows "Open in the app" on the page of a file or note, on phones and tablets only. The page opens `skysend://?link=<link>` on iOS and an intent for the app `app.skysend` with the same content on Android, so the link with its key goes straight to the app on the device. `/api/config` reports it as `appButton`. `false` removes the button. |
+
 ### DEFAULT_THEME
 
 | Property | Value |

@@ -495,7 +495,14 @@
       "how.appText",
       "how.appStore",
       "how.appSoon",
-      "how.appCredit"
+      "how.appCredit",
+      "openInApp.button",
+      "openInApp.helpTitle",
+      "openInApp.helpText",
+      "openInApp.get",
+      "openInApp.getText",
+      "openInApp.copy",
+      "openInApp.copyText"
     ],
     "_contributorNote": "Tradução para Português do Brasil (pt-BR) criada seguindo as convenções do projeto. Revisão por falante nativo recomendada."
   },
@@ -1470,5 +1477,14 @@
         "text": "O servidor não respondeu ou este navegador não oferece suporte ao pareamento."
       }
     }
+  },
+  "openInApp": {
+    "button": "Abrir no app",
+    "helpTitle": "O app não abriu?",
+    "helpText": "Talvez ele não esteja instalado. Você também pode continuar aqui.",
+    "get": "Baixar o app",
+    "getText": "Depois toque de novo no botão acima",
+    "copy": "Copiar link",
+    "copyText": "E cole no app, em Receber"
   }
 }

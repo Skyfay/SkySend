@@ -644,7 +644,14 @@
       "how.appText",
       "how.appStore",
       "how.appSoon",
-      "how.appCredit"
+      "how.appCredit",
+      "openInApp.button",
+      "openInApp.helpTitle",
+      "openInApp.helpText",
+      "openInApp.get",
+      "openInApp.getText",
+      "openInApp.copy",
+      "openInApp.copyText"
     ],
     "_contributorNote": "このファイルはAIによる初期翻訳です。日本語として自然になるよう確認しています。修正は歓迎します。"
   },
@@ -1619,5 +1626,14 @@
         "text": "サーバーに接続できないか、このブラウザがペアリングに対応していません。"
       }
     }
+  },
+  "openInApp": {
+    "button": "アプリで開く",
+    "helpTitle": "アプリが開きませんでしたか？",
+    "helpText": "インストールされていない可能性があります。このまま続けることもできます。",
+    "get": "アプリを入手",
+    "getText": "その後、上のボタンをもう一度タップしてください",
+    "copy": "リンクをコピー",
+    "copyText": "アプリの「受信」に貼り付けてください"
   }
 }

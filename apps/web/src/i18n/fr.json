@@ -975,5 +975,14 @@
         "text": "Le serveur est injoignable ou ce navigateur ne prend pas en charge l'appairage."
       }
     }
+  },
+  "openInApp": {
+    "button": "Ouvrir dans l'app",
+    "helpTitle": "L'app ne s'est pas ouverte ?",
+    "helpText": "Elle n'est peut-être pas installée. Vous pouvez aussi continuer ici.",
+    "get": "Obtenir l'app",
+    "getText": "Touchez ensuite à nouveau le bouton ci-dessus",
+    "copy": "Copier le lien",
+    "copyText": "Et collez-le dans l'app, sous Recevoir"
   }
 }

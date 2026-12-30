@@ -975,5 +975,14 @@
         "text": "無法連線至伺服器，或此瀏覽器缺少配對所需的功能。"
       }
     }
+  },
+  "openInApp": {
+    "button": "在 App 中開啟",
+    "helpTitle": "App 沒有開啟？",
+    "helpText": "可能尚未安裝。您也可以直接在這裡繼續。",
+    "get": "取得 App",
+    "getText": "然後再次點按上方按鈕",
+    "copy": "複製連結",
+    "copyText": "並貼到 App 的「接收」中"
   }
 }
