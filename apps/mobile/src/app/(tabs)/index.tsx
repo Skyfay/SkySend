@@ -1,11 +1,11 @@
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { View, type ViewStyle } from "react-native";
-import { blocksToSend } from "@web/note-editor";
 import { useServer } from "@/lib/config";
 import { hostOf } from "@/lib/format";
 import { isOver, links } from "@/lib/links";
 import { offline } from "@/lib/network";
+import { outgoing } from "@/lib/notes";
 import { useQuota } from "@/lib/quota";
 import { addBlock, noteDrafts, pickedFiles, removePicked } from "@/lib/outgoing";
 import { arriving, cancelArriving, type Source } from "@/lib/picking";
@@ -85,7 +85,7 @@ function Start({ services, full }: { services: readonly string[]; full: boolean 
   const router = useRouter();
   const picked = useStore(pickedFiles);
   const coming = useStore(arriving);
-  const drafts = blocksToSend(useStore(noteDrafts)).length;
+  const drafts = outgoing(useStore(noteDrafts)).length;
   const addFiles = useAddFiles();
   const [withFiles, withNotes] = [services.includes("file"), services.includes("note")];
 
@@ -93,7 +93,7 @@ function Start({ services, full }: { services: readonly string[]; full: boolean 
     void addFiles(source).then((added) => added && router.push("/files"));
   const write = () => {
     // A note starts with a text, so someone can type at once.
-    if (noteDrafts.get().length === 0) addBlock("text");
+    if (noteDrafts.get().length === 0) addBlock();
     router.push("/note");
   };
   const note = withNotes && (

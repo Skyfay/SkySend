@@ -193,10 +193,11 @@ function Table({ rows }: { rows: readonly TableRow[] }) {
 }
 
 /** Code as it is written. Long lines scroll to the side. */
-export function CodeText({ code }: { code: string }) {
+/** `bare` where it lies on a ground already. */
+export function CodeText({ code, bare = false }: { code: string; bare?: boolean }) {
   const colors = useColors();
   return (
-    <ScrollView horizontal style={[local.code, { backgroundColor: colors.page }]}>
+    <ScrollView horizontal style={!bare && [local.code, { backgroundColor: colors.page }]}>
       <Text selectable style={[local.codeText, { color: colors.text }]}>
         {code}
       </Text>

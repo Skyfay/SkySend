@@ -1,48 +1,31 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, View } from "react-native";
-import { MAX_LABEL_LENGTH } from "@skysend/note-format";
-import { generateEd25519KeyPair, generateRSAKeyPair, type SSHKeyPair } from "@web/ssh-keygen";
+import { Alert, Pressable, StyleSheet, View } from "react-native";
+import { generateEd25519KeyPair, generateRSAKeyPair } from "@web/ssh-keygen";
 import { problemText } from "@/lib/problems";
-import { Button, Card, icons, INSET, Pill, Rows, styles, SwitchRow, Txt } from "@/ui";
-import { Chip, chips, CodeInput, LabeledInput, Segments } from "@/ui/inputs";
-import { MONO } from "@/ui/theme";
+import { Button, Hint, Icon, icons, INSET, Rows, styles, tap, Txt } from "@/ui";
+import { LabeledInput } from "@/ui/inputs";
 import { Sheet } from "@/ui/page";
+import { useColors } from "@/ui/theme";
 import { useDraft } from "@/ui/use-draft";
 
-const PARTS = ["publicKey", "privateKey", "passphrase"] as const;
-type Part = (typeof PARTS)[number];
-const NO_KEY = { publicKey: "", privateKey: "", passphrase: "" };
+const KINDS = [
+  { algorithm: "ed25519", name: "Ed25519", detail: "note.keyModern" },
+  { algorithm: "rsa", name: "RSA 4096", detail: "note.keyOld" },
+] as const;
 
-/** An SSH key, made here or pasted. */
+/** Makes a key pair for a block of the note, in place of what is in it. */
 export default function NoteKey() {
   const { t } = useTranslation();
   const router = useRouter();
   const { draft, edit } = useDraft("sshkey");
-  // A key that is there already shows as it is.
-  const [paste, setPaste] = useState(Boolean(draft?.publicKey || draft?.privateKey));
   const [algorithm, setAlgorithm] = useState<"ed25519" | "rsa">("ed25519");
   const [comment, setComment] = useState("");
   const [passphrase, setPassphrase] = useState("");
-  const [pair, setPair] = useState<SSHKeyPair | null>(null);
-  const [parts, setParts] = useState<readonly Part[]>(PARTS);
   const [busy, setBusy] = useState(false);
   if (!draft) return null;
 
-  /** Puts only the chosen parts of a generated key into the note. */
-  const include = (made: SSHKeyPair, chosen: readonly Part[]) => {
-    const all = { publicKey: made.publicKey, privateKey: made.privateKey, passphrase };
-    edit((old) => ({
-      ...old,
-      ...NO_KEY,
-      ...Object.fromEntries(chosen.map((part) => [part, all[part]])),
-    }));
-  };
-  const clear = () => {
-    setPair(null);
-    edit((old) => ({ ...old, ...NO_KEY }));
-  };
   const generate = async () => {
     setBusy(true);
     try {
@@ -52,122 +35,107 @@ export default function NoteKey() {
           : await generateRSAKeyPair(4096, comment, passphrase || undefined);
       // Never quietly without the passphrase that was asked for.
       if (made.extrasDropped) throw new Error("The key could not take the comment and passphrase");
-      setPair(made);
-      include(made, parts);
+      const { publicKey, privateKey } = made;
+      edit((old) => ({ ...old, publicKey, privateKey, passphrase, made: true, leftOut: [] }));
+      router.back();
     } catch (err) {
-      Alert.alert(t("transfer.failed"), problemText(err));
-    } finally {
       setBusy(false);
+      Alert.alert(t("transfer.failed"), problemText(err));
     }
   };
 
   return (
-    <Sheet
-      title={t("note.types.sshkey")}
-      right={<Pill title={t("common.done")} onPress={() => router.back()} />}
-    >
+    <Sheet title={t("note.keyMake")}>
+      <View style={local.kinds} accessibilityRole="radiogroup">
+        {KINDS.map((kind) => (
+          <KindCard
+            key={kind.algorithm}
+            name={kind.name}
+            detail={t(kind.detail)}
+            chosen={kind.algorithm === algorithm}
+            disabled={busy}
+            onPress={() => setAlgorithm(kind.algorithm)}
+          />
+        ))}
+      </View>
       <Rows inset={INSET.plain}>
         <LabeledInput
-          key="label"
-          label={t("note.blockTitle")}
-          placeholder={t("note.types.sshkey")}
-          maxLength={MAX_LABEL_LENGTH}
-          value={draft.label ?? ""}
-          onChangeText={(label) => edit((old) => ({ ...old, label }))}
+          key="comment"
+          label={t("note.comment")}
+          placeholder="lena@laptop"
+          autoCapitalize="none"
+          autoCorrect={false}
+          value={comment}
+          onChangeText={setComment}
+        />
+        <LabeledInput
+          key="passphrase"
+          mono
+          label={t("note.passphraseOptional")}
+          placeholder={t("note.enter")}
+          textContentType="oneTimeCode"
+          autoComplete="off"
+          value={passphrase}
+          onChangeText={setPassphrase}
         />
       </Rows>
-      {!busy && (
-        <Segments
-          values={[t("note.keyGenerate"), t("note.keyPaste")]}
-          index={paste ? 1 : 0}
-          onIndex={(index) => {
-            setPaste(index === 1);
-            clear();
-          }}
-        />
-      )}
-      {paste ? (
-        (["publicKey", "privateKey"] as const).map((part) => (
-          <View key={part} style={{ gap: 6 }}>
-            <Txt kind="label" color="muted" style={styles.hint}>
-              {t(`note.${part}`)}
-            </Txt>
-            <CodeInput
-              accessibilityLabel={t(`note.${part}`)}
-              placeholder={part === "publicKey" ? "ssh-ed25519 AAAA…" : "-----BEGIN …"}
-              value={draft[part]}
-              onChangeText={(value) => edit((old) => ({ ...old, [part]: value }))}
-              style={{ minHeight: 96 }}
-            />
-          </View>
-        ))
-      ) : pair ? (
-        <>
-          <Card style={[styles.padded, { gap: 4 }]}>
-            <Txt kind="headline">{pair.algorithm === "rsa" ? "RSA 4096" : "Ed25519"}</Txt>
-            <Txt kind="small" color="muted" style={{ fontFamily: MONO }}>
-              {pair.fingerprint}
-            </Txt>
-          </Card>
-          <Txt kind="label" color="muted" style={styles.hint}>
-            {t("note.keyParts")}
-          </Txt>
-          <Rows inset={INSET.plain}>
-            {PARTS.filter((part) => part !== "passphrase" || passphrase).map((part) => (
-              <SwitchRow
-                key={part}
-                label={t(`note.${part}`)}
-                value={parts.includes(part)}
-                onChange={(on) => {
-                  const next = PARTS.filter((known) =>
-                    known === part ? on : parts.includes(known),
-                  );
-                  setParts(next);
-                  include(pair, next);
-                }}
-              />
-            ))}
-          </Rows>
-          <Button kind="plain" title={t("note.keyAgain")} icon={icons.refresh} onPress={clear} />
-        </>
-      ) : (
-        <>
-          <View style={chips}>
-            <Chip
-              label="Ed25519"
-              on={algorithm === "ed25519"}
-              onPress={() => setAlgorithm("ed25519")}
-            />
-            <Chip label="RSA 4096" on={algorithm === "rsa"} onPress={() => setAlgorithm("rsa")} />
-          </View>
-          <Rows inset={INSET.plain}>
-            <LabeledInput
-              key="comment"
-              label={t("note.comment")}
-              placeholder="lea@laptop"
-              autoCapitalize="none"
-              autoCorrect={false}
-              value={comment}
-              onChangeText={setComment}
-            />
-            <LabeledInput
-              key="passphrase"
-              mono
-              label={t("note.passphraseOptional")}
-              textContentType="oneTimeCode"
-              autoComplete="off"
-              value={passphrase}
-              onChangeText={setPassphrase}
-            />
-          </Rows>
-          <Button
-            title={t("note.keyMake")}
-            icon={icons.key}
-            busy={busy}
-            onPress={() => void generate()}
-          />
-        </>
-      )}
+      <Button title={t("note.keyGenerate")} busy={busy} onPress={() => void generate()} />
+      <Hint center>{t("note.keyHere")}</Hint>
     </Sheet>
   );
 }
+
+function KindCard({
+  name,
+  detail,
+  chosen,
+  disabled,
+  onPress,
+}: {
+  name: string;
+  detail: string;
+  chosen: boolean;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+      disabled={disabled}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: chosen, disabled }}
+      style={({ pressed }) => [
+        local.kind,
+        { backgroundColor: colors.card, borderColor: chosen ? colors.accent : colors.card },
+        pressed && styles.pressed,
+      ]}
+    >
+      <View style={styles.grow}>
+        <Txt kind="headline">{name}</Txt>
+        <Txt kind="label" color="muted">
+          {detail}
+        </Txt>
+      </View>
+      {chosen && <Icon name={icons.check} size={22} color={colors.accentText} />}
+    </Pressable>
+  );
+}
+
+const local = StyleSheet.create({
+  kinds: { gap: 10 },
+  kind: {
+    minHeight: 76,
+    borderRadius: 20,
+    borderCurve: "continuous",
+    borderWidth: 2,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+  },
+});

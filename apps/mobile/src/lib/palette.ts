@@ -19,6 +19,17 @@ const light = {
   /** Digits and symbols of a password, so nobody reads a zero as an O. */
   digit: "#1d5fae",
   symbol: "#b4400f",
+  /** What tells the kinds of blocks in a note apart, each with the ground its sign lies on. */
+  green: "#1b7055",
+  greenSoft: "#1b70551f",
+  amber: "#8a5a00",
+  amberSoft: "#8a5a001f",
+  blue: "#17609f",
+  blueSoft: "#17609f1f",
+  violet: "#6a45bd",
+  violetSoft: "#6a45bd1f",
+  coral: "#ab3f28",
+  coralSoft: "#ab3f281f",
 };
 
 const dark: typeof light = {
@@ -33,6 +44,16 @@ const dark: typeof light = {
   warningSoft: "#332610",
   digit: "#8ab8f5",
   symbol: "#f2a07b",
+  green: "#5cc9a3",
+  greenSoft: "#5cc9a32b",
+  amber: "#f0b95e",
+  amberSoft: "#f0b95e2b",
+  blue: "#74b6f5",
+  blueSoft: "#74b6f52b",
+  violet: "#bda2f7",
+  violetSoft: "#bda2f72b",
+  coral: "#f59a86",
+  coralSoft: "#f59a862b",
 };
 
 /**

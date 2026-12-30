@@ -5,29 +5,38 @@ import { StyleSheet, Text, View } from "react-native";
 import type { NoteBlockType, PasswordEntry, ReadBlock } from "@skysend/note-format";
 import { languageLabel } from "@web/code-languages";
 import { copySecret, copyText } from "@/lib/clipboard";
-import { markdownBlocks } from "@/lib/notes";
-import { Card, Icon, IconButton, icons, Txt } from "./index";
+import { markdownBlocks, startOfCode } from "@/lib/notes";
+import { Card, IconButton, icons, styles, Txt } from "./index";
 import { CodeText, Markdown } from "./markdown";
-import { iconOf } from "./note-types";
-import { MONO, useColors } from "./theme";
+import { algorithmOf, AllLines } from "./note-cards";
+import { cardStyles, DOTS, KindSign, Well } from "./note-parts";
+import { useColors } from "./theme";
 
-function CopyButton({ text, what, secret }: { text: string; what: string; secret?: boolean }) {
-  const { t } = useTranslation();
+/** Copies something and says so for a moment. */
+export function useCopy(text: string, secret = false) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
     const timer = setTimeout(() => setCopied(false), 2000);
     return () => clearTimeout(timer);
   }, [copied]);
+  const copy = () => void (secret ? copySecret : copyText)(text).then(() => setCopied(true));
+  return { copied, copy };
+}
+
+function CopyButton({ text, what, secret }: { text: string; what: string; secret?: boolean }) {
+  const { t } = useTranslation();
+  const { copied, copy } = useCopy(text, secret);
   return (
     <IconButton
       icon={copied ? icons.check : icons.copy}
       label={copied ? t("common.copied") : t("note.copy", { what })}
-      onPress={() => void (secret ? copySecret : copyText)(text).then(() => setCopied(true))}
+      onPress={copy}
     />
   );
 }
 
+/** The format knows no templates, so a block has the sign of its kind and the title it came with. */
 function Block({
   type,
   title,
@@ -37,26 +46,27 @@ function Block({
 }: {
   type: NoteBlockType;
   title: string;
-  detail?: string;
+  detail?: string | null;
   copy?: string;
   children: ReactNode;
 }) {
-  const colors = useColors();
   return (
     <Card>
       <View style={local.header}>
-        <Icon name={iconOf(type)} size={22} color={colors.text} />
-        <Txt kind="headline" lines={2} style={local.grow}>
-          {title}
-        </Txt>
+        <View style={cardStyles.head}>
+          <KindSign choice={type} />
+          <Txt kind="headline" lines={2} heading style={styles.grow}>
+            {title}
+          </Txt>
+        </View>
         {detail && (
-          <Txt kind="small" color="muted">
+          <Txt kind="label" color="muted" lines={1} style={copy === undefined && local.detail}>
             {detail}
           </Txt>
         )}
         {copy !== undefined && <CopyButton text={copy} what={title} />}
       </View>
-      <View style={local.body}>{children}</View>
+      {children}
     </Card>
   );
 }
@@ -77,13 +87,15 @@ export function NoteBlocks({ blocks }: { blocks: readonly ReadBlock[] }) {
             }
             copy={block.text}
           >
-            {markdown[i] ? (
-              <Markdown text={block.text} />
-            ) : (
-              <Text selectable style={[local.text, { color: colors.text }]}>
-                {block.text}
-              </Text>
-            )}
+            <View style={local.text}>
+              {markdown[i] ? (
+                <Markdown text={block.text} />
+              ) : (
+                <Text selectable style={[cardStyles.text, { color: colors.text }]}>
+                  {block.text}
+                </Text>
+              )}
+            </View>
           </Block>
         );
       case "password":
@@ -102,9 +114,11 @@ export function NoteBlocks({ blocks }: { blocks: readonly ReadBlock[] }) {
               )
             }
           >
-            {block.entries.map((entry, n) => (
-              <Entry key={n} entry={entry} number={n + 1} />
-            ))}
+            <View style={cardStyles.wells}>
+              {block.entries.map((entry, n) => (
+                <Entry key={n} entry={entry} number={n + 1} />
+              ))}
+            </View>
           </Block>
         );
       case "code": {
@@ -118,22 +132,38 @@ export function NoteBlocks({ blocks }: { blocks: readonly ReadBlock[] }) {
             detail={block.language === "auto" ? undefined : languageLabel(block.language)}
             copy={block.code}
           >
-            <CodeText code={block.code} />
+            <Code code={block.code} />
           </Block>
         );
       }
       case "sshkey":
         return (
-          <Block key={i} type="sshkey" title={block.label || t("note.types.sshkey")}>
-            {block.publicKey !== "" && (
-              <KeyPart label={t("note.publicKey")} value={block.publicKey} />
-            )}
-            {block.privateKey !== "" && (
-              <KeyPart label={t("note.privateKey")} value={block.privateKey} secret />
-            )}
-            {block.passphrase !== "" && (
-              <Entry entry={{ label: t("note.passphrase"), value: block.passphrase }} number={1} />
-            )}
+          <Block
+            key={i}
+            type="sshkey"
+            title={block.label || t("note.types.sshkey")}
+            detail={algorithmOf(block.publicKey)}
+          >
+            <View style={cardStyles.wells}>
+              {block.publicKey !== "" && (
+                <Entry
+                  entry={{ label: t("note.publicKey"), value: block.publicKey, secret: false }}
+                  number={1}
+                />
+              )}
+              {block.privateKey !== "" && (
+                <Entry
+                  entry={{ label: t("note.privateKey"), value: block.privateKey }}
+                  number={1}
+                />
+              )}
+              {block.passphrase !== "" && (
+                <Entry
+                  entry={{ label: t("note.passphrase"), value: block.passphrase }}
+                  number={1}
+                />
+              )}
+            </View>
           </Block>
         );
       case "unsupported":
@@ -146,6 +176,20 @@ export function NoteBlocks({ blocks }: { blocks: readonly ReadBlock[] }) {
   });
 }
 
+/** A code, folded when it is long. */
+function Code({ code }: { code: string }) {
+  const [open, setOpen] = useState(false);
+  const long = open ? null : startOfCode(code);
+  return (
+    <View style={cardStyles.wells}>
+      <Well>
+        <CodeText bare code={long ? long.start : code} />
+      </Well>
+      {long && <AllLines lines={long.lines} onPress={() => setOpen(true)} />}
+    </View>
+  );
+}
+
 /** A password behind dots, or a value like a user name in clear. */
 function Entry({ entry, number }: { entry: PasswordEntry; number: number }) {
   const { t } = useTranslation();
@@ -154,18 +198,20 @@ function Entry({ entry, number }: { entry: PasswordEntry; number: number }) {
   const [shown, setShown] = useState(false);
   const name = entry.label || t(secret ? "note.passwordNumber" : "note.fieldNumber", { number });
   return (
-    <View>
-      <Txt kind="small" color="muted">
-        {name}
-      </Txt>
-      <View style={local.line}>
-        <Text
-          selectable={!secret || shown}
-          accessibilityLabel={secret && !shown ? t("note.hidden", { name }) : undefined}
-          style={[local.value, { color: colors.text }]}
-        >
-          {secret && !shown ? "••••••••••" : entry.value}
-        </Text>
+    <Well>
+      <View style={cardStyles.line}>
+        <View style={local.entry}>
+          <Txt kind="small" color="muted">
+            {name}
+          </Txt>
+          <Text
+            selectable={!secret || shown}
+            accessibilityLabel={secret && !shown ? t("note.hidden", { name }) : undefined}
+            style={[secret ? cardStyles.mono : cardStyles.text, { color: colors.text }]}
+          >
+            {secret && !shown ? DOTS : entry.value}
+          </Text>
+        </View>
         {secret && (
           <IconButton
             icon={shown ? icons.eyeOff : icons.eye}
@@ -175,37 +221,14 @@ function Entry({ entry, number }: { entry: PasswordEntry; number: number }) {
         )}
         <CopyButton text={entry.value} what={name} secret={secret} />
       </View>
-    </View>
-  );
-}
-
-function KeyPart({ label, value, secret }: { label: string; value: string; secret?: boolean }) {
-  return (
-    <View>
-      <View style={local.line}>
-        <Txt kind="small" color="muted" style={local.grow}>
-          {label}
-        </Txt>
-        <CopyButton text={value} what={label} secret={secret} />
-      </View>
-      <CodeText code={value} />
-    </View>
+    </Well>
   );
 }
 
 const local = StyleSheet.create({
-  header: {
-    minHeight: 56,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 16,
-    paddingLeft: 18,
-    paddingRight: 6,
-  },
-  body: { paddingHorizontal: 18, paddingBottom: 18, gap: 12 },
-  grow: { flex: 1 },
-  text: { fontSize: 17, lineHeight: 24 },
-  line: { flexDirection: "row", alignItems: "center" },
-  value: { flex: 1, fontFamily: MONO, fontSize: 16, lineHeight: 22 },
+  header: { flexDirection: "row", alignItems: "center", paddingRight: 6, gap: 6 },
+  detail: { paddingRight: 10 },
+  text: { paddingHorizontal: 16, paddingBottom: 16 },
+  entry: { flex: 1, paddingTop: 6, paddingBottom: 8, gap: 2 },
   unsupported: { padding: 16 },
 });

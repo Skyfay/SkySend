@@ -79,7 +79,7 @@ async function takeFiles(): Promise<PickedFile[]> {
 function takeText(text: string): void {
   if (!text.trim()) return;
   sharedPage.set("/note");
-  const id = noteDrafts.get().find(isBlank)?.id ?? addBlock("text");
+  const id = noteDrafts.get().find(isBlank)?.id ?? addBlock();
   editDrafts((drafts) =>
     drafts.map((draft) => (draft.id === id && draft.type === "text" ? { ...draft, text } : draft)),
   );

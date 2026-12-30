@@ -14,6 +14,11 @@ import { job } from "@/lib/job";
 import { useStore } from "@/lib/store";
 import { icons, RoundButton, styles, Txt } from "./index";
 import { GUTTER, isIOS, useColors } from "./theme";
+import type { Scroller } from "./use-scroller";
+
+/** Above what a page or a sheet holds, and between the parts of it. */
+export const CONTENT_TOP = 12;
+export const CONTENT_GAP = 16;
 
 /** The space between the keyboard and the field that has the focus. */
 const KEYBOARD_GAP = 24;
@@ -115,20 +120,36 @@ export function TabPage({
   );
 }
 
+/** Tells the scroller of a page how its scroll view lies and where it is. */
+const following = (scroller: Scroller) =>
+  ({
+    ref: scroller.attach,
+    scrollEventThrottle: 16,
+    onLayout: scroller.measure,
+    onContentSizeChange: scroller.contentIs,
+    onScroll: scroller.scrolled,
+  }) as const;
+
 /** A page that was opened from another one. */
 export function Page({
   title,
   close = false,
+  onClose,
   right,
   footer,
+  scroller,
   children,
 }: {
   title: string;
   /** For something new that is put together, instead of a way back. */
   close?: boolean;
+  /** Where the button does not leave the page but ends what it is doing. */
+  onClose?: () => void;
   right?: ReactNode;
   /** The main button, always in reach at the bottom. */
   footer?: ReactNode;
+  /** For a page that moves its content itself, from `useScroller`. */
+  scroller?: Scroller;
   children: ReactNode;
 }) {
   const colors = useColors();
@@ -146,10 +167,11 @@ export function Page({
       ]}
     >
       <View style={local.pageHead}>
-        <Head title={title} icon={close ? "remove" : "back"} right={right} />
+        <Head title={title} icon={close ? "remove" : "back"} onPress={onClose} right={right} />
       </View>
       <KeyboardAwareScrollView
         {...scrolling}
+        {...(scroller && following(scroller))}
         bottomOffset={KEYBOARD_GAP}
         contentContainerStyle={[
           local.beside,
@@ -228,10 +250,12 @@ export function Sheet({
 function Head({
   title,
   icon,
+  onPress,
   right,
 }: {
   title: string;
   icon: "back" | "remove";
+  onPress?: () => void;
   right?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -242,7 +266,7 @@ function Head({
         <RoundButton
           icon={icons[icon]}
           label={t(icon === "back" ? "common.back" : "common.close")}
-          onPress={() => router.canGoBack() && router.back()}
+          onPress={onPress ?? (() => router.canGoBack() && router.back())}
         />
       </View>
       <Txt kind="headline" heading lines={1} style={local.title}>
@@ -290,9 +314,9 @@ export function Glow() {
 const HEAD = 44;
 const local = StyleSheet.create({
   page: { flex: 1 },
-  content: { gap: 16 },
+  content: { gap: CONTENT_GAP },
   beside: { paddingHorizontal: GUTTER },
-  below: { paddingTop: 12 },
+  below: { paddingTop: CONTENT_TOP },
   belowHero: { paddingTop: 16 },
   status: { position: "absolute", top: 0, left: 0, right: 0 },
   pageHead: { paddingHorizontal: GUTTER, paddingVertical: 8 },

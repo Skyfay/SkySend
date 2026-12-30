@@ -1,10 +1,10 @@
 import { useLocalSearchParams } from "expo-router";
 import type { NoteBlockType } from "@skysend/note-format";
-import type { DraftBlock } from "@web/note-editor";
+import type { NoteDraft } from "@/lib/notes";
 import { editDrafts, noteDrafts, removeBlock } from "@/lib/outgoing";
 import { useStore } from "@/lib/store";
 
-type Draft<T extends NoteBlockType> = Extract<DraftBlock, { type: T }>;
+export type Draft<T extends NoteBlockType> = Extract<NoteDraft, { type: T }>;
 
 /** Changes a block as it is then, since a key may be done long after it was asked for. */
 export function editBlock<T extends NoteBlockType>(
@@ -12,7 +12,7 @@ export function editBlock<T extends NoteBlockType>(
   type: T,
   change: (block: Draft<T>) => Draft<T>,
 ): void {
-  const fits = (draft: DraftBlock): draft is Draft<T> => draft.id === id && draft.type === type;
+  const fits = (draft: NoteDraft): draft is Draft<T> => draft.id === id && draft.type === type;
   editDrafts((drafts) => drafts.map((draft) => (fits(draft) ? change(draft) : draft)));
 }
 
