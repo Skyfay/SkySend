@@ -68,11 +68,23 @@ Expo app for iOS and Android on the shared core. It sends files and notes, opens
 ## App Store
 
 - **The ID `app.skysend` never changes**, on iOS and Android. The share extension (`app.skysend.share`), the App Group (`group.app.skysend`) and the task in the background (`app.skysend.transfer`) come from it. With another ID the system sees another app, and people lose their list of links.
-- The version comes from `package.json`, which the release tool sets. Apple gets it without `-beta.N`. The build number stays 1 in the project, Xcode counts it up on every upload.
-- The signing team never goes into the repo. After `expo prebuild --clean` it is chosen in Xcode for both targets.
+- The version comes from `package.json`, which the release tool sets. Apple gets it without `-beta.N`. The build number comes from `SKYSEND_BUILD_NUMBER`, which the iOS workflow sets. It is 1 without it, and Xcode counts it up on an upload by hand.
+- The signing team never goes into the repo. For a build in Xcode, after `expo prebuild --clean` it is chosen in Xcode for both targets.
 - The app and the extension each have a privacy manifest (`app.config.ts`). `pod install` adds to the one of the app what the packages need, the extension gets nothing added. A package that uses such an API without a manifest of its own needs a line there.
-- `ITSAppUsesNonExemptEncryption` is left out, so App Store Connect asks about the encryption for every build. Set it only once Apple's answer is known.
+- `ITSAppUsesNonExemptEncryption` is left out, so App Store Connect asks about the encryption for every build. The iOS workflow answers as for the version in the store. Those answers hold only while the app is not sold in France.
 - The store takes a Release archive only. The dev client takes itself and its texts out of it.
+
+## iOS release
+
+`.github/workflows/ios.yml` builds the app, uploads it to TestFlight and submits it to Apple. It runs after every release and can be started by hand on `dev` or `main`, its head describes the modes.
+
+- **Only a changed app goes to the store**, with the same version as the server and the CLI. `APP_PATHS` in `scripts/app-store.mjs` says what the app is built from. A version Apple has already is never submitted twice.
+- After a release it submits only while the repository variable `IOS_AUTO_SUBMIT` is `true`, otherwise it stops at TestFlight. After the approval the app comes out by itself.
+- What is new in a version comes from the release notes: the lines with the scope `mobile`, also of releases that never got to the store, in English for every language. So the title of a pull request, or its lines under `## Changelog`, are what people read in the store. Lines that name Android stay out, since Apple refuses them. Everything else in the store is taken over from the version before, so change it in App Store Connect.
+- The same text stands in a comment on the release preparation and on the release pull request, updated after every merge into `dev` (job `app-store-notes` in `.github/workflows/release-bot.yml`).
+- The notes for the reviewers get fresh links to a file and a note on every submission. The lines `File: https://...` and `Note: https://...` in them have to stay.
+- One job builds without the certificate (`scripts/build-ios.sh`), another one signs (`scripts/sign-ios.sh`) and installs nothing. Keep them apart, like for Android.
+- Certificate, profiles and the key of the API are only in the GitHub environment `app-store`, which gives them to `main` and `dev`. Certificate and profiles end after a year, the script warns 30 days before. A new capability of the app needs new profiles.
 
 ## Android release
 

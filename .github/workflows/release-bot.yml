@@ -4,6 +4,8 @@
 # request dev → main. A `release: major`, `release: minor`, `release: patch` or `release: beta`
 # label on the preparation pull request chooses the version. Actions > Release bot > Run workflow
 # runs a dry run: it checks the app and prints what the bot would do.
+# Next to its preview of the notes, both pull requests get a comment with the text the App Store
+# gets, made by the same code as in ios.yml. That one is only about SkySend, so it is done here.
 # Needs the GitHub App of the bot: the variable RELEASE_BOT_CLIENT_ID (its client ID) and the
 # secret RELEASE_BOT_PRIVATE_KEY.
 name: Release bot
@@ -35,3 +37,82 @@ jobs:
       dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
     secrets:
       app-private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
+
+  app-store-notes:
+    name: App Store notes (${{ matrix.head }})
+    needs: release-pr
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - head: skyfay/release-next
+            base: dev
+          - head: dev
+            base: main
+    # The newest run wins, like for the bot.
+    concurrency:
+      group: app-store-notes-${{ matrix.head }}
+      cancel-in-progress: true
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HEAD: ${{ matrix.head }}
+      BASE: ${{ matrix.base }}
+    steps:
+      - name: Find the pull request
+        id: pull
+        run: |
+          NUMBER="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$HEAD" --base "$BASE" --state open \
+            --json number,isCrossRepository --jq 'map(select(.isCrossRepository | not))[0].number // empty')"
+          echo "number=$NUMBER" >> "$GITHUB_OUTPUT"
+          echo "Pull request $HEAD to $BASE: ${NUMBER:-none is open}"
+
+      # The branch of the pull request names the version. With the tags, to know what is new.
+      - uses: actions/checkout@v7
+        if: steps.pull.outputs.number
+        with:
+          ref: ${{ matrix.head }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The same ref as above.
+      - uses: actions/checkout@v7
+        if: steps.pull.outputs.number
+        with:
+          repository: Skyfay/Workflows
+          ref: v1
+          path: .skyfay-workflows
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        if: steps.pull.outputs.number
+        with:
+          node-version: 24
+
+      # The version in the store comes from the public search of Apple, so this needs no key.
+      - name: Write the text
+        if: steps.pull.outputs.number
+        run: |
+          SINCE="$(curl -fsS --retry 5 --retry-all-errors "https://itunes.apple.com/lookup?bundleId=app.skysend" |
+            jq -er '.results[0].version | select(test("^[0-9]+(\\.[0-9]+){1,2}$"))')"
+          env -u GITHUB_OUTPUT -u GITHUB_STEP_SUMMARY node .skyfay-workflows/release-tool/src/cli.ts \
+            release-info --dry-run --out "$RUNNER_TEMP/release"
+          node scripts/app-store.mjs preview "$SINCE" "$RUNNER_TEMP/release/notes.md" "$RUNNER_TEMP/comment.md"
+
+      - name: Update the comment
+        if: steps.pull.outputs.number && !(github.event_name == 'workflow_dispatch' && inputs.dry-run)
+        env:
+          NUMBER: ${{ steps.pull.outputs.number }}
+        run: |
+          if [ ! -f "$RUNNER_TEMP/comment.md" ]; then exit 0; fi
+          ID="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments?per_page=100" --jq \
+            '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- skysend:app-store-notes -->"))) | .id' |
+            sed -n 1p)"
+          if [ -n "$ID" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$ID" -F body=@"$RUNNER_TEMP/comment.md" --jq .html_url
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments" -F body=@"$RUNNER_TEMP/comment.md" --jq .html_url
+          fi
