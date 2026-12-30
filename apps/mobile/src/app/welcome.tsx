@@ -2,18 +2,10 @@ import { getLocales } from "expo-localization";
 import { useRouter } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { hostOf } from "@/lib/format";
-import type { PublicInstance } from "@/lib/instances";
-import {
-  communityOf,
-  instanceOf,
-  kindOfServer,
-  limitsOf,
-  nearest,
-  officialOf,
-  selected,
-} from "@/lib/servers";
+import { instances, type PublicInstance } from "@/lib/instances";
+import { instanceOf, kindOfServer, limitsOf, nearest, officialOf, selected } from "@/lib/servers";
 import { markIntroSeen, settings } from "@/lib/settings";
 import { useStore } from "@/lib/store";
 import {
@@ -35,7 +27,7 @@ import {
 import { Intro } from "@/ui/intro";
 import { OfflineNotice } from "@/ui/no-server";
 import { TabPage } from "@/ui/page";
-import { Flags, ServerSign, useInstances, useOtherWays, useServerRows } from "@/ui/servers";
+import { Flags, OtherServers, useCommunityRows, useInstances, useServerRows } from "@/ui/servers";
 import { isIOS, useColors } from "@/ui/theme";
 import { useConnect } from "@/ui/use-connect";
 
@@ -53,10 +45,11 @@ function Choice() {
   const list = useInstances();
   const [always, setAlways] = useState(false);
   const { checking, connect } = useConnect();
-  // The one used last, or the official one nearby, until someone selects another.
+  // The one used last until someone selects another. On the first start nothing is selected, so
+  // everyone decides for themselves who gets their files.
   const own = servers[0]?.url;
   const official = nearest(officialOf(list), getLocales()[0]?.regionCode);
-  const choice = useStore(selected) ?? own ?? official?.url ?? null;
+  const choice = useStore(selected) ?? own ?? null;
   return (
     <TabPage
       glow
@@ -67,7 +60,7 @@ function Choice() {
             <SwitchRow label={t("server.always")} value={always} onChange={setAlways} />
           </Card>
           <Button
-            title={t("server.start")}
+            title={t(choice === null ? "send.chooseServer" : "server.start")}
             busy={checking !== null}
             disabled={choice === null}
             onPress={() => choice && connect(choice, always)}
@@ -85,38 +78,51 @@ function Choice() {
   );
 }
 
+function select(url: string) {
+  tap();
+  selected.set(url);
+}
+
+const markOf = (choice: string | null) =>
+  function Mark(url: string) {
+    return (
+      <View style={local.end}>
+        <Radio on={url === choice} />
+      </View>
+    );
+  };
+
 /** For whoever used a server before. */
 function KnownServers({ choice }: { choice: string | null }) {
   const { t } = useTranslation();
   const known = useStore(settings).servers.map(({ url }) => url);
-  // One from the sheets joins the list, so it shows what was selected.
-  const shown = choice && !known.includes(choice) ? [...known, choice] : known;
-  const select = (url: string) => {
-    tap();
-    selected.set(url);
-  };
+  const list = useStore(instances);
+  // One from the sheets joins the list, so it shows what was selected. The community has its rows.
+  const joins =
+    choice !== null && !known.includes(choice) && kindOfServer(choice, list) !== "community";
+  const shown = joins ? [...known, choice] : known;
   const rows = useServerRows({
     checking: null,
-    mark: (url) => (
-      <View style={local.end}>
-        <Radio on={url === choice} />
-      </View>
-    ),
+    mark: markOf(choice),
     selected: choice,
     onTake: select,
   });
-  const ways = useOtherWays({ checking: null, shown, onTake: select });
   return (
     <>
       <SectionTitle>{t("server.yours")}</SectionTitle>
       <Rows inset={INSET.item}>{rows(shown)}</Rows>
-      <SectionTitle>{t("server.other")}</SectionTitle>
-      <Rows inset={INSET.item}>{ways}</Rows>
+      <OtherServers
+        checking={null}
+        shown={shown}
+        choice={choice}
+        mark={markOf(choice)}
+        onTake={select}
+      />
     </>
   );
 }
 
-/** For the first start: who runs the servers there are, with the official one selected. */
+/** For the first start: who runs the servers there are, with nothing selected. */
 function FirstServer({
   choice,
   official,
@@ -128,9 +134,16 @@ function FirstServer({
 }) {
   const { t } = useTranslation();
   const router = useRouter();
+  const colors = useColors();
   const kind = choice && kindOfServer(choice, list);
   const officials = officialOf(list);
-  const community = communityOf(list);
+  const community = useCommunityRows({
+    checking: null,
+    shown: [],
+    choice,
+    mark: markOf(choice),
+    onTake: select,
+  });
   const shown = kind === "official" ? (instanceOf(choice!, list) ?? official) : official;
   const others = officials.filter(({ url }) => url !== shown?.url);
   return (
@@ -145,15 +158,15 @@ function FirstServer({
           text={t("server.officialBy")}
           more={
             <Txt kind="label">
-              {[hostOf(shown.url), limitsOf(shown, t).size].filter(Boolean).join(", ")}
+              {shown.online
+                ? [hostOf(shown.url), limitsOf(shown, t).size].filter(Boolean).join(", ")
+                : t("server.silent")}
             </Txt>
           }
           on={kind === "official"}
           radio
-          onPress={() => {
-            tap();
-            selected.set(shown.url);
-          }}
+          disabled={!shown.online}
+          onPress={() => select(shown.url)}
           below={
             others.length > 0 && (
               <OtherPlace others={others} onPress={() => router.push("/server-official")} />
@@ -161,27 +174,31 @@ function FirstServer({
           }
         />
       )}
-      <Way
-        sign={kind === "community" ? <ServerSign url={choice!} /> : <Sign icon={icons.community} />}
-        title={t("server.community")}
-        text={t("server.communityBy")}
-        more={
-          kind === "community" ? (
-            <Txt kind="label">{hostOf(choice!)}</Txt>
+      {(list === null || community.length > 0) && (
+        <Rows
+          inset={INSET.item}
+          style={[
+            local.way,
+            { borderColor: kind === "community" ? colors.accentText : colors.card },
+          ]}
+          head={
+            <View style={local.head}>
+              <Txt kind="headline" heading>
+                {t("server.community")}
+              </Txt>
+              <Txt kind="label" color="muted">
+                {t("server.communityBy")}
+              </Txt>
+            </View>
+          }
+        >
+          {list === null ? (
+            <ActivityIndicator color={colors.accentText} style={{ padding: 24 }} />
           ) : (
-            community.length > 0 && (
-              <View style={local.flags}>
-                <Flags list={community} />
-                <Txt kind="label" style={styles.grow}>
-                  {t("server.choices", { count: community.length })}
-                </Txt>
-              </View>
-            )
-          )
-        }
-        on={kind === "community"}
-        onPress={() => router.push("/server-community")}
-      />
+            community
+          )}
+        </Rows>
+      )}
       <Way
         sign={<Sign icon={icons.home} />}
         title={t("server.own")}
@@ -226,6 +243,7 @@ function Way({
   below,
   on,
   radio = false,
+  disabled = false,
   onPress,
 }: {
   sign: ReactNode;
@@ -237,6 +255,7 @@ function Way({
   on: boolean;
   /** A tap selects it. The others lead to a sheet first. */
   radio?: boolean;
+  disabled?: boolean;
   onPress: () => void;
 }) {
   const colors = useColors();
@@ -244,11 +263,13 @@ function Way({
     <Card style={[local.way, { borderColor: on ? colors.accentText : colors.card }]}>
       <Pressable
         onPress={onPress}
+        disabled={disabled}
         accessibilityRole={radio ? "radio" : "button"}
-        accessibilityState={radio ? { checked: on } : { selected: on }}
+        accessibilityState={radio ? { checked: on, disabled } : { selected: on }}
         android_ripple={{ color: colors.control }}
         style={({ pressed }) => [
           local.main,
+          disabled && styles.dim,
           pressed && isIOS && { backgroundColor: colors.control },
         ]}
       >
@@ -273,7 +294,7 @@ function Way({
 
 const local = StyleSheet.create({
   end: { paddingRight: 8 },
-  flags: { flexDirection: "row", alignItems: "center", gap: 8 },
+  head: { gap: 2, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4 },
   way: { borderWidth: 2 },
   main: { flexDirection: "row", alignItems: "center", gap: 14, padding: 14 },
   place: {

@@ -6,8 +6,16 @@ appId: app.skysend
 - extendedWaitUntil:
     visible: ${HOST} does not answer
     timeout: 120000
-- assertVisible: Another server
-- assertVisible: On the next start the app tries ${HOST} again\.
+- scrollUntilVisible:
+    element: Your own server
+    timeout: 60000
+- scrollUntilVisible:
+    element: On the next start the app tries ${HOST} again\.
+    timeout: 60000
+- scrollUntilVisible:
+    element: Try again
+    direction: UP
+    timeout: 60000
 - tapOn: Try again
 - extendedWaitUntil:
     visible: Try again

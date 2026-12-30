@@ -7,8 +7,9 @@ import { apiFor } from "@/lib/api";
 import { CONNECT_MS, withTimeout } from "@/lib/bytes";
 import { serverFailed, takeConfig } from "@/lib/config";
 import { hostOf } from "@/lib/format";
+import { instances } from "@/lib/instances";
 import { offline } from "@/lib/network";
-import { selected } from "@/lib/servers";
+import { instanceOf, noteSilence, selected } from "@/lib/servers";
 import { chooseServer, serverFrom, setStartWith, settings } from "@/lib/settings";
 import { tap } from "./index";
 
@@ -42,6 +43,8 @@ export function useConnect() {
   }, []);
 
   const saySilent = (url: string, again: () => void) => {
+    // Not selected any more, unless it was typed in and is nowhere else.
+    if (instanceOf(url, instances.get()) && selected.get() === url) selected.set(null);
     const { server } = settings.get();
     const stay = server && !serverFailed() ? [t("offline.stay", { host: hostOf(server) })] : [];
     Alert.alert(t("send.offline", { host: hostOf(url) }), [t("offline.maybe"), ...stay].join(" "), [
@@ -50,7 +53,11 @@ export function useConnect() {
     ]);
   };
 
-  const ask = async (url: string, onSilent: () => void, onAnswer: (config: ServerConfig) => void) => {
+  const ask = async (
+    url: string,
+    onSilent: () => void,
+    onAnswer: (config: ServerConfig) => void,
+  ) => {
     if (checking) return;
     if (offline.get()) {
       Alert.alert(t("offline.title"));
@@ -58,6 +65,7 @@ export function useConnect() {
     }
     setChecking(url);
     const config = await withTimeout(apiFor(url).fetchConfig(), CONNECT_MS).catch(() => null);
+    noteSilence(url, config === null);
     if (!here.current) return;
     setChecking(null);
     if (!config) return onSilent();

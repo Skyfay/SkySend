@@ -19,7 +19,7 @@ import {
   TextButton,
   Txt,
 } from "./index";
-import { useInstances, useOtherWays, useServerRows } from "./servers";
+import { OtherServers, useInstances, useServerRows } from "./servers";
 import { useColors } from "./theme";
 import { useConnect } from "./use-connect";
 
@@ -74,15 +74,20 @@ export function SilentServer({ server, retrying }: { server: string; retrying: b
   const { checking, take } = useConnect();
   const known = servers.map(({ url }) => url);
   const rows = useServerRows({ checking, onTake: take });
-  const ways = useOtherWays({ checking, shown: known, onTake: take });
+  const others = known.filter((url) => url !== server);
   return (
     <>
       <Txt color="muted" style={{ marginTop: -8 }}>
         {t("offline.silentText")}
       </Txt>
       <Button title={t("common.retry")} busy={retrying} onPress={() => void refreshConfig()} />
-      <SectionTitle>{t("server.other")}</SectionTitle>
-      <Rows inset={INSET.item}>{[...rows(known.filter((url) => url !== server)), ...ways]}</Rows>
+      {others.length > 0 && (
+        <>
+          <SectionTitle>{t("server.yours")}</SectionTitle>
+          <Rows inset={INSET.item}>{rows(others)}</Rows>
+        </>
+      )}
+      <OtherServers checking={checking} shown={known} onTake={take} />
       {startWith === server && <Hint>{t("offline.nextStart", { host: hostOf(server) })}</Hint>}
     </>
   );

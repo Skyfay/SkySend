@@ -176,11 +176,23 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
 }
 
 /** Rows in one card with a line between them, which starts where the text does. */
-export function Rows({ children, inset = 56 }: { children: ReactNode; inset?: number }) {
+export function Rows({
+  children,
+  inset = 56,
+  head,
+  style,
+}: {
+  children: ReactNode;
+  inset?: number;
+  /** What stands above the rows in the same card. */
+  head?: ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
   const colors = useColors();
   const rows = Children.toArray(children).filter(isValidElement);
   return (
-    <Card>
+    <Card style={style}>
+      {head}
       {rows.map((row, i) => (
         <Fragment key={row.key}>
           {i > 0 && (
@@ -367,6 +379,7 @@ export function ItemRow({
   title,
   detail,
   warning = false,
+  dim = false,
   after,
   selected,
   remove,
@@ -377,6 +390,8 @@ export function ItemRow({
   detail: string;
   /** The second line says that something is wrong. */
   warning?: boolean;
+  /** Grayed out, since it does not work right now. Without `onPress` it cannot be chosen either. */
+  dim?: boolean;
   after?: ReactNode;
   /** Whether it is the one in use, where the row stands for a choice. */
   selected?: boolean;
@@ -390,7 +405,7 @@ export function ItemRow({
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? "button" : undefined}
-      accessibilityState={selected === undefined ? undefined : { selected }}
+      accessibilityState={{ selected, disabled: dim && !onPress }}
       accessibilityActions={remove && [{ name: "remove", label: remove.label }]}
       onAccessibilityAction={remove?.onPress}
       android_ripple={onPress ? { color: colors.control } : undefined}
@@ -399,9 +414,11 @@ export function ItemRow({
         pressed && isIOS && { backgroundColor: colors.control },
       ]}
     >
-      {sign}
+      {dim ? <View style={styles.dim}>{sign}</View> : sign}
       <View style={styles.grow}>
-        <Txt lines={1}>{title}</Txt>
+        <Txt lines={1} color={dim ? "muted" : "text"}>
+          {title}
+        </Txt>
         <Txt kind="label" color={warning ? "warning" : "muted"} lines={2}>
           {detail}
         </Txt>
@@ -807,6 +824,7 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     gap: 16,
   },
+  dim: { opacity: 0.4 },
   item: {
     minHeight: 72,
     paddingLeft: 12,

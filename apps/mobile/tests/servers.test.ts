@@ -28,7 +28,12 @@ import {
   kindOfServer,
   limitsOf,
   nearest,
+  nearestFirst,
   officialOf,
+  noteSilence,
+  silent,
+  SUGGESTED,
+  suggestedOf,
 } from "@/lib/servers";
 import { chooseServer, setStartWith, settings } from "@/lib/settings";
 
@@ -46,9 +51,9 @@ const otherDown = instance("down.example.org", { online: false });
 const list = [ch, other, de, down, otherDown];
 
 describe("the servers on offer", () => {
-  it("are the ones that answer, by who runs them", () => {
-    expect(officialOf(list)).toEqual([ch, de]);
-    expect(communityOf(list)).toEqual([other]);
+  it("are split by who runs them, the ones that are down last", () => {
+    expect(officialOf([down, ch, de])).toEqual([ch, de, down]);
+    expect(communityOf(list)).toEqual([other, otherDown]);
   });
 
   it("hold the official one without the list", () => {
@@ -65,6 +70,66 @@ describe("the servers on offer", () => {
       expect(nearest([ch, de], region)).toBe(ch);
     }
     expect(nearest([], "CH")).toBeUndefined();
+    expect(nearest([ch, down], "US")).toBe(ch);
+    expect(nearest([down], "CH")).toBe(down);
+  });
+});
+
+describe("the community servers on a page", () => {
+  const swiss = instance("ch.example", { flag: "🇨🇭" });
+  const german = instance("de.example", { flag: "🇩🇪" });
+  const dutch = instance("nl.example", { flag: "🇳🇱" });
+  const american = instance("us.example", { flag: "🇺🇸" });
+  const japanese = instance("jp.example", { flag: "🇯🇵" });
+  const nowhere = instance("no-flag.example");
+  const all = [nowhere, japanese, american, dutch, german, swiss];
+
+  it("start with the same country, then the same part of the world", () => {
+    const from = (region: string) => nearestFirst(all, region);
+    expect(from("CH")[0]).toBe(swiss);
+    expect(new Set(from("ch").slice(1, 3))).toEqual(new Set([german, dutch]));
+    expect(new Set(from("FR").slice(0, 3))).toEqual(new Set([swiss, german, dutch]));
+    expect(from("US")[0]).toBe(american);
+    expect(from("CA")[0]).toBe(american);
+    expect(from("BR")[0]).toBe(american);
+    expect(from("AU")[0]).toBe(japanese);
+  });
+
+  it("end with the ones that are down, also close by", () => {
+    const near = instance("down.example", { flag: "🇨🇭", online: false });
+    const order = nearestFirst([near, ...all], "CH");
+    expect(order.at(-1)).toBe(near);
+    expect(order[0]).toBe(swiss);
+    expect(suggestedOf(nearestFirst([near, american, dutch], "CH"), null)).toEqual([
+      dutch,
+      american,
+      near,
+    ]);
+  });
+
+  it("are all there without a region, in an order that stays", () => {
+    for (const region of ["419", "", null, undefined]) {
+      const order = nearestFirst(all, region);
+      expect(new Set(order)).toEqual(new Set(all));
+      expect(nearestFirst([...all].reverse(), region)).toEqual(order);
+    }
+  });
+
+  it("are a few, with the selected one among them", () => {
+    const some = [swiss, german, dutch, american];
+    expect(suggestedOf(some, null)).toEqual([swiss, german, dutch]);
+    expect(suggestedOf(some, dutch.url)).toEqual([swiss, german, dutch]);
+    expect(suggestedOf(some, american.url)).toEqual([american, swiss, german]);
+    expect(suggestedOf(some, "https://mine.example")).toHaveLength(SUGGESTED);
+    expect(suggestedOf([swiss], null)).toEqual([swiss]);
+    expect(suggestedOf([], null)).toEqual([]);
+  });
+
+  it("are marked while they do not answer", () => {
+    noteSilence(swiss.url, true);
+    noteSilence(german.url, true);
+    noteSilence(swiss.url, false);
+    expect([...silent.get()]).toEqual([german.url]);
   });
 });
 

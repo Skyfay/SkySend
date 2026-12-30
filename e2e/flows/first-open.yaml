@@ -13,6 +13,9 @@ appId: app.skysend
 - assertVisible: One project, many servers
 - tapOn: Choose a server
 - assertVisible: Where to with your files\?
+# Nothing is selected yet, so the button only says what to do.
+- assertVisible: Choose a server
+- assertNotVisible: Get started
 - tapOn: Always start with this server
 - scrollUntilVisible:
     element: Your own server
