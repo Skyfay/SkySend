@@ -648,9 +648,10 @@ export class S3Storage implements StorageBackend {
         }),
       );
     } catch (err) {
-      // S3 DeleteObject is idempotent for most providers,
-      // but handle NotFound gracefully just in case
-      if ((err as { name?: string }).name === "NotFound") return;
+      // AWS answers a delete of a missing object with success, other providers with a 404. The
+      // object is gone either way. Not every 404 counts: NoSuchBucket is a wrong configuration.
+      const name = (err as { name?: string }).name;
+      if (name === "NotFound" || name === "NoSuchKey") return;
       throw err;
     }
   }

@@ -29,6 +29,7 @@ vi.mock("../src/lib/config.js", () => ({
   loadConfig: vi.fn(),
 }));
 
+import { runCleanup } from "../src/lib/cleanup.js";
 import { getDb } from "../src/db/index.js";
 import { getConfig } from "../src/lib/config.js";
 import { createConfigRoute } from "../src/routes/config.js";
@@ -968,12 +969,13 @@ describe("routes", () => {
   // ── Delete ──────────────────────────────────────────
 
   describe("DELETE /api/upload/:id", () => {
-    it("keeps the row when the blob cannot be deleted, so the owner can try again (GHSA-q6pj-x27g-57qg)", async () => {
+    it("deletes the link at once when the blob cannot be deleted, and retries later (GHSA-q6pj-x27g-57qg)", async () => {
       const ownerToken = fakeBase64urlToken();
       insertTestUpload(dbCtx.db, { ownerToken });
+      await storage.save(TEST_UUID, new Response(new Uint8Array([1])).body!);
       vi.spyOn(storage, "delete").mockRejectedValueOnce(new Error("EACCES"));
+      vi.spyOn(console, "warn").mockImplementation(() => {});
       const app = new Hono();
-      app.onError((_err, c) => c.json({ error: "Internal server error" }, 500));
       app.route("/api/upload", createDeleteRoute(storage));
       const del = () =>
         app.request(`/api/upload/${TEST_UUID}`, {
@@ -981,10 +983,13 @@ describe("routes", () => {
           headers: { "X-Owner-Token": ownerToken },
         });
 
-      expect((await del()).status).toBe(500);
-      expect(dbCtx.db.select().from(uploads).all()).toHaveLength(1);
       expect((await del()).status).toBe(200);
       expect(dbCtx.db.select().from(uploads).all()).toHaveLength(0);
+      expect((await del()).status).toBe(404);
+      expect(await storage.exists(TEST_UUID)).toBe(true);
+
+      await runCleanup(storage);
+      expect(await storage.exists(TEST_UUID)).toBe(false);
     });
 
     it("should delete upload with valid owner token", async () => {

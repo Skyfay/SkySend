@@ -57,8 +57,7 @@ A new variable means five edits: `config.ts`, `.env.example`, `.env.dev.example`
 - Use the query builder. Raw SQL needs a comment explaining why.
 - Files sent into a request live in `request_uploads`, never in `uploads`, so no route of a normal upload can serve one.
 - `file_requests` counts twice. `reserved_*` holds running and finished uploads and goes back to `finished_*` at startup. `finished_*` never goes down, so a deleted upload keeps its slot. A submission of files and a note reserves two slots at once (`lib/slot-holds.ts`).
-- A request is deleted through `deleteFileRequest` in `lib/cleanup.ts`, rows before blobs, so a finishing upload cannot leave one behind.
-- For uploads the blob goes first and the row second. A row whose blob delete failed stays for a retry (`deleteBlobs`).
+- Uploads and requests are deleted only through `lib/cleanup.ts` (`deleteUpload`, `deleteRequestUpload`, `deleteFileRequest`, `runCleanup`). The rows go first, so every link is dead at once, and the same transaction queues the blobs in `pending_blob_deletes`. The cleanup retries them for 30 days (`lib/blob-removal.ts`). Never call `storage.delete` with an ignored error for a finished upload, use `discardBlob`.
 - Whatever deletes rows calls `checkpointDatabase()` afterwards, or the WAL keeps them for weeks.
 
 ## Storage

@@ -2,10 +2,10 @@ import { Hono, type Context } from "hono";
 import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { Readable } from "node:stream";
 import { z } from "zod";
-import { checkpointDatabase, getDb } from "../db/index.js";
+import { getDb } from "../db/index.js";
 import { fileRequests, requestUploads, type FileRequest } from "../db/schema.js";
 import { getConfig } from "../lib/config.js";
-import { deleteFileRequest } from "../lib/cleanup.js";
+import { deleteFileRequest, deleteRequestUpload } from "../lib/cleanup.js";
 import {
   briefResponse,
   encodeBytes,
@@ -312,9 +312,7 @@ export function createInboxRoute({ storage, lockout }: InboxRouteOptions) {
       : undefined;
     if (!upload) return c.json({ error: "Upload not found" }, 404);
 
-    await storage.delete(upload.id);
-    db.delete(requestUploads).where(eq(requestUploads.id, upload.id)).run();
-    checkpointDatabase();
+    await deleteRequestUpload(storage, upload.id);
     return c.json({ ok: true });
   });
 

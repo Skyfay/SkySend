@@ -1,8 +1,9 @@
-import { and, eq, lte, notExists, or, sql } from "drizzle-orm";
+import { and, eq, lte, notExists, or, sql, type SQL } from "drizzle-orm";
 import { checkpointDatabase, getDb } from "../db/index.js";
 import { fileRequests, notes, requestUploads, uploads } from "../db/schema.js";
 import { SESSION_MAX_LIFETIME_MS } from "./chunked-upload.js";
 import type { StorageBackend } from "../storage/types.js";
+import { queueBlobRemoval, removeQueuedBlobs } from "./blob-removal.js";
 import { describeError } from "./log-error.js";
 import { forgetExpiredRevocations } from "./session-revocation.js";
 
@@ -14,42 +15,65 @@ import { forgetExpiredRevocations } from "./session-revocation.js";
 export const REQUEST_GRACE_MS = SESSION_MAX_LIFETIME_MS + 5 * 60 * 1000;
 
 /**
+ * Deletes the uploads that match, normal ones or those in a request, and answers their IDs.
+ * Their rows go at once, so the links are dead whatever the storage does, and the blobs are
+ * queued in the same transaction.
+ */
+function dropUploads(
+  table: typeof uploads | typeof requestUploads,
+  where: SQL | undefined,
+): string[] {
+  return getDb().transaction((tx) => {
+    const rows = tx
+      .delete(table)
+      .where(where)
+      .returning({ id: table.id, size: table.size })
+      .all();
+    queueBlobRemoval(tx, rows);
+    return rows.map((row) => row.id);
+  });
+}
+
+/** Deletes one upload with its blob, for its owner and the admin CLI. */
+export async function deleteUpload(storage: StorageBackend | null, id: string): Promise<void> {
+  await removeQueuedBlobs(storage, dropUploads(uploads, eq(uploads.id, id)));
+  checkpointDatabase();
+}
+
+/** Deletes one upload inside a file request with its blob, for the inbox and the admin CLI. */
+export async function deleteRequestUpload(
+  storage: StorageBackend | null,
+  id: string,
+): Promise<void> {
+  await removeQueuedBlobs(storage, dropUploads(requestUploads, eq(requestUploads.id, id)));
+  checkpointDatabase();
+}
+
+/**
  * Deletes a file request with every upload in it, for the inbox and the admin CLI.
  *
- * The IDs are read and the request row deleted in one synchronous step, so an upload that
- * finishes meanwhile either is among the IDs or fails on the foreign key and drops its own
- * blob. The blobs go after that. Returns whether there was such a request.
+ * The uploads are read and queued and the request row deleted in one synchronous step, so an
+ * upload that finishes meanwhile either is among them or fails on the foreign key and drops its
+ * own blob. Returns whether there was such a request.
  */
-export async function deleteFileRequest(storage: StorageBackend, id: string): Promise<boolean> {
-  const db = getDb();
-  const { uploadIds, deleted } = db.transaction((tx) => {
+export async function deleteFileRequest(
+  storage: StorageBackend | null,
+  id: string,
+): Promise<boolean> {
+  const { uploadIds, deleted } = getDb().transaction((tx) => {
     const rows = tx
-      .select({ id: requestUploads.id })
+      .select({ id: requestUploads.id, size: requestUploads.size })
       .from(requestUploads)
       .where(eq(requestUploads.requestId, id))
       .all();
+    queueBlobRemoval(tx, rows);
     // The upload rows go with the request through the foreign key.
     const result = tx.delete(fileRequests).where(eq(fileRequests.id, id)).run();
     return { uploadIds: rows.map((row) => row.id), deleted: result.changes > 0 };
   });
-  // A blob whose delete fails here is found by the next orphan sweep.
-  await Promise.allSettled(uploadIds.map((uploadId) => storage.delete(uploadId)));
+  await removeQueuedBlobs(storage, uploadIds);
   if (deleted) checkpointDatabase();
   return deleted;
-}
-
-/**
- * Deletes the blobs of the given IDs and answers the IDs whose blob is gone. A missing blob
- * counts as gone. A row whose blob could not be deleted stays for the next run, since nothing
- * else would ever remove the blob (GHSA-q6pj-x27g-57qg).
- */
-async function deleteBlobs(storage: StorageBackend, ids: string[]): Promise<string[]> {
-  const results = await Promise.allSettled(ids.map((id) => storage.delete(id)));
-  const failed = results.filter((r) => r.status === "rejected").length;
-  if (failed > 0) {
-    console.warn(`[cleanup] Could not delete ${failed} blob(s), trying again on the next run`);
-  }
-  return ids.filter((_, i) => results[i]!.status === "fulfilled");
 }
 
 /**
@@ -74,41 +98,17 @@ export async function removeOrphanBlobs(storage: StorageBackend): Promise<number
 /**
  * Delete expired uploads and uploads that have reached their download limit, the same
  * for notes and for files uploaded into a request, and requests that are over and empty.
- * Returns the number of deleted records.
+ * Returns the number of deleted records. Also tries the blobs again that could not be deleted.
  */
-export async function runCleanup(storage: StorageBackend): Promise<number> {
+export async function runCleanup(storage: StorageBackend | null): Promise<number> {
   const db = getDb();
   const now = new Date();
 
-  // Find all uploads that are either expired or have reached their download limit
-  const expiredUploads = db
-    .select({ id: uploads.id })
-    .from(uploads)
-    .where(
-      or(
-        lte(uploads.expiresAt, now),
-        sql`${uploads.downloadCount} >= ${uploads.maxDownloads}`,
-      ),
-    )
-    .all();
-
-  let deleted = 0;
-
-  if (expiredUploads.length > 0) {
-    // The blob goes before the row. A crash between the two leaves a row without a blob, which
-    // the next run removes since the expiry or limit still matches it.
-    const gone = await deleteBlobs(
-      storage,
-      expiredUploads.map((u) => u.id),
-    );
-    for (const id of gone) {
-      const result = db
-        .delete(uploads)
-        .where(sql`${uploads.id} = ${id}`)
-        .run();
-      deleted += result.changes;
-    }
-  }
+  // Uploads that are either expired or have reached their download limit
+  let deleted = dropUploads(
+    uploads,
+    or(lte(uploads.expiresAt, now), sql`${uploads.downloadCount} >= ${uploads.maxDownloads}`),
+  ).length;
 
   // Clean up expired notes and notes that have reached their view limit
   const expiredNotes = db
@@ -130,27 +130,14 @@ export async function runCleanup(storage: StorageBackend): Promise<number> {
     deleted += result.changes;
   }
 
-  // Files uploaded into a request, blob first like above
-  const expiredRequestUploads = db
-    .select({ id: requestUploads.id })
-    .from(requestUploads)
-    .where(
-      or(
-        lte(requestUploads.expiresAt, now),
-        sql`${requestUploads.downloadCount} >= ${requestUploads.maxDownloads}`,
-      ),
-    )
-    .all();
-
-  if (expiredRequestUploads.length > 0) {
-    const gone = await deleteBlobs(
-      storage,
-      expiredRequestUploads.map((u) => u.id),
-    );
-    for (const id of gone) {
-      deleted += db.delete(requestUploads).where(eq(requestUploads.id, id)).run().changes;
-    }
-  }
+  // Files uploaded into a request
+  deleted += dropUploads(
+    requestUploads,
+    or(
+      lte(requestUploads.expiresAt, now),
+      sql`${requestUploads.downloadCount} >= ${requestUploads.maxDownloads}`,
+    ),
+  ).length;
 
   // A request goes once it is over and no upload is left in it. Until then its inbox
   // still lists the uploads that are kept.
@@ -175,6 +162,10 @@ export async function runCleanup(storage: StorageBackend): Promise<number> {
   // A deleted row stays readable in the log until it wraps around, which on a quiet instance
   // takes weeks, so a burned note was still in a backup (GHSA-q6pj-x27g-57qg).
   if (deleted > 0) checkpointDatabase();
+
+  // Last, since a storage that does not answer takes its time: the blobs of the rows above and
+  // those an earlier run could not delete.
+  await removeQueuedBlobs(storage);
   return deleted;
 }
 

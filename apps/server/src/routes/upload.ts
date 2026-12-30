@@ -15,6 +15,7 @@ import {
   PROGRESS_WINDOW_MS,
 } from "../lib/chunked-upload.js";
 import { hashEncodedToken } from "../lib/request-validation.js";
+import { discardBlob } from "../lib/blob-removal.js";
 
 /** What a chunked upload keeps until finalize: its headers and the bytes its init reserved. */
 type UploadSession = UploadHeaders & { quotaReservation?: QuotaReservation };
@@ -251,7 +252,7 @@ export function createUploadRoute(
           storagePath,
         }).run();
       } catch (err) {
-        await storage.delete(id).catch(() => {});
+        await discardBlob(storage, id, session.bytesWritten);
         throw err;
       }
 
@@ -331,7 +332,7 @@ export function createUploadRoute(
 
     // Verify the actual bytes match declared content length
     if (bytesWritten !== headers.contentLength) {
-      await storage.delete(id).catch(() => {});
+      await discardBlob(storage, id, bytesWritten);
       return c.json(
         { error: "Body size does not match declared content length" },
         400,
@@ -368,7 +369,7 @@ export function createUploadRoute(
         storagePath,
       }).run();
     } catch (err) {
-      await storage.delete(id).catch(() => {});
+      await discardBlob(storage, id, bytesWritten);
       throw err;
     }
 

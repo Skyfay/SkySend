@@ -98,7 +98,9 @@ Uploads are deleted when:
 - The expiry time has passed (`expiresAt <= now`)
 - The download limit has been reached (`downloadCount >= maxDownloads`)
 
-Both the database record and the file on disk are removed. When a file cannot be deleted, its record stays and the next run tries again.
+Both the database record and the file on disk or in the bucket are removed.
+
+The link stops working at once, also when the storage cannot delete the file at that moment. The same holds when someone deletes an upload or a file request. SkySend then keeps only the ID and the size of the file, and every cleanup run tries again for 30 days. After that it gives up and logs a warning with the name of the file, so you can delete it by hand.
 
 Deleted records are also moved out of the SQLite log right away, so a backup taken later does not hold a burned note or a deleted share in old log pages.
 

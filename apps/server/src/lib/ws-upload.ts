@@ -7,6 +7,7 @@ import type { QuotaReservation } from "../middleware/quota.js";
 // The same progress rule as chunked HTTP sessions.
 import { MIN_PROGRESS_BYTES, PROGRESS_WINDOW_MS } from "./chunked-upload.js";
 import { describeError } from "./log-error.js";
+import { discardBlob } from "./blob-removal.js";
 
 /**
  * The session layer of WebSocket uploads, shared by normal uploads and uploads into a file
@@ -655,7 +656,7 @@ export function createWsUploadHandler<M>(deps: WsUploadDeps, target: WsUploadTar
             // given back can be stored as well.
             if (stageOf(session) !== "finalizing" || session.clientGone) {
               clearInterval(keepaliveTimer);
-              await storage.delete(session.id).catch(() => {});
+              await discardBlob(storage, session.id, session.bytesReceived);
               if (stageOf(session) !== "closed") await close(session);
               return;
             }
@@ -673,7 +674,7 @@ export function createWsUploadHandler<M>(deps: WsUploadDeps, target: WsUploadTar
             }
             if (isRefusal(outcome)) {
               clearInterval(keepaliveTimer);
-              await storage.delete(session.id).catch(() => {});
+              await discardBlob(storage, session.id, session.bytesReceived);
               fail(ws, session, outcome.error, outcome.code, outcome.status);
               return;
             }

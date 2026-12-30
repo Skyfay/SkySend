@@ -495,6 +495,32 @@ describe("S3Storage multipart uploads", () => {
   });
 });
 
+describe("S3Storage delete", () => {
+  beforeEach(() => {
+    partDir = join(mkdtempSync(join(tmpdir(), "skysend-s3-")), "parts");
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    rmSync(join(partDir, ".."), { recursive: true, force: true });
+  });
+
+  const failWith = (name: string) =>
+    vi
+      .spyOn(S3Client.prototype, "send")
+      .mockRejectedValue(Object.assign(new Error(name), { name }) as never);
+
+  it.each(["NotFound", "NoSuchKey"])("counts an object the bucket calls %s as deleted", async (name) => {
+    failWith(name);
+    await expect(storage().delete(ID)).resolves.toBeUndefined();
+  });
+
+  it.each(["NoSuchBucket", "AccessDenied", "SlowDown"])("fails on %s", async (name) => {
+    failWith(name);
+    await expect(storage().delete(ID)).rejects.toThrow(name);
+  });
+});
+
 describe("S3Storage orphan sweep", () => {
   beforeEach(() => {
     partDir = join(mkdtempSync(join(tmpdir(), "skysend-s3-")), "parts");

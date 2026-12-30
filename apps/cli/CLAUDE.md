@@ -8,7 +8,7 @@ Do not confuse it with `apps/client`, which is the end-user CLI that talks to th
 
 It sees database rows and blob sizes. It cannot decrypt anything - the secrets only exist in share links, which never reach the server. `list --json` deliberately strips `salt`, `encryptedMeta`, `nonce`, and `passwordSalt` from its output. Keep that filter when adding a column, and never widen it to include `ownerToken` or `authToken`. File requests are listed field by field for the same reason: never add the vault, any of the three tokens, the encrypted title or the wrapped file keys.
 
-Deleting a file request goes through `deleteFileRequest` from `@skysend/server/lib/cleanup`, which removes the rows before the blobs. The dry run of `cleanup` uses `REQUEST_GRACE_MS` from the same module, so it names the requests the real run removes.
+Deleting goes through the functions of `@skysend/server/lib/cleanup`, which remove the rows and queue the blobs. The dry run of `cleanup` uses `REQUEST_GRACE_MS` from the same module, so it names the requests the real run removes.
 
 ## The server dependency
 
@@ -27,7 +27,7 @@ The server must be built before the CLI - `tsconfig.json` has a project referenc
 
 Because `loadConfig()` reads the same environment variables as the server, the CLI must run with the same env. Inside the container that is automatic. Outside, `DATA_DIR`, `UPLOADS_DIR`, and `BASE_URL` have to be set.
 
-The CLI only ever constructs `FileStorage`. On an S3 instance, blob-level commands operate on the local uploads directory, not the bucket - do not silently pretend otherwise in output or docs.
+The CLI only ever constructs `FileStorage`. On an S3 instance `ctx.storage` is null, the blobs stay queued and the running server deletes them on its next cleanup. The output says so (`noteFilesLeftToServer`).
 
 ## Conventions
 

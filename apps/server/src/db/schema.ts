@@ -143,6 +143,18 @@ export const requestUploads = sqliteTable(
 export type RequestUpload = typeof requestUploads.$inferSelect;
 export type NewRequestUpload = typeof requestUploads.$inferInsert;
 
+/**
+ * Blobs whose row is gone and that the storage has not deleted yet. The cleanup tries again
+ * until they are (lib/blob-removal.ts). It holds nothing but the ID and the size, which counts
+ * for STORAGE_MAX_SIZE until the blob is gone.
+ */
+export const pendingBlobDeletes = sqliteTable("pending_blob_deletes", {
+  id: text("id").primaryKey(),
+  size: integer("size").notNull(),
+  /** When the row went, from which BLOB_RETRY_MS counts. */
+  since: integer("since", { mode: "timestamp" }).notNull(),
+});
+
 export const quotaUsage = sqliteTable("quota_usage", {
   hashedIp: text("hashed_ip").primaryKey(),
   bytesUsed: integer("bytes_used").default(0).notNull(),
