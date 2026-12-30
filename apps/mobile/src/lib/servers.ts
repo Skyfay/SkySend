@@ -31,15 +31,6 @@ export const communityOf = (list: List): PublicInstance[] =>
 const flagOf = (region: string) =>
   String.fromCodePoint(...[...region.toUpperCase()].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
 
-/** The one in the country the device is set to, otherwise the first. One that is down only if all are. */
-export const nearest = (
-  official: readonly PublicInstance[],
-  region: string | null | undefined,
-): PublicInstance | undefined =>
-  official.find(
-    ({ flag, online }) => online && region && /^[a-z]{2}$/i.test(region) && flag === flagOf(region),
-  ) ?? official[0];
-
 // Where most of a continent is nearer to each other than to the rest. Everything else is Europe,
 // Africa and the Middle East.
 const AMERICAS =
@@ -83,7 +74,7 @@ export const nearestFirst = (
     ),
   );
 
-/** How many community servers a page shows itself. The others are one tap away. */
+/** How many servers of a kind a page shows itself. The others are one tap away. */
 export const SUGGESTED = 3;
 
 /** The ones a page shows itself. The selected one is always among them. */

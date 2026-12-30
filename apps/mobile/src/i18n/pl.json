@@ -143,7 +143,8 @@
     "notTaken_few": "Nie udało się dodać {{count}} plików.",
     "notTaken_many": "Nie udało się dodać {{count}} plików.",
     "notTaken_other": "Nie udało się dodać {{count}} pliku.",
-    "folderEmpty": "W folderze „{{name}}” nie ma plików."
+    "folderEmpty": "W folderze „{{name}}” nie ma plików.",
+    "via": "Wyślij przez"
   },
   "transfer": {
     "sending": "Wysyłanie",
@@ -264,19 +265,18 @@
     "officials": "Oficjalne serwery",
     "officialBy": "Prowadzony przez projekt SkySend",
     "officialsText": "Te serwery prowadzi sam projekt SkySend. Najlepiej wybierz serwer w pobliżu.",
-    "otherPlace": "Wybierz inną lokalizację",
     "communityOne": "Serwer społeczności",
     "communityBy": "Prowadzone przez inne osoby, odciążają projekt",
+    "allOfficial": "Pokaż wszystkie oficjalne serwery",
     "allCommunity": "Pokaż wszystkie serwery społeczności",
     "communityText": "Te serwery prowadzą inne osoby, a nie projekt SkySend. One też przechowują tylko zaszyfrowane dane i nie mogą ich odczytać.",
     "ownText": "Wpisz adres lub postaw własny",
     "none": "Nie masz jeszcze serwera?",
     "noneText": "SkySend jest open source i działa też na twoim własnym serwerze jako kontener Docker.",
     "guide": "Otwórz instrukcję",
-    "choices_one": "{{count}} do wyboru",
-    "choices_few": "{{count}} do wyboru",
-    "choices_many": "{{count}} do wyboru",
-    "choices_other": "{{count}} do wyboru"
+    "tooSmall": "Za mały na wybrane pliki, najwyżej {{size}}",
+    "doesNotFit": "{{host}} nie pasuje",
+    "noOption": "Nie ma tam tego ustawienia: {{option}}."
   },
   "problem": {
     "tooMany_one": "Największa liczba plików naraz na tym serwerze: {{count}}.",
@@ -567,7 +567,6 @@
     "delete": "Usuń dziennik"
   },
   "quota": {
-    "title": "Limit przesyłania",
     "remaining": "Pozostało {{size}}",
     "exceeded": "Przekroczono limit przesyłania",
     "resetsIn": "Resetuje się za {{time}}",

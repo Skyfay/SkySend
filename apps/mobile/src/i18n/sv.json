@@ -107,7 +107,8 @@
     "fromCloud": "Det som ligger i ett moln laddas först ner till enheten. Det kan ta längre tid.",
     "notTaken_one": "{{count}} fil kunde inte läggas till.",
     "notTaken_other": "{{count}} filer kunde inte läggas till.",
-    "folderEmpty": "Det finns inga filer i ”{{name}}”."
+    "folderEmpty": "Det finns inga filer i ”{{name}}”.",
+    "via": "Skicka via"
   },
   "transfer": {
     "sending": "Skickar",
@@ -228,17 +229,18 @@
     "officials": "Officiella servrar",
     "officialBy": "Drivs av SkySend-projektet",
     "officialsText": "De här servrarna driver SkySend-projektet självt. Välj helst en nära dig.",
-    "otherPlace": "Välj en annan plats",
     "communityOne": "Communityserver",
     "communityBy": "Drivs av andra, de avlastar projektet",
+    "allOfficial": "Visa alla officiella servrar",
     "allCommunity": "Visa alla communityservrar",
     "communityText": "De här servrarna drivs av andra, inte av SkySend-projektet. De lagrar också bara krypterade data och kan inte läsa dem.",
     "ownText": "Ange en adress eller sätt upp en själv",
     "none": "Har du ingen än?",
     "noneText": "SkySend är öppen källkod och körs även på din egen server, som Docker-container.",
     "guide": "Öppna guiden",
-    "choices_one": "{{count}} att välja på",
-    "choices_other": "{{count}} att välja på"
+    "tooSmall": "För liten för ditt urval, högst {{size}}",
+    "doesNotFit": "{{host}} passar inte",
+    "noOption": "Den här inställningen finns inte där: {{option}}."
   },
   "problem": {
     "tooMany_one": "Den här servern tar emot {{count}} fil åt gången.",
@@ -527,7 +529,6 @@
     "delete": "Radera logg"
   },
   "quota": {
-    "title": "Uppladdningskvot",
     "remaining": "{{size}} kvar",
     "exceeded": "Uppladdningskvoten överskriden",
     "resetsIn": "Återställs om {{time}}",

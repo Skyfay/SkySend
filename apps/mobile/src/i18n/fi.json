@@ -107,7 +107,8 @@
     "fromCloud": "Pilvessä olevat tiedostot ladataan ensin tälle laitteelle. Se voi kestää kauemmin.",
     "notTaken_one": "{{count}} tiedostoa ei voitu lisätä.",
     "notTaken_other": "{{count}} tiedostoa ei voitu lisätä.",
-    "folderEmpty": "Kansiossa ”{{name}}” ei ole tiedostoja."
+    "folderEmpty": "Kansiossa ”{{name}}” ei ole tiedostoja.",
+    "via": "Lähetä palvelimen kautta"
   },
   "transfer": {
     "sending": "Lähetetään",
@@ -228,17 +229,18 @@
     "officials": "Viralliset palvelimet",
     "officialBy": "SkySend-projektin ylläpitämä",
     "officialsText": "Näitä palvelimia ylläpitää SkySend-projekti itse. Valitse mieluiten lähellä oleva.",
-    "otherPlace": "Valitse toinen sijainti",
     "communityOne": "Yhteisön palvelin",
     "communityBy": "Muiden ylläpitämiä, ne keventävät projektin kuormaa",
+    "allOfficial": "Näytä kaikki viralliset palvelimet",
     "allCommunity": "Näytä kaikki yhteisön palvelimet",
     "communityText": "Näitä palvelimia ylläpitävät muut ihmiset, eivät SkySend-projekti. Nekin säilyttävät vain salattua tietoa eivätkä voi lukea sitä.",
     "ownText": "Anna osoite tai pystytä palvelin itse",
     "none": "Eikö sinulla ole vielä omaa?",
     "noneText": "SkySend on avointa lähdekoodia ja toimii myös omalla palvelimellasi Docker-konttina.",
     "guide": "Avaa ohje",
-    "choices_one": "{{count}} valittavana",
-    "choices_other": "{{count}} valittavana"
+    "tooSmall": "Liian pieni valinnallesi, enintään {{size}}",
+    "doesNotFit": "{{host}} ei sovi",
+    "noOption": "Siellä ei ole tätä asetusta: {{option}}."
   },
   "problem": {
     "tooMany_one": "Tämä palvelin ottaa vastaan {{count}} tiedoston kerralla.",
@@ -527,7 +529,6 @@
     "delete": "Poista loki"
   },
   "quota": {
-    "title": "Lähetyskiintiö",
     "remaining": "{{size}} jäljellä",
     "exceeded": "Lähetyskiintiö ylitetty",
     "resetsIn": "Nollautuu {{time}} kuluttua",

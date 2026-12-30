@@ -107,7 +107,8 @@
     "fromCloud": "What is in a cloud is downloaded to this device first. That can take longer.",
     "notTaken_one": "{{count}} file could not be added.",
     "notTaken_other": "{{count}} files could not be added.",
-    "folderEmpty": "There are no files in “{{name}}”."
+    "folderEmpty": "There are no files in “{{name}}”.",
+    "via": "Send through"
   },
   "transfer": {
     "sending": "Sending",
@@ -228,17 +229,18 @@
     "officials": "Official servers",
     "officialBy": "Run by the SkySend project",
     "officialsText": "The SkySend project runs these servers itself. Best pick one near you.",
-    "otherPlace": "Choose another location",
     "communityOne": "Community server",
     "communityBy": "Run by other people, they take load off the project",
+    "allOfficial": "Show all official servers",
     "allCommunity": "Show all community servers",
     "communityText": "Other people run these servers, not the SkySend project. They only store encrypted data as well and cannot read it.",
     "ownText": "Enter an address or set one up yourself",
     "none": "None yet?",
     "noneText": "SkySend is open source and also runs on your own server, as a Docker container.",
     "guide": "Open the guide",
-    "choices_one": "{{count}} to choose from",
-    "choices_other": "{{count}} to choose from"
+    "tooSmall": "Too small for your selection, {{size}} at most",
+    "doesNotFit": "{{host}} does not fit",
+    "noOption": "It does not offer this setting: {{option}}."
   },
   "problem": {
     "tooMany_one": "This server takes {{count}} file at once.",
@@ -527,7 +529,6 @@
     "delete": "Delete log"
   },
   "quota": {
-    "title": "Upload quota",
     "remaining": "{{size}} remaining",
     "exceeded": "Upload quota exceeded",
     "resetsIn": "Resets in {{time}}",

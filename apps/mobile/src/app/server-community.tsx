@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator } from "react-native";
 import { Hint, Txt } from "@/ui";
 import { Sheet } from "@/ui/page";
-import { InstanceRows, useCommunity, useInstances } from "@/ui/servers";
+import { InstanceRows, useInstances, usePublicServers } from "@/ui/servers";
 import { useColors } from "@/ui/theme";
 import { useConnect } from "@/ui/use-connect";
 
@@ -12,7 +12,7 @@ export default function CommunityServers() {
   const colors = useColors();
   const list = useInstances();
   const { checking, take } = useConnect();
-  const community = useCommunity();
+  const community = usePublicServers("community");
   return (
     <Sheet title={t("server.community")}>
       <Txt color="muted">{t("server.communityText")}</Txt>

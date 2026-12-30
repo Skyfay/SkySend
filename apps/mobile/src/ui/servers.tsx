@@ -1,10 +1,11 @@
 /** The rows to choose a server from, shared by the start page, the sheets and a server that is silent. */
 import { getLocales } from "expo-localization";
 import { useRouter } from "expo-router";
-import { useEffect, type ReactElement, type ReactNode } from "react";
+import { Fragment, useEffect, type ReactElement, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-import { hostOf } from "@/lib/format";
+import { tooSmallFor, waiting } from "@/lib/fitting";
+import { formatBytes, hostOf } from "@/lib/format";
 import { instances, loadInstances, type PublicInstance } from "@/lib/instances";
 import { offline } from "@/lib/network";
 import {
@@ -21,8 +22,19 @@ import {
 import { signOut } from "@/lib/session";
 import { forgetServer, settings } from "@/lib/settings";
 import { useStore } from "@/lib/store";
-import { Icon, icons, INSET, ItemRow, Row, Rows, SectionTitle, Sign, styles, Txt } from "./index";
-import { Pigeon } from "./pigeon";
+import {
+  Card,
+  Icon,
+  icons,
+  INSET,
+  ItemRow,
+  Row,
+  Rows,
+  SectionTitle,
+  Sign,
+  styles,
+  Txt,
+} from "./index";
 import { SwipeRow } from "./swipe-row";
 import { useColors } from "./theme";
 
@@ -45,9 +57,41 @@ function useDown() {
   return (url: string) => quiet.has(url) || instanceOf(url, list)?.online === false;
 }
 
-/** The community servers, the ones close by first and those that are down last. */
-export function useCommunity(): PublicInstance[] {
-  return nearestFirst(communityOf(useStore(instances)), getLocales()[0]?.regionCode);
+/** Why a server cannot take what waits to be sent, as far as the public list tells. */
+function useMisfit() {
+  const { t } = useTranslation();
+  const list = useStore(instances);
+  const what = useStore(waiting);
+  return (url: string): string | null => {
+    const most = tooSmallFor(what, instanceOf(url, list));
+    return most === null ? null : t("server.tooSmall", { size: formatBytes(most) });
+  };
+}
+
+const KINDS = {
+  official: {
+    of: officialOf,
+    by: "server.officialBy",
+    all: "server.allOfficial",
+    page: "/server-official",
+  },
+  community: {
+    of: communityOf,
+    by: "server.communityBy",
+    all: "server.allCommunity",
+    page: "/server-community",
+  },
+} as const;
+type Kind = keyof typeof KINDS;
+
+/**
+ * The public servers of a kind, the ones close by first. Those that are down come last, and so do
+ * those that cannot take what waits to be sent.
+ */
+export function usePublicServers(kind: Kind): PublicInstance[] {
+  const misfit = useMisfit();
+  const list = nearestFirst(KINDS[kind].of(useStore(instances)), getLocales()[0]?.regionCode);
+  return [...list.filter(({ url }) => !misfit(url)), ...list.filter(({ url }) => misfit(url))];
 }
 
 function Spinner() {
@@ -74,7 +118,7 @@ export function ServerSign({ url }: { url: string }) {
 }
 
 /** Who runs a server and how much it takes. */
-function useAbout() {
+export function useAbout() {
   const { t } = useTranslation();
   const list = useStore(instances);
   return (url: string) => {
@@ -105,6 +149,7 @@ export function useServerRows({
   const about = useAbout();
   const { server, servers } = useStore(settings);
   const down = useDown();
+  const misfit = useMisfit();
   const inUse = (url: string) => url === server;
   return (urls: readonly string[]): ReactElement[] =>
     urls.map((url) => {
@@ -115,17 +160,18 @@ export function useServerRows({
       };
       const known = !inUse(url) && servers.some((one) => one.url === url);
       const isSilent = !inUse(url) && down(url);
+      const reason = inUse(url) ? null : misfit(url);
       const row = (
         <ItemRow
           key={url}
           sign={<ServerSign url={url} />}
           title={hostOf(url)}
-          detail={isSilent ? t("server.silent") : about(url)}
+          detail={isSilent ? t("server.silent") : (reason ?? about(url))}
           warning={isSilent}
-          dim={isSilent}
+          dim={isSilent || reason !== null}
           selected={chosen === undefined ? inUse(url) : url === chosen}
           remove={known ? { label: t("common.delete"), onPress: forget } : undefined}
-          onPress={() => onTake(url)}
+          onPress={reason ? undefined : () => onTake(url)}
           after={url === checking ? <Spinner /> : mark ? mark(url) : inUse(url) ? <Check /> : null}
         />
       );
@@ -136,67 +182,6 @@ export function useServerRows({
         </SwipeRow>
       );
     });
-}
-
-/** The ways to an official server and to one of your own. The community has rows of its own. */
-function useOtherWays({
-  checking,
-  shown,
-  onTake,
-}: {
-  checking: string | null;
-  /** The servers with a row of their own on the page. */
-  shown: readonly string[];
-  onTake: (url: string) => void;
-}): ReactElement[] {
-  const { t } = useTranslation();
-  const router = useRouter();
-  const list = useStore(instances);
-  const official = officialOf(list);
-  const down = useDown();
-  const only = official.length === 1 ? official[0] : undefined;
-  return [
-    ...(only && !shown.includes(only.url)
-      ? [
-          <ItemRow
-            key="official"
-            sign={<Sign icon={icons.server} flag={only.flag} />}
-            title={t("server.official")}
-            detail={
-              down(only.url)
-                ? t("server.silent")
-                : [hostOf(only.url), limitsOf(only, t).size].filter(Boolean).join(", ")
-            }
-            warning={down(only.url)}
-            dim={down(only.url)}
-            onPress={only.online ? () => onTake(only.url) : undefined}
-            after={only.url === checking ? <Spinner /> : null}
-          />,
-        ]
-      : []),
-    ...(official.length > 1
-      ? [
-          <ItemRow
-            key="officials"
-            sign={
-              <Sign>
-                <Pigeon size={38} />
-              </Sign>
-            }
-            title={t("server.officials")}
-            detail={t("server.choices", { count: official.length })}
-            onPress={() => router.push("/server-official")}
-          />,
-        ]
-      : []),
-    <ItemRow
-      key="own"
-      sign={<Sign icon={icons.home} />}
-      title={t("server.own")}
-      detail={t("server.ownText")}
-      onPress={() => router.push("/server-own")}
-    />,
-  ];
 }
 
 /** One row each for servers of the public list, with what they take. */
@@ -216,6 +201,7 @@ function useInstanceRows({
   const { t } = useTranslation();
   const { servers } = useStore(settings);
   const down = useDown();
+  const misfit = useMisfit();
   return (list: readonly PublicInstance[]): ReactElement[] =>
     list.map((instance) => {
       const { url, name, flag, country } = instance;
@@ -228,6 +214,8 @@ function useInstanceRows({
         servers.some((known) => known.url === url) && t("server.usedToo"),
       ];
       const isSilent = down(url);
+      const reason = url === current ? null : misfit(url);
+      const free = instance.online && !reason;
       return (
         <ItemRow
           key={url}
@@ -236,19 +224,20 @@ function useInstanceRows({
           detail={
             isSilent
               ? t("server.silent")
-              : (name === hostOf(url) ? detail : [hostOf(url), ...detail])
+              : (reason ??
+                (name === hostOf(url) ? detail : [hostOf(url), ...detail])
                   .filter(Boolean)
-                  .join(", ")
+                  .join(", "))
           }
           warning={isSilent}
-          dim={isSilent}
+          dim={isSilent || reason !== null}
           selected={url === current}
           // One that only failed to answer may be tried again.
-          onPress={instance.online ? () => onTake(url) : undefined}
+          onPress={free ? () => onTake(url) : undefined}
           after={
             url === checking ? (
               <Spinner />
-            ) : !instance.online ? null : mark ? (
+            ) : !free ? null : mark ? (
               mark(url)
             ) : url === current ? (
               <Check />
@@ -275,55 +264,67 @@ export function InstanceRows({
   return <Rows inset={INSET.item}>{rows(list)}</Rows>;
 }
 
-/** Some community servers right on a page, and the way to all of them once there are more. */
-export function useCommunityRows({
-  checking,
-  shown,
-  choice = null,
-  mark,
-  onTake,
-}: {
-  checking: string | null;
-  /** The servers with a row of their own on the page. */
-  shown: readonly string[];
-  choice?: string | null;
-  mark?: (url: string) => ReactNode;
-  onTake: (url: string) => void;
-}): ReactElement[] {
+/** Some servers of a kind right on a page, and the way to all of them once there are more. */
+export function useServersOf(
+  kind: Kind,
+  {
+    checking,
+    shown,
+    choice = null,
+    mark,
+    onTake,
+  }: {
+    checking: string | null;
+    /** The servers with a row of their own on the page. */
+    shown: readonly string[];
+    choice?: string | null;
+    mark?: (url: string) => ReactNode;
+    onTake: (url: string) => void;
+  },
+): { title: string; by: string; rows: ReactElement[] } {
   const { t } = useTranslation();
   const router = useRouter();
-  const others = useCommunity().filter(({ url }) => !shown.includes(url));
+  const { by, all, page } = KINDS[kind];
+  const others = usePublicServers(kind).filter(({ url }) => !shown.includes(url));
   const suggested = suggestedOf(others, choice);
-  const rows = useInstanceRows({ checking, current: choice, mark, onTake });
-  if (others.length === suggested.length) return rows(suggested);
-  return [
-    ...rows(suggested),
-    <Row
-      key="all"
-      color="accentText"
-      label={t("server.allCommunity")}
-      onPress={() => router.push("/server-community")}
-    />,
-  ];
+  const rows = useInstanceRows({ checking, current: choice, mark, onTake })(suggested);
+  if (others.length > suggested.length) {
+    rows.push(
+      <Row key="all" color="accentText" label={t(all)} onPress={() => router.push(page)} />,
+    );
+  }
+  const official = others.length === 1 ? "server.official" : "server.officials";
+  return { title: t(kind === "official" ? official : "server.community"), by: t(by), rows };
 }
 
 /** The servers someone has not used yet, below the own ones. */
-export function OtherServers(props: Parameters<typeof useCommunityRows>[0]) {
+export function OtherServers(props: Parameters<typeof useServersOf>[1]) {
   const { t } = useTranslation();
-  const community = useCommunityRows(props);
-  const ways = useOtherWays(props);
+  const router = useRouter();
+  const official = useServersOf("official", props);
+  const community = useServersOf("community", props);
   return (
     <>
-      {community.length > 0 && (
-        <>
-          <SectionTitle>{t("server.community")}</SectionTitle>
-          <Txt kind="label" color="muted" style={local.by}>
-            {t("server.communityBy")}
-          </Txt>
-          <Rows inset={INSET.item}>{community}</Rows>
-        </>
+      {[official, community].map(
+        ({ title, by, rows }) =>
+          rows.length > 0 && (
+            <Fragment key={by}>
+              <SectionTitle>{title}</SectionTitle>
+              <Txt kind="label" color="muted" style={local.by}>
+                {by}
+              </Txt>
+              <Rows inset={INSET.item}>{rows}</Rows>
+            </Fragment>
+          ),
       )}
-      <Rows inset={INSET.item}>{ways}</Rows>
+      <Card>
+        <ItemRow
+          sign={<Sign icon={icons.home} />}
+          title={t("server.own")}
+          detail={t("server.ownText")}
+          onPress={() => router.push("/server-own")}
+        />
+      </Card>
     </>
   );
 }

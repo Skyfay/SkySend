@@ -107,7 +107,8 @@
     "fromCloud": "Ce qui se trouve dans un cloud est d'abord téléchargé sur cet appareil. Cela peut prendre plus de temps.",
     "notTaken_one": "{{count}} fichier n'a pas pu être ajouté.",
     "notTaken_other": "{{count}} fichiers n'ont pas pu être ajoutés.",
-    "folderEmpty": "« {{name}} » ne contient aucun fichier."
+    "folderEmpty": "« {{name}} » ne contient aucun fichier.",
+    "via": "Envoyer via"
   },
   "transfer": {
     "sending": "Envoi",
@@ -228,18 +229,18 @@
     "officials": "Serveurs officiels",
     "officialBy": "Géré par le projet SkySend",
     "officialsText": "Le projet SkySend gère lui-même ces serveurs. Choisissez de préférence un serveur proche de vous.",
-    "otherPlace": "Choisir un autre lieu",
     "communityOne": "Serveur de la communauté",
     "communityBy": "Gérés par d'autres personnes, ils soulagent le projet",
+    "allOfficial": "Afficher tous les serveurs officiels",
     "allCommunity": "Afficher tous les serveurs de la communauté",
     "communityText": "Ces serveurs sont gérés par d'autres personnes, pas par le projet SkySend. Eux aussi ne conservent que des données chiffrées et ne peuvent pas les lire.",
     "ownText": "Saisir une adresse ou en installer un vous-même",
     "none": "Vous n'en avez pas encore ?",
     "noneText": "SkySend est open source et fonctionne aussi sur votre propre serveur, comme conteneur Docker.",
     "guide": "Ouvrir le guide",
-    "choices_one": "{{count}} au choix",
-    "choices_many": "{{count}} au choix",
-    "choices_other": "{{count}} au choix"
+    "tooSmall": "Trop petit pour ta sélection, {{size}} maximum",
+    "doesNotFit": "{{host}} ne convient pas",
+    "noOption": "Ce réglage n’y existe pas : {{option}}."
   },
   "problem": {
     "tooMany_one": "Ce serveur accepte {{count}} fichier à la fois.",
@@ -528,7 +529,6 @@
     "delete": "Supprimer le journal"
   },
   "quota": {
-    "title": "Quota d'envoi",
     "remaining": "{{size}} restants",
     "exceeded": "Quota d'envoi dépassé",
     "resetsIn": "Réinitialisation dans {{time}}",

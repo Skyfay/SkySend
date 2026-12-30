@@ -6,9 +6,11 @@ import type { ServerConfig } from "@skysend/transfer";
 import { apiFor } from "@/lib/api";
 import { CONNECT_MS, withTimeout } from "@/lib/bytes";
 import { serverFailed, takeConfig } from "@/lib/config";
+import { misfitOf, waiting } from "@/lib/fitting";
 import { hostOf } from "@/lib/format";
 import { instances } from "@/lib/instances";
 import { offline } from "@/lib/network";
+import { remainingAt } from "@/lib/quota";
 import { instanceOf, noteSilence, selected } from "@/lib/servers";
 import { chooseServer, serverFrom, setStartWith, settings } from "@/lib/settings";
 import { tap } from "./index";
@@ -53,6 +55,20 @@ export function useConnect() {
     ]);
   };
 
+  /** Why it does not take what waits to be sent. */
+  const misfitAt = async (url: string, config: ServerConfig): Promise<string | null> => {
+    const what = waiting.get();
+    if (!what) return null;
+    const reason = misfitOf(what, config, await remainingAt(url, config, what.kind));
+    if (!reason) return null;
+    if (!("value" in reason)) return t(reason.key, reason);
+    const value =
+      reason.key === "send.expires"
+        ? t("send.after", { time: reason.value })
+        : (reason.value ?? t("send.unlimited"));
+    return t("server.noOption", { option: `${t(reason.key)} ${value}` });
+  };
+
   const ask = async (
     url: string,
     onSilent: () => void,
@@ -66,9 +82,16 @@ export function useConnect() {
     setChecking(url);
     const config = await withTimeout(apiFor(url).fetchConfig(), CONNECT_MS).catch(() => null);
     noteSilence(url, config === null);
+    const misfit = config && (await misfitAt(url, config));
     if (!here.current) return;
     setChecking(null);
     if (!config) return onSilent();
+    if (misfit) {
+      const { server } = settings.get();
+      const stay = server ? [t("offline.stay", { host: hostOf(server) })] : [];
+      Alert.alert(t("server.doesNotFit", { host: hostOf(url) }), [misfit, ...stay].join(" "));
+      return;
+    }
     tap();
     onAnswer(config);
   };
@@ -82,7 +105,8 @@ export function useConnect() {
     };
     const known = settings.get().servers.find((server) => server.url === url);
     // It was a server before, and the links are there without it as well.
-    if (known && (offline.get() || settings.get().server === null)) {
+    // What waits to be sent has to fit, though, and only the server can tell.
+    if (known && !waiting.get() && (offline.get() || settings.get().server === null)) {
       choose(known.color);
       return;
     }

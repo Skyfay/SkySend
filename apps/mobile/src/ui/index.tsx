@@ -115,6 +115,7 @@ export function Txt({
   color = "text",
   style,
   lines,
+  cut,
   children,
   heading,
 }: {
@@ -122,6 +123,8 @@ export function Txt({
   color?: keyof Colors;
   style?: StyleProp<TextStyle>;
   lines?: number;
+  /** Where a line that is too long loses something, the end if left out. */
+  cut?: "middle";
   heading?: boolean;
   children: ReactNode;
 }) {
@@ -129,6 +132,7 @@ export function Txt({
   return (
     <Text
       numberOfLines={lines}
+      ellipsizeMode={cut}
       accessibilityRole={heading ? "header" : undefined}
       style={[textStyles[kind], { color: colors[color] }, style]}
     >

@@ -89,7 +89,8 @@
     "arrived": "{{total}}個中{{done}}個を追加済み",
     "fromCloud": "クラウドにあるものは、まずこのデバイスにダウンロードされます。時間がかかることがあります。",
     "notTaken_other": "{{count}}個のファイルを追加できませんでした。",
-    "folderEmpty": "「{{name}}」にはファイルがありません。"
+    "folderEmpty": "「{{name}}」にはファイルがありません。",
+    "via": "送信に使うサーバー"
   },
   "transfer": {
     "sending": "送信中",
@@ -210,16 +211,18 @@
     "officials": "公式サーバー",
     "officialBy": "SkySendプロジェクトが運営",
     "officialsText": "これらのサーバーはSkySendプロジェクト自身が運営しています。近くのサーバーを選ぶのがおすすめです。",
-    "otherPlace": "別の場所を選ぶ",
     "communityOne": "コミュニティサーバー",
     "communityBy": "ほかの人が運営し、プロジェクトの負担を減らします",
+    "allOfficial": "公式サーバーをすべて表示",
     "allCommunity": "コミュニティサーバーをすべて表示",
     "communityText": "これらのサーバーはSkySendプロジェクトではなく、ほかの人が運営しています。同じように暗号化されたデータだけを保存し、読むことはできません。",
     "ownText": "アドレスを入力するか、自分で立てる",
     "none": "まだありませんか？",
     "noneText": "SkySendはオープンソースで、Dockerコンテナとして自分のサーバーでも動きます。",
     "guide": "ガイドを開く",
-    "choices_other": "{{count}}件から選択"
+    "tooSmall": "選択内容には小さすぎます（最大 {{size}}）",
+    "doesNotFit": "{{host}} は使えません",
+    "noOption": "このサーバーにはこの設定がありません：{{option}}。"
   },
   "problem": {
     "tooMany_other": "このサーバーが一度に受け付けるのは最大{{count}}個のファイルです。",
@@ -507,7 +510,6 @@
     "delete": "ログを削除"
   },
   "quota": {
-    "title": "アップロード容量",
     "remaining": "残り {{size}}",
     "exceeded": "アップロード容量の上限を超えました",
     "resetsIn": "{{time}} 後にリセット",

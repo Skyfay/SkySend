@@ -15,7 +15,7 @@ import { LinkRows } from "@/ui/link-row";
 import { Connecting, NoServer, OfflineNotice, SilentServer } from "@/ui/no-server";
 import { TabPage } from "@/ui/page";
 import { FilesPreview } from "@/ui/preview";
-import { QuotaCard } from "@/ui/quota-card";
+import { ServerCard } from "@/ui/server-card";
 import { useSignIn } from "@/ui/sign-in";
 import { SwipeRow } from "@/ui/swipe-row";
 import { useAddFiles } from "@/ui/use-add-files";
@@ -51,9 +51,12 @@ export default function Send() {
     );
   }
   return (
-    <TabPage title={t("send.what")} server>
+    <TabPage title={t("send.what")} glow>
       {failed ? (
-        <NoServer server={server} retrying={retrying} />
+        <>
+          <NoServer server={server} retrying={retrying} />
+          <ServerCard server={server} />
+        </>
       ) : !config ? (
         <Connecting server={server} />
       ) : (
@@ -61,7 +64,7 @@ export default function Send() {
           <OfflineNotice />
           {signIn.notice}
           <Start services={config.enabledServices} full={quota !== null && quota.remaining <= 0} />
-          {quota && <QuotaCard quota={quota} />}
+          <ServerCard server={server} quota={quota} />
         </>
       )}
       {active.length > 0 && (

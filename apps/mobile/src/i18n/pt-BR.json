@@ -107,7 +107,8 @@
     "fromCloud": "O que está em uma nuvem é baixado primeiro para este dispositivo. Isso pode demorar mais.",
     "notTaken_one": "Não foi possível adicionar {{count}} arquivo.",
     "notTaken_other": "Não foi possível adicionar {{count}} arquivos.",
-    "folderEmpty": "Não há arquivos em “{{name}}”."
+    "folderEmpty": "Não há arquivos em “{{name}}”.",
+    "via": "Enviar por"
   },
   "transfer": {
     "sending": "Enviando",
@@ -228,18 +229,18 @@
     "officials": "Servidores oficiais",
     "officialBy": "Mantido pelo projeto SkySend",
     "officialsText": "Estes servidores são mantidos pelo próprio projeto SkySend. De preferência, escolha um perto de você.",
-    "otherPlace": "Escolher outro local",
     "communityOne": "Servidor da comunidade",
     "communityBy": "Mantidos por outras pessoas, aliviam a carga do projeto",
+    "allOfficial": "Mostrar todos os servidores oficiais",
     "allCommunity": "Mostrar todos os servidores da comunidade",
     "communityText": "Estes servidores são mantidos por outras pessoas, não pelo projeto SkySend. Eles também guardam apenas dados criptografados e não conseguem lê-los.",
     "ownText": "Digite um endereço ou monte o seu",
     "none": "Ainda não tem um?",
     "noneText": "O SkySend é de código aberto e também roda no seu próprio servidor, como contêiner Docker.",
     "guide": "Abrir o guia",
-    "choices_one": "{{count}} para escolher",
-    "choices_many": "{{count}} para escolher",
-    "choices_other": "{{count}} para escolher"
+    "tooSmall": "Pequeno demais para sua seleção, no máximo {{size}}",
+    "doesNotFit": "{{host}} não serve",
+    "noOption": "Lá não existe esta configuração: {{option}}."
   },
   "problem": {
     "tooMany_one": "Este servidor aceita {{count}} arquivo por vez.",
@@ -528,7 +529,6 @@
     "delete": "Excluir registro"
   },
   "quota": {
-    "title": "Cota de envio",
     "remaining": "{{size}} restante(s)",
     "exceeded": "Cota de envio excedida",
     "resetsIn": "Redefine em {{time}}",

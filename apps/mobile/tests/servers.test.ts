@@ -27,7 +27,6 @@ import {
   instanceOf,
   kindOfServer,
   limitsOf,
-  nearest,
   nearestFirst,
   officialOf,
   noteSilence,
@@ -62,20 +61,9 @@ describe("the servers on offer", () => {
       expect(communityOf(none)).toEqual([]);
     }
   });
-
-  it("start with the one of the region", () => {
-    expect(nearest([ch, de], "DE")).toBe(de);
-    expect(nearest([ch, de], "de")).toBe(de);
-    for (const region of ["FR", "419", "", null, undefined]) {
-      expect(nearest([ch, de], region)).toBe(ch);
-    }
-    expect(nearest([], "CH")).toBeUndefined();
-    expect(nearest([ch, down], "US")).toBe(ch);
-    expect(nearest([down], "CH")).toBe(down);
-  });
 });
 
-describe("the community servers on a page", () => {
+describe("the servers on a page", () => {
   const swiss = instance("ch.example", { flag: "🇨🇭" });
   const german = instance("de.example", { flag: "🇩🇪" });
   const dutch = instance("nl.example", { flag: "🇳🇱" });

@@ -107,7 +107,8 @@
     "fromCloud": "Was in einer Cloud liegt, lädt dein Gerät zuerst herunter. Das kann länger dauern.",
     "notTaken_one": "{{count}} Datei liess sich nicht übernehmen.",
     "notTaken_other": "{{count}} Dateien liessen sich nicht übernehmen.",
-    "folderEmpty": "In „{{name}}“ sind keine Dateien."
+    "folderEmpty": "In „{{name}}“ sind keine Dateien.",
+    "via": "Senden über"
   },
   "transfer": {
     "sending": "Wird gesendet",
@@ -228,17 +229,18 @@
     "officials": "Offizielle Server",
     "officialBy": "Vom SkySend-Projekt betrieben",
     "officialsText": "Diese Server betreibt das SkySend-Projekt selbst. Nimm am besten einen in deiner Nähe.",
-    "otherPlace": "Anderen Standort wählen",
     "communityOne": "Community-Server",
     "communityBy": "Von anderen betrieben, entlasten das Projekt",
+    "allOfficial": "Alle offiziellen Server anzeigen",
     "allCommunity": "Alle Community-Server anzeigen",
     "communityText": "Diese Server betreiben andere Leute, nicht das SkySend-Projekt. Auch sie speichern nur Verschlüsseltes und können es nicht lesen.",
     "ownText": "Adresse eingeben oder selbst einen aufsetzen",
     "none": "Noch keinen?",
     "noneText": "SkySend ist Open Source und läuft auch auf deinem eigenen Server, als Docker-Container.",
     "guide": "Anleitung öffnen",
-    "choices_one": "{{count}} zur Auswahl",
-    "choices_other": "{{count}} zur Auswahl"
+    "tooSmall": "Zu klein für deine Auswahl, höchstens {{size}}",
+    "doesNotFit": "{{host}} passt nicht",
+    "noOption": "Diese Einstellung gibt es dort nicht: {{option}}."
   },
   "problem": {
     "tooMany_one": "Dieser Server nimmt {{count}} Datei auf einmal.",
@@ -527,7 +529,6 @@
     "delete": "Protokoll löschen"
   },
   "quota": {
-    "title": "Upload-Kontingent",
     "remaining": "{{size}} verbleibend",
     "exceeded": "Upload-Kontingent erschöpft",
     "resetsIn": "Wird zurückgesetzt in {{time}}",

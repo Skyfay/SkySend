@@ -6,15 +6,13 @@
 import { useRouter } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { RefreshControl, StyleSheet, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { SafeAreaListener, useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
-import { hostOf } from "@/lib/format";
 import { job } from "@/lib/job";
-import { settings } from "@/lib/settings";
 import { useStore } from "@/lib/store";
-import { Icon, icons, RoundButton, styles, Txt } from "./index";
+import { icons, RoundButton, styles, Txt } from "./index";
 import { GUTTER, isIOS, useColors } from "./theme";
 
 /** The space between the keyboard and the field that has the focus. */
@@ -51,16 +49,13 @@ export const above = ({ top }: { top: number }) => Math.max(top, 16);
 /** The first page of a tab. Its title scrolls away with the content. */
 export function TabPage({
   title,
-  server = false,
-  glow = server,
+  glow = false,
   refreshing = false,
   onRefresh,
   footer,
   children,
 }: {
   title: string;
-  /** Shows the server in use, where it matters. */
-  server?: boolean;
   /** The light from above, where a page starts something. */
   glow?: boolean;
   refreshing?: boolean;
@@ -104,7 +99,6 @@ export function TabPage({
       >
         {glow && <Glow />}
         <View style={[styles.column, local.content]}>
-          {server && <ServerPill />}
           <Txt kind="large" heading>
             {title}
           </Txt>
@@ -262,33 +256,6 @@ function Head({
   );
 }
 
-/** The server in use. A tap chooses another one. */
-function ServerPill() {
-  const { t } = useTranslation();
-  const router = useRouter();
-  const colors = useColors();
-  const { server } = useStore(settings);
-  if (!server) return null;
-  return (
-    <Pressable
-      onPress={() => router.push("/server")}
-      accessibilityRole="button"
-      accessibilityLabel={`${t("server.switch")}, ${hostOf(server)}`}
-      style={({ pressed }) => [
-        local.server,
-        { backgroundColor: colors.control },
-        pressed && styles.pressed,
-      ]}
-    >
-      <Icon name={icons.server} size={17} color={colors.text} />
-      <Txt kind="label" lines={1} style={local.host}>
-        {hostOf(server)}
-      </Txt>
-      <Icon name={icons.down} size={14} color={colors.text} />
-    </Pressable>
-  );
-}
-
 /** The part of the glow that shows, and what follows above it when the page is pulled down. */
 const GLOW = 320;
 const PULLED = 640;
@@ -341,17 +308,5 @@ const local = StyleSheet.create({
   side: { minWidth: HEAD, flexGrow: 1, flexBasis: 0, alignItems: "flex-start" },
   end: { alignItems: "flex-end" },
   title: { flexShrink: 1, textAlign: "center" },
-  server: {
-    alignSelf: "flex-start",
-    maxWidth: "100%",
-    minHeight: 44,
-    borderRadius: 22,
-    paddingLeft: 16,
-    paddingRight: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  host: { fontWeight: "600", flexShrink: 1 },
   glow: { position: "absolute", top: -PULLED, left: 0, right: 0, height: PULLED + GLOW },
 });

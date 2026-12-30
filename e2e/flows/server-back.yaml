@@ -5,7 +5,7 @@ appId: app.skysend
 - extendedWaitUntil:
     visible: What do you want to send\?
     timeout: 60000
-- tapOn: Change server, ${HOST}
+- tapOn: Change server, ${HOST}.*
 - extendedWaitUntil:
     visible: Your servers
     timeout: 60000

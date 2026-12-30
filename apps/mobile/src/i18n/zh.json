@@ -89,7 +89,8 @@
     "arrived": "已添加 {{done}}/{{total}}",
     "fromCloud": "云端的内容会先下载到此设备，可能需要更长时间。",
     "notTaken_other": "{{count}} 个文件无法添加。",
-    "folderEmpty": "“{{name}}”中没有文件。"
+    "folderEmpty": "“{{name}}”中没有文件。",
+    "via": "发送所用的服务器"
   },
   "transfer": {
     "sending": "正在发送",
@@ -210,16 +211,18 @@
     "officials": "官方服务器",
     "officialBy": "由 SkySend 项目运营",
     "officialsText": "这些服务器由 SkySend 项目自己运营。最好选择离你近的一个。",
-    "otherPlace": "选择其他位置",
     "communityOne": "社区服务器",
     "communityBy": "由他人运营，为项目分担负载",
+    "allOfficial": "显示所有官方服务器",
     "allCommunity": "显示所有社区服务器",
     "communityText": "这些服务器由他人运营，而非 SkySend 项目。它们同样只保存加密数据，无法读取内容。",
     "ownText": "输入地址或自行搭建",
     "none": "还没有服务器？",
     "noneText": "SkySend 是开源项目，也可以作为 Docker 容器在你自己的服务器上运行。",
     "guide": "打开指南",
-    "choices_other": "{{count}} 个可选"
+    "tooSmall": "容量不足以容纳你的选择，最多 {{size}}",
+    "doesNotFit": "{{host}} 不适用",
+    "noOption": "该服务器没有此设置：{{option}}。"
   },
   "problem": {
     "tooMany_other": "此服务器一次最多接收 {{count}} 个文件。",
@@ -507,7 +510,6 @@
     "delete": "删除日志"
   },
   "quota": {
-    "title": "上传配额",
     "remaining": "剩余 {{size}}",
     "exceeded": "已超过上传配额",
     "resetsIn": "{{time}} 后重置",

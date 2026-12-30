@@ -107,7 +107,8 @@
     "fromCloud": "Wat in een cloud staat, wordt eerst naar dit apparaat gedownload. Dat kan langer duren.",
     "notTaken_one": "{{count}} bestand kon niet worden toegevoegd.",
     "notTaken_other": "{{count}} bestanden konden niet worden toegevoegd.",
-    "folderEmpty": "In “{{name}}” zitten geen bestanden."
+    "folderEmpty": "In “{{name}}” zitten geen bestanden.",
+    "via": "Versturen via"
   },
   "transfer": {
     "sending": "Bezig met versturen",
@@ -228,17 +229,18 @@
     "officials": "Officiële servers",
     "officialBy": "Beheerd door het SkySend-project",
     "officialsText": "Deze servers beheert het SkySend-project zelf. Kies het liefst een server bij jou in de buurt.",
-    "otherPlace": "Andere locatie kiezen",
     "communityOne": "Server van de community",
     "communityBy": "Beheerd door anderen, ze ontlasten het project",
+    "allOfficial": "Alle officiële servers tonen",
     "allCommunity": "Alle servers van de community tonen",
     "communityText": "Deze servers worden beheerd door anderen, niet door het SkySend-project. Ook zij bewaren alleen versleutelde gegevens en kunnen die niet lezen.",
     "ownText": "Voer een adres in of zet er zelf een op",
     "none": "Nog geen?",
     "noneText": "SkySend is open source en draait ook op je eigen server, als Docker-container.",
     "guide": "Handleiding openen",
-    "choices_one": "{{count}} om uit te kiezen",
-    "choices_other": "{{count}} om uit te kiezen"
+    "tooSmall": "Te klein voor je selectie, maximaal {{size}}",
+    "doesNotFit": "{{host}} past niet",
+    "noOption": "Deze instelling bestaat daar niet: {{option}}."
   },
   "problem": {
     "tooMany_one": "Deze server neemt {{count}} bestand tegelijk aan.",
@@ -527,7 +529,6 @@
     "delete": "Logboek verwijderen"
   },
   "quota": {
-    "title": "Uploadquotum",
     "remaining": "{{size}} resterend",
     "exceeded": "Uploadquotum overschreden",
     "resetsIn": "Reset over {{time}}",
