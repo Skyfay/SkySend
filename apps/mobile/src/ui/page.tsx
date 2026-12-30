@@ -6,14 +6,14 @@
 import { useRouter } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { RefreshControl, StyleSheet, View } from "react-native";
+import { RefreshControl, StyleSheet, useWindowDimensions, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { SafeAreaListener, useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
 import { job } from "@/lib/job";
+import { groundAt } from "@/lib/palette";
 import { useStore } from "@/lib/store";
 import { icons, RoundButton, styles, Txt } from "./index";
-import { GUTTER, isIOS, useColors } from "./theme";
+import { GUTTER, isIOS, useColors, type Colors } from "./theme";
 import type { Scroller } from "./use-scroller";
 
 /** Above what a page or a sheet holds, and between the parts of it. */
@@ -51,6 +51,19 @@ const besides = ({ left, right }: { left: number; right: number }) => ({
  */
 export const above = ({ top }: { top: number }) => Math.max(top, 16);
 
+/** Runs from one color to another, down to `end`. */
+const run = (from: string, to: string, end = "100%") => ({
+  backgroundColor: to,
+  backgroundImage: `linear-gradient(to bottom, ${from} 0%, ${to} ${end})`,
+});
+
+/** The color of the instance over the whole ground, stronger at the top. It never scrolls. */
+export const ground = ({ groundTop, groundBottom }: Colors) => run(groundTop, groundBottom);
+
+/** The uppermost part of the ground once more, to cover what scrolls by below it. */
+const strip = (colors: Colors, height: number, screen: number) =>
+  run(colors.groundTop, groundAt(colors, height / screen));
+
 /** The first page of a tab. Its title scrolls away with the content. */
 export function TabPage({
   title,
@@ -68,11 +81,12 @@ export function TabPage({
 }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const busy = useStore(job) !== null;
   const [scrolled, setScrolled] = useState(false);
   const bottom = isIOS && !footer ? insets.bottom + TAB_BAR : 0;
   return (
-    <View style={[local.page, { backgroundColor: colors.page }]}>
+    <View style={[local.page, ground(colors)]}>
       {/* Stays the first view, so the tab bar finds it and gets small while it scrolls. */}
       <KeyboardAwareScrollView
         {...scrolling}
@@ -90,7 +104,7 @@ export function TabPage({
               progressViewOffset={insets.top}
               tintColor={colors.muted}
               colors={[colors.accentText]}
-              progressBackgroundColor={colors.card}
+              progressBackgroundColor={colors.float}
             />
           )
         }
@@ -99,7 +113,6 @@ export function TabPage({
           { paddingTop: above(insets) + 12, paddingBottom: bottom + (busy ? TILE : 0) + 24 },
         ]}
       >
-        <Glow />
         <View style={[styles.column, local.content]}>
           <Txt kind="large" heading>
             {title}
@@ -114,7 +127,7 @@ export function TabPage({
       )}
       {/* What scrolls by does not mix with the clock. */}
       {scrolled && (
-        <View style={[local.status, { height: insets.top, backgroundColor: colors.page }]} />
+        <View style={[local.status, { height: insets.top }, strip(colors, insets.top, height)]} />
       )}
     </View>
   );
@@ -159,7 +172,7 @@ export function Page({
       style={[
         local.page,
         {
-          backgroundColor: colors.page,
+          ...ground(colors),
           paddingTop: above(insets),
           paddingLeft: insets.left,
           paddingRight: insets.right,
@@ -215,15 +228,23 @@ export function Sheet({
   const [atRight, setAtRight] = useState(insets.right);
   const own = isIOS ? { left: atLeft, right: atRight } : insets;
   const sides = besides(own);
-  return (
+  const { height } = useWindowDimensions();
+  const sheet = (
     <KeyboardAwareScrollView
       {...scrolling}
       bottomOffset={KEYBOARD_GAP + below}
       stickyHeaderIndices={[0]}
-      style={{ backgroundColor: colors.page }}
-      contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+      style={isIOS && ground(colors)}
+      contentContainerStyle={[
+        { paddingBottom: insets.bottom + 24 },
+        // A picture runs into the ground, so the two have to scroll together.
+        hero !== undefined && [
+          local.filled,
+          run(colors.groundTop, colors.groundBottom, `${height}px`),
+        ],
+      ]}
     >
-      <View style={[local.sheetHead, sides, !hero && { backgroundColor: colors.page }]}>
+      <View style={[local.sheetHead, sides, !hero && strip(colors, SHEET_HEAD, height)]}>
         {isIOS && (
           <SafeAreaListener
             style={StyleSheet.absoluteFill}
@@ -234,7 +255,7 @@ export function Sheet({
             }}
           />
         )}
-        <Head title={title} icon="remove" right={right} />
+        <Head title={title} icon="remove" right={right} onPicture={hero !== undefined} />
       </View>
       {hero && (
         <View style={[local.hero, { paddingLeft: own.left, paddingRight: own.right }]}>{hero}</View>
@@ -244,7 +265,12 @@ export function Sheet({
       </View>
     </KeyboardAwareScrollView>
   );
+  // On Android a scroll view draws no gradient itself.
+  return isIOS ? sheet : <View style={[local.page, ground(colors)]}>{sheet}</View>;
 }
+
+const HEAD = 44;
+const SHEET_HEAD = 16 + HEAD + 8;
 
 /** The way out, the title and what else there is, in one line. */
 function Head({
@@ -252,11 +278,13 @@ function Head({
   icon,
   onPress,
   right,
+  onPicture = false,
 }: {
   title: string;
   icon: "back" | "remove";
   onPress?: () => void;
   right?: ReactNode;
+  onPicture?: boolean;
 }) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -266,6 +294,7 @@ function Head({
         <RoundButton
           icon={icons[icon]}
           label={t(icon === "back" ? "common.back" : "common.close")}
+          ground={onPicture ? "onPicture" : "control"}
           onPress={onPress ?? (() => router.canGoBack() && router.back())}
         />
       </View>
@@ -277,41 +306,6 @@ function Head({
   );
 }
 
-/** The part of the glow that shows, and what follows above it when the page is pulled down. */
-const GLOW = 320;
-const PULLED = 640;
-
-/** The color of the instance, as light from above. */
-export function Glow() {
-  const { accent } = useColors();
-  return (
-    <View style={local.glow} pointerEvents="none">
-      <Svg
-        width="100%"
-        height="100%"
-        preserveAspectRatio="none"
-        viewBox={`0 ${-PULLED} 100 ${PULLED + GLOW}`}
-      >
-        <Defs>
-          <RadialGradient id="glow" cx="50%" cy="0%" rx="85%" ry="100%">
-            <Stop offset="0" stopColor={accent} stopOpacity={0.24} />
-            <Stop offset="1" stopColor={accent} stopOpacity={0} />
-          </RadialGradient>
-          {/* Goes on with the colors of the upper edge, so no line shows there. */}
-          <LinearGradient id="above" x1="0" y1="0" x2="1" y2="0">
-            <Stop offset="0" stopColor={accent} stopOpacity={0.24 * (1 - 50 / 85)} />
-            <Stop offset="0.5" stopColor={accent} stopOpacity={0.24} />
-            <Stop offset="1" stopColor={accent} stopOpacity={0.24 * (1 - 50 / 85)} />
-          </LinearGradient>
-        </Defs>
-        <Rect y={-PULLED} width={100} height={PULLED} fill="url(#above)" />
-        <Rect width={100} height={GLOW} fill="url(#glow)" />
-      </Svg>
-    </View>
-  );
-}
-
-const HEAD = 44;
 const local = StyleSheet.create({
   page: { flex: 1 },
   content: { gap: CONTENT_GAP },
@@ -321,7 +315,7 @@ const local = StyleSheet.create({
   status: { position: "absolute", top: 0, left: 0, right: 0 },
   pageHead: { paddingHorizontal: GUTTER, paddingVertical: 8 },
   sheetHead: { paddingTop: 16, paddingBottom: 8 },
-  hero: { marginTop: -(16 + HEAD + 8) },
+  hero: { marginTop: -SHEET_HEAD },
   footer: { paddingHorizontal: GUTTER, paddingTop: 8 },
   under: { paddingTop: 8 },
   stack: { gap: 14 },
@@ -329,5 +323,5 @@ const local = StyleSheet.create({
   side: { minWidth: HEAD, flexGrow: 1, flexBasis: 0, alignItems: "flex-start" },
   end: { alignItems: "flex-end" },
   title: { flexShrink: 1, textAlign: "center" },
-  glow: { position: "absolute", top: -PULLED, left: 0, right: 0, height: PULLED + GLOW },
+  filled: { flexGrow: 1 },
 });

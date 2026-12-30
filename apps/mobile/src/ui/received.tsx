@@ -176,6 +176,7 @@ export function DownloadSheet({ item, onDeleted }: { item: Received; onDeleted: 
             >
               <RoundButton
                 size={30}
+                ground="onPicture"
                 icon={icons.more}
                 label={t("note.entryMenu", { name: file.name })}
               />

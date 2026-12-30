@@ -322,7 +322,7 @@ function Limit({ label, value, wrong }: { label: string; value: string; wrong: b
       style={[
         styles.grow,
         local.limit,
-        { borderColor: wrong ? colors.warning : colors.card, borderWidth: 2 },
+        { borderColor: wrong ? colors.warning : "transparent", borderWidth: 2 },
       ]}
     >
       <View accessible accessibilityLabel={`${label}, ${value}`}>

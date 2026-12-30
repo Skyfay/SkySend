@@ -42,7 +42,7 @@ export function NoteOrder({ drag }: { drag: BlockDrag }) {
       })}
       {held && (
         <Animated.View pointerEvents="none" style={[local.slot, local.lifted, lifted]}>
-          <View style={[local.row, local.shadow, { backgroundColor: colors.control }]}>
+          <View style={[local.row, local.shadow, { backgroundColor: colors.float }]}>
             <RowBody block={held} />
           </View>
         </Animated.View>

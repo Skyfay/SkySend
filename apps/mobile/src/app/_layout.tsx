@@ -84,7 +84,7 @@ export default function RootLayout() {
     sheetGrabberVisible: false,
     ...(isIOS ? {} : { sheetCornerRadius: 28 }),
     sheetAllowedDetents: [0.92],
-    contentStyle: { backgroundColor: colors.page },
+    contentStyle: { backgroundColor: colors.groundBottom },
   } satisfies Options;
   /** A sheet with little in it. It grows when someone pulls it up. */
   const small = { ...sheet, sheetAllowedDetents: [0.66, 0.92] } satisfies Options;
@@ -96,8 +96,8 @@ export default function RootLayout() {
         colors: {
           ...base.colors,
           primary: colors.accentText,
-          background: colors.page,
-          card: colors.card,
+          background: colors.groundBottom,
+          card: colors.solid,
           text: colors.text,
           border: colors.line,
         },
@@ -107,7 +107,10 @@ export default function RootLayout() {
       <GestureHandlerRootView>
         <KeyboardProvider>
           <Stack
-            screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.page } }}
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.groundBottom },
+            }}
           >
             {/* Without a name the router takes the first open page of the alphabet. */}
             <Stack.Protected guard={!chosen} redirectTo={{ name: "(tabs)" }}>
