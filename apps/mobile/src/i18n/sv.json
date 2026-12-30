@@ -240,7 +240,23 @@
     "guide": "Öppna guiden",
     "tooSmall": "För liten för ditt urval, högst {{size}}",
     "doesNotFit": "{{host}} passar inte",
-    "noOption": "Den här inställningen finns inte där: {{option}}."
+    "noOption": "Den här inställningen finns inte där: {{option}}.",
+    "limits": "Serverns gränser",
+    "limitsOf": "Visa gränserna för {{host}}",
+    "size": "Storlek per länk",
+    "files": "Filer per länk",
+    "valid": "Giltighet",
+    "quota": "Uppladdningskvot",
+    "inUse": "Används just nu",
+    "fromList": "Det här är uppgifterna från den offentliga listan.",
+    "needed": "Krävs",
+    "neededFiles": "Krävs för filer",
+    "neededNotes": "Krävs för anteckningar",
+    "optional": "Valfritt",
+    "notNeeded": "Behövs inte",
+    "signIn": "Inloggning",
+    "version": "Version",
+    "contact": "Kontakta operatören"
   },
   "problem": {
     "tooMany_one": "Den här servern tar emot {{count}} fil åt gången.",
@@ -529,7 +545,6 @@
     "delete": "Radera logg"
   },
   "quota": {
-    "remaining": "{{size}} kvar",
     "exceeded": "Uppladdningskvoten överskriden",
     "resetsIn": "Återställs om {{time}}",
     "doesNotFit": "Det är mer än vad som är kvar av kvoten ({{remaining}}). Ta bort något eller skicka senare."

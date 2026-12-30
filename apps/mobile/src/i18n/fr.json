@@ -240,7 +240,23 @@
     "guide": "Ouvrir le guide",
     "tooSmall": "Trop petit pour ta sélection, {{size}} maximum",
     "doesNotFit": "{{host}} ne convient pas",
-    "noOption": "Ce réglage n’y existe pas : {{option}}."
+    "noOption": "Ce réglage n’y existe pas : {{option}}.",
+    "limits": "Limites du serveur",
+    "limitsOf": "Afficher les limites de {{host}}",
+    "size": "Taille par lien",
+    "files": "Fichiers par lien",
+    "valid": "Validité",
+    "quota": "Quota d'envoi",
+    "inUse": "Utilisé en ce moment",
+    "fromList": "Ces valeurs viennent de la liste publique.",
+    "needed": "Obligatoire",
+    "neededFiles": "Obligatoire pour les fichiers",
+    "neededNotes": "Obligatoire pour les notes",
+    "optional": "Facultatif",
+    "notNeeded": "Pas nécessaire",
+    "signIn": "Connexion",
+    "version": "Version",
+    "contact": "Contacter l'opérateur"
   },
   "problem": {
     "tooMany_one": "Ce serveur accepte {{count}} fichier à la fois.",
@@ -529,9 +545,8 @@
     "delete": "Supprimer le journal"
   },
   "quota": {
-    "remaining": "{{size}} restants",
     "exceeded": "Quota d'envoi dépassé",
-    "resetsIn": "Réinitialisation dans {{time}}",
+    "resetsIn": "Renouvelé dans {{time}}",
     "doesNotFit": "C'est plus que ce qui reste du quota ({{remaining}}). Retirez quelque chose ou envoyez plus tard."
   }
 }

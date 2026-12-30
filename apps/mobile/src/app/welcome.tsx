@@ -12,8 +12,8 @@ import {
   Card,
   Icon,
   icons,
+  InfoButton,
   INSET,
-  Radio,
   Rows,
   SectionTitle,
   Sign,
@@ -25,7 +25,7 @@ import {
 import { Intro } from "@/ui/intro";
 import { OfflineNotice } from "@/ui/no-server";
 import { TabPage } from "@/ui/page";
-import { OtherServers, useInstances, useServerRows, useServersOf } from "@/ui/servers";
+import { OtherServers, useInfo, useInstances, useServerRows, useServersOf } from "@/ui/servers";
 import { isIOS, useColors } from "@/ui/theme";
 import { useConnect } from "@/ui/use-connect";
 
@@ -75,15 +75,6 @@ function select(url: string) {
   selected.set(url);
 }
 
-const markOf = (choice: string | null) =>
-  function Mark(url: string) {
-    return (
-      <View style={local.end}>
-        <Radio on={url === choice} />
-      </View>
-    );
-  };
-
 /** For whoever used a server before. */
 function KnownServers({ choice }: { choice: string | null }) {
   const { t } = useTranslation();
@@ -95,7 +86,6 @@ function KnownServers({ choice }: { choice: string | null }) {
   const shown = joins ? [...known, choice] : known;
   const rows = useServerRows({
     checking: null,
-    mark: markOf(choice),
     selected: choice,
     onTake: select,
   });
@@ -103,13 +93,7 @@ function KnownServers({ choice }: { choice: string | null }) {
     <>
       <SectionTitle>{t("server.yours")}</SectionTitle>
       <Rows inset={INSET.item}>{rows(shown)}</Rows>
-      <OtherServers
-        checking={null}
-        shown={shown}
-        choice={choice}
-        mark={markOf(choice)}
-        onTake={select}
-      />
+      <OtherServers checking={null} shown={shown} choice={choice} onTake={select} />
     </>
   );
 }
@@ -125,7 +109,7 @@ function FirstServer({
   const { t } = useTranslation();
   const router = useRouter();
   const kind = choice && kindOfServer(choice, list);
-  const props = { checking: null, shown: [], choice, mark: markOf(choice), onTake: select };
+  const props = { checking: null, shown: [], choice, onTake: select };
   const official = useServersOf("official", props);
   const community = useServersOf("community", props);
   return (
@@ -139,7 +123,7 @@ function FirstServer({
       )}
       <OwnServer
         // Without the list nobody knows who runs it, and it was typed in.
-        host={kind === "own" || (choice && !kind) ? hostOf(choice!) : null}
+        url={kind === "own" || !kind ? choice : null}
         onPress={() => router.push("/server-own")}
       />
     </>
@@ -182,12 +166,13 @@ function Group({
 }
 
 /** The way to a server of your own, with its address once there is one. */
-function OwnServer({ host, onPress }: { host: string | null; onPress: () => void }) {
+function OwnServer({ url, onPress }: { url: string | null; onPress: () => void }) {
   const { t } = useTranslation();
   const colors = useColors();
-  const on = host !== null;
+  const info = useInfo();
+  const on = url !== null;
   return (
-    <Card style={[local.way, { borderColor: on ? colors.accentText : colors.card }]}>
+    <Card style={[local.way, local.own, { borderColor: on ? colors.accentText : colors.card }]}>
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
@@ -198,7 +183,7 @@ function OwnServer({ host, onPress }: { host: string | null; onPress: () => void
           pressed && isIOS && { backgroundColor: colors.control },
         ]}
       >
-        <Sign icon={icons.home} />
+        <Sign icon={icons.home} chosen={on} />
         <View style={[styles.grow, { gap: 2 }]}>
           <Txt kind="headline">{t("server.own")}</Txt>
           <Txt kind="label" color="muted">
@@ -206,19 +191,20 @@ function OwnServer({ host, onPress }: { host: string | null; onPress: () => void
           </Txt>
           {on && (
             <Txt kind="label" style={{ marginTop: 4 }}>
-              {host}
+              {hostOf(url)}
             </Txt>
           )}
         </View>
-        {on ? <Radio on /> : <Icon name={icons.next} size={14} color={colors.muted} />}
+        {!on && <Icon name={icons.next} size={14} color={colors.muted} />}
       </Pressable>
+      {on && <InfoButton {...info(url)} />}
     </Card>
   );
 }
 
 const local = StyleSheet.create({
-  end: { paddingRight: 8 },
   head: { gap: 2, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4 },
   way: { borderWidth: 2 },
-  main: { flexDirection: "row", alignItems: "center", gap: 14, padding: 14 },
+  own: { flexDirection: "row", alignItems: "center" },
+  main: { flex: 1, flexDirection: "row", alignItems: "center", gap: 14, padding: 14 },
 });

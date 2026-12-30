@@ -5,6 +5,9 @@ import { createStore } from "./store";
 /** The list of public instances, the same the website and the CLI show. */
 const INSTANCES_URL = "https://instances.skysend.app/";
 
+/** A limit that nobody knows is left out. */
+const limit = z.number().nonnegative().optional().catch(undefined);
+
 const instanceSchema = z.object({
   name: z.string().min(1).max(100),
   url: z
@@ -21,8 +24,24 @@ const instanceSchema = z.object({
     .optional()
     .catch(undefined),
   online: z.boolean().catch(false),
-  fileMaxSize: z.number().nonnegative().optional().catch(undefined),
-  fileUploadQuotaBytes: z.number().nonnegative().optional().catch(undefined),
+  /** Where the operator answers. */
+  contact: z
+    .object({ url: z.string().regex(/^https:\/\//) })
+    .optional()
+    .catch(undefined),
+  version: z.string().min(1).max(64).optional().catch(undefined),
+  /** Empty for a server that did not answer the list, so it says nothing then. */
+  enabledServices: z.array(z.string()).min(1).optional().catch(undefined),
+  fileMaxSize: limit,
+  fileMaxFilesPerUpload: limit,
+  fileMaxExpiry: limit,
+  fileMaxDownloads: limit,
+  fileUploadQuotaBytes: limit,
+  fileUploadQuotaWindow: limit,
+  noteMaxSize: limit,
+  noteMaxExpiry: limit,
+  /** The most of the numbers it offers. Whether it also offers no limit at all is not in there. */
+  noteMaxViews: limit,
 });
 export type PublicInstance = z.infer<typeof instanceSchema>;
 

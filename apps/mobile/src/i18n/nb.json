@@ -240,7 +240,23 @@
     "guide": "Åpne veiledningen",
     "tooSmall": "For liten for utvalget ditt, høyst {{size}}",
     "doesNotFit": "{{host}} passer ikke",
-    "noOption": "Denne innstillingen finnes ikke der: {{option}}."
+    "noOption": "Denne innstillingen finnes ikke der: {{option}}.",
+    "limits": "Grensene til serveren",
+    "limitsOf": "Vis grensene til {{host}}",
+    "size": "Størrelse per lenke",
+    "files": "Filer per lenke",
+    "valid": "Gyldighet",
+    "quota": "Opplastingskvote",
+    "inUse": "I bruk nå",
+    "fromList": "Dette er opplysningene fra den offentlige listen.",
+    "needed": "Påkrevd",
+    "neededFiles": "Påkrevd for filer",
+    "neededNotes": "Påkrevd for notater",
+    "optional": "Valgfritt",
+    "notNeeded": "Ikke nødvendig",
+    "signIn": "Innlogging",
+    "version": "Versjon",
+    "contact": "Kontakt operatøren"
   },
   "problem": {
     "tooMany_one": "Denne serveren tar imot {{count}} fil om gangen.",
@@ -529,9 +545,8 @@
     "delete": "Slett logg"
   },
   "quota": {
-    "remaining": "{{size}} igjen",
     "exceeded": "Opplastingskvoten overskredet",
-    "resetsIn": "Tilbakestilles om {{time}}",
+    "resetsIn": "Nullstilles om {{time}}",
     "doesNotFit": "Dette er mer enn det som er igjen av kvoten ({{remaining}}). Fjern noe eller send det senere."
   }
 }

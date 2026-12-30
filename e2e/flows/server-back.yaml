@@ -9,5 +9,14 @@ appId: app.skysend
 - extendedWaitUntil:
     visible: Your servers
     timeout: 60000
+- tapOn: Show the limits of ${HOST}
+- extendedWaitUntil:
+    visible: Size per link, .* GB
+    timeout: 60000
+- assertVisible: In use right now
+- tapOn: Close
+- extendedWaitUntil:
+    visible: Your servers
+    timeout: 60000
 - scrollUntilVisible:
     element: Always start with ${HOST}

@@ -240,7 +240,23 @@
     "guide": "Handleiding openen",
     "tooSmall": "Te klein voor je selectie, maximaal {{size}}",
     "doesNotFit": "{{host}} past niet",
-    "noOption": "Deze instelling bestaat daar niet: {{option}}."
+    "noOption": "Deze instelling bestaat daar niet: {{option}}.",
+    "limits": "Limieten van de server",
+    "limitsOf": "Limieten van {{host}} tonen",
+    "size": "Grootte per link",
+    "files": "Bestanden per link",
+    "valid": "Geldigheid",
+    "quota": "Uploadquotum",
+    "inUse": "Nu in gebruik",
+    "fromList": "Dit zijn de gegevens uit de openbare lijst.",
+    "needed": "Verplicht",
+    "neededFiles": "Verplicht voor bestanden",
+    "neededNotes": "Verplicht voor notities",
+    "optional": "Optioneel",
+    "notNeeded": "Niet nodig",
+    "signIn": "Aanmelden",
+    "version": "Versie",
+    "contact": "Contact met de beheerder"
   },
   "problem": {
     "tooMany_one": "Deze server neemt {{count}} bestand tegelijk aan.",
@@ -529,7 +545,6 @@
     "delete": "Logboek verwijderen"
   },
   "quota": {
-    "remaining": "{{size}} resterend",
     "exceeded": "Uploadquotum overschreden",
     "resetsIn": "Reset over {{time}}",
     "doesNotFit": "Dit is meer dan er van het quotum over is ({{remaining}}). Verwijder iets of verstuur het later."

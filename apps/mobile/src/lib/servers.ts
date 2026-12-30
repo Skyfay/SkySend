@@ -1,5 +1,4 @@
 /** Which servers the app offers, and what it knows about one. */
-import { formatBytes } from "./format";
 import { isOfficial, type PublicInstance } from "./instances";
 import { createStore } from "./store";
 
@@ -98,22 +97,11 @@ export function kindOfServer(url: string, list: List): "official" | "community" 
   return instanceOf(url, list) ? "community" : "own";
 }
 
-/** How much a server takes at once, and per day where it has a limit. */
-export const limitsOf = (
-  instance: PublicInstance | undefined,
-  t: (key: "server.upTo" | "server.perDay", values: { size: string }) => string,
-) => {
-  const { fileMaxSize, fileUploadQuotaBytes } = instance ?? {};
-  return {
-    size: fileMaxSize ? t("server.upTo", { size: formatBytes(fileMaxSize) }) : null,
-    perDay: fileUploadQuotaBytes
-      ? t("server.perDay", { size: formatBytes(fileUploadQuotaBytes) })
-      : null,
-  };
-};
-
 /** What is selected on the start page, before a server is in use. Its sheets choose it as well. */
 export const selected = createStore<string | null>(null);
+
+/** The one whose limits a sheet shows. Not in its route, which other apps can open. */
+export const inspected = createStore<string | null>(null);
 
 /** The servers that did not answer when someone chose them last. */
 export const silent = createStore<ReadonlySet<string>>(new Set());

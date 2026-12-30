@@ -52,6 +52,8 @@ export const icons = {
   eyeOff: { ios: "eye.slash", android: "visibility_off" },
   trash: { ios: "trash", android: "delete" },
   open: { ios: "eye", android: "open_in_new" },
+  /** What opens in the browser. */
+  outside: { ios: "arrow.up.right", android: "arrow_outward" },
   key: { ios: "key.fill", android: "key" },
   code: { ios: "chevron.left.forwardslash.chevron.right", android: "code" },
   terminal: { ios: "terminal", android: "terminal" },
@@ -336,43 +338,36 @@ export function Sign({
   icon,
   flag,
   text,
+  chosen = false,
+  small = false,
   children,
 }: {
   icon?: IconName;
   flag?: string;
   text?: string;
+  /** Marks the one that is chosen, where only one can be. */
+  chosen?: boolean;
+  small?: boolean;
   /** A drawing in place of a sign of the system. */
   children?: ReactNode;
 }) {
   const colors = useColors();
   return (
-    <View style={[styles.sign, { backgroundColor: colors.control }]}>
+    <View style={[styles.sign, small && styles.smallSign, { backgroundColor: colors.control }]}>
       {flag ? (
-        <Text style={styles.flag} allowFontScaling={false}>
+        <Text style={small ? styles.smallFlag : styles.flag} allowFontScaling={false}>
           {flag}
         </Text>
       ) : text ? (
         <Txt kind="headline">{text}</Txt>
       ) : (
-        (children ?? (icon && <Icon name={icon} size={24} color={colors.text} />))
+        (children ?? (icon && <Icon name={icon} size={small ? 20 : 24} color={colors.text} />))
       )}
-    </View>
-  );
-}
-
-/** The mark of the one that is chosen, where only one can be. */
-export function Radio({ on }: { on: boolean }) {
-  const colors = useColors();
-  return (
-    <View
-      style={[
-        styles.radio,
-        on
-          ? { backgroundColor: colors.accent, borderColor: colors.accent }
-          : { borderColor: colors.muted },
-      ]}
-    >
-      {on && <Icon name={icons.check} size={14} color={colors.onAccent} />}
+      {chosen && (
+        <View style={[styles.chosen, { backgroundColor: colors.accent, borderColor: colors.card }]}>
+          <Icon name={icons.check} size={13} color={colors.onAccent} />
+        </View>
+      )}
     </View>
   );
 }
@@ -387,6 +382,7 @@ export function ItemRow({
   after,
   selected,
   remove,
+  info,
   onPress,
 }: {
   sign: ReactNode;
@@ -401,10 +397,12 @@ export function ItemRow({
   selected?: boolean;
   /** For screen readers, where a swipe takes the row away. */
   remove?: { label: string; onPress: () => void };
+  /** A button of its own at the end, which tells more and works for a grayed out row as well. */
+  info?: { label: string; onPress: () => void };
   onPress?: () => void;
 }) {
   const colors = useColors();
-  return (
+  const row = (
     <Pressable
       onPress={onPress}
       disabled={!onPress}
@@ -435,6 +433,23 @@ export function ItemRow({
         after
       )}
     </Pressable>
+  );
+  if (!info) return row;
+  // Next to the row and not in it, so a screen reader finds both.
+  return (
+    <View style={styles.withInfo}>
+      <View style={styles.grow}>{row}</View>
+      <InfoButton {...info} />
+    </View>
+  );
+}
+
+/** Tells more about what stands in front of it. */
+export function InfoButton({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <View style={styles.info}>
+      <RoundButton icon={icons.info} label={label} size={34} color="muted" onPress={onPress} />
+    </View>
   );
 }
 
@@ -515,7 +530,7 @@ export function RoundButton({
   icon: IconName;
   label: string;
   size?: number;
-  color?: "text" | "danger";
+  color?: "text" | "muted" | "danger";
   /** `card` where it lies on a ground of the color `control`. */
   ground?: "control" | "card";
   disabled?: boolean;
@@ -531,7 +546,10 @@ export function RoundButton({
     alignItems: "center",
     justifyContent: "center",
   } as const;
-  const sign = <Icon name={icon} size={Math.round(size * 0.42)} color={colors[color]} />;
+  // A small one needs a larger sign to be readable.
+  const sign = (
+    <Icon name={icon} size={Math.round(size * (size < 40 ? 0.6 : 0.42))} color={colors[color]} />
+  );
   if (!onPress) {
     return (
       <View
@@ -850,14 +868,21 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
   },
   flag: { fontSize: 28, lineHeight: 34 },
-  radio: {
+  smallSign: { width: 40, height: 40, borderRadius: 12 },
+  smallFlag: { fontSize: 22, lineHeight: 27 },
+  chosen: {
+    position: "absolute",
+    right: -7,
+    bottom: -7,
     width: 26,
     height: 26,
     borderRadius: 13,
-    borderWidth: 2,
+    borderWidth: 3,
     alignItems: "center",
     justifyContent: "center",
   },
+  withInfo: { flexDirection: "row", alignItems: "center" },
+  info: { paddingLeft: 4, paddingRight: 14 },
   tiles: { flexDirection: "row", gap: 12 },
   tile: {
     flex: 1,

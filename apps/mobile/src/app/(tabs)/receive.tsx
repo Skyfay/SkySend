@@ -42,6 +42,7 @@ export default function Receive() {
   return (
     <TabPage title={t("receive.title")}>
       <OfflineNotice />
+      {server && <ServerCard server={server} />}
       <View style={styles.tiles}>
         <Tile
           icon={icons.paste}
@@ -57,7 +58,6 @@ export default function Receive() {
           onPress={() => router.push("/enter-code")}
         />
       </View>
-      {server && <ServerCard server={server} />}
       <SectionTitle
         more={items.length > 0 ? t("downloads.showAll") : undefined}
         onMore={() => router.push("/downloads")}

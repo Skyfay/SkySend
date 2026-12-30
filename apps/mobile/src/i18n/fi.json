@@ -240,7 +240,23 @@
     "guide": "Avaa ohje",
     "tooSmall": "Liian pieni valinnallesi, enintään {{size}}",
     "doesNotFit": "{{host}} ei sovi",
-    "noOption": "Siellä ei ole tätä asetusta: {{option}}."
+    "noOption": "Siellä ei ole tätä asetusta: {{option}}.",
+    "limits": "Palvelimen rajat",
+    "limitsOf": "Näytä palvelimen {{host}} rajat",
+    "size": "Koko linkkiä kohti",
+    "files": "Tiedostoja linkkiä kohti",
+    "valid": "Voimassa",
+    "quota": "Lähetyskiintiö",
+    "inUse": "Käytössä nyt",
+    "fromList": "Nämä tiedot ovat julkisesta luettelosta.",
+    "needed": "Vaaditaan",
+    "neededFiles": "Vaaditaan tiedostoille",
+    "neededNotes": "Vaaditaan muistiinpanoille",
+    "optional": "Vapaaehtoinen",
+    "notNeeded": "Ei tarvita",
+    "signIn": "Kirjautuminen",
+    "version": "Versio",
+    "contact": "Ota yhteyttä ylläpitäjään"
   },
   "problem": {
     "tooMany_one": "Tämä palvelin ottaa vastaan {{count}} tiedoston kerralla.",
@@ -529,7 +545,6 @@
     "delete": "Poista loki"
   },
   "quota": {
-    "remaining": "{{size}} jäljellä",
     "exceeded": "Lähetyskiintiö ylitetty",
     "resetsIn": "Nollautuu {{time}} kuluttua",
     "doesNotFit": "Tämä on enemmän kuin kiintiötä on jäljellä ({{remaining}}). Poista jotain tai lähetä myöhemmin."

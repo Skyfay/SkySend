@@ -76,18 +76,19 @@ export const useNoteQuota = (server: string | null, config: ServerConfig | null)
     !!config && config.noteUploadQuotaBytes > 0 && config.enabledServices.includes("note"),
   );
 
-/** What a server that is not chosen yet still takes today, null without a limit or an answer. */
-export async function remainingAt(
+/** The limit of a server that is not chosen yet, null when it has none or did not say. */
+export async function quotaAt(
   server: string,
   config: ServerConfig,
   kind: "file" | "note",
-): Promise<number | null> {
+): Promise<QuotaStatus | null> {
   const file = kind === "file";
+  if (!config.enabledServices.includes(kind)) return null;
   if (!(file ? config.fileUploadQuotaBytes : config.noteUploadQuotaBytes)) return null;
   const api = apiFor(server);
   const asked = withTimeout(file ? api.fetchQuota() : api.fetchNoteQuota());
   const status = await asked.catch(() => null);
-  return status?.enabled ? status.remaining : null;
+  return status?.enabled ? status : null;
 }
 
 /** What files take on the server: encrypted, and several of them as one zip. */

@@ -240,7 +240,23 @@
     "guide": "Anleitung öffnen",
     "tooSmall": "Zu klein für deine Auswahl, höchstens {{size}}",
     "doesNotFit": "{{host}} passt nicht",
-    "noOption": "Diese Einstellung gibt es dort nicht: {{option}}."
+    "noOption": "Diese Einstellung gibt es dort nicht: {{option}}.",
+    "limits": "Limits des Servers",
+    "limitsOf": "Limits von {{host}} anzeigen",
+    "size": "Grösse pro Link",
+    "files": "Dateien pro Link",
+    "valid": "Gültigkeit",
+    "quota": "Upload-Kontingent",
+    "inUse": "Wird gerade verwendet",
+    "fromList": "Das sind die Angaben aus der öffentlichen Liste.",
+    "needed": "Nötig",
+    "neededFiles": "Nötig für Dateien",
+    "neededNotes": "Nötig für Notizen",
+    "optional": "Freiwillig",
+    "notNeeded": "Nicht nötig",
+    "signIn": "Anmeldung",
+    "version": "Version",
+    "contact": "Kontakt zum Betreiber"
   },
   "problem": {
     "tooMany_one": "Dieser Server nimmt {{count}} Datei auf einmal.",
@@ -529,9 +545,8 @@
     "delete": "Protokoll löschen"
   },
   "quota": {
-    "remaining": "{{size}} verbleibend",
     "exceeded": "Upload-Kontingent erschöpft",
-    "resetsIn": "Wird zurückgesetzt in {{time}}",
+    "resetsIn": "Neu in {{time}}",
     "doesNotFit": "Das ist mehr, als vom Kontingent übrig ist ({{remaining}}). Entferne etwas oder sende es später."
   }
 }

@@ -222,7 +222,23 @@
     "guide": "開啟指南",
     "tooSmall": "容量不足以容納你的選取內容，最多 {{size}}",
     "doesNotFit": "{{host}} 不適用",
-    "noOption": "該伺服器沒有此設定：{{option}}。"
+    "noOption": "該伺服器沒有此設定：{{option}}。",
+    "limits": "伺服器限制",
+    "limitsOf": "顯示 {{host}} 的限制",
+    "size": "每個連結的大小",
+    "files": "每個連結的檔案數",
+    "valid": "有效期限",
+    "quota": "上傳配額",
+    "inUse": "正在使用",
+    "fromList": "這些是公開清單中的資訊。",
+    "needed": "必要",
+    "neededFiles": "檔案必要",
+    "neededNotes": "筆記必要",
+    "optional": "選填",
+    "notNeeded": "不需要",
+    "signIn": "登入",
+    "version": "版本",
+    "contact": "聯絡營運者"
   },
   "problem": {
     "tooMany_other": "此伺服器一次最多接收 {{count}} 個檔案。",
@@ -510,7 +526,6 @@
     "delete": "刪除記錄"
   },
   "quota": {
-    "remaining": "剩餘 {{size}}",
     "exceeded": "已超過上傳配額",
     "resetsIn": "將於 {{time}} 後重設",
     "doesNotFit": "超出了剩餘配額（{{remaining}}）。請移除一些內容或稍後再傳送。"

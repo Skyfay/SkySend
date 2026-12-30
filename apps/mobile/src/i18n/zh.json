@@ -222,7 +222,23 @@
     "guide": "打开指南",
     "tooSmall": "容量不足以容纳你的选择，最多 {{size}}",
     "doesNotFit": "{{host}} 不适用",
-    "noOption": "该服务器没有此设置：{{option}}。"
+    "noOption": "该服务器没有此设置：{{option}}。",
+    "limits": "服务器限制",
+    "limitsOf": "显示 {{host}} 的限制",
+    "size": "每个链接的大小",
+    "files": "每个链接的文件数",
+    "valid": "有效期",
+    "quota": "上传配额",
+    "inUse": "正在使用",
+    "fromList": "这些是公开列表中的信息。",
+    "needed": "必需",
+    "neededFiles": "文件必需",
+    "neededNotes": "笔记必需",
+    "optional": "可选",
+    "notNeeded": "不需要",
+    "signIn": "登录",
+    "version": "版本",
+    "contact": "联系运营者"
   },
   "problem": {
     "tooMany_other": "此服务器一次最多接收 {{count}} 个文件。",
@@ -510,7 +526,6 @@
     "delete": "删除日志"
   },
   "quota": {
-    "remaining": "剩余 {{size}}",
     "exceeded": "已超过上传配额",
     "resetsIn": "{{time}} 后重置",
     "doesNotFit": "超出了剩余配额（{{remaining}}）。请移除一些内容或稍后再发送。"

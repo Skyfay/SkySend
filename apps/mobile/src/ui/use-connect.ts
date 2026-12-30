@@ -6,11 +6,11 @@ import type { ServerConfig } from "@skysend/transfer";
 import { apiFor } from "@/lib/api";
 import { CONNECT_MS, withTimeout } from "@/lib/bytes";
 import { serverFailed, takeConfig } from "@/lib/config";
-import { misfitOf, waiting } from "@/lib/fitting";
+import { misfitOf, misfitText, waiting } from "@/lib/fitting";
 import { hostOf } from "@/lib/format";
 import { instances } from "@/lib/instances";
 import { offline } from "@/lib/network";
-import { remainingAt } from "@/lib/quota";
+import { quotaAt } from "@/lib/quota";
 import { instanceOf, noteSilence, selected } from "@/lib/servers";
 import { chooseServer, serverFrom, setStartWith, settings } from "@/lib/settings";
 import { tap } from "./index";
@@ -59,14 +59,9 @@ export function useConnect() {
   const misfitAt = async (url: string, config: ServerConfig): Promise<string | null> => {
     const what = waiting.get();
     if (!what) return null;
-    const reason = misfitOf(what, config, await remainingAt(url, config, what.kind));
-    if (!reason) return null;
-    if (!("value" in reason)) return t(reason.key, reason);
-    const value =
-      reason.key === "send.expires"
-        ? t("send.after", { time: reason.value })
-        : (reason.value ?? t("send.unlimited"));
-    return t("server.noOption", { option: `${t(reason.key)} ${value}` });
+    const quota = await quotaAt(url, config, what.kind);
+    const reason = misfitOf(what, config, quota && quota.remaining);
+    return reason && misfitText(reason, t);
   };
 
   const ask = async (

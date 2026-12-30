@@ -222,7 +222,23 @@
     "guide": "ガイドを開く",
     "tooSmall": "選択内容には小さすぎます（最大 {{size}}）",
     "doesNotFit": "{{host}} は使えません",
-    "noOption": "このサーバーにはこの設定がありません：{{option}}。"
+    "noOption": "このサーバーにはこの設定がありません：{{option}}。",
+    "limits": "サーバーの上限",
+    "limitsOf": "{{host}}の上限を表示",
+    "size": "リンクあたりのサイズ",
+    "files": "リンクあたりのファイル数",
+    "valid": "有効期間",
+    "quota": "アップロード容量",
+    "inUse": "現在使用中",
+    "fromList": "これは公開リストの情報です。",
+    "needed": "必須",
+    "neededFiles": "ファイルでは必須",
+    "neededNotes": "ノートでは必須",
+    "optional": "任意",
+    "notNeeded": "不要",
+    "signIn": "サインイン",
+    "version": "バージョン",
+    "contact": "運営者に連絡"
   },
   "problem": {
     "tooMany_other": "このサーバーが一度に受け付けるのは最大{{count}}個のファイルです。",
@@ -510,7 +526,6 @@
     "delete": "ログを削除"
   },
   "quota": {
-    "remaining": "残り {{size}}",
     "exceeded": "アップロード容量の上限を超えました",
     "resetsIn": "{{time}} 後にリセット",
     "doesNotFit": "残り容量（{{remaining}}）を超えています。一部を外すか、あとで送信してください。"

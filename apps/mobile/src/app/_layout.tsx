@@ -128,6 +128,7 @@ export default function RootLayout() {
             <Stack.Screen name="server-community" options={sheet} />
             <Stack.Screen name="server-official" options={sheet} />
             <Stack.Screen name="server-own" options={sheet} />
+            <Stack.Screen name="server-info" options={sheet} />
           </Stack>
         </KeyboardProvider>
       </GestureHandlerRootView>

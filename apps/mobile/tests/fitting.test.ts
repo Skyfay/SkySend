@@ -4,7 +4,7 @@ vi.mock("expo-file-system", () => ({}));
 vi.mock("@/i18n", () => ({ default: { language: "en", t: (key: string) => key } }));
 
 import type { ServerConfig } from "@skysend/transfer";
-import { misfitOf, tooSmallFor, type Waiting } from "@/lib/fitting";
+import { misfitInList, misfitOf, type Waiting } from "@/lib/fitting";
 import type { PublicInstance } from "@/lib/instances";
 
 const GB = 1024 ** 3;
@@ -31,19 +31,37 @@ describe("what the public list tells", () => {
   });
 
   it("rules out a server that is too small, at once or for a day", () => {
-    expect(tooSmallFor(files, server({ fileMaxSize: 5 * GB }))).toBe(5 * GB);
-    expect(tooSmallFor(files, server({ fileMaxSize: 8 * GB }))).toBeNull();
-    expect(tooSmallFor(files, server({ fileMaxSize: 8 * GB, fileUploadQuotaBytes: 8 * GB }))).toBe(
-      8 * GB,
+    const tooLarge = (size: string) => ({ key: "problem.tooLarge", size });
+    expect(misfitInList(files, server({ fileMaxSize: 5 * GB }))).toEqual(tooLarge("5 GB"));
+    expect(misfitInList(files, server({ fileMaxSize: 8 * GB }))).toBeNull();
+    expect(
+      misfitInList(files, server({ fileMaxSize: 8 * GB, fileUploadQuotaBytes: 8 * GB })),
+    ).toEqual(tooLarge("8 GB"));
+    expect(misfitInList(note, server({ noteMaxSize: 999 }))?.key).toBe("problem.tooLarge");
+  });
+
+  it("rules out one that takes fewer files or keeps links shorter", () => {
+    expect(misfitInList(files, server({ fileMaxFilesPerUpload: 100 }))).toEqual({
+      key: "problem.tooMany",
+      count: 100,
+    });
+    expect(misfitInList(files, server({ fileMaxFilesPerUpload: 200 }))).toBeNull();
+    expect(misfitInList(files, server({ fileMaxExpiry: 3599 }))?.key).toBe("send.expires");
+    expect(misfitInList(files, server({ fileMaxDownloads: 9 }))?.key).toBe("send.downloads");
+    expect(misfitInList(files, server({ enabledServices: ["note"] }))?.key).toBe("send.offFiles");
+    expect(misfitInList({ ...note, limit: 5 }, server({ noteMaxViews: 1 }))?.key).toBe(
+      "send.views",
     );
   });
 
   it("rules out nothing it does not know", () => {
-    expect(tooSmallFor(files, server({}))).toBeNull();
-    expect(tooSmallFor(files, server({ fileUploadQuotaBytes: 0 }))).toBeNull();
-    expect(tooSmallFor(files, undefined)).toBeNull();
-    expect(tooSmallFor(note, server({ fileMaxSize: 1 }))).toBeNull();
-    expect(tooSmallFor(null, server({ fileMaxSize: 1 }))).toBeNull();
+    expect(misfitInList(files, server({}))).toBeNull();
+    expect(misfitInList(files, server({ fileUploadQuotaBytes: 0 }))).toBeNull();
+    expect(misfitInList(files, undefined)).toBeNull();
+    expect(misfitInList(null, server({ fileMaxSize: 1 }))).toBeNull();
+    // The limits of files say nothing on notes, and the list not whether views can be unlimited.
+    expect(misfitInList(note, server({ fileMaxSize: 1, fileMaxFilesPerUpload: 0 }))).toBeNull();
+    expect(misfitInList(note, server({ noteMaxViews: 100 }))).toBeNull();
   });
 });
 

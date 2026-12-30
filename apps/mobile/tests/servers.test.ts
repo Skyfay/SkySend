@@ -26,7 +26,6 @@ import {
   communityOf,
   instanceOf,
   kindOfServer,
-  limitsOf,
   nearestFirst,
   officialOf,
   noteSilence,
@@ -133,19 +132,6 @@ describe("kindOfServer", () => {
     expect(kindOfServer(other.url, null)).toBeNull();
     expect(kindOfServer(other.url, "failed")).toBeNull();
     expect(instanceOf(other.url, "failed")).toBeUndefined();
-  });
-});
-
-describe("limitsOf", () => {
-  const t = (key: string, { size }: { size: string }) => `${key} ${size}`;
-
-  it("leaves out what a server does not limit", () => {
-    const gb = 1024 ** 3;
-    expect(limitsOf(instance("a", { fileMaxSize: 8 * gb, fileUploadQuotaBytes: 0 }), t)).toEqual({
-      size: "server.upTo 8 GB",
-      perDay: null,
-    });
-    expect(limitsOf(undefined, t)).toEqual({ size: null, perDay: null });
   });
 });
 

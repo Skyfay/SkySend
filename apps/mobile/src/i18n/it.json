@@ -240,7 +240,23 @@
     "guide": "Apri la guida",
     "tooSmall": "Troppo piccolo per la tua selezione, massimo {{size}}",
     "doesNotFit": "{{host}} non è adatto",
-    "noOption": "Lì questa impostazione non esiste: {{option}}."
+    "noOption": "Lì questa impostazione non esiste: {{option}}.",
+    "limits": "Limiti del server",
+    "limitsOf": "Mostra i limiti di {{host}}",
+    "size": "Dimensione per link",
+    "files": "File per link",
+    "valid": "Validità",
+    "quota": "Quota di caricamento",
+    "inUse": "In uso adesso",
+    "fromList": "Questi sono i dati dell'elenco pubblico.",
+    "needed": "Obbligatorio",
+    "neededFiles": "Obbligatorio per i file",
+    "neededNotes": "Obbligatorio per le note",
+    "optional": "Facoltativo",
+    "notNeeded": "Non necessario",
+    "signIn": "Accesso",
+    "version": "Versione",
+    "contact": "Contatta il gestore"
   },
   "problem": {
     "tooMany_one": "Questo server accetta {{count}} file alla volta.",
@@ -529,9 +545,8 @@
     "delete": "Elimina registro"
   },
   "quota": {
-    "remaining": "{{size}} rimanenti",
     "exceeded": "Quota di caricamento superata",
-    "resetsIn": "Si ripristina tra {{time}}",
+    "resetsIn": "Si azzera tra {{time}}",
     "doesNotFit": "È più di quanto resta della quota ({{remaining}}). Rimuovi qualcosa o invia più tardi."
   }
 }

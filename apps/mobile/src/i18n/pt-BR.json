@@ -240,7 +240,23 @@
     "guide": "Abrir o guia",
     "tooSmall": "Pequeno demais para sua seleção, no máximo {{size}}",
     "doesNotFit": "{{host}} não serve",
-    "noOption": "Lá não existe esta configuração: {{option}}."
+    "noOption": "Lá não existe esta configuração: {{option}}.",
+    "limits": "Limites do servidor",
+    "limitsOf": "Mostrar os limites de {{host}}",
+    "size": "Tamanho por link",
+    "files": "Arquivos por link",
+    "valid": "Validade",
+    "quota": "Cota de envio",
+    "inUse": "Em uso agora",
+    "fromList": "Estes são os dados da lista pública.",
+    "needed": "Obrigatório",
+    "neededFiles": "Obrigatório para arquivos",
+    "neededNotes": "Obrigatório para notas",
+    "optional": "Opcional",
+    "notNeeded": "Não é necessário",
+    "signIn": "Login",
+    "version": "Versão",
+    "contact": "Falar com o operador"
   },
   "problem": {
     "tooMany_one": "Este servidor aceita {{count}} arquivo por vez.",
@@ -529,7 +545,6 @@
     "delete": "Excluir registro"
   },
   "quota": {
-    "remaining": "{{size}} restante(s)",
     "exceeded": "Cota de envio excedida",
     "resetsIn": "Redefine em {{time}}",
     "doesNotFit": "Isso é mais do que resta da cota ({{remaining}}). Remova algo ou envie mais tarde."

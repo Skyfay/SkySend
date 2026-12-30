@@ -276,7 +276,23 @@
     "guide": "Otwórz instrukcję",
     "tooSmall": "Za mały na wybrane pliki, najwyżej {{size}}",
     "doesNotFit": "{{host}} nie pasuje",
-    "noOption": "Nie ma tam tego ustawienia: {{option}}."
+    "noOption": "Nie ma tam tego ustawienia: {{option}}.",
+    "limits": "Limity serwera",
+    "limitsOf": "Pokaż limity serwera {{host}}",
+    "size": "Rozmiar na link",
+    "files": "Pliki na link",
+    "valid": "Ważność",
+    "quota": "Limit przesyłania",
+    "inUse": "Obecnie w użyciu",
+    "fromList": "To dane z publicznej listy.",
+    "needed": "Wymagane",
+    "neededFiles": "Wymagane dla plików",
+    "neededNotes": "Wymagane dla notatek",
+    "optional": "Opcjonalne",
+    "notNeeded": "Niepotrzebne",
+    "signIn": "Logowanie",
+    "version": "Wersja",
+    "contact": "Kontakt z operatorem"
   },
   "problem": {
     "tooMany_one": "Największa liczba plików naraz na tym serwerze: {{count}}.",
@@ -567,7 +583,6 @@
     "delete": "Usuń dziennik"
   },
   "quota": {
-    "remaining": "Pozostało {{size}}",
     "exceeded": "Przekroczono limit przesyłania",
     "resetsIn": "Resetuje się za {{time}}",
     "doesNotFit": "To więcej, niż zostało z limitu ({{remaining}}). Usuń coś albo wyślij później."

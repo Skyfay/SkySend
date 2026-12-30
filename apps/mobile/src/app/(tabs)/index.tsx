@@ -52,19 +52,16 @@ export default function Send() {
   }
   return (
     <TabPage title={t("send.what")}>
+      {!failed && <OfflineNotice />}
+      <ServerCard server={server} quota={quota} />
       {failed ? (
-        <>
-          <NoServer server={server} retrying={retrying} />
-          <ServerCard server={server} />
-        </>
+        <NoServer server={server} retrying={retrying} />
       ) : !config ? (
         <Connecting server={server} />
       ) : (
         <>
-          <OfflineNotice />
           {signIn.notice}
           <Start services={config.enabledServices} full={quota !== null && quota.remaining <= 0} />
-          <ServerCard server={server} quota={quota} />
         </>
       )}
       {active.length > 0 && (

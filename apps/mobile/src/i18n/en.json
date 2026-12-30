@@ -240,7 +240,23 @@
     "guide": "Open the guide",
     "tooSmall": "Too small for your selection, {{size}} at most",
     "doesNotFit": "{{host}} does not fit",
-    "noOption": "It does not offer this setting: {{option}}."
+    "noOption": "It does not offer this setting: {{option}}.",
+    "limits": "Limits of the server",
+    "limitsOf": "Show the limits of {{host}}",
+    "size": "Size per link",
+    "files": "Files per link",
+    "valid": "Valid for",
+    "quota": "Upload quota",
+    "inUse": "In use right now",
+    "fromList": "These are the values of the public list.",
+    "needed": "Required",
+    "neededFiles": "Required for files",
+    "neededNotes": "Required for notes",
+    "optional": "Optional",
+    "notNeeded": "Not needed",
+    "signIn": "Sign-in",
+    "version": "Version",
+    "contact": "Contact the operator"
   },
   "problem": {
     "tooMany_one": "This server takes {{count}} file at once.",
@@ -529,7 +545,6 @@
     "delete": "Delete log"
   },
   "quota": {
-    "remaining": "{{size}} remaining",
     "exceeded": "Upload quota exceeded",
     "resetsIn": "Resets in {{time}}",
     "doesNotFit": "This is more than what is left of the quota ({{remaining}}). Remove something or send it later."
