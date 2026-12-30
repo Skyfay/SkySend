@@ -80,7 +80,7 @@ Expo app for iOS and Android on the shared core. It sends files and notes, opens
 
 - **Only a changed app goes to the store**, with the same version as the server and the CLI. `APP_PATHS` in `scripts/app-store.mjs` says what the app is built from. A version Apple has already is never submitted twice.
 - After a release it submits only while the repository variable `IOS_AUTO_SUBMIT` is `true`, otherwise it stops at TestFlight. After the approval the app comes out by itself.
-- What is new in a version stands in `store/whats-new.json`, in English and German. Add it with the release, the store gets a general sentence without it. Everything else in the store is taken over from the version before, so change it in App Store Connect.
+- What is new in a version comes from the release notes: the lines with the scope `mobile`, also of releases that never got to the store, in English for every language. So the title of a pull request, or its lines under `## Changelog`, are what people read in the store. Lines that name Android stay out, since Apple refuses them. Everything else in the store is taken over from the version before, so change it in App Store Connect.
 - The notes for the reviewers get fresh links to a file and a note on every submission. The lines `File: https://...` and `Note: https://...` in them have to stay.
 - One job builds without the certificate (`scripts/build-ios.sh`), another one signs (`scripts/sign-ios.sh`) and installs nothing. Keep them apart, like for Android.
 - Certificate, profiles and the key of the API are only in the GitHub environment `app-store`, which gives them to `main` and `dev`. Certificate and profiles end after a year, the script warns 30 days before. A new capability of the app needs new profiles.

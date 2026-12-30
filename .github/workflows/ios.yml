@@ -72,6 +72,7 @@ jobs:
     outputs:
       build: ${{ steps.check.outputs.build }}
       submit: ${{ steps.check.outputs.submit }}
+      since: ${{ steps.check.outputs.since }}
       number: ${{ github.run_number }}.${{ github.run_attempt }}
     steps:
       # With the tags, to compare the app with the version in the store.
@@ -219,24 +220,53 @@ jobs:
           NUMBER: ${{ needs.check.outputs.number }}
         run: node scripts/app-store.mjs testflight "$NUMBER"
 
-  # ── Links for the reviewers ──────────────────────────────────
+  # ── Texts for the store ──────────────────────────────────────
+  # "What's New" is made of the lines about the app in the release notes. Before the release they
+  # come from the same tool and the same pull requests as the notes later on.
   # The notes for the reviewers hold a link to a file and one to a note to try the app with. They
   # expire, so every submission gets new ones. They protect only the icon of the app and a greeting,
   # so they may stand in the outputs of a public run.
-  links:
-    name: Links for the reviewers
+  texts:
+    name: Texts for the store
     needs: [check, testflight]
     if: >-
       ${{ !cancelled() && needs.check.outputs.submit != '' &&
       (needs.testflight.result == 'success' || needs.check.outputs.build == 'false') }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
+      whats-new: ${{ steps.notes.outputs.whats-new }}
       file: ${{ steps.links.outputs.file }}
       note: ${{ steps.links.outputs.note }}
     steps:
+      # With the tags, to know which pull requests are new.
       - uses: actions/checkout@v7
         with:
+          fetch-depth: 0
           persist-credentials: false
+
+      # The same ref as in release.yml.
+      - uses: actions/checkout@v7
+        with:
+          repository: Skyfay/Workflows
+          ref: v1
+          path: .skyfay-workflows
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - id: notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SINCE: ${{ needs.check.outputs.since }}
+        run: |
+          env -u GITHUB_OUTPUT -u GITHUB_STEP_SUMMARY node .skyfay-workflows/release-tool/src/cli.ts \
+            release-info --dry-run --out "$RUNNER_TEMP/release"
+          node scripts/app-store.mjs whats-new "$SINCE" "$RUNNER_TEMP/release/notes.md"
 
       - id: links
         env:
@@ -254,8 +284,8 @@ jobs:
   # ── App Store ────────────────────────────────────────────────
   submit:
     name: ${{ needs.check.outputs.submit == 'prepare' && 'Prepare the version' || 'Submit for review' }}
-    needs: [check, links]
-    if: ${{ !cancelled() && needs.links.result == 'success' }}
+    needs: [check, texts]
+    if: ${{ !cancelled() && needs.texts.result == 'success' }}
     runs-on: ubuntu-latest
     environment:
       name: app-store
@@ -274,8 +304,9 @@ jobs:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          REVIEW_FILE_URL: ${{ needs.links.outputs.file }}
-          REVIEW_NOTE_URL: ${{ needs.links.outputs.note }}
+          REVIEW_FILE_URL: ${{ needs.texts.outputs.file }}
+          REVIEW_NOTE_URL: ${{ needs.texts.outputs.note }}
+          WHATS_NEW: ${{ needs.texts.outputs.whats-new }}
           SUBMIT: ${{ needs.check.outputs.submit }}
           # The build of this run, or the newest one when it built none.
           NUMBER: ${{ needs.check.outputs.build == 'true' && needs.check.outputs.number || '' }}

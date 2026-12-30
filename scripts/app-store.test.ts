@@ -76,7 +76,6 @@ describe("whether the app changed", () => {
       "apps/mobile/package.json",
       "apps/mobile/tests/lib.test.ts",
       "apps/mobile/e2e/run.ts",
-      "apps/mobile/store/whats-new.json",
       "apps/mobile/modules/pick-files/android/build.gradle",
       "packages/crypto/tests/kdf.test.ts",
     ];
@@ -105,26 +104,32 @@ describe("whether the app changed", () => {
 });
 
 describe("the texts for Apple", () => {
-  it("takes English for a language without a text and a general one for an unknown version", () => {
-    const texts = { "3.8.0": { "en-US": "New", "de-DE": "Neu" } };
-    expect(whatsNew(texts, "3.8.0", "de-DE")).toBe("Neu");
-    expect(whatsNew(texts, "3.8.0", "fr-FR")).toBe("New");
-    expect(whatsNew(texts, "3.9.0", "de-DE")).toBe("Verbesserungen und Fehlerbehebungen.");
+  const line = (scope: string, text: string) => `- **${scope}**: ${text} by @Skyfay in #1`;
+
+  it("takes only the lines about the app, without names, numbers and Markdown", () => {
+    const notes = [
+      "Hello\n\n## What's Changed\n\n### Features\n",
+      line("web", "Show a button"),
+      line("mobile", "Open links of `*.skysend.app` directly"),
+      "- **mobile**: Read the [guide](https://a.b/c) by `@Skyfay` in [`#2`](https://a.b/2) requested by @anna",
+      "- **mobile**: Check it ([GHSA-1-2-3](https://a.b/3)) by @Skyfay and @ben in #3",
+      line("mobile", "Sort links by name"),
+      line("mobile", "Fix the back button on Android"),
+      line("mobile", "Download the APK"),
+    ].join("\n");
+    expect(whatsNew([notes, line("mobile", "Older")])).toBe(
+      "• Open links of *.skysend.app directly\n• Read the guide\n• Check it\n• Sort links by name\n• Older",
+    );
   });
 
-  it("has a short enough text in both languages for every version", () => {
-    const texts = JSON.parse(
-      readFileSync(join(ROOT, "apps/mobile/store/whats-new.json"), "utf8"),
-    ) as Record<string, Record<string, string>>;
-    for (const [number, own] of Object.entries(texts)) {
-      expect(number).toMatch(/^\d+\.\d+\.\d+$/);
-      expect(Object.keys(own).sort()).toEqual(["de-DE", "en-US"]);
-      for (const text of Object.values(own)) {
-        expect(text.length).toBeLessThanOrEqual(4000);
-        // Apple refuses texts that name another system.
-        expect(text).not.toMatch(/android/i);
-      }
-    }
+  it("has a general text without such a line and stays below the limit of Apple", () => {
+    expect(whatsNew([line("web", "Show a button")])).toBe("Improvements and bug fixes.");
+    const many = Array.from({ length: 200 }, (_, i) =>
+      line("mobile", `Change number ${i} of the app`),
+    );
+    const text = whatsNew([many.join("\n")]);
+    expect(text.length).toBeLessThanOrEqual(4000);
+    expect(text).toMatch(/of the app$/);
   });
 
   it("changes only the two links in the notes for the reviewers", () => {
@@ -205,6 +210,7 @@ describe("a submission", () => {
         ASC_ISSUER_ID: "ISSUER",
         REVIEW_FILE_URL: FILE,
         REVIEW_NOTE_URL: NOTE,
+        WHATS_NEW: "• New",
       },
     });
     let output = "";
@@ -234,6 +240,7 @@ describe("a submission", () => {
       versionString: VERSION,
       releaseType: "AFTER_APPROVAL",
     });
+    expect(writes[2]!.body.data.attributes).toEqual({ whatsNew: "• New" });
     expect(writes[4]!.body.data.attributes).toMatchObject({
       contactPhone: "secret-phone",
       notes: `File: ${FILE}\nNote: ${NOTE}`,

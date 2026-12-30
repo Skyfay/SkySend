@@ -7,11 +7,15 @@
 //   node scripts/app-store.mjs prepare [BUILD]    fills in the version in the store, with the
 //                                                 newest build if none is named
 //   node scripts/app-store.mjs submit [BUILD]     the same, and submits it for review
+//   node scripts/app-store.mjs whats-new SINCE NOTES
+//                                                 makes the text "What's New" out of the release
+//                                                 notes in the file NOTES and those of the releases
+//                                                 since the version in the store, needs no key
 //
 // The version comes from package.json. Texts, pictures, the contact and the answers about the
 // encryption are taken over from the version in the store, nothing of it is made up here.
 import { execFileSync } from "node:child_process";
-import { createPrivateKey, sign } from "node:crypto";
+import { createPrivateKey, randomUUID, sign } from "node:crypto";
 import { appendFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -47,15 +51,14 @@ export const APP_PATHS = [
 const LOCKED = APP_PATHS.slice(0, 4);
 const NOT_IN_THE_APP = [
   /(^|\/)(CLAUDE\.md|stryker\.config\.mjs|vitest\.config\.\w+|tsconfig\.test\.json)$/,
-  /^(apps|packages)\/[^/]+\/(tests|e2e|store|android)\//,
+  /^(apps|packages)\/[^/]+\/(tests|e2e|android)\//,
   /^apps\/mobile\/modules\/[^/]+\/android\//,
 ];
 
-/** For a version without a text of its own in apps/mobile/store/whats-new.json. */
-const FALLBACK = {
-  "en-US": "Improvements and bug fixes.",
-  "de-DE": "Verbesserungen und Fehlerbehebungen.",
-};
+/** For a version whose release notes have no line about the app. */
+const NOTHING_TOLD = "Improvements and bug fixes.";
+/** The most characters Apple takes. */
+const MAX_TEXT = 4000;
 
 const stateOf = (version) => version.attributes.appVersionState ?? version.attributes.appStoreState;
 const nameOf = (version) => version.attributes.versionString;
@@ -156,10 +159,26 @@ function appChanged(since) {
   return found.length > 0;
 }
 
-/** What is new, for one language of the store. English stands in for a language without a text. */
-export function whatsNew(texts, version, locale) {
-  const own = texts[version];
-  return own?.[locale] ?? own?.["en-US"] ?? FALLBACK[locale] ?? FALLBACK["en-US"];
+/**
+ * What is new in the app, from release notes with the newest first: their `mobile` lines without
+ * names, numbers and Markdown. Lines about Android stay out, Apple refuses texts that name it.
+ */
+export function whatsNew(notes) {
+  const lines = notes
+    .flatMap((text) => [...text.matchAll(/^- \*\*mobile\*\*: (.+)$/gm)])
+    .map((match) =>
+      match[1]
+        .replace(/ by `?@.*$/, "")
+        .replace(/\s*\(\[GHSA-[^)]*\)\)/g, "")
+        .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+        .replace(/`|\*\*/g, "")
+        .trim(),
+    )
+    .filter((line) => line && !/android|google play|\bapk\b/i.test(line))
+    .map((line) => `• ${line}`);
+  const unique = [...new Set(lines)];
+  while (unique.join("\n").length > MAX_TEXT) unique.pop();
+  return unique.join("\n") || NOTHING_TOLD;
 }
 
 /** The notes for the reviewers with fresh links to a file and a note, since the old ones expire. */
@@ -389,7 +408,33 @@ async function check() {
   const { build, submit, reason } = decide({ mode, version, versions, changed, autoSubmit });
   report(`${version}: ${reason} Build: ${build ? "yes" : "no"}. Store: ${submit || "no"}.`);
   if (process.env.GITHUB_OUTPUT)
-    appendFileSync(process.env.GITHUB_OUTPUT, `build=${build}\nsubmit=${submit}\n`);
+    appendFileSync(
+      process.env.GITHUB_OUTPUT,
+      `build=${build}\nsubmit=${submit}\nsince=${live ? nameOf(live) : ""}\n`,
+    );
+}
+
+/** From the notes of this version, and of the releases before it that never got to the store. */
+function tellWhatsNew(since, file) {
+  if (!since || !file) throw new Error("Name the version in the store and the file with the notes");
+  const version = packageVersion();
+  const between = git("tag", "--list", "v*")
+    .split("\n")
+    .map((tag) => tag.slice(1))
+    .filter((v) => /^\d+\.\d+\.\d+$/.test(v))
+    .filter((v) => compareVersions(v, since) > 0 && compareVersions(v, version) < 0)
+    .sort((a, b) => compareVersions(b, a))
+    .map((v) =>
+      execFileSync("gh", ["release", "view", `v${v}`, "--json", "body", "--jq", ".body"], {
+        cwd: ROOT,
+        encoding: "utf8",
+      }),
+    );
+  const text = whatsNew([readFileSync(file, "utf8"), ...between]);
+  report(`What's New in ${version}:\n\n${text}`);
+  if (!process.env.GITHUB_OUTPUT) return;
+  const end = randomUUID();
+  appendFileSync(process.env.GITHUB_OUTPUT, `whats-new<<${end}\n${text}\n${end}\n`);
 }
 
 async function testflight(number) {
@@ -416,6 +461,7 @@ async function testflight(number) {
 
 async function fillIn(number, mode) {
   const name = packageVersion();
+  const text = env("WHATS_NEW");
   const app = await readApp();
   const versions = await readVersions(app);
   // Once more, since a lot can have happened after the check at the start of the run.
@@ -430,14 +476,11 @@ async function fillIn(number, mode) {
   await answerEncryption(build, live);
 
   const version = await editableVersion(app, versions, live, name);
-  const texts = JSON.parse(readFileSync(join(ROOT, "apps/mobile/store/whats-new.json"), "utf8"));
-  if (!texts[name])
-    console.log(`::warning::whats-new.json has no text for ${name}, the store gets a general one.`);
   const languages = await all(`/v1/appStoreVersions/${version.id}/appStoreVersionLocalizations`);
   if (!languages.length) throw new Error(`${name} has no texts in App Store Connect`);
-  for (const { id, attributes } of languages)
+  for (const { id } of languages)
     await patch("appStoreVersionLocalizations", id, {
-      whatsNew: whatsNew(texts, name, attributes.locale),
+      whatsNew: text,
     });
   await fillReviewNotes(version, live);
   await api(
@@ -452,15 +495,16 @@ async function fillIn(number, mode) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [command, build] = process.argv.slice(2);
+  const [command, build, file] = process.argv.slice(2);
   const run = {
     check,
     testflight: () => testflight(build),
     prepare: () => fillIn(build, "prepare"),
     submit: () => fillIn(build, "submit"),
+    "whats-new": () => tellWhatsNew(build, file),
   }[command];
   try {
-    if (!run) throw new Error("Use check, testflight, prepare or submit");
+    if (!run) throw new Error("Use check, testflight, prepare, submit or whats-new");
     await run();
   } catch (error) {
     console.log(`::error::${error.message.replaceAll("\n", " ")}`);
