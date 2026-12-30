@@ -6,10 +6,11 @@ import { icons, RoundButton } from "./index";
 /** Takes a file out of the selection, or a folder with everything in it. */
 export function RemoveFile({
   file,
-  ground,
+  ground = "onPicture",
 }: {
   file: PickedFile | { name: string; files: readonly PickedFile[] };
-  ground?: "card";
+  /** The tile of a file is a picture, unless it says otherwise. */
+  ground?: "onPicture" | "control";
 }) {
   const { t } = useTranslation();
   return (

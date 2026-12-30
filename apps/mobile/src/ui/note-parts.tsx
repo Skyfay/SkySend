@@ -32,7 +32,7 @@ export function Well({
     <View
       style={[
         local.well,
-        { backgroundColor: colors.control, borderColor: focused ? colors.accent : colors.control },
+        { backgroundColor: colors.control, borderColor: focused ? colors.accent : "transparent" },
         style,
       ]}
     >

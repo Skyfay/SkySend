@@ -148,7 +148,7 @@ function Selection({
           </>
         )}
         <View style={local.remove}>
-          <RemoveFile file={only} ground={"files" in only ? undefined : "card"} />
+          <RemoveFile file={only} ground={"files" in only ? "control" : "onPicture"} />
         </View>
       </Card>
     );

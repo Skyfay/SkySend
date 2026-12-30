@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { contrast, parseHex } from "@skysend/transfer";
 
 vi.mock("expo-localization", () => ({ getLocales: () => [{ languageCode: "en" }] }));
 
@@ -23,7 +24,7 @@ import {
   tablesThatFit,
 } from "@/lib/notes";
 import { translations } from "@/i18n";
-import { instanceColor, palettesFor } from "@/lib/palette";
+import { groundAt, instanceColor, palettesFor } from "@/lib/palette";
 
 describe("drafts", () => {
   const drafts = ["text", "password", "code"].reduce<NoteDraft[]>(
@@ -206,6 +207,25 @@ describe("palette", () => {
     expect(palettesFor("#7c3aed").light.accent).toBe("#7c3aed");
     expect(palettesFor(null).light.accent).not.toBe("#7c3aed");
     expect(palettesFor("#7c3aed")).toBe(palettesFor("#7c3aed"));
+  });
+
+  it("stays readable on the ground with any color of an instance", () => {
+    for (const color of [null, "#7c3aed", "#facc15", "#ef4444", "#2563eb", "#ffffff", "#000000"]) {
+      for (const colors of Object.values(palettesFor(color))) {
+        for (const text of [colors.text, colors.muted, colors.danger, colors.accentText]) {
+          for (const ground of [colors.groundTop, colors.groundBottom, colors.solid]) {
+            const ratio = contrast(parseHex(text), parseHex(ground));
+            expect(ratio, `${text} on ${ground} for ${color}`).toBeGreaterThanOrEqual(4.5);
+          }
+        }
+      }
+    }
+  });
+
+  it("runs from the top of the ground to its bottom", () => {
+    const colors = palettesFor(null).dark;
+    expect(groundAt(colors, 0)).toBe(colors.groundTop);
+    expect(groundAt(colors, 2)).toBe(colors.groundBottom);
   });
 });
 

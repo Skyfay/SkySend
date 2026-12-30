@@ -346,8 +346,8 @@ export function Flags({ list, size = 26 }: { list: readonly PublicInstance[]; si
               height: size,
               borderRadius: size / 2,
               marginLeft: i > 0 ? -size * 0.35 : 0,
-              backgroundColor: colors.control,
-              borderColor: colors.card,
+              backgroundColor: colors.float,
+              borderColor: colors.solid,
             },
           ]}
         >

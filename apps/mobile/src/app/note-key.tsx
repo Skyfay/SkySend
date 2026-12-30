@@ -110,7 +110,7 @@ function KindCard({
       accessibilityState={{ checked: chosen, disabled }}
       style={({ pressed }) => [
         local.kind,
-        { backgroundColor: colors.card, borderColor: chosen ? colors.accent : colors.card },
+        { backgroundColor: colors.card, borderColor: chosen ? colors.accent : "transparent" },
         pressed && styles.pressed,
       ]}
     >

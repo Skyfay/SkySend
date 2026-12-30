@@ -369,7 +369,9 @@ export function Sign({
         (children ?? (icon && <Icon name={icon} size={small ? 20 : 24} color={colors.text} />))
       )}
       {chosen && (
-        <View style={[styles.chosen, { backgroundColor: colors.accent, borderColor: colors.card }]}>
+        <View
+          style={[styles.chosen, { backgroundColor: colors.accent, borderColor: colors.solid }]}
+        >
           <Icon name={icons.check} size={13} color={colors.onAccent} />
         </View>
       )}
@@ -536,8 +538,8 @@ export function RoundButton({
   label: string;
   size?: number;
   color?: "text" | "muted" | "danger";
-  /** `card` where it lies on a ground of the color `control`. */
-  ground?: "control" | "card";
+  /** `onPicture` where it lies on a picture, `float` where the page scrolls by below it. */
+  ground?: "control" | "onPicture" | "float";
   disabled?: boolean;
   /** Left out where a menu around it takes the tap. */
   onPress?: () => void;

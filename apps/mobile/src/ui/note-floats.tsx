@@ -47,6 +47,7 @@ export function NoteFloats() {
         {canHide && (
           <View style={local.shadow}>
             <RoundButton
+              ground="float"
               icon={icons.hideKeyboard}
               label={t("note.hideKeyboard")}
               onPress={() => Keyboard.dismiss()}

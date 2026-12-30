@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } fr
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { Button, Icon, icons, styles, Txt } from "./index";
-import { above, Glow } from "./page";
+import { above, ground } from "./page";
 import { Pigeon } from "./pigeon";
 import { Flags } from "./servers";
 import { GUTTER, MONO, useColors } from "./theme";
@@ -28,13 +28,12 @@ export function Intro({ last, onDone }: { last: string; onDone: () => void }) {
     <View
       style={{
         flex: 1,
-        backgroundColor: colors.page,
+        ...ground(colors),
         paddingTop: above(insets),
         paddingLeft: insets.left,
         paddingRight: insets.right,
       }}
     >
-      <Glow />
       <View style={local.skip}>
         <Pressable
           onPress={onDone}
@@ -111,7 +110,7 @@ function Start() {
   return (
     <View style={local.start}>
       <Photo colors={["#7fb8dc", "#4f87ab", "#1f4f6e"]} style={local.left} />
-      <View style={[local.photo, local.right, local.lines, { backgroundColor: colors.card }]}>
+      <View style={[local.photo, local.right, local.lines, { backgroundColor: colors.solid }]}>
         {[64, 100, 88, 104, 52].map((width, i) => (
           <View
             key={width}
@@ -119,7 +118,7 @@ function Start() {
           />
         ))}
       </View>
-      <View style={[local.round, local.front, { backgroundColor: colors.card }]}>
+      <View style={[local.round, local.front, { backgroundColor: colors.solid }]}>
         <Pigeon size={116} />
       </View>
     </View>
@@ -151,14 +150,14 @@ function Key() {
   const colors = useColors();
   return (
     <View style={local.wide}>
-      <View style={[local.box, local.line, { backgroundColor: colors.card }]}>
+      <View style={[local.box, local.line, { backgroundColor: colors.solid }]}>
         <Photo colors={["#ef8a80", "#5b4a86", "#2f2750"]} style={local.small} />
         <Icon name={icons.next} size={16} color={colors.muted} />
         <Text style={[local.cipher, { color: colors.muted }]}>
           9f2c a71e 04bd 7c55 e1d8 3b90 6fa2 11c4
         </Text>
       </View>
-      <View style={[local.box, { backgroundColor: colors.card }]}>
+      <View style={[local.box, { backgroundColor: colors.solid }]}>
         <Txt color="muted">
           ch.skysend.app/file/k7Qm
           <Txt color="accentText" style={{ fontWeight: "700" }}>
@@ -166,7 +165,7 @@ function Key() {
           </Txt>
         </Txt>
       </View>
-      <View style={[local.box, local.line, { backgroundColor: colors.card }]}>
+      <View style={[local.box, local.line, { backgroundColor: colors.solid }]}>
         <Icon name={icons.clock} size={20} color={colors.accentText} />
         <Txt style={styles.grow}>{t("intro.deleted")}</Txt>
         <Txt color="muted">{t("time.days", { count: 7 })}</Txt>
@@ -188,7 +187,7 @@ function Many() {
   ];
   return (
     <View style={local.many}>
-      <View style={[local.round, local.project, { backgroundColor: colors.card }]}>
+      <View style={[local.round, local.project, { backgroundColor: colors.solid }]}>
         <Pigeon size={88} />
       </View>
       {/* From the project to the middle of each card. */}
@@ -203,7 +202,7 @@ function Many() {
       </Svg>
       <View style={local.cards}>
         {servers.map(({ name, sign }) => (
-          <View key={name} style={[local.server, { backgroundColor: colors.card }]}>
+          <View key={name} style={[local.server, { backgroundColor: colors.solid }]}>
             <View style={local.sign}>{sign}</View>
             <Txt kind="label" style={local.name}>
               {name}

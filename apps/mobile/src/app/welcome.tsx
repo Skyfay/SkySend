@@ -148,7 +148,7 @@ function Group({
   return (
     <Rows
       inset={INSET.item}
-      style={[local.way, { borderColor: on ? colors.accentText : colors.card }]}
+      style={[local.way, { borderColor: on ? colors.accentText : "transparent" }]}
       head={
         <View style={local.head}>
           <Txt kind="headline" heading>
@@ -172,7 +172,7 @@ function OwnServer({ url, onPress }: { url: string | null; onPress: () => void }
   const info = useInfo();
   const on = url !== null;
   return (
-    <Card style={[local.way, local.own, { borderColor: on ? colors.accentText : colors.card }]}>
+    <Card style={[local.way, local.own, { borderColor: on ? colors.accentText : "transparent" }]}>
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
