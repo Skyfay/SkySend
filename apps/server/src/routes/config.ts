@@ -93,6 +93,7 @@ export function publicConfig(
     customLinkUrl: config.CUSTOM_LINK_URL ?? null,
     customLinkName: config.CUSTOM_LINK_NAME ?? null,
     customReportUrl: config.CUSTOM_REPORT_URL ?? null,
+    appButton: config.CUSTOM_APP_BUTTON,
     // UI defaults
     defaultTheme: config.DEFAULT_THEME,
     defaultColorScheme: config.DEFAULT_COLOR_SCHEME,

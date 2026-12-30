@@ -8,6 +8,7 @@ vi.mock("expo-secure-store", () => ({}));
 vi.mock("@/i18n", () => ({ default: { t: (key: string) => key } }));
 vi.mock("@/lib/background", () => ({}));
 vi.mock("@/lib/preview", () => ({}));
+vi.mock("@/lib/network", () => ({}));
 vi.mock("@/lib/problems", () => ({}));
 vi.mock("@/lib/quota", () => ({}));
 vi.mock("@/lib/transfer", () => ({}));

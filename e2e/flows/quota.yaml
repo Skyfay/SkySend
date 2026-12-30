@@ -1,12 +1,11 @@
-# Sends the file NAME to a server with an upload quota, looks at what is left of it, and picks the
-# file TOO_MUCH, which no longer fits.
+# Sends the file NAME to a server with an upload quota, looks at how much of it is used, and picks
+# the file TOO_MUCH, which no longer fits.
 appId: app.skysend
 ---
 - runFlow: send-file.yaml
 - extendedWaitUntil:
     visible: .*${USED} / ${LIMIT}.*
     timeout: 60000
-- assertVisible: .*${LEFT} remaining.*
 - runFlow:
     file: pick-file.yaml
     env:

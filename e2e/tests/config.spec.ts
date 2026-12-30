@@ -135,6 +135,42 @@ test.describe("[branding]", () => {
     expect(backgrounds).toHaveLength(1);
     expect(backgrounds[0]).toContain("gradient");
   });
+
+  test("only the home page names itself as the canonical address", async ({ page, baseURL }) => {
+    const canonical = page.locator("link[rel='canonical']");
+    await page.goto("/");
+    await expect(canonical).toHaveAttribute("href", `${baseURL}/`);
+    const site = await page.locator("script[type='application/ld+json']").textContent();
+    expect(JSON.parse(site ?? "")).toMatchObject({ name: "E2E Branding", url: `${baseURL}/` });
+
+    // Browsers share the canonical address, so it must not stay behind when the app moves on.
+    await page.getByRole("link", { name: "Request" }).click();
+    await expect(page).toHaveURL(/\/requests$/);
+    await expect(canonical).toHaveCount(0);
+
+    await page.goto("/how");
+    await expect(page.locator("main")).toBeVisible();
+    await expect(canonical).toHaveCount(0);
+  });
+
+  test("index.html leads to the home page instead of showing its placeholders", async ({
+    page,
+    baseURL,
+  }) => {
+    const response = await page.goto("/index.html");
+    expect(response?.request().redirectedFrom()?.url()).toBe(`${baseURL}/index.html`);
+    await expect(page).toHaveURL(`${baseURL}/`);
+    expect(await response?.text()).not.toMatch(/__[A-Z_]+__/);
+  });
+
+  test("search engines may list the home page but no page of a link", async ({ request }) => {
+    const robots = async (path: string) => (await request.get(path)).headers()["x-robots-tag"];
+    expect(await robots("/")).toBeUndefined();
+    expect(await robots("/how")).toBeUndefined();
+    for (const page of ["file", "note", "request", "inbox", "d"]) {
+      expect(await robots(`/${page}/00000000-0000-4000-8000-000000000000`)).toBe("noindex");
+    }
+  });
 });
 
 test.describe("[forced-passwords]", () => {

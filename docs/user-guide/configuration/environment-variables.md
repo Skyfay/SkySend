@@ -8,7 +8,7 @@ Complete reference of all environment variables supported by SkySend.
 | :--- | :---: | :--- | :--- |
 | `PORT` | ❌ | `3000` | Server port (1-65535). |
 | `HOST` | ❌ | `0.0.0.0` | Server bind address. |
-| `BASE_URL` | ✅ | - | Public URL of the instance (used for CORS and generated links). |
+| `BASE_URL` | ✅ | - | Public URL of the instance (used for CORS, generated links and the address search engines get for the home page). |
 | `DATA_DIR` | ❌ | `./data` | Directory for the database (`DATA_DIR/db/skysend.db`). |
 | `UPLOADS_DIR` | ❌ | `{DATA_DIR}/uploads` | Directory for encrypted upload files. In Docker, defaults to `/uploads`. It belongs to one instance: SkySend removes every blob in it that its own database does not name and that nobody wrote to for over an hour. |
 | `BRANDING_DIR` | ❌ | `{DATA_DIR}/branding` | Directory for your own branding assets. Its contents are served under `/branding/`. Created automatically on startup. |
@@ -136,7 +136,7 @@ The storage limit is one for everyone who uploads. Without `FILE_UPLOAD_QUOTA_BY
 
 | Variable | Required | Default | Description |
 | :--- | :---: | :--- | :--- |
-| `CUSTOM_TITLE` | ❌ | `SkySend` | Displayed site title in the UI. |
+| `CUSTOM_TITLE` | ❌ | `SkySend` | Displayed site title in the UI. The home page also gives it to search engines as the name of the site. |
 | `CUSTOM_COLOR` | ❌ | _(none)_ | Primary brand color as 6-digit hex code (e.g. `46c89d`). The `#` prefix is optional. |
 | `CUSTOM_LOGO` | ❌ | _(none)_ | Path to a custom logo. Put the file into `BRANDING_DIR` and reference it as `/branding/logo.svg`. An external URL (`https://example.com/logo.svg`) also works but is not recommended. |
 | `CUSTOM_OG_IMAGE` | ❌ | `CUSTOM_LOGO` or built-in logo | Image shown when a link to your instance is shared on messengers and social networks. Same path or URL rules as `CUSTOM_LOGO`. Use PNG or JPEG, SVG is not rendered in link previews. See [Link preview image](#link-preview-image). |
@@ -147,6 +147,7 @@ The storage limit is one for everyone who uploads. Without `FILE_UPLOAD_QUOTA_BY
 | `CUSTOM_LINK_NAME` | ❌ | _(none)_ | Display text for the custom footer link (max 50 characters). |
 | `CUSTOM_REPORT_URL` | ❌ | _(none)_ | URL to a report/abuse page. When set, a "Report" link is shown in the footer. |
 | `CUSTOM_IOS_APP_BANNER` | ❌ | `true` | Offers the SkySend app to visitors with an iPhone or iPad: Safari shows the App Store banner of Apple at the top of the home page and of "How it works", never on the page of a link. The server only writes the ID of the app into the page and contacts nobody. Safari itself loads the name and the icon of the app, presumably from Apple, which does not document the details. Other browsers show nothing. Set to `false` to remove the banner. |
+| `CUSTOM_APP_BUTTON` | ❌ | `true` | Shows "Open in the app" on the page of a file or note, on phones and tablets only. It works with every server, nothing has to be registered anywhere. The browser hands the link to the SkySend app on the same device, so the key reaches no server. A page cannot tell whether the app is installed, so after a tap that led nowhere it offers to get the app or to copy the link. Set to `false` to remove the button. |
 | `DEFAULT_THEME` | ❌ | `graphite` | Visual theme of the web app. One of `graphite`, `aurora`, or `midnight`. Every theme works with `CUSTOM_COLOR` and with both color schemes. Before v3 this variable held the color scheme, which now lives in `DEFAULT_COLOR_SCHEME`. |
 | `DEFAULT_COLOR_SCHEME` | ❌ | `system` | Color scheme for visitors who have not picked one. One of `dark`, `light`, or `system`. Visitors can still switch in the UI. |
 | `DEFAULT_TAB` | ❌ | `file` | Tab shown when opening the app. `file` or `note`. `text`, `password`, `code` or `sshkey` open the note tab with that block already added. Falls back to the first available tab if the configured one is not enabled via `ENABLED_SERVICES`. |

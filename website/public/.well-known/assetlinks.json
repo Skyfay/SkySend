@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.skysend",
+      "sha256_cert_fingerprints": [
+        "A5:6C:33:C3:FF:F8:FE:4F:65:44:75:30:89:53:EB:CC:15:06:71:04:F5:D2:75:DA:A9:78:0D:9B:48:70:3B:BB"
+      ]
+    }
+  }
+]

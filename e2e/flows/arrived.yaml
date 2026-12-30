@@ -1,0 +1,13 @@
+# A link opened the app while it was in use with another server. The chosen one stays.
+appId: app.skysend
+---
+- extendedWaitUntil:
+    visible: ${NAME}
+    timeout: 60000
+- assertVisible: New server, .*
+- assertVisible: .*You keep sending through ${HOST}\.
+- tapOn: Back
+- extendedWaitUntil:
+    visible: What do you want to send\?
+    timeout: 60000
+- assertVisible: Change server, ${HOST}.*

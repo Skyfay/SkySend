@@ -1,8 +1,7 @@
 import { Smartphone } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Card } from "@/components/ui/card";
-
-const APP_STORE_URL = "https://apps.apple.com/app/skysend-encrypted-sharing/id6852605603";
+import { APP_STORE_URL } from "@/lib/open-in-app";
 
 /** The badges as Apple draws them, one per language. Apple allows no change to them. */
 const BADGES = import.meta.glob<string>("../assets/app-store/*.svg", {

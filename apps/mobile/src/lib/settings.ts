@@ -84,13 +84,12 @@ function save(change: Partial<Settings>): void {
   );
 }
 
-/** Uses a server from now on, and on every start if `always`. */
-export function chooseServer(url: string, customColor: string | null, always: boolean): void {
+/** Uses a server for now. The one the app starts with stays the same, only a person changes that. */
+export function chooseServer(url: string, customColor: string | null): void {
   const others = settings.get().servers.filter((known) => known.url !== url);
   save({
     server: url,
     servers: [{ url, color: instanceColor(customColor) }, ...others],
-    startWith: always ? url : null,
   });
 }
 

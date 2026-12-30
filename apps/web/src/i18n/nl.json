@@ -975,5 +975,14 @@
         "text": "De server is niet bereikbaar of deze browser ondersteunt koppelen niet."
       }
     }
+  },
+  "openInApp": {
+    "button": "Openen in de app",
+    "helpTitle": "Ging de app niet open?",
+    "helpText": "Misschien is hij niet geïnstalleerd. U kunt ook hier verdergaan.",
+    "get": "App downloaden",
+    "getText": "Tik daarna opnieuw op de knop hierboven",
+    "copy": "Link kopiëren",
+    "copyText": "En plak hem in de app bij Ontvangen"
   }
 }

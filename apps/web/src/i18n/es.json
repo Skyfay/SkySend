@@ -975,5 +975,14 @@
         "text": "No se pudo contactar con el servidor o este navegador no admite el emparejamiento."
       }
     }
+  },
+  "openInApp": {
+    "button": "Abrir en la app",
+    "helpTitle": "¿La app no se abrió?",
+    "helpText": "Puede que no esté instalada. También puede continuar aquí mismo.",
+    "get": "Obtener la app",
+    "getText": "Después, toque de nuevo el botón de arriba",
+    "copy": "Copiar enlace",
+    "copyText": "Y péguelo en la app, en Recibir"
   }
 }

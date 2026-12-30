@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ReceiveShell } from "@/components/ReceiveShell";
 import { LinkGone } from "@/components/LinkGone";
 import { DownloadCard } from "@/components/DownloadCard";
+import { OpenInApp } from "@/components/OpenInApp";
 import { PasswordPrompt } from "@/components/PasswordPrompt";
 import { SafariWarning } from "@/components/SafariWarning";
 import { FirefoxDevToolsWarning } from "@/components/FirefoxDevToolsWarning";
@@ -112,17 +113,22 @@ export function DownloadPage() {
     downloadHook.download(id, secret, passwordInput, hashWasmArgon2);
   };
 
+  const openInApp = <OpenInApp type="file" id={id} secret={secret} />;
+
   return (
     <ReceiveShell title={title}>
       <div className="space-y-5">
         {/* Password prompt - stays mounted during the Argon2id stretch */}
         {(downloadHook.phase === "needs-password" ||
           downloadHook.phase === "verifying-password") && (
-          <PasswordPrompt
-            onSubmit={handlePasswordSubmit}
-            loading={downloadHook.phase === "verifying-password"}
-            error={downloadHook.error}
-          />
+          <>
+            <PasswordPrompt
+              onSubmit={handlePasswordSubmit}
+              loading={downloadHook.phase === "verifying-password"}
+              error={downloadHook.error}
+            />
+            {openInApp}
+          </>
         )}
 
         {/* Safari large-file warning */}
@@ -159,6 +165,7 @@ export function DownloadPage() {
               error={null}
               onDownload={handleDownload}
               onCancel={downloadHook.cancel}
+              alternative={openInApp}
             />
           )}
 

@@ -148,6 +148,21 @@ function Paper({ kind, size }: { kind: string; size: number }) {
   );
 }
 
+/** A folder that was chosen as a whole. */
+export function FolderSign({ size }: { size: number }) {
+  const { accent } = useColors();
+  return (
+    <Svg width={size} height={size * 0.8} viewBox="0 0 40 32">
+      <Path
+        d="M4 0h10.5a4 4 0 0 1 2.9 1.2L20 4h16a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4V4a4 4 0 0 1 4-4z"
+        fill={accent}
+        fillOpacity={0.55}
+      />
+      <Path d="M0 12h40v16a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4z" fill={accent} />
+    </Svg>
+  );
+}
+
 /** Several files as a stack of sheets, called ZIP, since that is what they travel as. */
 function Papers({ size }: { size: number }) {
   const colors = useColors();

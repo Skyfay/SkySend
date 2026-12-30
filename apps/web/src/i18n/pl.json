@@ -1039,5 +1039,14 @@
         "text": "Serwer jest nieosiągalny albo ta przeglądarka nie obsługuje parowania."
       }
     }
+  },
+  "openInApp": {
+    "button": "Otwórz w aplikacji",
+    "helpTitle": "Aplikacja się nie otworzyła?",
+    "helpText": "Może nie jest zainstalowana. Można też kontynuować tutaj.",
+    "get": "Pobierz aplikację",
+    "getText": "Potem ponownie dotknij przycisku powyżej",
+    "copy": "Kopiuj link",
+    "copyText": "I wklej go w aplikacji w zakładce Odbierz"
   }
 }

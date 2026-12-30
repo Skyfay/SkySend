@@ -975,5 +975,14 @@
         "text": "Palvelimeen ei saatu yhteyttä tai selain ei tue paritusta."
       }
     }
+  },
+  "openInApp": {
+    "button": "Avaa sovelluksessa",
+    "helpTitle": "Eikö sovellus avautunut?",
+    "helpText": "Sitä ei ehkä ole asennettu. Voit myös jatkaa tässä.",
+    "get": "Hanki sovellus",
+    "getText": "Napauta sitten yllä olevaa painiketta uudelleen",
+    "copy": "Kopioi linkki",
+    "copyText": "Ja liitä se sovelluksen Vastaanota-välilehdelle"
   }
 }
