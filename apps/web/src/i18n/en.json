@@ -473,6 +473,11 @@
     "faq3A": "Someone who gets hold of the link still needs the password. Send it on a different channel than the link.",
     "faq4Q": "When is my data deleted?",
     "faq4A": "When the time runs out or the download or view limit is reached, whichever comes first. You can also delete a share early under My Links.",
+    "appTitle": "SkySend as an app",
+    "appText": "The same encryption, right from the share menu. The app works with this server too.",
+    "appStore": "Download on the App Store",
+    "appSoon": "Coming soon",
+    "appCredit": "Apple, the Apple logo and App Store are trademarks of Apple Inc., registered in the U.S. and other countries. Google Play is a trademark of Google LLC.",
     "ctaTitle": "Ready to share something?",
     "ctaText": "It takes a few seconds, and nobody but the recipient can read it.",
     "ctaButton": "Start sharing"

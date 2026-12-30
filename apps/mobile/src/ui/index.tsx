@@ -26,6 +26,10 @@ export const icons = {
   send: { ios: "paperplane.fill", android: "send" },
   receive: { ios: "arrow.down.circle.fill", android: "download" },
   server: { ios: "server.rack", android: "dns" },
+  /** Servers other people run, and one of your own. */
+  community: { ios: "person.2", android: "group" },
+  home: { ios: "house", android: "home" },
+  guide: { ios: "book", android: "menu_book" },
   person: { ios: "person.fill", android: "person" },
   signOut: { ios: "rectangle.portrait.and.arrow.right", android: "logout" },
   file: { ios: "doc", android: "draft" },
@@ -48,6 +52,8 @@ export const icons = {
   eyeOff: { ios: "eye.slash", android: "visibility_off" },
   trash: { ios: "trash", android: "delete" },
   open: { ios: "eye", android: "open_in_new" },
+  /** What opens in the browser. */
+  outside: { ios: "arrow.up.right", android: "arrow_outward" },
   key: { ios: "key.fill", android: "key" },
   code: { ios: "chevron.left.forwardslash.chevron.right", android: "code" },
   terminal: { ios: "terminal", android: "terminal" },
@@ -111,6 +117,7 @@ export function Txt({
   color = "text",
   style,
   lines,
+  cut,
   children,
   heading,
 }: {
@@ -118,6 +125,8 @@ export function Txt({
   color?: keyof Colors;
   style?: StyleProp<TextStyle>;
   lines?: number;
+  /** Where a line that is too long loses something, the end if left out. */
+  cut?: "middle";
   heading?: boolean;
   children: ReactNode;
 }) {
@@ -125,6 +134,7 @@ export function Txt({
   return (
     <Text
       numberOfLines={lines}
+      ellipsizeMode={cut}
       accessibilityRole={heading ? "header" : undefined}
       style={[textStyles[kind], { color: colors[color] }, style]}
     >
@@ -172,11 +182,23 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
 }
 
 /** Rows in one card with a line between them, which starts where the text does. */
-export function Rows({ children, inset = 56 }: { children: ReactNode; inset?: number }) {
+export function Rows({
+  children,
+  inset = 56,
+  head,
+  style,
+}: {
+  children: ReactNode;
+  inset?: number;
+  /** What stands above the rows in the same card. */
+  head?: ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
   const colors = useColors();
   const rows = Children.toArray(children).filter(isValidElement);
   return (
-    <Card>
+    <Card style={style}>
+      {head}
       {rows.map((row, i) => (
         <Fragment key={row.key}>
           {i > 0 && (
@@ -312,18 +334,39 @@ export function TextButton({
 }
 
 /** The square in front of an entry: a sign, a flag or a preview in its place. */
-export function Sign({ icon, flag, text }: { icon?: IconName; flag?: string; text?: string }) {
+export function Sign({
+  icon,
+  flag,
+  text,
+  chosen = false,
+  small = false,
+  children,
+}: {
+  icon?: IconName;
+  flag?: string;
+  text?: string;
+  /** Marks the one that is chosen, where only one can be. */
+  chosen?: boolean;
+  small?: boolean;
+  /** A drawing in place of a sign of the system. */
+  children?: ReactNode;
+}) {
   const colors = useColors();
   return (
-    <View style={[styles.sign, { backgroundColor: colors.control }]}>
+    <View style={[styles.sign, small && styles.smallSign, { backgroundColor: colors.control }]}>
       {flag ? (
-        <Text style={styles.flag} allowFontScaling={false}>
+        <Text style={small ? styles.smallFlag : styles.flag} allowFontScaling={false}>
           {flag}
         </Text>
       ) : text ? (
         <Txt kind="headline">{text}</Txt>
       ) : (
-        icon && <Icon name={icon} size={24} color={colors.text} />
+        (children ?? (icon && <Icon name={icon} size={small ? 20 : 24} color={colors.text} />))
+      )}
+      {chosen && (
+        <View style={[styles.chosen, { backgroundColor: colors.accent, borderColor: colors.card }]}>
+          <Icon name={icons.check} size={13} color={colors.onAccent} />
+        </View>
       )}
     </View>
   );
@@ -334,31 +377,51 @@ export function ItemRow({
   sign,
   title,
   detail,
+  warning = false,
+  dim = false,
   after,
+  selected,
+  remove,
+  info,
   onPress,
 }: {
   sign: ReactNode;
   title: string;
   detail: string;
+  /** The second line says that something is wrong. */
+  warning?: boolean;
+  /** Grayed out, since it does not work right now. Without `onPress` it cannot be chosen either. */
+  dim?: boolean;
   after?: ReactNode;
+  /** Whether it is the one in use, where the row stands for a choice. */
+  selected?: boolean;
+  /** For screen readers, where a swipe takes the row away. */
+  remove?: { label: string; onPress: () => void };
+  /** A button of its own at the end, which tells more and works for a grayed out row as well. */
+  info?: { label: string; onPress: () => void };
   onPress?: () => void;
 }) {
   const colors = useColors();
-  return (
+  const row = (
     <Pressable
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? "button" : undefined}
+      accessibilityState={{ selected, disabled: dim && !onPress }}
+      accessibilityActions={remove && [{ name: "remove", label: remove.label }]}
+      onAccessibilityAction={remove?.onPress}
       android_ripple={onPress ? { color: colors.control } : undefined}
       style={({ pressed }) => [
         styles.item,
         pressed && isIOS && { backgroundColor: colors.control },
       ]}
     >
-      {sign}
+      {dim ? <View style={styles.dim}>{sign}</View> : sign}
       <View style={styles.grow}>
-        <Txt lines={1}>{title}</Txt>
-        <Txt kind="label" color="muted" lines={2}>
+        <Txt lines={1} color={dim ? "muted" : "text"}>
+          {title}
+        </Txt>
+        <Txt kind="label" color={warning ? "warning" : "muted"} lines={2}>
           {detail}
         </Txt>
       </View>
@@ -370,6 +433,23 @@ export function ItemRow({
         after
       )}
     </Pressable>
+  );
+  if (!info) return row;
+  // Next to the row and not in it, so a screen reader finds both.
+  return (
+    <View style={styles.withInfo}>
+      <View style={styles.grow}>{row}</View>
+      <InfoButton {...info} />
+    </View>
+  );
+}
+
+/** Tells more about what stands in front of it. */
+export function InfoButton({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <View style={styles.info}>
+      <RoundButton icon={icons.info} label={label} size={34} color="muted" onPress={onPress} />
+    </View>
   );
 }
 
@@ -450,7 +530,7 @@ export function RoundButton({
   icon: IconName;
   label: string;
   size?: number;
-  color?: "text" | "danger";
+  color?: "text" | "muted" | "danger";
   /** `card` where it lies on a ground of the color `control`. */
   ground?: "control" | "card";
   disabled?: boolean;
@@ -466,7 +546,10 @@ export function RoundButton({
     alignItems: "center",
     justifyContent: "center",
   } as const;
-  const sign = <Icon name={icon} size={Math.round(size * 0.42)} color={colors[color]} />;
+  // A small one needs a larger sign to be readable.
+  const sign = (
+    <Icon name={icon} size={Math.round(size * (size < 40 ? 0.6 : 0.42))} color={colors[color]} />
+  );
   if (!onPress) {
     return (
       <View
@@ -763,6 +846,7 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     gap: 16,
   },
+  dim: { opacity: 0.4 },
   item: {
     minHeight: 72,
     paddingLeft: 12,
@@ -784,6 +868,21 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
   },
   flag: { fontSize: 28, lineHeight: 34 },
+  smallSign: { width: 40, height: 40, borderRadius: 12 },
+  smallFlag: { fontSize: 22, lineHeight: 27 },
+  chosen: {
+    position: "absolute",
+    right: -7,
+    bottom: -7,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 3,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  withInfo: { flexDirection: "row", alignItems: "center" },
+  info: { paddingLeft: 4, paddingRight: 14 },
   tiles: { flexDirection: "row", gap: 12 },
   tile: {
     flex: 1,

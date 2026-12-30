@@ -6,15 +6,13 @@
 import { useRouter } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { RefreshControl, StyleSheet, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { SafeAreaListener, useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
-import { hostOf } from "@/lib/format";
 import { job } from "@/lib/job";
-import { settings } from "@/lib/settings";
 import { useStore } from "@/lib/store";
-import { Icon, icons, RoundButton, styles, Txt } from "./index";
+import { icons, RoundButton, styles, Txt } from "./index";
 import { GUTTER, isIOS, useColors } from "./theme";
 
 /** The space between the keyboard and the field that has the focus. */
@@ -51,32 +49,29 @@ export const above = ({ top }: { top: number }) => Math.max(top, 16);
 /** The first page of a tab. Its title scrolls away with the content. */
 export function TabPage({
   title,
-  server = false,
   refreshing = false,
   onRefresh,
-  below = 0,
+  footer,
   children,
 }: {
   title: string;
-  /** Shows the server in use, where it matters. */
-  server?: boolean;
   refreshing?: boolean;
   onRefresh?: () => void;
-  /** What has to stay visible below the field that has the focus, like its button. */
-  below?: number;
+  /** What stays in reach at the bottom of a page without the tab bar. */
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const busy = useStore(job) !== null;
   const [scrolled, setScrolled] = useState(false);
-  const bottom = isIOS ? insets.bottom + TAB_BAR : 0;
+  const bottom = isIOS && !footer ? insets.bottom + TAB_BAR : 0;
   return (
     <View style={[local.page, { backgroundColor: colors.page }]}>
       {/* Stays the first view, so the tab bar finds it and gets small while it scrolls. */}
       <KeyboardAwareScrollView
         {...scrolling}
-        bottomOffset={KEYBOARD_GAP + below}
+        bottomOffset={KEYBOARD_GAP}
         scrollEventThrottle={32}
         onScroll={({ nativeEvent }) => {
           const now = nativeEvent.contentOffset.y > 8;
@@ -99,15 +94,19 @@ export function TabPage({
           { paddingTop: above(insets) + 12, paddingBottom: bottom + (busy ? TILE : 0) + 24 },
         ]}
       >
-        {server && <Glow />}
+        <Glow />
         <View style={[styles.column, local.content]}>
-          {server && <ServerPill />}
           <Txt kind="large" heading>
             {title}
           </Txt>
           {children}
         </View>
       </KeyboardAwareScrollView>
+      {footer && (
+        <View style={[besides(insets), local.under, { paddingBottom: insets.bottom + 16 }]}>
+          <View style={[styles.column, local.stack]}>{footer}</View>
+        </View>
+      )}
       {/* What scrolls by does not mix with the clock. */}
       {scrolled && (
         <View style={[local.status, { height: insets.top, backgroundColor: colors.page }]} />
@@ -254,33 +253,6 @@ function Head({
   );
 }
 
-/** The server in use. A tap chooses another one. */
-function ServerPill() {
-  const { t } = useTranslation();
-  const router = useRouter();
-  const colors = useColors();
-  const { server } = useStore(settings);
-  if (!server) return null;
-  return (
-    <Pressable
-      onPress={() => router.push("/server")}
-      accessibilityRole="button"
-      accessibilityLabel={`${t("send.chooseServer")}, ${hostOf(server)}`}
-      style={({ pressed }) => [
-        local.server,
-        { backgroundColor: colors.control },
-        pressed && styles.pressed,
-      ]}
-    >
-      <Icon name={icons.server} size={17} color={colors.text} />
-      <Txt kind="label" lines={1} style={local.host}>
-        {hostOf(server)}
-      </Txt>
-      <Icon name={icons.down} size={14} color={colors.text} />
-    </Pressable>
-  );
-}
-
 /** The part of the glow that shows, and what follows above it when the page is pulled down. */
 const GLOW = 320;
 const PULLED = 640;
@@ -327,21 +299,11 @@ const local = StyleSheet.create({
   sheetHead: { paddingTop: 16, paddingBottom: 8 },
   hero: { marginTop: -(16 + HEAD + 8) },
   footer: { paddingHorizontal: GUTTER, paddingTop: 8 },
+  under: { paddingTop: 8 },
+  stack: { gap: 14 },
   head: { minHeight: HEAD, flexDirection: "row", alignItems: "center", gap: 8 },
   side: { minWidth: HEAD, flexGrow: 1, flexBasis: 0, alignItems: "flex-start" },
   end: { alignItems: "flex-end" },
   title: { flexShrink: 1, textAlign: "center" },
-  server: {
-    alignSelf: "flex-start",
-    maxWidth: "100%",
-    minHeight: 44,
-    borderRadius: 22,
-    paddingLeft: 16,
-    paddingRight: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  host: { fontWeight: "600", flexShrink: 1 },
   glow: { position: "absolute", top: -PULLED, left: 0, right: 0, height: PULLED + GLOW },
 });

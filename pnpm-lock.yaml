@@ -337,6 +337,9 @@ importers:
       '@skysend/crypto':
         specifier: workspace:*
         version: link:../../packages/crypto
+      '@skysend/transfer':
+        specifier: workspace:*
+        version: link:../../packages/transfer
       better-sqlite3:
         specifier: ^13.2.0
         version: 13.2.0
@@ -359,9 +362,6 @@ importers:
       '@noble/post-quantum':
         specifier: 0.8.0
         version: 0.8.0
-      '@skysend/transfer':
-        specifier: workspace:*
-        version: link:../../packages/transfer
       '@types/better-sqlite3':
         specifier: ^9.6.0
         version: 9.6.0

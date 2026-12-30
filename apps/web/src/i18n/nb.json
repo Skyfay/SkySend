@@ -478,6 +478,11 @@
     "faq3A": "Den som får tak i lenken trenger fortsatt passordet. Send det via en annen kanal enn lenken.",
     "faq4Q": "Når slettes dataene mine?",
     "faq4A": "Når tiden går ut eller grensen for nedlastinger eller visninger nås, avhengig av hva som inntreffer først. Du kan også slette en deling tidligere under Mine lenker.",
+    "appTitle": "SkySend som app",
+    "appText": "Samme kryptering, rett fra delingsmenyen. Appen fungerer også med denne serveren.",
+    "appStore": "Last ned fra App Store",
+    "appSoon": "Kommer snart",
+    "appCredit": "Apple, Apple-logoen og App Store er varemerker for Apple Inc., registrert i USA og andre land. Google Play er et varemerke for Google LLC.",
     "ctaTitle": "Klar til å dele noe?",
     "ctaText": "Det tar bare noen sekunder, og ingen andre enn mottakeren kan lese det.",
     "ctaButton": "Begynn å dele"

@@ -7,7 +7,8 @@ import { createSpeedMeter } from "./bytes";
 import { countStep, record, sizeStep } from "./diagnostics";
 import type { PickedFile } from "./files";
 import { links, type SavedLink } from "./links";
-import { failureOf, isCancelled, problemText } from "./problems";
+import { offline } from "./network";
+import { failureOf, isCancelled, isSilence, problemText } from "./problems";
 import { refreshQuota } from "./quota";
 import { received, type Received } from "./received";
 import { createStore } from "./store";
@@ -86,8 +87,11 @@ type Work = (
   signal: AbortSignal,
 ) => Promise<Partial<Job>>;
 
-/** Runs `work` as the current job. True when it is done, false when it was cancelled or failed. */
-async function run(kind: Job["kind"], title: string, total: number, work: Work): Promise<boolean> {
+/** `silent` when the server did not answer. The one who started it says so then. */
+export type JobEnd = "done" | "stopped" | "silent";
+
+/** Runs `work` as the current job, and says when it failed. */
+async function run(kind: Job["kind"], title: string, total: number, work: Work): Promise<JobEnd> {
   running?.abort();
   const controller = new AbortController();
   running = controller;
@@ -142,18 +146,20 @@ async function run(kind: Job["kind"], title: string, total: number, work: Work):
     success = true;
     noteEnd("done");
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    return true;
+    return "done";
   } catch (err) {
     if (isCancelled(err) || controller.signal.aborted) {
       noteEnd("cancelled");
       if (running === controller) job.set(null);
-      return false;
+      return "stopped";
     }
     noteEnd("failed", err);
     if (running === controller) job.set(null);
-    Alert.alert(i18n.t("transfer.failed"), problemText(err));
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-    return false;
+    // Without a network it is not the server.
+    if (kind === "send" && isSilence(err) && !offline.get()) return "silent";
+    Alert.alert(i18n.t("transfer.failed"), problemText(err));
+    return "stopped";
   } finally {
     // Another transfer that took its place goes on with both.
     const last = running === controller;
@@ -169,7 +175,7 @@ export function startSend(
   files: readonly PickedFile[],
   title: string,
   options: ShareOptions,
-): Promise<boolean> {
+): Promise<JobEnd> {
   const total = files.reduce((sum, file) => sum + file.size, 0);
   record({
     event: "transfer",
@@ -193,7 +199,7 @@ export function startReceive(
   found: Extract<FoundShare, { kind: "file" }>,
   opened: OpenedFile,
   title: string,
-): Promise<boolean> {
+): Promise<JobEnd> {
   record({
     event: "transfer",
     kind: "receive",

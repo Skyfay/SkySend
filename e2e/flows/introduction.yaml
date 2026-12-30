@@ -1,0 +1,7 @@
+# Goes to the second page of the introduction, where a link is about to arrive.
+appId: app.skysend
+---
+- tapOn: Next
+- extendedWaitUntil:
+    visible: Only you hold the key
+    timeout: 60000

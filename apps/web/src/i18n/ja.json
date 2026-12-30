@@ -639,7 +639,12 @@
       "pair.copyCode",
       "note.storageLow",
       "errors.noteStorageFull",
-      "quota.noteTooLarge"
+      "quota.noteTooLarge",
+      "how.appTitle",
+      "how.appText",
+      "how.appStore",
+      "how.appSoon",
+      "how.appCredit"
     ],
     "_contributorNote": "このファイルはAIによる初期翻訳です。日本語として自然になるよう確認しています。修正は歓迎します。"
   },
@@ -1117,6 +1122,11 @@
     "faq3A": "リンクを手に入れた人でも、パスワードが必要になります。パスワードはリンクとは別の経路で送ってください。",
     "faq4Q": "データはいつ削除されますか？",
     "faq4A": "期限が切れるか、ダウンロードまたは閲覧の上限に達した時点で、どちらか早い方で削除されます。「マイリンク」から、早めに削除することもできます。",
+    "appTitle": "SkySend アプリ",
+    "appText": "同じ暗号化を共有メニューから直接使えます。アプリはこのサーバーでも動作します。",
+    "appStore": "App Store からダウンロード",
+    "appSoon": "近日公開",
+    "appCredit": "Apple、Apple のロゴ、App Store は、米国およびその他の国で登録された Apple Inc. の商標です。Google Play は Google LLC の商標です。",
     "ctaTitle": "共有する準備はできましたか？",
     "ctaText": "数秒で完了します。受信者以外は誰も読めません。",
     "ctaButton": "共有を始める"

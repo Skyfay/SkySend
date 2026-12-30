@@ -31,9 +31,9 @@ const TAG_BYTES = 16;
 export function measureNote(
   drafts: readonly DraftBlock[],
   maxSize: number,
-): { blocks: NoteBlock[]; bytes: number; tooLarge: boolean; stored: number } {
+): { blocks: NoteBlock[]; bytes: number; tooLarge: boolean; padded: number; stored: number } {
   const blocks = blocksToSend(drafts);
-  if (blocks.length === 0) return { blocks, bytes: 0, tooLarge: false, stored: 0 };
+  if (blocks.length === 0) return { blocks, bytes: 0, tooLarge: false, padded: 0, stored: 0 };
   const document = serializeNote(blocks);
   const bytesOf = (text: string) => new TextEncoder().encode(text).byteLength;
   // The server measures the padded note.
@@ -42,6 +42,7 @@ export function measureNote(
     blocks,
     bytes: bytesOf(document),
     tooLarge: padded > maxSize,
+    padded,
     stored: padded + TAG_BYTES,
   };
 }

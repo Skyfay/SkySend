@@ -22,5 +22,5 @@ appId: app.skysend
     element: Send something yourself
 - tapOn: Send something yourself
 - extendedWaitUntil:
-    visible: Send what you want
+    visible: Welcome to SkySend
     timeout: 60000

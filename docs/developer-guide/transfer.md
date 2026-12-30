@@ -16,6 +16,7 @@ Before this package, the web app and the CLI each had their own copy of the uplo
 | `src/inbox.ts` | `openInboxLink`, `openInbox`, `groupBySubmission`, `readInboxNote`: the inbox opened with the key in its link |
 | `src/pair.ts` | `receivePairedLink` for the receiving device and `startPairSender` for the sending one: [device pairing](/user-guide/device-pairing) over the relay, `isPairableLink`, `deviceFromUserAgent` |
 | `src/names.ts` | `sanitizeFilename` and `sanitizeTitle` for names and titles from someone else |
+| `src/accent.ts` | `deriveAccent` and `accentCss`: every shade of an instance's `CUSTOM_COLOR`, readable on light and dark surfaces. The server writes the CSS into the web app's page |
 | `src/note.ts` | `createEncryptedNote` and `openNote`: a note from its plaintext to the link, and from the link back to its blocks |
 | `src/zip.ts` | The zip of several files, stored without compression, written while the upload reads it, ZIP64 from 4 GiB on |
 | `src/archive.ts` | The metadata of several files, whether it fits the server's limit, and unique names in the zip |

@@ -4,5 +4,6 @@ appId: app.skysend
 - runFlow: connect.yaml
 - runFlow: pick-file.yaml
 - tapOn: Next
+- assertVisible: Send through
 - tapOn: Send file
 - runFlow: report-link.yaml

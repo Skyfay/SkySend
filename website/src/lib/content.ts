@@ -25,6 +25,10 @@ export const REVERSE_PROXY_URL = `${DOCS_URL}/user-guide/self-hosting/reverse-pr
 export const S3_URL = `${DOCS_URL}/user-guide/configuration/s3`;
 export const CLI_URL = `${DOCS_URL}/user-guide/client-cli/`;
 
+/** The mobile app. The APK hangs on every release under the same name. */
+export const APP_STORE_URL = "https://apps.apple.com/app/skysend-encrypted-sharing/id6852605603";
+export const APK_URL = `${GITHUB_URL}/releases/latest/download/skysend.apk`;
+
 /** The page of the official instance that encrypts a sample text step by step. */
 export const HOW_IT_WORKS_URL = "https://ch.skysend.app/how";
 

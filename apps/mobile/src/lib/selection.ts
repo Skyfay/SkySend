@@ -77,10 +77,19 @@ export interface Room {
   tooLarge: boolean;
 }
 
+/** The size the server compares with its limit, several files count as one zip. */
+export const sentSize = (files: readonly PickedFile[]): number =>
+  files.length > 1 ? zipSize(sentEntries(files)) : sizeOf(files);
+
 export function roomFor(config: ServerConfig, files: readonly PickedFile[]): Room {
   const most = config.fileMaxFilesPerUpload;
   const left = most - files.length;
-  const size = files.length > 1 ? zipSize(sentEntries(files)) : sizeOf(files);
   const mostBytes = config.fileMaxSize;
-  return { most, mostBytes, left, scarce: left <= most / 10, tooLarge: size > mostBytes };
+  return {
+    most,
+    mostBytes,
+    left,
+    scarce: left <= most / 10,
+    tooLarge: sentSize(files) > mostBytes,
+  };
 }

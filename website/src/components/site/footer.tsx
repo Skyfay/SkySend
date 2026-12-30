@@ -91,6 +91,7 @@ export function Footer({ locale }: { locale: Locale }) {
             })}
           </div>
         ))}
+        <p className="col-span-full text-xs text-faint">{t("footer.trademarks")}</p>
       </div>
     </footer>
   );

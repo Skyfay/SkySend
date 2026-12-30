@@ -10,4 +10,4 @@ appId: app.skysend
 - extendedWaitUntil:
     visible: What do you want to send\?
     timeout: 60000
-- assertVisible: Choose a server, ${HOST}
+- assertVisible: Change server, ${HOST}.*

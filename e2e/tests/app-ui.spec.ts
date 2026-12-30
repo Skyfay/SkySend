@@ -16,10 +16,16 @@ test.beforeAll(async ({ baseURL }) => {
 });
 test.afterAll(stopApp);
 
-test("the first start leads through the introduction to a server", async ({
+test("the first start leads to a server, which nobody has to wait for while it is down", async ({
   baseURL,
+  request,
 }, testInfo) => {
+  const { host: HOST } = new URL(baseURL!);
   await runFlow("first-open", testInfo, { SERVER: baseURL! });
+  await duringOutage(request, { status: 502, body: "Bad Gateway" }, () =>
+    runFlow("silent-server", testInfo, { HOST }),
+  );
+  await runFlow("server-back", testInfo, { HOST });
 });
 
 test("a file is sent, downloaded again and deleted", async ({ baseURL, guard }, testInfo) => {
@@ -144,6 +150,13 @@ test("a link opens in the app, with and without a chosen server", async ({
   await runFlow("arrived-first", testInfo, { NAME: file.name });
   const received = await receivedFiles();
   expect(received.map(({ data }) => data.equals(file.buffer))).toEqual([true]);
+
+  // In the middle of the start, which goes on where it was.
+  await runFlow("introduction", testInfo, {});
+  await openInApp(fromPage);
+  await runFlow("arrived-introduction", testInfo, { NAME: file.name });
+  await openInApp(fromPage);
+  await runFlow("arrived-choice", testInfo, { NAME: file.name });
 
   await runFlow("connect", testInfo, { SERVER: baseURL! });
   await openInApp(fromPage);

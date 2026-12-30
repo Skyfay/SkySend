@@ -6,16 +6,16 @@ import { copySecret } from "./clipboard";
 import { hostOf } from "./format";
 import { fetchPublicInstances, isOfficial } from "./instances";
 import { reportPage } from "./notes";
-import { serverFrom } from "./settings";
 
 const REPORT_URL = "https://skysend.app/report";
 export const PRIVACY_URL = "https://skyfay.ch/privacy";
+export const INSTALL_URL = "https://docs.skysend.app/user-guide/installation";
 export const GITHUB_URL = "https://github.com/Skyfay/SkySend";
 
 async function isPublic(server: string): Promise<boolean> {
   if (isOfficial(server)) return true;
   const instances = await fetchPublicInstances().catch(() => []);
-  return instances.some(({ url }) => serverFrom(url) === server);
+  return instances.some(({ url }) => url === server);
 }
 
 /**

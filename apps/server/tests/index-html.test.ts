@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { accentCss, deriveAccent } from "@skysend/transfer";
 
 import {
+  injectAppBanner,
   injectServerConfig,
+  injectSiteIdentity,
+  isLinkPage,
   isPreviewImage,
   renderIndexHtml,
   resolveOgImage,
@@ -24,6 +28,7 @@ const BASE_CONFIG = {
   BASE_URL: "https://send.example.com",
   CUSTOM_TITLE: "SkySend",
   CUSTOM_LOGO: undefined,
+  CUSTOM_COLOR: undefined,
   CUSTOM_OG_IMAGE: undefined,
   CUSTOM_OG_IMAGE_STYLE: "logo",
   DEFAULT_THEME: "aurora",
@@ -131,6 +136,19 @@ describe("renderIndexHtml", () => {
     expect(html).toContain("<title>Send $&amp; Share $1 | Encrypted File & Note Transfer</title>");
   });
 
+  it("should add no accent style without a CUSTOM_COLOR", () => {
+    expect(renderIndexHtml(TEMPLATE, makeConfig())).not.toContain("skysend-accent");
+  });
+
+  it("should write the accent of CUSTOM_COLOR as the last element of the head", () => {
+    const html = renderIndexHtml(TEMPLATE, makeConfig({ CUSTOM_COLOR: "#ff6b35" }));
+    const style = `<style id="skysend-accent">${accentCss(deriveAccent("#ff6b35"))}</style>`;
+
+    expect(html).toContain(style);
+    expect(html.indexOf(style)).toBeGreaterThan(html.indexOf("<title>"));
+    expect(html.indexOf("</head>")).toBe(html.indexOf(style) + style.length + "\n  ".length);
+  });
+
   it("should keep the built-in favicon without a CUSTOM_LOGO", () => {
     const html = renderIndexHtml(TEMPLATE, makeConfig());
     expect(html).toContain('<link rel="icon" type="image/svg+xml" href="/favicon.svg" />');
@@ -167,5 +185,81 @@ describe("injectServerConfig", () => {
     expect(html.match(/<\/script>/g)).toHaveLength(1);
     const json = html.slice(html.indexOf(">") + 1, html.lastIndexOf("</script>"));
     expect(JSON.parse(json).customTitle).toBe("</script><script>alert(1)</script>");
+  });
+});
+
+// ── injectAppBanner ───────────────────────────────────────────────────────────
+
+describe("injectAppBanner", () => {
+  const TAG =
+    '<meta name="apple-itunes-app" content="app-id=6852605603, app-argument=skysend://" />';
+
+  it("should add the banner to the home page and to How it works", () => {
+    for (const path of ["/", "/how", "/how/"]) {
+      expect(injectAppBanner(TEMPLATE, path)).toContain(`${TAG}\n  </head>`);
+    }
+  });
+
+  it("should leave the pages of links and of the account alone", () => {
+    for (const path of ["/file/abc", "/note/abc", "/d/abc", "/request/abc", "/inbox/abc", "/pair", "/cli-login", "/uploads"]) {
+      expect(injectAppBanner(TEMPLATE, path)).toBe(TEMPLATE);
+    }
+  });
+});
+
+// ── injectSiteIdentity ────────────────────────────────────────────────────────
+
+describe("injectSiteIdentity", () => {
+  function readJsonLd(html: string): unknown {
+    const json = /<script type="application\/ld\+json">(.*?)<\/script>/s.exec(html)?.[1];
+    return JSON.parse(json ?? "null");
+  }
+
+  it("should name the address and the title of the instance on the home page", () => {
+    const html = injectSiteIdentity(TEMPLATE, "/", makeConfig({ CUSTOM_TITLE: "My Share" }));
+
+    expect(html).toContain('<link rel="canonical" href="https://send.example.com/" />');
+    expect(readJsonLd(html)).toEqual({
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "My Share",
+      url: "https://send.example.com/",
+    });
+    expect(html.indexOf("ld+json")).toBeLessThan(html.indexOf("</head>"));
+  });
+
+  it("should leave every other page alone", () => {
+    for (const path of ["/how", "/file/abc", "/note/abc", "/d/abc", "/request/abc", "/inbox/abc", "/pair", "/cli-login", "/uploads", "//", "/unknown"]) {
+      expect(injectSiteIdentity(TEMPLATE, path, makeConfig())).toBe(TEMPLATE);
+    }
+  });
+
+  it("should keep a value from breaking out of its element", () => {
+    const title = `</script><script>alert("$&")</script>`;
+    const html = injectSiteIdentity(
+      TEMPLATE,
+      "/",
+      makeConfig({ CUSTOM_TITLE: title, BASE_URL: `https://send.example.com/a"&<b>` }),
+    );
+
+    expect(html.match(/<\/script>/g)).toHaveLength(1);
+    expect(readJsonLd(html)).toMatchObject({ name: title });
+    expect(html).toContain('href="https://send.example.com/a%22&amp;%3Cb%3E/"');
+  });
+});
+
+// ── isLinkPage ────────────────────────────────────────────────────────────────
+
+describe("isLinkPage", () => {
+  it("should keep every page a link opens out of search engines", () => {
+    for (const path of ["/file/abc", "/note/abc", "/request/abc", "/inbox/abc", "/d/abc", "/FILE/abc", "/file/abc%23key", "/file/abc#key", "/templates", "/templates%23export"]) {
+      expect(isLinkPage(path), path).toBe(true);
+    }
+  });
+
+  it("should leave the home page and the pages of the app alone", () => {
+    for (const path of ["/", "/how", "/requests", "/uploads", "/pair", "/settings"]) {
+      expect(isLinkPage(path), path).toBe(false);
+    }
   });
 });
