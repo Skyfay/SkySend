@@ -19,6 +19,7 @@ const ROOT = join(import.meta.dirname, "..");
 const VERSION = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).version as string;
 const FILE = "https://ch.skysend.app/file/new#file-key";
 const NOTE = "https://ch.skysend.app/note/new#note-key";
+const SUPPORT = "\n\nQuestions or problems? Write to support@skysend.app";
 
 const version = (versionString: string, appVersionState: string, id = versionString) => ({
   id,
@@ -119,18 +120,19 @@ describe("the texts for Apple", () => {
       line("mobile", "Download the APK"),
     ].join("\n");
     expect(whatsNew([notes, line("mobile", "Older")])).toBe(
-      "• Open links of *.skysend.app directly\n• Read the guide\n• Check it\n• Sort links by name\n• Older",
+      `• Open links of *.skysend.app directly\n• Read the guide\n• Check it\n• Sort links by name\n• Older${SUPPORT}`,
     );
   });
 
   it("has a general text without such a line and stays below the limit of Apple", () => {
-    expect(whatsNew([line("web", "Show a button")])).toBe("Improvements and bug fixes.");
+    expect(whatsNew([line("web", "Show a button")])).toBe(`Improvements and bug fixes.${SUPPORT}`);
     const many = Array.from({ length: 200 }, (_, i) =>
       line("mobile", `Change number ${i} of the app`),
     );
     const text = whatsNew([many.join("\n")]);
     expect(text.length).toBeLessThanOrEqual(4000);
-    expect(text).toMatch(/of the app$/);
+    expect(text.length).toBeGreaterThan(3900);
+    expect(text.endsWith(` of the app${SUPPORT}`)).toBe(true);
   });
 
   it("shows the text on the pull requests of a release, or why the store gets nothing", () => {
