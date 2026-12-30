@@ -139,7 +139,7 @@ test("a link opens in the app, with and without a chosen server", async ({
   guard.secretOf(link);
   // The same server under an address the app does not know yet.
   const foreign = link.replace("localhost", "127.0.0.1");
-  const fromPage = `skysend://open?link=${encodeURIComponent(foreign)}`;
+  const fromPage = `skysend://?link=${encodeURIComponent(foreign)}`;
   const { host } = new URL(baseURL!);
   const other = new URL(foreign).host;
 

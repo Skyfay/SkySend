@@ -32,9 +32,9 @@ export const appDownload = (platform: AppPlatform) =>
  */
 export function appAddress(link: string, platform: AppPlatform): string {
   const encoded = encodeURIComponent(link);
-  if (platform === "ios") return `skysend://open?link=${encoded}`;
+  if (platform === "ios") return `skysend://?link=${encoded}`;
   const intent = ["scheme=skysend", `package=${APP_ID}`, `S.browser_fallback_url=${encoded}`];
-  return `intent://open?link=${encoded}#Intent;${intent.join(";")};end`;
+  return `intent://?link=${encoded}#Intent;${intent.join(";")};end`;
 }
 
 const TRIED_KEY = "skysend-app-tried";

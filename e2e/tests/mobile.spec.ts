@@ -134,7 +134,7 @@ test("a link offers the app on a phone, and only there", async ({
   const phone = await context.newPage();
   await phone.goto(link);
   const button = phone.getByRole("link", { name: "Open in the app" });
-  await expect(button).toHaveAttribute("href", `skysend://open?link=${encodeURIComponent(link)}`);
+  await expect(button).toHaveAttribute("href", `skysend://?link=${encodeURIComponent(link)}`);
   await expectNoSidewaysScroll(phone, "the page of a link");
   // Only Chromium does nothing without an app for the address. The others leave the page for one
   // that names the error, where Safari on an iPhone shows an alert and stays.

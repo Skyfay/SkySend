@@ -536,7 +536,7 @@ All file-related variables have been renamed with a `FILE_` prefix (e.g. `MAX_FI
 | Required | No |
 | Type | Boolean |
 | Default | `true` |
-| Description | Shows "Open in the app" on the page of a file or note, on phones and tablets only. The page opens `skysend://open?link=<link>` on iOS and an intent for the app `app.skysend` with the same content on Android, so the link with its key goes straight to the app on the device. `/api/config` reports it as `appButton`. `false` removes the button. |
+| Description | Shows "Open in the app" on the page of a file or note, on phones and tablets only. The page opens `skysend://?link=<link>` on iOS and an intent for the app `app.skysend` with the same content on Android, so the link with its key goes straight to the app on the device. `/api/config` reports it as `appButton`. `false` removes the button. |
 
 ### DEFAULT_THEME
 

@@ -34,7 +34,7 @@ describe("appAddress", () => {
   it("carries the whole link to the app on iOS", () => {
     const address = appAddress(LINK, "ios");
     expect(address).toBe(
-      "skysend://open?link=https%3A%2F%2Ffiles.example.com%3A8443%2Ffile%2Fabc-123%23s3cret_-",
+      "skysend://?link=https%3A%2F%2Ffiles.example.com%3A8443%2Ffile%2Fabc-123%23s3cret_-",
     );
     expect(new URL(address).searchParams.get("link")).toBe(LINK);
   });
@@ -42,7 +42,7 @@ describe("appAddress", () => {
   it("names the app on Android and stays on the page without it", () => {
     const encoded = encodeURIComponent(LINK);
     expect(appAddress(LINK, "android")).toBe(
-      `intent://open?link=${encoded}#Intent;scheme=skysend;package=app.skysend;S.browser_fallback_url=${encoded};end`,
+      `intent://?link=${encoded}#Intent;scheme=skysend;package=app.skysend;S.browser_fallback_url=${encoded};end`,
     );
   });
 });
