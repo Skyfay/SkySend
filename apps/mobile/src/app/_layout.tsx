@@ -97,10 +97,11 @@ export default function RootLayout() {
           <Stack
             screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.page } }}
           >
-            <Stack.Protected guard={!chosen}>
+            {/* Without a name the router takes the first open page of the alphabet. */}
+            <Stack.Protected guard={!chosen} redirectTo={{ name: "(tabs)" }}>
               <Stack.Screen name="welcome" />
             </Stack.Protected>
-            <Stack.Protected guard={chosen}>
+            <Stack.Protected guard={chosen} redirectTo={{ name: "welcome" }}>
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="intro" />
               <Stack.Screen name="files" />
