@@ -3,16 +3,17 @@
  * the files nor the text. A note is only ever kept in memory.
  */
 import type { ServerConfig } from "@skysend/transfer";
-import type { NoteBlockType } from "@skysend/note-format";
-import type { DraftBlock } from "@web/note-editor";
+import { emptyBlock } from "@web/note-editor";
 import { discardPicked, type PickedFile } from "./files";
-import { startSend } from "./job";
-import { addDraft } from "./notes";
+import { startSend, type JobEnd } from "./job";
+import { addDraft, restoreDraft, type NewBlock, type NoteDraft, type Removed } from "./notes";
 import { createStore } from "./store";
 import type { ShareOptions } from "./transfer";
 
 export const pickedFiles = createStore<PickedFile[]>([]);
-export const noteDrafts = createStore<DraftBlock[]>([]);
+export const noteDrafts = createStore<NoteDraft[]>([]);
+/** The block that was deleted last, for as long as it can come back. */
+export const removedBlock = createStore<Removed | null>(null);
 
 export function addPicked(files: readonly PickedFile[]): void {
   const known = new Set(pickedFiles.get().map(({ uri }) => uri));
@@ -33,24 +34,40 @@ export async function sendPicked(
   config: ServerConfig,
   title: string,
   options: ShareOptions,
-): Promise<void> {
+): Promise<JobEnd> {
   const files = pickedFiles.get();
   pickedFiles.set([]);
-  if (await startSend(server, config, files, title, options)) discardPicked(files);
+  const end = await startSend(server, config, files, title, options);
+  if (end === "done") discardPicked(files);
   else pickedFiles.set([...files, ...pickedFiles.get()]);
+  return end;
 }
 
 /** Adds a block at the end and returns its id, null when the note is full. */
-export function addBlock(type: NoteBlockType): number | null {
+export function addBlock(block: NewBlock = emptyBlock("text")): number | null {
   const before = noteDrafts.get();
-  const next = addDraft(before, type);
+  const next = addDraft(before, block);
   if (next.length === before.length) return null;
   noteDrafts.set(next);
   return next.at(-1)!.id;
 }
 
-export const removeBlock = (id: number) =>
-  editDrafts((drafts) => drafts.filter((draft) => draft.id !== id));
+/** Takes a block out. What is left without any starts again with an empty text. */
+export function removeBlock(id: number): void {
+  const drafts = noteDrafts.get();
+  const index = drafts.findIndex((draft) => draft.id === id);
+  if (index < 0) return;
+  removedBlock.set({ draft: drafts[index]!, index });
+  const rest = drafts.filter((draft) => draft.id !== id);
+  noteDrafts.set(rest.length > 0 ? rest : [{ ...emptyBlock("text"), id: id + 1 }]);
+}
 
-export const editDrafts = (change: (drafts: DraftBlock[]) => DraftBlock[]) =>
+export function restoreBlock(): void {
+  const removed = removedBlock.get();
+  if (!removed) return;
+  removedBlock.set(null);
+  editDrafts((drafts) => restoreDraft(drafts, removed));
+}
+
+export const editDrafts = (change: (drafts: NoteDraft[]) => NoteDraft[]) =>
   noteDrafts.set(change(noteDrafts.get()));

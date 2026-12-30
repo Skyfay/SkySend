@@ -8,6 +8,7 @@ import { Alert, Linking, Platform } from "react-native";
 import i18n from "@/i18n";
 import { copyText } from "./clipboard";
 import { log, logText, writeLogCopy } from "./diagnostics";
+import { mailto } from "./mailto";
 
 export const SUPPORT_ADDRESS = "support@skysend.app";
 const SUBJECT = "SkySend App";
@@ -23,8 +24,6 @@ const about = () =>
     // The model, never the name someone gave the device.
     Device.modelName,
   ].filter((line) => line !== null);
-
-const body = () => `\n\n\n${about().join("\n")}`;
 
 /** The log exactly as it is handed on. */
 export const currentLog = () => logText(log.get(), about(), Paths.availableDiskSpace);
@@ -55,9 +54,8 @@ export function writeToSupport(viewLog: () => void): void {
 }
 
 async function mail(): Promise<void> {
-  const query = `subject=${encodeURIComponent(SUBJECT)}&body=${encodeURIComponent(body())}`;
   try {
-    await Linking.openURL(`mailto:${SUPPORT_ADDRESS}?${query}`);
+    await Linking.openURL(mailto(SUPPORT_ADDRESS, SUBJECT, about().join("\n")));
   } catch {
     Alert.alert(i18n.t("support.noMail"), i18n.t("support.writeTo", { address: SUPPORT_ADDRESS }), [
       { text: i18n.t("common.cancel"), style: "cancel" },
@@ -66,16 +64,42 @@ async function mail(): Promise<void> {
   }
 }
 
-/** Only the mail app of iOS takes an attachment from here, others get it through the share menu. */
+/**
+ * On iOS only Apple Mail takes a recipient together with an attachment, and only with an account
+ * in it. Any other mail app is opened with the recipient, since the share menu names none.
+ */
 async function mailWithLog(): Promise<void> {
   try {
-    if (!(await MailComposer.isAvailableAsync())) return viaShareMenu();
+    if (!(await MailComposer.isAvailableAsync())) return mailWithLogAsText();
     await MailComposer.composeAsync({
       recipients: [SUPPORT_ADDRESS],
       subject: SUBJECT,
-      body: body(),
+      body: `\n\n\n${about().join("\n")}`,
       attachments: [writeLogCopy(currentLog())],
     });
+  } catch {
+    mailWithLogAsText();
+  }
+}
+
+/**
+ * The log is the text of the mail and is copied as well, since some mail apps drop the text and
+ * keep only the recipient and the subject. Infomaniak Mail does.
+ */
+function mailWithLogAsText(): void {
+  if (Platform.OS !== "ios") return viaShareMenu();
+  const { t } = i18n;
+  Alert.alert(t("support.shareTitle"), t("support.pasteText"), [
+    { text: t("common.cancel"), style: "cancel" },
+    { text: t("common.next"), onPress: () => void copyLogAndMail() },
+  ]);
+}
+
+async function copyLogAndMail(): Promise<void> {
+  try {
+    const text = currentLog();
+    await copyText(text);
+    await Linking.openURL(mailto(SUPPORT_ADDRESS, SUBJECT, text));
   } catch {
     viaShareMenu();
   }

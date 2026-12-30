@@ -3,3 +3,7 @@
   Content-Security-Policy: frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+
+# Has no extension by which the host could tell. Apple takes nothing but JSON.
+/.well-known/apple-app-site-association
+  Content-Type: application/json

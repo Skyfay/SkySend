@@ -48,7 +48,7 @@ Claude Code loads the nearest `CLAUDE.md` when you touch files in a directory. R
 apps/server/     Hono API + static SPA serving + SQLite. The only long-running process.
 apps/web/        React 19 SPA. Owns all encryption and decryption in the browser.
 apps/client/     End-user CLI + Ink TUI. Talks to the API the same way a browser does.
-apps/mobile/     Expo app for iOS and Android. Not part of a release yet.
+apps/mobile/     Expo app for iOS and Android.
 apps/cli/        Admin CLI. Runs beside the server, reads the DB directly.
 packages/crypto/ Shared Web Crypto library. Imported by web, client, and server.
 packages/note-format/ What a note holds before encryption. Imported by web, client and mobile.
@@ -88,6 +88,7 @@ Specific to this repository:
 - The release on `main` runs Validate again, builds the CLI binaries for five targets and the signed Android app with `checksums.txt`, and the image `skyfay/skysend` (Docker Hub and GHCR, amd64 and arm64) with its health check, and waits for the environment `production` before it pushes anything.
 - The CLI binaries must stay on every release: `scripts/install.sh`, `scripts/install.ps1` and `skysend update` download them from `releases/latest`.
 - The Android app is on every release as `skysend.apk`, also when it did not change, so `releases/latest/download/skysend.apk` always works. Never rename the file. Its signing is described in [apps/mobile/CLAUDE.md](apps/mobile/CLAUDE.md).
+- The iOS app goes to the App Store through its own workflow after the release, only when it changed, see [apps/mobile/CLAUDE.md](apps/mobile/CLAUDE.md).
 - Prereleases are `X.Y.Z-beta.N`. They move only the `beta` image tag and are not `releases/latest`.
 - `docs/changelog.md` shows the GitHub releases after v3.5.0 above the old blocks, which stay as they are (the website links to their anchors). Never edit it for a new release.
 

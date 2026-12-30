@@ -975,5 +975,14 @@
         "text": "Serveren kunne ikke nås eller nettleseren støtter ikke paring."
       }
     }
+  },
+  "openInApp": {
+    "button": "Åpne i appen",
+    "helpTitle": "Åpnet ikke appen seg?",
+    "helpText": "Den er kanskje ikke installert. Du kan også fortsette her.",
+    "get": "Hent appen",
+    "getText": "Trykk deretter på knappen over igjen",
+    "copy": "Kopier lenke",
+    "copyText": "Og lim den inn i appen under Motta"
   }
 }

@@ -1,35 +1,64 @@
 import { useEffect, useState } from "react";
 import type { ServerConfig } from "@skysend/transfer";
 import { apiFor } from "./api";
-import { withTimeout } from "./bytes";
+import { CONNECT_MS, withTimeout } from "./bytes";
 import { defaultsThatFit } from "./defaults";
 import { record } from "./diagnostics";
 import { failureOf } from "./problems";
 import { defaultsOf, setColor, setDefaults, settings } from "./settings";
 import { createStore, useStore } from "./store";
 
-type ConfigState = { server: string | null; config: ServerConfig | null; failed: boolean };
+type ConfigState = {
+  server: string | null;
+  config: ServerConfig | null;
+  /** The server did not answer, or not soon enough. */
+  failed: boolean;
+  /** It is asked once more after it failed. */
+  retrying: boolean;
+};
 
-const state = createStore<ConfigState>({ server: null, config: null, failed: false });
+const NOTHING = { config: null, failed: false, retrying: false };
+const state = createStore<ConfigState>({ server: null, ...NOTHING });
 
+/** Takes what a server said about itself, the one in use or the one that is about to be. */
+export function takeConfig(server: string, config: ServerConfig): void {
+  setColor(server, config.customColor);
+  const defaults = defaultsOf(settings.get(), server);
+  const fitting = defaultsThatFit(defaults, config);
+  if (fitting !== defaults) setDefaults(server, fitting);
+  state.set({ server, config, failed: false, retrying: false });
+  void noteVersion(server);
+}
+
+/** The last request. Only this one may say that the server is silent, any of them that it is not. */
+let latest: object | null = null;
+
+/**
+ * Asks the server in use. After `CONNECT_MS` it counts as silent, so nobody waits for it, but the
+ * request goes on and the page with it once the answer comes.
+ */
 export async function refreshConfig(): Promise<void> {
   const { server } = settings.get();
   if (!server) return;
   const before = state.get();
+  const request = (latest = {});
   // The old config stays while the new one loads, so the options do not flicker.
-  state.set({ server, config: before.server === server ? before.config : null, failed: false });
+  if (before.server !== server) state.set({ server, ...NOTHING });
+  else state.set({ ...before, retrying: before.failed });
+  const silent = () => {
+    if (latest !== request || settings.get().server !== server) return;
+    const { config } = state.get();
+    state.set({ server, config, failed: config === null, retrying: false });
+  };
+  const patience = setTimeout(silent, CONNECT_MS);
   try {
     const config = await withTimeout(apiFor(server).fetchConfig());
-    setColor(server, config.customColor);
-    const defaults = defaultsOf(settings.get(), server);
-    const fitting = defaultsThatFit(defaults, config);
-    if (fitting !== defaults) setDefaults(server, fitting);
-    if (settings.get().server === server) state.set({ server, config, failed: false });
-    void noteVersion(server);
+    if (settings.get().server === server) takeConfig(server, config);
   } catch (err) {
     record({ event: "server", state: "fails", ...failureOf(err) });
-    const { config } = state.get();
-    if (settings.get().server === server) state.set({ server, config, failed: config === null });
+    silent();
+  } finally {
+    clearTimeout(patience);
   }
 }
 
@@ -54,7 +83,7 @@ export function useServer(): ConfigState {
   useEffect(() => {
     if (server && state.get().server !== server) void refreshConfig();
   }, [server]);
-  return current.server === server ? current : { server, config: null, failed: false };
+  return current.server === server ? current : { server, ...NOTHING };
 }
 
 /** The config of any server, like the one of a saved link. Null while it loads or cannot. */

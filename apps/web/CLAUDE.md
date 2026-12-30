@@ -16,6 +16,7 @@ https://host/inbox/<id>#<inboxSecret>      inbox link of a file request, for the
 - Never put the secret, a derived key, a filename or note content into a request path, query string, header or body, and never log one, also not in a `catch`.
 - `<Navigate>` drops the hash, so a redirect of a share link forwards it by hand (see `/d/:id`).
 - The public key of a request only ever comes from the upload link, never from the server, which could swap in its own.
+- "Open in the app" (`lib/open-in-app.ts`) hands the whole link to the mobile app on the same device, in an address no browser sends to a server. Only `appAddress` builds it, and it never goes into a request or a log. The app reads `skysend://?link=`, so this address never changes. With a page in it, version 3.7.0 of the app would show an empty one. No page can tell whether the app is installed.
 - `upload-store.ts` keeps links, owner tokens and names for My Links in IndexedDB, and they never leave the browser. For a request with a password it stores no token beside the fragment, or anyone with the store could test passwords offline.
 - Request templates never hold a value or a password. Every read goes through `readStoredTemplate`, the same check an import gets. `lib/defaults.ts` never holds a password either.
 - The download Service Worker gets its config through `sw.postMessage` only, and the config holds the non-extractable file key, never the secret. The `skysend-download` BroadcastChannel reaches the whole origin, so it carries only ids, progress and cancels.
@@ -24,6 +25,8 @@ https://host/inbox/<id>#<inboxSecret>      inbox link of a file request, for the
 ## Server config and API
 
 `useServerConfig()` gives the config the server writes into `index.html`, with a fetch of `/api/config` only on the Vite dev server. Never hardcode a limit or an option list the server sends. A new field goes into `configResponseSchema` in `packages/transfer/src/api.ts` with `.optional().default(...)`. File requests are reported as `fileRequestsEnabled`, not in `enabledServices`.
+
+The server also writes the accent of `CUSTOM_COLOR` last into the head (`accentCss` of `@skysend/transfer`). Never apply it from React on a served page, or the built-in green shows until the bundle runs. The `[branding]` E2E test checks every frame.
 
 `src/lib/api.ts` is the only place that talks to the server, through the shared client of `@skysend/transfer`, which parses every response with Zod. A raw `await res.json()` in a hook or component is a bug.
 

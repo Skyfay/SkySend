@@ -8,11 +8,19 @@ appId: app.skysend
     timeout: 120000
 - tapOn: Skip
 - scrollUntilVisible:
-    element: Use this server
+    element: Your own server
     timeout: 120000
+- tapOn: Your own server
+- extendedWaitUntil:
+    visible: Use this server
+    timeout: 60000
 - tapOn: Address of your server
 - inputText: ${SERVER}
 - pressKey: Enter
+- extendedWaitUntil:
+    notVisible: Use this server
+    timeout: 60000
+- tapOn: Get started
 - extendedWaitUntil:
     visible: What do you want to send\?
     timeout: 60000

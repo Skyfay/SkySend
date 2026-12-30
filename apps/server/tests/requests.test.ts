@@ -19,7 +19,7 @@ import {
 } from "@skysend/crypto";
 import { createTestDb, createTestStorage, fakeBase64urlToken } from "./helpers.js";
 import { createFakeWs, createMockUpgrade, msgEvent } from "./ws-helpers.js";
-import { fileRequests, requestUploads } from "../src/db/schema.js";
+import { fileRequests, pendingBlobDeletes, requestUploads } from "../src/db/schema.js";
 import type { FileStorage } from "../src/storage/filesystem.js";
 
 vi.mock("../src/db/index.js", () => ({
@@ -1665,6 +1665,71 @@ describe("file requests", () => {
       for (const uid of uids) expect(await storage.exists(uid)).toBe(false);
       expect(dbCtx.db.select().from(fileRequests).all()).toHaveLength(0);
       expect(dbCtx.db.select().from(requestUploads).all()).toHaveLength(0);
+    });
+
+    it("kills every link of a deleted request while the storage refuses, and retries the blobs", async () => {
+      const app = createApp();
+      const created = await createRequest(app);
+      const uid = await uploadInto(app, created, new Uint8Array(10));
+      // A second upload is complete but not finalized yet.
+      const opened = await init(app, created.id, created.headers.upload, 20);
+      const { id: late } = (await opened.json()) as { id: string };
+      await app.request(`/api/request/${created.id}/upload/${late}/chunk?index=0`, {
+        method: "POST",
+        body: new Uint8Array(20),
+      });
+      const refuse = vi.spyOn(storage, "delete").mockRejectedValue(new Error("503"));
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+
+      const { inbox, owner, upload } = created.headers;
+      const remove = await app.request(`/api/inbox/${created.id}`, {
+        method: "DELETE",
+        headers: owner,
+      });
+      expect(remove.status).toBe(200);
+
+      const statuses = await Promise.all([
+        app.request(`/api/inbox/${created.id}`, { headers: inbox }),
+        app.request(`/api/inbox/${created.id}/file/${uid}`, { headers: inbox }),
+        app.request(`/api/request/${created.id}`, { headers: upload }),
+        init(app, created.id, upload, 10),
+        app.request(
+          `/api/request/${created.id}/upload/${late}/finalize`,
+          json(
+            await finalizeBody(
+              created.request.local.publicKey,
+              created.id,
+              late,
+              generateSecret(),
+            ),
+          ),
+        ),
+      ]);
+      expect(statuses.map((res) => res.status)).toEqual([404, 404, 404, 404, 404]);
+      expect(dbCtx.db.select().from(requestUploads).all()).toHaveLength(0);
+      const queued = () => dbCtx.db.select().from(pendingBlobDeletes).all();
+      expect(new Set(queued().map((row) => row.id))).toEqual(new Set([uid, late]));
+
+      refuse.mockRestore();
+      await runCleanup(storage);
+      expect(await storage.exists(uid)).toBe(false);
+      expect(await storage.exists(late)).toBe(false);
+      expect(queued()).toHaveLength(0);
+    });
+
+    it("deletes one upload at once while the storage refuses, and retries its blob", async () => {
+      const app = createApp();
+      const created = await createRequest(app);
+      const uid = await uploadInto(app, created, new Uint8Array(10));
+      vi.spyOn(storage, "delete").mockRejectedValueOnce(new Error("503"));
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      const file = `/api/inbox/${created.id}/file/${uid}`;
+      const res = await app.request(file, { method: "DELETE", headers: created.headers.owner });
+      expect(res.status).toBe(200);
+      expect((await app.request(file, { headers: created.headers.inbox })).status).toBe(404);
+      expect(await storage.exists(uid)).toBe(true);
+      await runCleanup(storage);
+      expect(await storage.exists(uid)).toBe(false);
     });
   });
 

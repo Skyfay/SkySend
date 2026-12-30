@@ -26,6 +26,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { ReceiveShell } from "@/components/ReceiveShell";
 import { LinkGone } from "@/components/LinkGone";
+import { OpenInApp } from "@/components/OpenInApp";
 import { PasswordPrompt } from "@/components/PasswordPrompt";
 import { NoteBlocks } from "@/components/NoteBlocks";
 import { copyText } from "@/lib/clipboard";
@@ -205,7 +206,10 @@ export function NoteViewPage() {
 
     return (
       <ReceiveShell title={title}>
-        <PasswordPrompt onSubmit={handlePasswordSubmit} loading={false} error={noteHook.error} />
+        <div className="space-y-5">
+          <PasswordPrompt onSubmit={handlePasswordSubmit} loading={false} error={noteHook.error} />
+          <OpenInApp type="note" id={id} secret={secret} />
+        </div>
       </ReceiveShell>
     );
   }
@@ -258,6 +262,7 @@ export function NoteViewPage() {
               <Eye />
               {t("noteView.viewNote")}
             </Button>
+            <OpenInApp type="note" id={id} secret={secret} />
             <p className="flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
               <Lock className="h-3.5 w-3.5 shrink-0" />
               {t("share.decryptHint")}

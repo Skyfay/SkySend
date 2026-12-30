@@ -1,0 +1,17 @@
+# A link arrived while a sheet lay over the choice of the server. It closes the sheet, and nothing
+# is chosen on the way.
+appId: app.skysend
+---
+- extendedWaitUntil:
+    visible: ${NAME}
+    timeout: 60000
+- assertVisible: From this server, .*
+- assertNotVisible: Use this server
+- scrollUntilVisible:
+    element: Send something yourself
+- tapOn: Send something yourself
+- extendedWaitUntil:
+    visible: Where to with your files\?
+    timeout: 60000
+- assertNotVisible: Use this server
+- assertNotVisible: Get started

@@ -12,11 +12,11 @@ export default function Tabs() {
   const colors = useColors();
   const busy = useStore(job) !== null;
   return (
-    <View style={{ flex: 1, backgroundColor: colors.page }}>
+    <View style={{ flex: 1, backgroundColor: colors.groundBottom }}>
       <NativeTabs
         tintColor={colors.accentText}
-        backgroundColor={colors.card}
-        indicatorColor={colors.control}
+        backgroundColor={colors.solid}
+        indicatorColor={colors.float}
         minimizeBehavior="onScrollDown"
         // Before iOS 26 the bar had no ground at the end of a page, and the text showed through.
         disableTransparentOnScrollEdge

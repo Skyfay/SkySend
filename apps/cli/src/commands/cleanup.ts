@@ -1,7 +1,7 @@
 import { eq, lte, or, sql } from "drizzle-orm";
 import { REQUEST_GRACE_MS, runCleanup } from "@skysend/server/lib/cleanup";
 import { uploads, notes, fileRequests, requestUploads } from "@skysend/server/db/schema";
-import type { CliContext } from "../lib/context.js";
+import { noteFilesLeftToServer, type CliContext } from "../lib/context.js";
 import { formatBytes } from "../lib/format.js";
 
 interface CleanupOptions {
@@ -121,4 +121,5 @@ export async function runCleanupCommand(ctx: CliContext, options: CleanupOptions
 
   const deleted = await runCleanup(ctx.storage);
   console.log(`Cleaned up ${deleted} item(s) (${formatBytes(totalSize)} of files)`);
+  if (totalSize > 0) noteFilesLeftToServer(ctx);
 }

@@ -121,6 +121,16 @@ Files of a request live in this table and never in `uploads`, so no route of a n
 | `idx_request_uploads_request_id` | `requestId` | Listing an inbox |
 | `idx_request_uploads_expires_at` | `expiresAt` | Efficient cleanup queries |
 
+### pending_blob_deletes
+
+| Column | Type | Default | Description |
+| --- | --- | --- | --- |
+| `id` | TEXT (PK) | - | ID of the deleted upload, its file is `<id>.bin` |
+| `size` | INTEGER NOT NULL | - | Encrypted size in bytes, counts for `STORAGE_MAX_SIZE` until the file is gone |
+| `since` | TIMESTAMP NOT NULL | - | When the upload was deleted |
+
+Files whose upload is deleted and that the storage has not deleted yet. The entry is written in the same transaction that deletes the upload. The cleanup retries for 30 days, then it removes the entry and logs the name of the file.
+
 ## Concurrency
 
 Download and view count updates are atomic SQL operations that hold the write lock for microseconds. WAL mode allows thousands of such writes per second while reads are never blocked.

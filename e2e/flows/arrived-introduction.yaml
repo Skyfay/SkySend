@@ -1,0 +1,20 @@
+# A link arrived in the middle of the introduction. The way back leads to the same page of it, and
+# from there on to the server, where the next link is about to arrive with a sheet open.
+appId: app.skysend
+---
+- extendedWaitUntil:
+    visible: ${NAME}
+    timeout: 60000
+- assertVisible: From this server, .*
+- tapOn: Back
+- extendedWaitUntil:
+    visible: Only you hold the key
+    timeout: 60000
+- tapOn: Skip
+- scrollUntilVisible:
+    element: Your own server
+    timeout: 120000
+- tapOn: Your own server
+- extendedWaitUntil:
+    visible: Use this server
+    timeout: 60000

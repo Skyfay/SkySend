@@ -10,7 +10,7 @@ import {
 } from "../src/middleware/quota.js";
 import type { Config } from "../src/lib/config.js";
 import { initDatabase, closeDatabase, getDb } from "../src/db/index.js";
-import {
+import { pendingBlobDeletes,
   fileRequests,
   quotaState,
   quotaUsage,
@@ -413,6 +413,17 @@ describe("storage limit", () => {
 
   const statusOf = (decision: ReturnType<ReturnType<typeof createUploadQuota>["reserve"]>) =>
     decision.ok ? "ok" : decision.status;
+
+  it("counts a blob the storage could not delete yet until it is gone", () => {
+    getDb()
+      .insert(pendingBlobDeletes)
+      .values({ id: crypto.randomUUID(), size: 600, since: new Date() })
+      .run();
+    const quota = limitOf(1000);
+    expect(statusOf(quota.reserve("1.2.3.4", 500))).toBe(507);
+    getDb().delete(pendingBlobDeletes).run();
+    expect(statusOf(quota.reserve("1.2.3.4", 500))).toBe("ok");
+  });
 
   it("changes nothing when it is 0, however much is stored", () => {
     storeUpload(10 * 1024 ** 3);

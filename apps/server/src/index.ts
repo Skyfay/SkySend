@@ -8,7 +8,13 @@ import { join, resolve } from "node:path";
 import { readFile } from "node:fs/promises";
 
 import { loadConfig } from "./lib/config.js";
-import { injectAppBanner, injectServerConfig, renderIndexHtml } from "./lib/index-html.js";
+import {
+  injectAppBanner,
+  injectServerConfig,
+  injectSiteIdentity,
+  isLinkPage,
+  renderIndexHtml,
+} from "./lib/index-html.js";
 import { createAssetHandler, hasFileExtension } from "./lib/static-assets.js";
 import { initDatabase, closeDatabase } from "./db/index.js";
 import { createStorage } from "./storage/index.js";
@@ -403,6 +409,9 @@ app.use("/assets/*", async (c, next) => {
 // From memory, one buffer per response, see createAssetHandler for the stall a stream caused.
 app.use("/assets/*", await createAssetHandler(join(webDistPath, "assets")));
 
+// The static handler below would send the file of the build as it is, with its placeholders.
+app.get("/index.html", (c) => c.redirect("/", 301));
+
 // SPA fallback with runtime-injected config values.
 // Must come BEFORE the catch-all serveStatic because serveStatic serves
 // index.html directly for directory requests (e.g. GET /), bypassing any
@@ -421,13 +430,15 @@ app.get("*", async (c, next) => {
   if (!cachedIndexHtml) {
     cachedIndexHtml = renderIndexHtml(await readFile(indexHtmlPath, "utf-8"), config);
   }
+  const html = injectSiteIdentity(cachedIndexHtml, c.req.path, config);
   const page = injectServerConfig(
-    config.CUSTOM_IOS_APP_BANNER ? injectAppBanner(cachedIndexHtml, c.req.path) : cachedIndexHtml,
+    config.CUSTOM_IOS_APP_BANNER ? injectAppBanner(html, c.req.path) : html,
     publicConfig(config, {
       storageLow: quota.storageLow(),
       noteStorageLow: noteQuota.storageLow(),
     }),
   );
+  if (isLinkPage(c.req.path)) c.header("X-Robots-Tag", "noindex");
   // no-store: browsers and intermediate proxies (e.g. Traefik with a caching middleware)
   // must never cache index.html. no-cache would allow storage with revalidation, but
   // revalidation requires ETag/Last-Modified headers which we do not set - leaving some

@@ -1,8 +1,17 @@
 /** What a file looks like: the picture, a frame of the video, or a sheet of paper with its kind. */
 import { useEffect, useState, type ReactNode } from "react";
-import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import {
+  Image,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import { isAlbum, isImage, isVideo, kindOf } from "@/lib/names";
+import { groundAt } from "@/lib/palette";
 import { videoFrame } from "@/lib/preview";
 import { Icon, icons, Txt } from "./index";
 import { useColors } from "./theme";
@@ -148,6 +157,21 @@ function Paper({ kind, size }: { kind: string; size: number }) {
   );
 }
 
+/** A folder that was chosen as a whole. */
+export function FolderSign({ size }: { size: number }) {
+  const { accent } = useColors();
+  return (
+    <Svg width={size} height={size * 0.8} viewBox="0 0 40 32">
+      <Path
+        d="M4 0h10.5a4 4 0 0 1 2.9 1.2L20 4h16a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4V4a4 4 0 0 1 4-4z"
+        fill={accent}
+        fillOpacity={0.55}
+      />
+      <Path d="M0 12h40v16a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4z" fill={accent} />
+    </Svg>
+  );
+}
+
 /** Several files as a stack of sheets, called ZIP, since that is what they travel as. */
 function Papers({ size }: { size: number }) {
   const colors = useColors();
@@ -170,7 +194,7 @@ function Papers({ size }: { size: number }) {
       {behind(size * 0.2, 0.2)}
       {behind(size * 0.1, 0.3)}
       {/* Hides the sheets behind the first one, which is see-through. */}
-      <View style={{ backgroundColor: colors.control, borderRadius: size / 6 }}>
+      <View style={{ backgroundColor: colors.float, borderRadius: size / 6 }}>
         <Paper kind="ZIP" size={size} />
       </View>
     </View>
@@ -226,6 +250,9 @@ export function Fade({ color, from, to = 1 }: { color: string; from: number; to?
   );
 }
 
+/** How high the picture at the top of a sheet is. */
+const PICTURE = 250;
+
 /** The top of a sheet about something: its picture or sign, its name and one line about it. */
 export function Hero({
   picture,
@@ -238,12 +265,13 @@ export function Hero({
   detail: string;
 }) {
   const colors = useColors();
+  const { height } = useWindowDimensions();
   return (
     <View style={local.hero}>
       {/* The words stand below the picture, never on it, since a screenshot has words itself. */}
       <View style={local.heroPicture}>
         {picture}
-        <Fade color={colors.page} from={0.7} />
+        <Fade color={groundAt(colors, PICTURE / height)} from={0.7} />
       </View>
       <Txt kind="title" heading lines={2} style={local.center}>
         {title}
@@ -302,7 +330,7 @@ const local = StyleSheet.create({
   white: { color: "#ffffff" },
   hero: { gap: 4 },
   heroPicture: {
-    height: 250,
+    height: PICTURE,
     marginBottom: 8,
     alignItems: "center",
     justifyContent: "center",

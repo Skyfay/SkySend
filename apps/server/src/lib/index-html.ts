@@ -1,4 +1,5 @@
 import { extname } from "node:path";
+import { accentCss, deriveAccent } from "@skysend/transfer";
 import type { Config } from "./config.js";
 
 type IndexHtmlConfig = Pick<
@@ -6,6 +7,7 @@ type IndexHtmlConfig = Pick<
   | "BASE_URL"
   | "CUSTOM_TITLE"
   | "CUSTOM_LOGO"
+  | "CUSTOM_COLOR"
   | "CUSTOM_OG_IMAGE"
   | "CUSTOM_OG_IMAGE_STYLE"
   | "DEFAULT_THEME"
@@ -69,8 +71,20 @@ export function renderIndexHtml(template: string, config: IndexHtmlConfig): stri
       )
     : html;
 
+  // The accent of CUSTOM_COLOR, last in <head> so it wins over the stylesheet. Applied by the
+  // app instead, it came after the first style calculation, and every element with a color
+  // transition faded from the built-in green to the custom color. The CSS holds only hex and
+  // rgba values deriveAccent() computes, so nothing of the operator's text reaches it.
+  const accented = config.CUSTOM_COLOR
+    ? favicon.replace(
+        "</head>",
+        () =>
+          `<style id="skysend-accent">${accentCss(deriveAccent(config.CUSTOM_COLOR))}</style>\n  </head>`,
+      )
+    : favicon;
+
   return (
-    favicon
+    accented
       .replace(/__CUSTOM_TITLE__/g, () => escapeHtml(config.CUSTOM_TITLE))
       // Both are Zod enums. The theme styles the page through <html data-theme>, and
       // public/theme-init.js reads the color scheme before the first paint.
@@ -100,12 +114,53 @@ export function injectAppBanner(html: string, path: string): string {
 }
 
 /**
+ * Names the address and the site name of this instance on its home page. All instances look
+ * alike, so without it Google may list one as a copy of another, under the name of that one.
+ * Only on the home page: every other path gets the same HTML, and a canonical link there would
+ * call it a copy of the home page. The address comes from BASE_URL, never from the request.
+ * JSON-LD is a data block like the config below, so the CSP needs no exception for it either.
+ */
+export function injectSiteIdentity(
+  html: string,
+  path: string,
+  config: Pick<Config, "BASE_URL" | "CUSTOM_TITLE">,
+): string {
+  if (path !== "/") return html;
+  const url = new URL(`${config.BASE_URL}/`).href;
+  const json = jsonForScript({
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: config.CUSTOM_TITLE,
+    url,
+  });
+  const tags = `<link rel="canonical" href="${escapeHtml(url)}" />
+    <script type="application/ld+json">${json}</script>`;
+  return html.replace("</head>", () => `  ${tags}\n  </head>`);
+}
+
+/** The pages a link opens. React Router matches paths in any case, so this does too. */
+const LINK_PAGE = /^\/(?:(?:file|note|request|inbox|d)\/|templates)/i;
+
+/**
+ * Whether search engines must leave a page out, because a link opens it. A link someone posted in
+ * public would otherwise be listed with its ID, and one that a mail gateway rewrote ("#" to "%23")
+ * even with its key. robots.txt must not block these paths, or no crawler gets to see the header.
+ */
+export function isLinkPage(path: string): boolean {
+  return LINK_PAGE.test(path);
+}
+
+/** JSON for a script element. "<" is escaped so no value can close the element. */
+function jsonForScript(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, "\\u003c");
+}
+
+/**
  * Writes the public config into the page as a JSON data block, which the SPA reads before its
  * first render. Without it the app drew the built-in SkySend branding until /api/config answered.
- * A data block is never executed, so the CSP needs no inline-script exception. "<" is escaped so
- * no value can close the script element.
+ * A data block is never executed, so the CSP needs no inline-script exception.
  */
 export function injectServerConfig(html: string, payload: unknown): string {
-  const json = JSON.stringify(payload).replace(/</g, "\\u003c");
+  const json = jsonForScript(payload);
   return html.replace("__SERVER_CONFIG__", () => json);
 }

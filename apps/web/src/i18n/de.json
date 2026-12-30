@@ -970,5 +970,14 @@
         "text": "Der Server ist nicht erreichbar, oder diesem Browser fehlt, was das Pairing braucht."
       }
     }
+  },
+  "openInApp": {
+    "button": "In der App öffnen",
+    "helpTitle": "Die App ging nicht auf?",
+    "helpText": "Vielleicht ist sie nicht installiert. Es geht auch direkt hier weiter.",
+    "get": "App laden",
+    "getText": "Danach oben nochmals antippen",
+    "copy": "Link kopieren",
+    "copyText": "Und in der App unter „Empfangen“ einfügen"
   }
 }

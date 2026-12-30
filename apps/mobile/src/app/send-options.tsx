@@ -1,22 +1,28 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert } from "react-native";
 import type { ServerConfig } from "@skysend/transfer";
 import { useServer } from "@/lib/config";
+import { waiting, type Waiting } from "@/lib/fitting";
 import { formatBytes } from "@/lib/format";
 import { whenFree } from "@/lib/job";
 import { measureNote } from "@/lib/notes";
 import { noteDrafts, pickedFiles, sendPicked } from "@/lib/outgoing";
-import { noted, problemText } from "@/lib/problems";
-import { refreshQuota } from "@/lib/quota";
+import { offline } from "@/lib/network";
+import { isSilence, noted, problemText } from "@/lib/problems";
+import { refreshQuota, uploadSize } from "@/lib/quota";
+import { sentEntries, sentSize, sizeOf } from "@/lib/selection";
 import { useStore } from "@/lib/store";
 import { sendNote } from "@/lib/transfer";
+import { askAfterSilence } from "@/ui/ask-after-silence";
 import { Button, Card, Hint, icons, ItemRow, Sign } from "@/ui";
 import { useBlockText } from "@/ui/note-types";
 import { Sheet } from "@/ui/page";
 import { FilesPreview } from "@/ui/preview";
+import { ServerCard } from "@/ui/server-card";
 import { ShareOptionRows, useOptions } from "@/ui/share-options";
+import { useSignIn } from "@/ui/sign-in";
 
 /** The last step before sending: how long the link works, how often, and with which password. */
 export default function SendOptions() {
@@ -32,17 +38,33 @@ export default function SendOptions() {
 
 type Props = { server: string; config: ServerConfig };
 
+/** Tells the sheets to choose a server what has to fit, as long as this one is open. */
+function useWaiting({ kind, count, size, stored, expireSec, limit }: Waiting) {
+  useEffect(() => {
+    waiting.set({ kind, count, size, stored, expireSec, limit });
+    return () => waiting.set(null);
+  }, [kind, count, size, stored, expireSec, limit]);
+}
+
 function FileOptions({ server, config }: Props) {
   const { t } = useTranslation();
   const router = useRouter();
   // The list is empty as soon as they are on their way, and the sheet still closes then.
   const [files] = useState(() => pickedFiles.get());
   const { values, change, options, ready, offered } = useOptions(server, config, "file");
-  const size = formatBytes(files.reduce((sum, file) => sum + file.size, 0));
+  const signIn = useSignIn(server, config, config.oidcProtectFiles);
+  const measured = useMemo(
+    () => ({ size: sentSize(files), stored: uploadSize(sentEntries(files)) }),
+    [files],
+  );
+  useWaiting({ kind: "file", count: files.length, ...measured, ...values });
+  const size = formatBytes(sizeOf(files));
   const title = files.length === 1 ? files[0]!.name : t("common.files", { count: files.length });
   const send = () =>
     whenFree(() => {
-      void sendPicked(server, config, title, options);
+      void sendPicked(server, config, title, options).then((end) => {
+        if (end === "silent") askAfterSilence(server, t("offline.notSent"), send);
+      });
       router.dismissAll();
       router.push("/transfer");
     });
@@ -58,10 +80,12 @@ function FileOptions({ server, config }: Props) {
         </Card>
       )}
       <ShareOptionRows kind="file" values={values} offered={offered} onChange={change} />
+      <ServerCard server={server} label={t("send.via")} />
+      {signIn.notice}
       <Button
         title={t("send.sendFiles", { count: files.length })}
         icon={icons.send}
-        disabled={!ready || files.length === 0}
+        disabled={!ready || files.length === 0 || signIn.missing}
         onPress={send}
       />
       <Hint center>{t("send.encrypted")}</Hint>
@@ -76,7 +100,9 @@ function NoteOptions({ server, config }: Props) {
   const drafts = useStore(noteDrafts);
   const [busy, setBusy] = useState(false);
   const { values, change, options, ready, offered } = useOptions(server, config, "note");
-  const { blocks, tooLarge } = measureNote(drafts, config.noteMaxSize);
+  const { blocks, tooLarge, padded, stored } = measureNote(drafts, config.noteMaxSize);
+  const signIn = useSignIn(server, config, config.oidcProtectNotes);
+  useWaiting({ kind: "note", count: blocks.length, size: padded, stored, ...values });
   const send = async () => {
     setBusy(true);
     try {
@@ -87,7 +113,11 @@ function NoteOptions({ server, config }: Props) {
     } catch (err) {
       setBusy(false);
       void refreshQuota();
-      Alert.alert(t("transfer.failed"), problemText(err));
+      if (isSilence(err) && !offline.get()) {
+        askAfterSilence(server, t("offline.noteNotSent"), () => void send());
+      } else {
+        Alert.alert(t("transfer.failed"), problemText(err));
+      }
     }
   };
   const named = blocks[0];
@@ -101,11 +131,13 @@ function NoteOptions({ server, config }: Props) {
         />
       </Card>
       <ShareOptionRows kind="note" values={values} offered={offered} onChange={change} />
+      <ServerCard server={server} label={t("send.via")} disabled={busy} />
+      {signIn.notice}
       <Button
         title={t("send.sendNote")}
         icon={icons.send}
         busy={busy}
-        disabled={!ready || blocks.length === 0 || tooLarge}
+        disabled={!ready || blocks.length === 0 || tooLarge || signIn.missing}
         onPress={() => void send()}
       />
       <Hint center>{t("send.encrypted")}</Hint>

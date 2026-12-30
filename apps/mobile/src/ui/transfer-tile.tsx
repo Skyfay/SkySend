@@ -81,7 +81,7 @@ export function FloatingTransferTile() {
         },
       ]}
     >
-      <View style={[styles.column, local.floating, { backgroundColor: colors.control }]}>
+      <View style={[styles.column, local.floating, { backgroundColor: colors.float }]}>
         <TransferTile />
       </View>
     </View>

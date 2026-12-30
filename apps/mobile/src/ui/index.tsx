@@ -26,6 +26,10 @@ export const icons = {
   send: { ios: "paperplane.fill", android: "send" },
   receive: { ios: "arrow.down.circle.fill", android: "download" },
   server: { ios: "server.rack", android: "dns" },
+  /** Servers other people run, and one of your own. */
+  community: { ios: "person.2", android: "group" },
+  home: { ios: "house", android: "home" },
+  guide: { ios: "book", android: "menu_book" },
   person: { ios: "person.fill", android: "person" },
   signOut: { ios: "rectangle.portrait.and.arrow.right", android: "logout" },
   file: { ios: "doc", android: "draft" },
@@ -48,9 +52,17 @@ export const icons = {
   eyeOff: { ios: "eye.slash", android: "visibility_off" },
   trash: { ios: "trash", android: "delete" },
   open: { ios: "eye", android: "open_in_new" },
+  /** What opens in the browser. */
+  outside: { ios: "arrow.up.right", android: "arrow_outward" },
   key: { ios: "key.fill", android: "key" },
   code: { ios: "chevron.left.forwardslash.chevron.right", android: "code" },
   terminal: { ios: "terminal", android: "terminal" },
+  login: { ios: "person.text.rectangle", android: "badge" },
+  wifi: { ios: "wifi", android: "wifi" },
+  braces: { ios: "curlybraces", android: "data_object" },
+  bank: { ios: "building.columns", android: "account_balance" },
+  door: { ios: "door.left.hand.closed", android: "door_front" },
+  hideKeyboard: { ios: "keyboard.chevron.compact.down", android: "keyboard_hide" },
   more: { ios: "ellipsis", android: "more_horiz" },
   devices: { ios: "laptopcomputer.and.iphone", android: "devices" },
   shield: { ios: "checkmark.shield.fill", android: "verified_user" },
@@ -70,7 +82,6 @@ export const icons = {
   qr: { ios: "qrcode", android: "qr_code_2" },
   link: { ios: "link", android: "link" },
   storage: { ios: "internaldrive", android: "storage" },
-  minus: { ios: "minus", android: "remove" },
   text: { ios: "textformat", android: "title" },
   grip: { ios: "line.3.horizontal", android: "drag_indicator" },
 } satisfies Record<string, IconName>;
@@ -111,6 +122,7 @@ export function Txt({
   color = "text",
   style,
   lines,
+  cut,
   children,
   heading,
 }: {
@@ -118,6 +130,8 @@ export function Txt({
   color?: keyof Colors;
   style?: StyleProp<TextStyle>;
   lines?: number;
+  /** Where a line that is too long loses something, the end if left out. */
+  cut?: "middle";
   heading?: boolean;
   children: ReactNode;
 }) {
@@ -125,6 +139,7 @@ export function Txt({
   return (
     <Text
       numberOfLines={lines}
+      ellipsizeMode={cut}
       accessibilityRole={heading ? "header" : undefined}
       style={[textStyles[kind], { color: colors[color] }, style]}
     >
@@ -172,11 +187,23 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
 }
 
 /** Rows in one card with a line between them, which starts where the text does. */
-export function Rows({ children, inset = 56 }: { children: ReactNode; inset?: number }) {
+export function Rows({
+  children,
+  inset = 56,
+  head,
+  style,
+}: {
+  children: ReactNode;
+  inset?: number;
+  /** What stands above the rows in the same card. */
+  head?: ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
   const colors = useColors();
   const rows = Children.toArray(children).filter(isValidElement);
   return (
-    <Card>
+    <Card style={style}>
+      {head}
       {rows.map((row, i) => (
         <Fragment key={row.key}>
           {i > 0 && (
@@ -312,18 +339,41 @@ export function TextButton({
 }
 
 /** The square in front of an entry: a sign, a flag or a preview in its place. */
-export function Sign({ icon, flag, text }: { icon?: IconName; flag?: string; text?: string }) {
+export function Sign({
+  icon,
+  flag,
+  text,
+  chosen = false,
+  small = false,
+  children,
+}: {
+  icon?: IconName;
+  flag?: string;
+  text?: string;
+  /** Marks the one that is chosen, where only one can be. */
+  chosen?: boolean;
+  small?: boolean;
+  /** A drawing in place of a sign of the system. */
+  children?: ReactNode;
+}) {
   const colors = useColors();
   return (
-    <View style={[styles.sign, { backgroundColor: colors.control }]}>
+    <View style={[styles.sign, small && styles.smallSign, { backgroundColor: colors.control }]}>
       {flag ? (
-        <Text style={styles.flag} allowFontScaling={false}>
+        <Text style={small ? styles.smallFlag : styles.flag} allowFontScaling={false}>
           {flag}
         </Text>
       ) : text ? (
         <Txt kind="headline">{text}</Txt>
       ) : (
-        icon && <Icon name={icon} size={24} color={colors.text} />
+        (children ?? (icon && <Icon name={icon} size={small ? 20 : 24} color={colors.text} />))
+      )}
+      {chosen && (
+        <View
+          style={[styles.chosen, { backgroundColor: colors.accent, borderColor: colors.solid }]}
+        >
+          <Icon name={icons.check} size={13} color={colors.onAccent} />
+        </View>
       )}
     </View>
   );
@@ -334,31 +384,51 @@ export function ItemRow({
   sign,
   title,
   detail,
+  warning = false,
+  dim = false,
   after,
+  selected,
+  remove,
+  info,
   onPress,
 }: {
   sign: ReactNode;
   title: string;
   detail: string;
+  /** The second line says that something is wrong. */
+  warning?: boolean;
+  /** Grayed out, since it does not work right now. Without `onPress` it cannot be chosen either. */
+  dim?: boolean;
   after?: ReactNode;
+  /** Whether it is the one in use, where the row stands for a choice. */
+  selected?: boolean;
+  /** For screen readers, where a swipe takes the row away. */
+  remove?: { label: string; onPress: () => void };
+  /** A button of its own at the end, which tells more and works for a grayed out row as well. */
+  info?: { label: string; onPress: () => void };
   onPress?: () => void;
 }) {
   const colors = useColors();
-  return (
+  const row = (
     <Pressable
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? "button" : undefined}
+      accessibilityState={{ selected, disabled: dim && !onPress }}
+      accessibilityActions={remove && [{ name: "remove", label: remove.label }]}
+      onAccessibilityAction={remove?.onPress}
       android_ripple={onPress ? { color: colors.control } : undefined}
       style={({ pressed }) => [
         styles.item,
         pressed && isIOS && { backgroundColor: colors.control },
       ]}
     >
-      {sign}
+      {dim ? <View style={styles.dim}>{sign}</View> : sign}
       <View style={styles.grow}>
-        <Txt lines={1}>{title}</Txt>
-        <Txt kind="label" color="muted" lines={2}>
+        <Txt lines={1} color={dim ? "muted" : "text"}>
+          {title}
+        </Txt>
+        <Txt kind="label" color={warning ? "warning" : "muted"} lines={2}>
           {detail}
         </Txt>
       </View>
@@ -371,6 +441,23 @@ export function ItemRow({
       )}
     </Pressable>
   );
+  if (!info) return row;
+  // Next to the row and not in it, so a screen reader finds both.
+  return (
+    <View style={styles.withInfo}>
+      <View style={styles.grow}>{row}</View>
+      <InfoButton {...info} />
+    </View>
+  );
+}
+
+/** Tells more about what stands in front of it. */
+export function InfoButton({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <View style={styles.info}>
+      <RoundButton icon={icons.info} label={label} size={34} color="muted" onPress={onPress} />
+    </View>
+  );
 }
 
 /** A large choice at the start of something: what it is, and where it leads. */
@@ -380,6 +467,7 @@ export function Tile({
   detail,
   busy = false,
   disabled = false,
+  style,
   onPress,
 }: {
   icon: IconName;
@@ -387,24 +475,14 @@ export function Tile({
   detail: string;
   busy?: boolean;
   disabled?: boolean;
-  onPress: () => void;
+  style?: StyleProp<ViewStyle>;
+  /** Left out where a menu around it takes the tap. */
+  onPress?: () => void;
 }) {
   const colors = useColors();
-  return (
-    <Pressable
-      onPress={() => {
-        tap();
-        onPress();
-      }}
-      disabled={busy || disabled}
-      accessibilityRole="button"
-      style={({ pressed }) => [
-        styles.tile,
-        { backgroundColor: colors.card },
-        disabled && styles.disabled,
-        pressed && styles.pressed,
-      ]}
-    >
+  const look = [styles.tile, { backgroundColor: colors.card }, disabled && styles.disabled, style];
+  const content = (
+    <>
       {busy ? (
         <ActivityIndicator color={colors.accentText} />
       ) : (
@@ -416,6 +494,32 @@ export function Tile({
           {detail}
         </Txt>
       </View>
+    </>
+  );
+  if (!onPress) {
+    return (
+      <View
+        style={look}
+        accessible
+        accessibilityRole="button"
+        accessibilityLabel={`${title}, ${detail}`}
+        accessibilityState={{ disabled }}
+      >
+        {content}
+      </View>
+    );
+  }
+  return (
+    <Pressable
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+      disabled={busy || disabled}
+      accessibilityRole="button"
+      style={({ pressed }) => [look, pressed && styles.pressed]}
+    >
+      {content}
     </Pressable>
   );
 }
@@ -427,14 +531,16 @@ export function RoundButton({
   size = 44,
   color = "text",
   ground = "control",
+  disabled = false,
   onPress,
 }: {
   icon: IconName;
   label: string;
   size?: number;
-  color?: "text" | "danger";
-  /** `card` where it lies on a ground of the color `control`. */
-  ground?: "control" | "card";
+  color?: "text" | "muted" | "danger";
+  /** `onPicture` where it lies on a picture, `float` where the page scrolls by below it. */
+  ground?: "control" | "onPicture" | "float";
+  disabled?: boolean;
   /** Left out where a menu around it takes the tap. */
   onPress?: () => void;
 }) {
@@ -447,10 +553,19 @@ export function RoundButton({
     alignItems: "center",
     justifyContent: "center",
   } as const;
-  const sign = <Icon name={icon} size={Math.round(size * 0.42)} color={colors[color]} />;
+  // A small one needs a larger sign to be readable.
+  const sign = (
+    <Icon name={icon} size={Math.round(size * (size < 40 ? 0.6 : 0.42))} color={colors[color]} />
+  );
   if (!onPress) {
     return (
-      <View style={look} accessible accessibilityRole="button" accessibilityLabel={label}>
+      <View
+        style={[look, disabled && styles.disabled]}
+        accessible
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled }}
+      >
         {sign}
       </View>
     );
@@ -605,7 +720,14 @@ export function Hint({
 }
 
 /** A message in its own box: a warning, or how something ended. */
-export function Notice({ children }: { children: ReactNode }) {
+export function Notice({
+  children,
+  action,
+}: {
+  children: ReactNode;
+  /** What puts an end to it. */
+  action?: { title: string; onPress: () => void };
+}) {
   const colors = useColors();
   return (
     <View
@@ -613,9 +735,38 @@ export function Notice({ children }: { children: ReactNode }) {
       accessibilityRole="alert"
     >
       <Icon name={icons.warning} size={18} color={colors.warning} />
-      <Txt kind="label" color="warning" style={styles.grow}>
-        {children}
-      </Txt>
+      <View style={[styles.grow, { gap: 10 }]}>
+        <Txt kind="label" color="warning">
+          {children}
+        </Txt>
+        {action && (
+          <Pressable onPress={action.onPress} hitSlop={12} accessibilityRole="button">
+            <Txt kind="label" color="warning" style={{ fontWeight: "700" }}>
+              {action.title}
+            </Txt>
+          </Pressable>
+        )}
+      </View>
+    </View>
+  );
+}
+
+/** How far something is, `part` from 0 to 1. */
+export function ProgressBar({ part, thin = false }: { part: number; thin?: boolean }) {
+  const colors = useColors();
+  const height = thin ? 6 : 10;
+  return (
+    <View
+      accessibilityRole="progressbar"
+      accessibilityValue={{ min: 0, max: 100, now: Math.floor(part * 100) }}
+      style={{
+        height,
+        borderRadius: height / 2,
+        overflow: "hidden",
+        backgroundColor: colors.control,
+      }}
+    >
+      <View style={{ height, width: `${part * 100}%`, backgroundColor: colors.accent }} />
     </View>
   );
 }
@@ -702,6 +853,7 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     gap: 16,
   },
+  dim: { opacity: 0.4 },
   item: {
     minHeight: 72,
     paddingLeft: 12,
@@ -723,6 +875,21 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
   },
   flag: { fontSize: 28, lineHeight: 34 },
+  smallSign: { width: 40, height: 40, borderRadius: 12 },
+  smallFlag: { fontSize: 22, lineHeight: 27 },
+  chosen: {
+    position: "absolute",
+    right: -7,
+    bottom: -7,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 3,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  withInfo: { flexDirection: "row", alignItems: "center" },
+  info: { paddingLeft: 4, paddingRight: 14 },
   tiles: { flexDirection: "row", gap: 12 },
   tile: {
     flex: 1,

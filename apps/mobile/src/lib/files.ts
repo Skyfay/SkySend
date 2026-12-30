@@ -11,6 +11,8 @@ export interface PickedFile extends SourceFile {
   image: boolean;
   /** From the photo library, so it shows as a preview. */
   photo: boolean;
+  /** The folder it was chosen with, and where it lies in there. */
+  folder?: { id: string; name: string; path: string };
 }
 
 /** The bytes of a file, read from disk piece by piece as the reader asks for them. */
@@ -64,12 +66,15 @@ export function discardPicked(files: readonly PickedFile[]): void {
   }
 }
 
+/** Where `modules/pick-files` puts its copies. */
+export const PICKED_FOLDER = "picked";
+
 /** Where the files lie that another app shared. */
 export const SHARED_FOLDER = "shared";
 
 /** Deletes the copies of picked files and the frames of videos an earlier run left in the cache. */
 export function clearPicked(): void {
-  for (const folder of ["DocumentPicker", "ImagePicker", "VideoThumbnails", SHARED_FOLDER]) {
+  for (const folder of [PICKED_FOLDER, "ImagePicker", "VideoThumbnails", SHARED_FOLDER]) {
     deleteFolder(new Directory(Paths.cache, folder));
   }
 }

@@ -4,7 +4,7 @@ import type { Context } from "hono";
 import { eq, lt, sum } from "drizzle-orm";
 import type { Config } from "../lib/config.js";
 import { getDb } from "../db/index.js";
-import { quotaUsage, quotaState, uploads, requestUploads } from "../db/schema.js";
+import { pendingBlobDeletes, quotaUsage, quotaState, uploads, requestUploads } from "../db/schema.js";
 import { getClientIp } from "./rate-limit.js";
 import type { QuotaVariables } from "../types.js";
 
@@ -87,12 +87,19 @@ export function createUploadQuota(config: Config) {
    * What the stored files take: the sizes of all uploads and uploads into a request, read
    * instead of kept in a counter, so deleting and cleaning up never have to keep one in step.
    * Notes live in the database, not in the storage backend, so they do not count. An expired
-   * upload counts until the cleanup removes it.
+   * upload counts until the cleanup removes it, and a blob the storage could not delete yet
+   * until it is gone.
    */
   function storedBytes(): number {
     const files = db.select({ bytes: sum(uploads.size) }).from(uploads).get();
     const received = db.select({ bytes: sum(requestUploads.size) }).from(requestUploads).get();
-    return Number(files?.bytes ?? 0) + Number(received?.bytes ?? 0);
+    const leaving = db
+      .select({ bytes: sum(pendingBlobDeletes.size) })
+      .from(pendingBlobDeletes)
+      .get();
+    return (
+      Number(files?.bytes ?? 0) + Number(received?.bytes ?? 0) + Number(leaving?.bytes ?? 0)
+    );
   }
 
   /**
