@@ -35,6 +35,13 @@ export function androidVersionCode(version: string): number {
   return major * 1_000_000 + minor * 10_000 + patch * 100 + beta;
 }
 
+/**
+ * Tells the builds of one version apart for Apple, which takes every number only once. The iOS
+ * workflow sets it, a build in Xcode is counted up by Xcode.
+ */
+const buildNumber = process.env.SKYSEND_BUILD_NUMBER || "1";
+if (!/^\d+(\.\d+){0,2}$/.test(buildNumber)) throw new Error(`No build number: ${buildNumber}`);
+
 /** Lets an Android build talk to a dev server without TLS. Never set it for a real build. */
 const devHttp = process.env.SKYSEND_DEV_HTTP === "1";
 
@@ -280,6 +287,7 @@ const config: ExpoConfig = {
   ),
   ios: {
     bundleIdentifier: ID,
+    buildNumber,
     icon: {
       light: "./assets/icon.png",
       dark: "./assets/icon-dark.png",
