@@ -409,6 +409,9 @@ app.use("/assets/*", async (c, next) => {
 // From memory, one buffer per response, see createAssetHandler for the stall a stream caused.
 app.use("/assets/*", await createAssetHandler(join(webDistPath, "assets")));
 
+// The static handler below would send the file of the build as it is, with its placeholders.
+app.get("/index.html", (c) => c.redirect("/", 301));
+
 // SPA fallback with runtime-injected config values.
 // Must come BEFORE the catch-all serveStatic because serveStatic serves
 // index.html directly for directory requests (e.g. GET /), bypassing any

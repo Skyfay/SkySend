@@ -153,6 +153,16 @@ test.describe("[branding]", () => {
     await expect(canonical).toHaveCount(0);
   });
 
+  test("index.html leads to the home page instead of showing its placeholders", async ({
+    page,
+    baseURL,
+  }) => {
+    const response = await page.goto("/index.html");
+    expect(response?.request().redirectedFrom()?.url()).toBe(`${baseURL}/index.html`);
+    await expect(page).toHaveURL(`${baseURL}/`);
+    expect(await response?.text()).not.toMatch(/__[A-Z_]+__/);
+  });
+
   test("search engines may list the home page but no page of a link", async ({ request }) => {
     const robots = async (path: string) => (await request.get(path)).headers()["x-robots-tag"];
     expect(await robots("/")).toBeUndefined();
