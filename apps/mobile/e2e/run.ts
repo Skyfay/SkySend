@@ -5,7 +5,7 @@ import { parsePairCode } from "@skysend/crypto";
 import { fromBase64, receivePairedLink, startPairSender } from "@skysend/transfer";
 import { nativeArgon2id } from "@/crypto";
 import { apiFor } from "@/lib/api";
-import { pickedFile } from "@/lib/files";
+import { pickedFile, PICKED_FOLDER } from "@/lib/files";
 import { refreshLinks } from "@/lib/link-status";
 import { links, loadLinks, removeLink } from "@/lib/links";
 import { pairKem } from "@/lib/pair-kem";
@@ -30,8 +30,8 @@ const optionsOf = (input: { password?: string; limit?: number }) => ({
   password: input.password ?? "",
 });
 
-/** Where the document picker of the app puts its copies. */
-const picker = () => new Directory(Paths.cache, "DocumentPicker");
+/** Where the picker of the app puts its copies. */
+const picker = () => new Directory(Paths.cache, PICKED_FOLDER);
 
 async function pick({ id, name }: SourceFile, control: string) {
   const folder = new Directory(picker(), id);

@@ -104,6 +104,7 @@ export default function RootLayout() {
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="intro" />
               <Stack.Screen name="files" />
+              <Stack.Screen name="folder" />
               <Stack.Screen name="note" />
               <Stack.Screen name="downloads" />
               <Stack.Screen name="enter-link" />

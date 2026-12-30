@@ -380,6 +380,7 @@ export function Tile({
   detail,
   busy = false,
   disabled = false,
+  style,
   onPress,
 }: {
   icon: IconName;
@@ -387,24 +388,14 @@ export function Tile({
   detail: string;
   busy?: boolean;
   disabled?: boolean;
-  onPress: () => void;
+  style?: StyleProp<ViewStyle>;
+  /** Left out where a menu around it takes the tap. */
+  onPress?: () => void;
 }) {
   const colors = useColors();
-  return (
-    <Pressable
-      onPress={() => {
-        tap();
-        onPress();
-      }}
-      disabled={busy || disabled}
-      accessibilityRole="button"
-      style={({ pressed }) => [
-        styles.tile,
-        { backgroundColor: colors.card },
-        disabled && styles.disabled,
-        pressed && styles.pressed,
-      ]}
-    >
+  const look = [styles.tile, { backgroundColor: colors.card }, disabled && styles.disabled, style];
+  const content = (
+    <>
       {busy ? (
         <ActivityIndicator color={colors.accentText} />
       ) : (
@@ -416,6 +407,32 @@ export function Tile({
           {detail}
         </Txt>
       </View>
+    </>
+  );
+  if (!onPress) {
+    return (
+      <View
+        style={look}
+        accessible
+        accessibilityRole="button"
+        accessibilityLabel={`${title}, ${detail}`}
+        accessibilityState={{ disabled }}
+      >
+        {content}
+      </View>
+    );
+  }
+  return (
+    <Pressable
+      onPress={() => {
+        tap();
+        onPress();
+      }}
+      disabled={busy || disabled}
+      accessibilityRole="button"
+      style={({ pressed }) => [look, pressed && styles.pressed]}
+    >
+      {content}
     </Pressable>
   );
 }
@@ -427,6 +444,7 @@ export function RoundButton({
   size = 44,
   color = "text",
   ground = "control",
+  disabled = false,
   onPress,
 }: {
   icon: IconName;
@@ -435,6 +453,7 @@ export function RoundButton({
   color?: "text" | "danger";
   /** `card` where it lies on a ground of the color `control`. */
   ground?: "control" | "card";
+  disabled?: boolean;
   /** Left out where a menu around it takes the tap. */
   onPress?: () => void;
 }) {
@@ -450,7 +469,13 @@ export function RoundButton({
   const sign = <Icon name={icon} size={Math.round(size * 0.42)} color={colors[color]} />;
   if (!onPress) {
     return (
-      <View style={look} accessible accessibilityRole="button" accessibilityLabel={label}>
+      <View
+        style={[look, disabled && styles.disabled]}
+        accessible
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled }}
+      >
         {sign}
       </View>
     );
@@ -605,7 +630,14 @@ export function Hint({
 }
 
 /** A message in its own box: a warning, or how something ended. */
-export function Notice({ children }: { children: ReactNode }) {
+export function Notice({
+  children,
+  action,
+}: {
+  children: ReactNode;
+  /** What puts an end to it. */
+  action?: { title: string; onPress: () => void };
+}) {
   const colors = useColors();
   return (
     <View
@@ -613,9 +645,38 @@ export function Notice({ children }: { children: ReactNode }) {
       accessibilityRole="alert"
     >
       <Icon name={icons.warning} size={18} color={colors.warning} />
-      <Txt kind="label" color="warning" style={styles.grow}>
-        {children}
-      </Txt>
+      <View style={[styles.grow, { gap: 10 }]}>
+        <Txt kind="label" color="warning">
+          {children}
+        </Txt>
+        {action && (
+          <Pressable onPress={action.onPress} hitSlop={12} accessibilityRole="button">
+            <Txt kind="label" color="warning" style={{ fontWeight: "700" }}>
+              {action.title}
+            </Txt>
+          </Pressable>
+        )}
+      </View>
+    </View>
+  );
+}
+
+/** How far something is, `part` from 0 to 1. */
+export function ProgressBar({ part, thin = false }: { part: number; thin?: boolean }) {
+  const colors = useColors();
+  const height = thin ? 6 : 10;
+  return (
+    <View
+      accessibilityRole="progressbar"
+      accessibilityValue={{ min: 0, max: 100, now: Math.floor(part * 100) }}
+      style={{
+        height,
+        borderRadius: height / 2,
+        overflow: "hidden",
+        backgroundColor: colors.control,
+      }}
+    >
+      <View style={{ height, width: `${part * 100}%`, backgroundColor: colors.accent }} />
     </View>
   );
 }

@@ -1,7 +1,8 @@
+import { unzipSync } from "fflate";
 import { installApp, stopApp } from "./support/device.js";
 import { duringOutage, expect, test } from "./support/fixtures.js";
 import { randomFile, randomText } from "./support/flows.js";
-import { harmlessLog, offerFile, receivedFiles, runFlow } from "./support/maestro.js";
+import { harmlessLog, offerFile, offerFolder, receivedFiles, runFlow } from "./support/maestro.js";
 import { decryptStored } from "./support/stored.js";
 
 // The app the way a person uses it, tapped by Maestro through the flows in e2e/flows. What the
@@ -50,6 +51,41 @@ test("a file is sent, downloaded again and deleted", async ({ baseURL, guard }, 
     expect(events).toContainEqual({ event: "action", action: "delete-link", result: "done" });
   } finally {
     await onDevice.remove();
+  }
+});
+
+test("a folder is sent with its subfolders, one beyond the limit is refused at once", async ({
+  baseURL,
+  guard,
+}, testInfo) => {
+  const [folder, below, large] = [randomText("Trip"), randomText("Below"), randomText("Large")];
+  const [top, deep] = [randomFile(1000), randomFile(2000)];
+  guard.text(folder, below, large, top.name, deep.name);
+  guard.content(top.name, top.buffer);
+  guard.content(deep.name, deep.buffer);
+  const hidden = { ".hidden": Buffer.from("Nobody saw this one") };
+  const files = { [top.name]: top.buffer, [`${below}/${deep.name}`]: deep.buffer, ...hidden };
+  // One more than a server takes by default.
+  const many = Object.fromEntries(
+    Array.from({ length: 201 }, (_, i) => [`${i}.txt`, Buffer.from(`${i}`)]),
+  );
+  const onDevice = [
+    await offerFolder(folder, files, testInfo),
+    await offerFolder(large, many, testInfo),
+  ];
+
+  try {
+    const link = await runFlow("send-folder", testInfo, {
+      ...{ SERVER: baseURL!, FOLDER: folder, BELOW: below, LARGE: large, COUNT: "2" },
+    });
+    guard.secretOf(link);
+    const { data } = await decryptStored(TARGET, link);
+    const sent = unzipSync(data);
+    expect(Object.keys(sent)).toEqual([`${folder}/${top.name}`, `${folder}/${below}/${deep.name}`]);
+    expect(Object.values(sent).map((file) => Buffer.from(file))).toEqual([top.buffer, deep.buffer]);
+    await harmlessLog(guard, [link]);
+  } finally {
+    for (const each of onDevice) await each.remove();
   }
 });
 

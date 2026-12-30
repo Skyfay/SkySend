@@ -26,7 +26,6 @@ import {
   parseShareLink,
   plaintextOf,
   sanitizeFilename,
-  uniqueNames,
   uploadEncrypted,
   withUnlockedMeta,
   type ApiClient,
@@ -47,6 +46,7 @@ import { addLink, type SavedLink } from "./links";
 import { smallPicture } from "./preview";
 import { AppError } from "./problems";
 import { keepFile, keepUnzipped, newDownloadFolder, type Received } from "./received";
+import { sentNames } from "./selection";
 import { dropSession, tokenFor } from "./session";
 
 /** How a link is limited: how long it lives, how often it opens and its password, "" for none. */
@@ -101,7 +101,7 @@ export async function sendFiles(
   if (files.length > config.fileMaxFilesPerUpload) {
     throw new AppError("tooMany", { count: config.fileMaxFilesPerUpload });
   }
-  const names = uniqueNames(files.map((file) => file.name));
+  const names = sentNames(files);
   let metadata: FileMetadata;
   if (files.length === 1) {
     metadata = {

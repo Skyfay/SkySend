@@ -6,11 +6,10 @@ import { goesOnInBackground } from "@/lib/background";
 import { formatBytes, formatSpan } from "@/lib/format";
 import { cancelJob, closeJob, job, type Job } from "@/lib/job";
 import { useStore } from "@/lib/store";
-import { Button, Hint, Txt } from "@/ui";
+import { Button, Hint, ProgressBar, Txt } from "@/ui";
 import { LinkSheet } from "@/ui/link-sheet";
 import { Sheet } from "@/ui/page";
 import { DownloadSheet } from "@/ui/received";
-import { useColors } from "@/ui/theme";
 
 /**
  * The sheet of the running transfer. It turns into its result in place. Pulled down, the transfer
@@ -57,7 +56,6 @@ export default function Transfer() {
 
 function Progress({ current }: { current: Job }) {
   const { t, i18n } = useTranslation();
-  const colors = useColors();
   const { phase, loaded, total, speed } = current;
   const part = phase === "finishing" ? 1 : total > 0 ? Math.min(loaded / total, 1) : 0;
   const seconds = speed > 0 ? Math.ceil((total - loaded) / speed) : 0;
@@ -81,13 +79,7 @@ function Progress({ current }: { current: Job }) {
           {(Math.floor(part * 100) / 100).toLocaleString(i18n.language, { style: "percent" })}
         </Txt>
       </View>
-      <View
-        accessibilityRole="progressbar"
-        accessibilityValue={{ min: 0, max: 100, now: Math.floor(part * 100) }}
-        style={[styles.track, { backgroundColor: colors.control }]}
-      >
-        <View style={[styles.bar, { backgroundColor: colors.accent, width: `${part * 100}%` }]} />
-      </View>
+      <ProgressBar part={part} />
       <View style={styles.between}>
         <Txt kind="label" color="muted" style={styles.numbers}>
           {t("transfer.of", { loaded: formatBytes(loaded), total: formatBytes(total) })}
@@ -107,6 +99,4 @@ const styles = StyleSheet.create({
   between: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
   percent: { fontSize: 56, lineHeight: 64, fontWeight: "700", fontVariant: ["tabular-nums"] },
   numbers: { fontVariant: ["tabular-nums"] },
-  track: { height: 10, borderRadius: 5, overflow: "hidden" },
-  bar: { height: 10, borderRadius: 5 },
 });
