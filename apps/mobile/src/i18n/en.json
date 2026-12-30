@@ -565,6 +565,7 @@
     "view": "View first",
     "without": "Without log",
     "shareTitle": "Send it with your mail app",
+    "pasteText": "Your mail app opens in the next step. The log is copied for you. If it is missing in the mail, paste it there before you send it.",
     "shareText": "SkySend cannot attach the log itself here. Choose your mail app in the next step. {{address}} is copied for you."
   },
   "log": {

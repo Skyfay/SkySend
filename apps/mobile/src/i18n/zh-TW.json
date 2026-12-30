@@ -546,6 +546,7 @@
     "view": "先查看",
     "without": "不附記錄",
     "shareTitle": "用你的郵件 App 傳送",
+    "pasteText": "下一步會開啟你的郵件 App。記錄會為你拷貝好。如果郵件中沒有記錄，請在傳送前貼上。",
     "shareText": "SkySend 在此無法自行附上記錄。請在下一步選擇你的郵件 App，{{address}} 會為你拷貝好。"
   },
   "log": {

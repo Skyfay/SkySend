@@ -565,6 +565,7 @@
     "view": "Voir d'abord",
     "without": "Sans journal",
     "shareTitle": "Envoyer avec votre app de messagerie",
+    "pasteText": "Votre app de messagerie s'ouvrira à l'étape suivante. Le journal sera copié. S'il manque dans l'e-mail, collez-le avant de l'envoyer.",
     "shareText": "SkySend ne peut pas joindre le journal ici. Choisissez votre app de messagerie à l'étape suivante. {{address}} sera copié."
   },
   "log": {

@@ -603,6 +603,7 @@
     "view": "Najpierw zobacz",
     "without": "Bez dziennika",
     "shareTitle": "Wyślij aplikacją pocztową",
+    "pasteText": "W następnym kroku otworzy się aplikacja pocztowa. Dziennik zostanie skopiowany. Jeśli nie będzie go w wiadomości, wklej go przed wysłaniem.",
     "shareText": "SkySend nie może tu sam dołączyć dziennika. W następnym kroku wybierz aplikację pocztową. Adres {{address}} zostanie skopiowany."
   },
   "log": {

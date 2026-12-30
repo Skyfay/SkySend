@@ -565,6 +565,7 @@
     "view": "Vorher ansehen",
     "without": "Ohne Protokoll",
     "shareTitle": "Mit deiner Mail-App senden",
+    "pasteText": "Im nächsten Schritt öffnet sich deine Mail-App. Das Protokoll wird für dich kopiert. Fehlt es in der Mail, füge es dort vor dem Senden ein.",
     "shareText": "SkySend kann das Protokoll hier nicht selbst anhängen. Wähle im nächsten Schritt deine Mail-App. {{address}} wird für dich kopiert."
   },
   "log": {
