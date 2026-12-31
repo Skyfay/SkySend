@@ -85,10 +85,10 @@ This repository uses the shared release flow of [Skyfay/Workflows](https://githu
 Specific to this repository:
 - Scopes, prereleases and the image are in `.github/release.json`: scopes `web`, `mobile`, `server`, `cli`, `crypto`, `self-hosting`, `docs`, `website`. The mobile app has no label of its own, only the scope.
 - The version lives in every workspace `package.json` and in `apps/client/src/version.ts`, all set by the release tool. The Workers and `e2e` are versioned on their own.
-- The release on `main` runs Validate again, builds the CLI binaries for five targets and the signed Android app with `checksums.txt`, and the image `skyfay/skysend` (Docker Hub and GHCR, amd64 and arm64) with its health check, and waits for the environment `production` before it pushes anything.
+- The release on `main` runs Validate again and then builds at the same time: the CLI binaries for five targets, the signed Android app, the image `skyfay/skysend` (Docker Hub and GHCR, amd64 and arm64) with its health check, and the iOS app when it changed. **Nothing is public before all of it is there** (job `Gate` in `.github/workflows/release.yml`), and then it waits for the environment `production`. After a failure, "Re-run failed jobs" repeats only what failed.
 - The CLI binaries must stay on every release: `scripts/install.sh`, `scripts/install.ps1` and `skysend update` download them from `releases/latest`.
 - The Android app is on every release as `skysend.apk`, also when it did not change, so `releases/latest/download/skysend.apk` always works. Never rename the file. Its signing is described in [apps/mobile/CLAUDE.md](apps/mobile/CLAUDE.md).
-- The iOS app goes to the App Store through its own workflow after the release, only when it changed, see [apps/mobile/CLAUDE.md](apps/mobile/CLAUDE.md).
+- The iOS app goes to the App Store as the last step of the release, only when it changed. A release of the server alone never touches a review that still runs, see [apps/mobile/CLAUDE.md](apps/mobile/CLAUDE.md).
 - Prereleases are `X.Y.Z-beta.N`. They move only the `beta` image tag and are not `releases/latest`.
 - `docs/changelog.md` shows the GitHub releases after v3.5.0 above the old blocks, which stay as they are (the website links to their anchors). Never edit it for a new release.
 

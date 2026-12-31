@@ -1,0 +1,166 @@
+# ─── iOS Build ───────────────────────────────────────────────
+# Builds the iOS app, signs it, uploads it to App Store Connect and waits until Apple has processed
+# it. Nothing is submitted, that is ios-store.yml. Called by release.yml and by ios.yml, which is the
+# one to start by hand. On a pull request that changes how the app is built: only the build, without
+# any key.
+#
+# Every upload shows up in the list of builds in TestFlight, Apple has no other way. The testers get
+# it only with `testers`, which a release never sets. For that their group in App Store Connect must
+# not have the automatic distribution, which hands out every build.
+#
+# The environment app-store holds the certificate, the profiles and the key of the API and gives
+# them only to main and dev. The jobs that get them install no dependencies.
+
+name: iOS Build
+
+on:
+  workflow_call:
+    inputs:
+      number:
+        description: The build number, higher than any before of the same version
+        type: string
+        required: true
+      upload:
+        description: Sign the app and upload it, otherwise it is only built
+        type: boolean
+        required: true
+      testers:
+        description: Give the build to the internal testers in TestFlight
+        type: boolean
+        default: false
+  pull_request:
+    branches: [dev]
+    paths:
+      - ".github/workflows/ios-build.yml"
+      - "scripts/build-ios.sh"
+      - "apps/mobile/app.config.ts"
+      - "apps/mobile/package.json"
+      - "apps/mobile/modules/*/ios/**"
+      - "apps/mobile/scripts/openssl-ios.sh"
+
+concurrency:
+  group: ios-build-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # The same Xcode as the app was tested with, see the image of the runner for the ones it has:
+  # https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md
+  DEVELOPER_DIR: /Applications/Xcode_27.3.app
+
+jobs:
+  # ── Build ────────────────────────────────────────────────────
+  # Without a cache, like the Android app, so what people install comes only from this commit and
+  # its lockfile.
+  build:
+    name: Build
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build packages
+        run: pnpm --filter @skysend/crypto --filter @skysend/note-format --filter @skysend/transfer build
+
+      - name: Build the archive
+        env:
+          SKYSEND_BUILD_NUMBER: ${{ inputs.number }}
+        run: scripts/build-ios.sh build/SkySend.xcarchive
+
+      # As one file, since an artifact loses the links and the modes of files.
+      - name: Pack the archive
+        if: inputs.upload
+        run: tar -czf SkySend.xcarchive.tar.gz -C build SkySend.xcarchive
+
+      - uses: actions/upload-artifact@v7
+        if: inputs.upload
+        with:
+          name: ios-unsigned
+          path: SkySend.xcarchive.tar.gz
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
+
+  # ── Sign and upload ──────────────────────────────────────────
+  upload:
+    name: Sign and upload
+    needs: build
+    if: inputs.upload
+    runs-on: xcode-27
+    timeout-minutes: 45
+    environment:
+      name: app-store
+      deployment: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: ios-unsigned
+
+      - name: Sign
+        env:
+          IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROFILE_APP_BASE64: ${{ secrets.IOS_PROFILE_APP_BASE64 }}
+          IOS_PROFILE_SHARE_BASE64: ${{ secrets.IOS_PROFILE_SHARE_BASE64 }}
+          NUMBER: ${{ inputs.number }}
+        run: |
+          mkdir build
+          tar -xzf SkySend.xcarchive.tar.gz -C build
+          scripts/sign-ios.sh build/SkySend.xcarchive "$NUMBER" SkySend.ipa
+
+      - name: Upload to App Store Connect
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          umask 077
+          API_PRIVATE_KEYS_DIR="$(mktemp -d)"
+          export API_PRIVATE_KEYS_DIR
+          trap 'rm -rf "$API_PRIVATE_KEYS_DIR"' EXIT
+          printf '%s\n' "$ASC_KEY_P8" > "$API_PRIVATE_KEYS_DIR/AuthKey_$ASC_KEY_ID.p8"
+          xcrun altool --upload-app -f SkySend.ipa -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+
+  # ── Processing ───────────────────────────────────────────────
+  # Apple takes no build into a version before it is done with it.
+  process:
+    name: Wait for Apple
+    needs: upload
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    environment:
+      name: app-store
+      deployment: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Wait for Apple to process the build
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          NUMBER: ${{ inputs.number }}
+          DISTRIBUTE: ${{ inputs.testers }}
+        run: node scripts/app-store.mjs testflight "$NUMBER"

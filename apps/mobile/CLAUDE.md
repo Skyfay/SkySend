@@ -81,10 +81,13 @@ Expo app for iOS and Android on the shared core. It sends files and notes, opens
 
 ## iOS release
 
-`.github/workflows/ios.yml` builds the app, uploads it to TestFlight and submits it to Apple. It runs after every release and can be started by hand on `dev` or `main`, its head describes the modes.
+`.github/workflows/release.yml` builds the app next to everything else of a release and submits it to Apple as its last step. `.github/workflows/ios.yml` does the same by hand on `dev` or `main`, for a test run in TestFlight for example, its head describes the modes. Both share `ios-build.yml` and `ios-store.yml`.
 
-- **Only a changed app goes to the store**, with the same version as the server and the CLI. `APP_PATHS` in `scripts/app-store.mjs` says what the app is built from. A version Apple has already is never submitted twice.
-- After a release it submits only while the repository variable `IOS_AUTO_SUBMIT` is `true`, otherwise it stops at TestFlight. After the approval the app comes out by itself.
+- **Only a changed app goes to the store**, with the same version as the server and the CLI. `APP_PATHS` in `scripts/app-store.mjs` says what the app is built from. It is compared with the newest version Apple got, whether that one is out or still in review. A version Apple has already is never submitted twice.
+- **A newer version replaces the one Apple still reviews.** The release takes the old one back once everything is built, and submits the new one in its place, with what is new in both. When Apple refused a version and waits for an answer, a release with a changed app stops before it builds anything.
+- `Actions > Release > Run workflow` on `main` with `without-ios` and without dry run releases without the iOS app, when Apple or a certificate is in the way. The next release makes up for it.
+- A release submits only while the repository variable `IOS_AUTO_SUBMIT` is `true`, otherwise it only uploads the build. After the approval the app comes out by itself. Nobody waits for the review.
+- Only a run by hand with `testflight` gives the build to the testers. Their internal group in App Store Connect must not have the automatic distribution, or Apple gives them every build, also the one of a release.
 - What is new in a version comes from the release notes: the lines with the scope `mobile`, also of releases that never got to the store, in English for every language. So the title of a pull request, or its lines under `## Changelog`, are what people read in the store. Lines that name Android stay out, since Apple refuses them. The address of the support ends every text. Everything else in the store is taken over from the version before, so change it in App Store Connect.
 - The same text stands in a comment on the release preparation and on the release pull request, updated after every merge into `dev` (job `app-store-notes` in `.github/workflows/release-bot.yml`).
 - The notes for the reviewers get fresh links to a file and a note on every submission. The lines `File: https://...` and `Note: https://...` in them have to stay.

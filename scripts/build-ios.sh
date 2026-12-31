@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the archive of the iOS app without the certificate, for the job "Build" of
-# .github/workflows/ios.yml. scripts/sign-ios.sh signs it in another job.
+# .github/workflows/ios-build.yml. scripts/sign-ios.sh signs it in another job.
 #
 #   scripts/build-ios.sh <SkySend.xcarchive>
 #

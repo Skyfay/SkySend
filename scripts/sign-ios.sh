@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks the archive of the iOS app and signs it for the App Store. Used by the job "Sign and
-# upload" of .github/workflows/ios.yml, which gets the archive from another job, so no code of a
+# upload" of .github/workflows/ios-build.yml, which gets the archive from another job, so no code of a
 # dependency ever runs next to the certificate.
 #
 #   scripts/sign-ios.sh <SkySend.xcarchive> <build number> <signed.ipa>

@@ -23,13 +23,13 @@ import { ROOT } from "./cli.mjs";
 const REPOSITORY = "https://github.com/Skyfay/Workflows.git";
 
 /**
- * The ref of the release workflow (`uses: Skyfay/Workflows/.github/workflows/release.yml@<ref>`).
+ * The ref of the release workflow (`uses: Skyfay/Workflows/.github/workflows/release-build.yml@<ref>`).
  *
  * @param {string} workflow The text of .github/workflows/release.yml.
  * @returns {string}
  */
 export function workflowRef(workflow) {
-  const ref = /Skyfay\/Workflows\/\.github\/workflows\/release\.yml@([\w./-]+)/.exec(workflow)?.[1];
+  const ref = /Skyfay\/Workflows\/\.github\/workflows\/release-build\.yml@([\w./-]+)/.exec(workflow)?.[1];
   if (!ref) throw new Error(".github/workflows/release.yml does not call the release workflow of Skyfay/Workflows.");
   return ref;
 }
