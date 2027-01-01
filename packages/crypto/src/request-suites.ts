@@ -16,7 +16,7 @@ export const REQUEST_SUITE_HYBRID = 0x02;
 export type RequestSuite = typeof REQUEST_SUITE_P256 | typeof REQUEST_SUITE_HYBRID;
 
 /** The suite every new request is made with. Nothing ever falls back to another one. */
-export const NEW_REQUEST_SUITE: RequestSuite = REQUEST_SUITE_P256;
+export const NEW_REQUEST_SUITE: RequestSuite = REQUEST_SUITE_HYBRID;
 
 /** The suites this version still opens, for sending into a request and for reading an inbox. */
 export const READABLE_REQUEST_SUITES: readonly RequestSuite[] = [
