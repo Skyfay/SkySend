@@ -9,7 +9,7 @@
  * In dev mode, uploads go directly to the server (bypassing the Vite proxy, which does not
  * stream request bodies), so the page passes the server's origin as `apiBase`.
  */
-import type { RequestUploadMetadata } from "@skysend/crypto";
+import type { RequestRecipient, RequestUploadMetadata } from "@skysend/crypto";
 import { createApiClient, plaintextOf, uploadEncrypted } from "@skysend/transfer";
 import { hashWasmArgon2 } from "./argon2";
 import { fileSource } from "./file-source";
@@ -38,14 +38,14 @@ export interface UploadWorkerRequest {
   /** Base URL for API requests (e.g. "http://localhost:3000" in dev). */
   apiBase: string;
   /**
-   * Upload into a file request. The file secret is wrapped to `publicKey`, which comes from
-   * the upload link, and travels with the metadata at finalize. Same transports as a
-   * normal upload: WebSocket first, chunked HTTP as the fallback.
+   * Upload into a file request. The file secret is wrapped to the public key of `recipient`,
+   * which was checked against the upload link, and travels with the metadata at finalize. Same
+   * transports as a normal upload: WebSocket first, chunked HTTP as the fallback.
    */
   request?: {
     id: string;
     uploadToken: string;
-    publicKey: ArrayBuffer;
+    recipient: RequestRecipient;
     /** The first part of a submission, which reserves the slot of its second part too. */
     reserveNext?: boolean;
     /** The slot the first part of a submission held for this one. */
@@ -94,9 +94,7 @@ self.onmessage = async (e: MessageEvent<UploadWorkerRequest>) => {
       fileCount: msg.fileCount,
       metadata: msg.metadata,
       plaintext: plaintextOf(files.map(fileSource), msg.metadata),
-      ...(msg.request
-        ? { request: { ...msg.request, publicKey: new Uint8Array(msg.request.publicKey) } }
-        : {}),
+      ...(msg.request ? { request: msg.request } : {}),
       onPhase: (phase) => post({ type: "phase", phase }),
       onProgress: (loaded, total) => post({ type: "progress", loaded, total }),
       onTransport: (transport, fallback, reason) => {

@@ -22,10 +22,13 @@ import {
   randomBytes,
   toBase64url,
   wrapFileSecret,
+  REQUEST_SUITE_HYBRID,
   type Argon2idHashFn,
+  type RequestRecipient,
   type RequestUploadMetadata,
 } from "@skysend/crypto";
 import { ApiError, holdOf, isUploadId, type ApiClient, type ServerConfig } from "./api.js";
+import { loadRequestKem } from "./request-kem.js";
 import { zipSize, zipStream } from "./zip.js";
 
 /** A file to upload: a browser File, or a file the CLI opened with `fs.openAsBlob`. */
@@ -98,8 +101,8 @@ export type OpenWebSocket = (url: string) => WebSocket;
 export interface RequestTarget {
   id: string;
   uploadToken: string;
-  /** The public key of the request, from the upload link and never from the server. */
-  publicKey: Uint8Array;
+  /** The public key of the request as `openRequestLink` checked it against the upload link. */
+  recipient: RequestRecipient;
   /** The first part of a submission, which reserves the slot of its second part too. */
   reserveNext?: boolean;
   /** The slot the first part of a submission held for this one. */
@@ -290,12 +293,21 @@ export async function uploadEncrypted(
 
   // ── Upload into a file request ──
   if (request) {
+    // The KEM is a chunk of its own on the web. Loaded before the first byte goes out, so a load
+    // that fails never costs a finished upload.
+    if (request.recipient.suite === REQUEST_SUITE_HYBRID) await loadRequestKem();
     const target = { requestId: request.id };
     const base = `/api/request/${encodeURIComponent(request.id)}/upload`;
     const encMeta = await encryptMetadata(metadata, keys.metaKey);
     /** What finalize carries over either transport. The wrap binds the upload ID. */
     const finalizeFields = async (uploadId: string) => {
-      const wrapped = await wrapFileSecret(request.publicKey, request.id, uploadId, options.secret);
+      const wrapped = await wrapFileSecret(
+        request.recipient,
+        request.id,
+        uploadId,
+        options.secret,
+        loadRequestKem,
+      );
       return {
         wrapEnc: toBase64url(wrapped.enc),
         wrapCiphertext: toBase64url(wrapped.ciphertext),

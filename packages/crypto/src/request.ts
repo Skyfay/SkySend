@@ -2,21 +2,30 @@
  * File requests: a requester asks for files or a note, senders drop them in, only the requester
  * reads them.
  *
- * The requester's browser makes a P-256 key pair and two secrets:
+ * The requester's browser makes a key pair and two secrets:
  *
  *   inboxSecret -> HKDF -> inboxKey (seals the private key), inboxAuthToken, inboxOwnerToken
- *   linkSecret  -> HKDF -> uploadToken (lets a sender upload), briefKey (the request's brief)
+ *   linkSecret  -> HKDF -> uploadToken (lets a sender upload), briefKey (the request's brief),
+ *                          sealKey (the public key on the server, hybrid suite only)
  *
- * The private key is sealed with inboxKey and stored on the server, the "vault". The public
- * key and linkSecret travel only in the fragment of the upload link, inboxSecret only in the
- * fragment of the inbox link. The server never holds a key that opens anything, and it never
- * learns the public key: base-mode HPKE does not authenticate senders, so whoever knows the
- * public key can put an upload into the inbox.
+ * The private key is sealed with inboxKey and stored on the server, the "vault". linkSecret
+ * travels only in the fragment of the upload link, inboxSecret only in the fragment of the
+ * inbox link. The server never holds a key that opens anything, and it never learns the public
+ * key: base-mode HPKE does not authenticate senders, so whoever knows the public key can put an
+ * upload into the inbox.
+ *
+ * There are two suites (request-suites.ts), and the first byte of the upload link says which:
+ *
+ *   0x01  P-256. The public key has 65 bytes and travels in the upload link.
+ *   0x02  MLKEM1024-P384, which a quantum computer does not open. The public key has 1665
+ *         bytes, too many for a link, so the link carries its SHA-256 hash and the server keeps
+ *         the key, encrypted with sealKey. A sender compares the key with the whole hash before
+ *         using it, in openRecipient(), so the server cannot put in a key of its own.
  *
  * Both secrets are 32 uniform bytes, so the derivation needs no salt. That keeps every link
  * self-contained: a sender and the requester derive their token from the fragment alone, and
- * no endpoint has to hand out a salt before the token is checked. The upload token and the
- * brief key also take the public key, so a link rewritten with another key is rejected.
+ * no endpoint has to hand out a salt before the token is checked. The keys of the upload link
+ * also take the public key, or its hash, so a link rewritten with another key is rejected.
  *
  * Every request carries a brief: what the requester asks for, an optional title, and an
  * optional note template for the sender to fill in. It is versioned JSON, padded so its
@@ -30,13 +39,24 @@
  *
  * Wire formats:
  *
- *   upload fragment  base64url(suite 1 B || publicKey 65 B || linkSecret 32 B)
  *   inbox fragment   base64url(version 1 B || secret 32 B || passwordSalt 16 B, if protected)
- *   vault plaintext  suite 1 B || publicKey 65 B || linkSecret 32 B || private scalar d 32 B
  *   vault            AES-256-GCM(inboxKey, nonce 12 B, aad "skysend-inbox-privkey-v1"
- *                    || SHA-256(brief nonce || brief ciphertext)), 146 B
+ *                    || SHA-256(brief nonce || brief ciphertext))
+ *
+ *   suite 0x01
+ *   upload fragment  base64url(0x01 || publicKey 65 B || linkSecret 32 B)
+ *   vault plaintext  0x01 || publicKey 65 B || linkSecret 32 B || private scalar d 32 B
  *   wrap             HPKE base, info "skysend-request-v1" || requestId 16 B, aad uploadId 16 B,
  *                    plaintext the 32-byte file secret, stored as enc 65 B and ciphertext 48 B
+ *
+ *   suite 0x02
+ *   key hash         SHA-256("skysend-request-key-v2" || 0x02 || publicKey 1665 B)
+ *   upload fragment  base64url(0x02 || key hash 32 B || linkSecret 32 B)
+ *   vault plaintext  0x02 || key hash 32 B || linkSecret 32 B || KEM seed 32 B
+ *   sealed key       AES-256-GCM(sealKey, nonce 12 B, aad "skysend-request-key-v2", publicKey)
+ *   wrap             HPKE base, info "skysend-request-v2" || requestId 16 B, aad uploadId 16 B,
+ *                    plaintext the 32-byte file secret, stored as enc 1665 B and ciphertext 48 B
+ *
  *   brief plaintext  UTF-8 {"v":1,"title":string|null,"asks":["files"|"note",...],
  *                    "template":object|null}, padded with spaces to a multiple of 1 KiB,
  *                    at most 8 KiB
@@ -53,14 +73,29 @@ import {
 import {
   assertUncompressedPoint,
   HPKE_PUBLIC_KEY_LENGTH,
+  HYBRID_ENC_LENGTH,
+  HYBRID_PUBLIC_KEY_LENGTH,
+  HYBRID_SEED_LENGTH,
   importPublicKey,
   openBase,
+  openHybrid,
   P256,
   sealBase,
+  sealHybrid,
+  type MlKem1024P384,
 } from "./hpke.js";
+import {
+  NEW_REQUEST_SUITE,
+  readableSuite,
+  REQUEST_SUITE_HYBRID,
+  REQUEST_SUITE_P256,
+  RequestSuiteError,
+  type RequestSuite,
+} from "./request-suites.js";
 import {
   asBytes,
   concatBytes,
+  constantTimeEqual,
   decodeUtf8,
   encodeUtf8,
   fromBase64url,
@@ -68,20 +103,43 @@ import {
   toBase64url,
 } from "./util.js";
 
-/** The suite byte: HPKE DHKEM(P-256, HKDF-SHA256), HKDF-SHA256, AES-256-GCM. */
-export const REQUEST_SUITE = 0x01;
-
 /** Length of inboxSecret and linkSecret. */
 export const REQUEST_SECRET_LENGTH = 32;
 
-/** Length of the vault nonce and the brief nonce. */
+/** Length of the nonces of the vault, the brief and the sealed public key. */
 export const REQUEST_NONCE_LENGTH = 12;
 
 /** Length of inboxAuthToken, inboxOwnerToken and uploadToken. */
 export const REQUEST_TOKEN_LENGTH = 32;
 
+/** Length of the key hash in an upload link of the hybrid suite. */
+const KEY_HASH_LENGTH = 32;
+
+/** What names the key in an upload link: the P-256 public key itself, or the hash of the hybrid one. */
+const KEY_REFERENCE_LENGTH: Record<RequestSuite, number> = {
+  [REQUEST_SUITE_P256]: HPKE_PUBLIC_KEY_LENGTH,
+  [REQUEST_SUITE_HYBRID]: KEY_HASH_LENGTH,
+};
+
+/** Length of the private key in the vault: the P-256 scalar, or the seed of the hybrid KEM. */
+const SCALAR_LENGTH = 32;
+const PRIVATE_KEY_LENGTH: Record<RequestSuite, number> = {
+  [REQUEST_SUITE_P256]: SCALAR_LENGTH,
+  [REQUEST_SUITE_HYBRID]: HYBRID_SEED_LENGTH,
+};
+
+const fragmentLength = (suite: RequestSuite) =>
+  1 + KEY_REFERENCE_LENGTH[suite] + REQUEST_SECRET_LENGTH;
+const vaultLength = (suite: RequestSuite) => fragmentLength(suite) + PRIVATE_KEY_LENGTH[suite] + 16;
+
 /** Length of the sealed vault. */
-export const REQUEST_VAULT_LENGTH = 1 + HPKE_PUBLIC_KEY_LENGTH + REQUEST_SECRET_LENGTH + 32 + 16;
+export const REQUEST_VAULT_LENGTH: Record<RequestSuite, number> = {
+  [REQUEST_SUITE_P256]: vaultLength(REQUEST_SUITE_P256),
+  [REQUEST_SUITE_HYBRID]: vaultLength(REQUEST_SUITE_HYBRID),
+};
+
+/** Length of the sealed public key the server keeps for a request of the hybrid suite. */
+export const REQUEST_SEALED_KEY_LENGTH = HYBRID_PUBLIC_KEY_LENGTH + 16;
 
 /** The longest title in UTF-8 bytes. */
 export const REQUEST_TITLE_MAX_BYTES = 256;
@@ -102,12 +160,12 @@ export const REQUEST_BRIEF_MIN_CIPHERTEXT_LENGTH = REQUEST_BRIEF_BLOCK + 16;
 const BRIEF_VERSION = 1;
 
 /** Length of the enc and the ciphertext of a wrapped file secret. */
-export const WRAP_ENC_LENGTH = HPKE_PUBLIC_KEY_LENGTH;
+export const WRAP_ENC_LENGTH: Record<RequestSuite, number> = {
+  [REQUEST_SUITE_P256]: HPKE_PUBLIC_KEY_LENGTH,
+  [REQUEST_SUITE_HYBRID]: HYBRID_ENC_LENGTH,
+};
 export const WRAP_CIPHERTEXT_LENGTH = SECRET_LENGTH + 16;
 
-const SCALAR_LENGTH = 32;
-const VAULT_PLAINTEXT_LENGTH = REQUEST_VAULT_LENGTH - 16;
-const UPLOAD_FRAGMENT_LENGTH = 1 + HPKE_PUBLIC_KEY_LENGTH + REQUEST_SECRET_LENGTH;
 const INBOX_FRAGMENT_VERSION = 0x01;
 const NO_SALT = new Uint8Array(0);
 
@@ -125,7 +183,13 @@ const INFO_INBOX_AUTH = "skysend-inbox-auth";
 const INFO_INBOX_OWNER = "skysend-inbox-owner-token";
 const INFO_UPLOAD_TOKEN = "skysend-request-upload-token";
 const INFO_BRIEF_KEY = "skysend-request-brief";
-const HPKE_INFO = "skysend-request-v1";
+const INFO_SEAL_KEY = "skysend-request-public-key";
+const HPKE_INFO: Record<RequestSuite, string> = {
+  [REQUEST_SUITE_P256]: "skysend-request-v1",
+  [REQUEST_SUITE_HYBRID]: "skysend-request-v2",
+};
+/** Opens the key hash and is the AAD of the sealed public key. */
+const KEY_LABEL = "skysend-request-key-v2";
 const VAULT_AAD = "skysend-inbox-privkey-v1";
 const BRIEF_AAD = "skysend-request-brief-v1";
 
@@ -141,10 +205,37 @@ export interface InboxKeys {
   inboxOwnerToken: Uint8Array;
 }
 
-/** Keys derived from linkSecret and the public key. briefKey cannot be exported. */
+/** Loads the hybrid KEM. Called only for a request of the hybrid suite, so a client can load it late. */
+export type LoadRequestKem = () => Promise<MlKem1024P384> | MlKem1024P384;
+
+/** What an upload link holds: the public key, or for the hybrid suite its hash, and the secret. */
+export type RequestLink =
+  | { suite: typeof REQUEST_SUITE_P256; publicKey: Uint8Array; linkSecret: Uint8Array }
+  | { suite: typeof REQUEST_SUITE_HYBRID; keyHash: Uint8Array; linkSecret: Uint8Array };
+
+/**
+ * Keys derived from an upload link. Neither CryptoKey can be exported. sealKey opens the public
+ * key the server keeps, which only the hybrid suite has.
+ */
 export interface LinkKeys {
   uploadToken: Uint8Array;
   briefKey: CryptoKey;
+  sealKey: CryptoKey;
+}
+
+/** The public key of a hybrid request as the server keeps it, encrypted with sealKey. */
+export interface SealedRequestKey {
+  ciphertext: Uint8Array;
+  nonce: Uint8Array;
+}
+
+/**
+ * A public key that was checked against its upload link, ready to wrap file secrets to. Plain
+ * data, so the web app can hand it to its upload worker.
+ */
+export interface RequestRecipient {
+  suite: RequestSuite;
+  publicKey: Uint8Array;
 }
 
 /** What a requester asks senders for. */
@@ -172,18 +263,20 @@ export interface EncryptedRequestBrief {
 /** What only the requester's browser holds. Never send any of it to the server. */
 export interface FileRequestSecrets {
   inboxSecret: Uint8Array;
-  linkSecret: Uint8Array;
-  publicKey: Uint8Array;
+  link: RequestLink;
 }
 
 /** What the server stores for a request. */
 export interface FileRequestPayload {
+  suite: RequestSuite;
   vault: Uint8Array;
   vaultNonce: Uint8Array;
   inboxAuthToken: Uint8Array;
   inboxOwnerToken: Uint8Array;
   uploadToken: Uint8Array;
   brief: EncryptedRequestBrief;
+  /** The public key of the hybrid suite. Null for P-256, where the link holds it. */
+  sealedKey: SealedRequestKey | null;
 }
 
 /** A new request: the secrets for the links, kept apart from what goes to the server. */
@@ -192,12 +285,23 @@ export interface NewFileRequest {
   server: FileRequestPayload;
 }
 
-/** The opened vault. The private key can only derive bits. */
-export interface RequestKey {
-  publicKey: Uint8Array;
-  linkSecret: Uint8Array;
-  privateKey: CryptoKey;
-}
+/**
+ * The opened vault, with the upload link it belongs to. A P-256 private key can only derive
+ * bits. The seed of the hybrid KEM stays raw bytes, since Web Crypto has no key type for it.
+ */
+export type RequestKey =
+  | {
+      suite: typeof REQUEST_SUITE_P256;
+      link: RequestLink;
+      publicKey: Uint8Array;
+      privateKey: CryptoKey;
+    }
+  | {
+      suite: typeof REQUEST_SUITE_HYBRID;
+      link: RequestLink;
+      seed: Uint8Array;
+      kem: MlKem1024P384;
+    };
 
 /** A file secret wrapped to the request's public key. */
 export interface WrappedFileSecret {
@@ -289,22 +393,80 @@ export async function deriveInboxKeys(inboxSecret: Uint8Array): Promise<InboxKey
   return { inboxKey, inboxAuthToken, inboxOwnerToken };
 }
 
-/**
- * The keys of the upload link: the token that lets a sender upload and the brief key. Both
- * bind the public key, so a link with a swapped key yields a token the server rejects.
- */
-export async function deriveLinkKeys(
+/** Builds a link from its parts and checks them, so a broken one fails before it is used. */
+function makeLink(
+  suite: RequestSuite,
+  keyReference: Uint8Array,
   linkSecret: Uint8Array,
-  publicKey: Uint8Array,
-): Promise<LinkKeys> {
-  checkLength(linkSecret, REQUEST_SECRET_LENGTH, "Link secret");
-  assertUncompressedPoint(publicKey);
-  const base = await importHkdfKey(linkSecret);
-  const [uploadToken, briefKey] = await Promise.all([
-    deriveToken(base, concatBytes(encodeUtf8(INFO_UPLOAD_TOKEN), publicKey)),
-    deriveAesKey(base, concatBytes(encodeUtf8(INFO_BRIEF_KEY), publicKey)),
+): RequestLink {
+  const link: RequestLink =
+    suite === REQUEST_SUITE_P256
+      ? { suite, publicKey: keyReference, linkSecret }
+      : { suite, keyHash: keyReference, linkSecret };
+  checkLink(link);
+  return link;
+}
+
+function checkLink(link: RequestLink): void {
+  checkLength(link.linkSecret, REQUEST_SECRET_LENGTH, "Link secret");
+  if (link.suite === REQUEST_SUITE_P256) assertUncompressedPoint(link.publicKey);
+  else checkLength(link.keyHash, KEY_HASH_LENGTH, "Key hash");
+}
+
+/** What names the key in the link, and what its derived keys bind. */
+function keyReference(link: RequestLink): Uint8Array {
+  return link.suite === REQUEST_SUITE_P256 ? link.publicKey : link.keyHash;
+}
+
+/**
+ * The keys of the upload link: the token that lets a sender upload, the brief key and the key
+ * of the sealed public key. All bind the public key or its hash, so a link with a swapped key
+ * yields a token the server rejects.
+ */
+export async function deriveLinkKeys(link: RequestLink): Promise<LinkKeys> {
+  checkLink(link);
+  const reference = keyReference(link);
+  const base = await importHkdfKey(link.linkSecret);
+  const info = (label: string) => concatBytes(encodeUtf8(label), reference);
+  const [uploadToken, briefKey, sealKey] = await Promise.all([
+    deriveToken(base, info(INFO_UPLOAD_TOKEN)),
+    deriveAesKey(base, info(INFO_BRIEF_KEY)),
+    deriveAesKey(base, info(INFO_SEAL_KEY)),
   ]);
-  return { uploadToken, briefKey };
+  return { uploadToken, briefKey, sealKey };
+}
+
+/** The hash of a hybrid public key that stands for it in the upload link. */
+async function hashPublicKey(publicKey: Uint8Array): Promise<Uint8Array> {
+  const data = concatBytes(
+    encodeUtf8(KEY_LABEL),
+    new Uint8Array([REQUEST_SUITE_HYBRID]),
+    publicKey,
+  );
+  return new Uint8Array(await crypto.subtle.digest("SHA-256", asBytes(data)));
+}
+
+/**
+ * The public key to send to. For P-256 it is the one in the link. For the hybrid suite it comes
+ * from the server, and this is the one place that hands it out: only after it opened with the
+ * key of the link and its whole hash matched the one in the link. Everyone with the link holds
+ * sealKey, so the hash is what stops a server that works with one of them from putting in its
+ * own key. Throws if the key is missing or anything does not match, and then nothing may be sent.
+ */
+export async function openRecipient(
+  link: RequestLink,
+  sealKey: CryptoKey,
+  sealed: SealedRequestKey | null,
+): Promise<RequestRecipient> {
+  if (link.suite === REQUEST_SUITE_P256) return { suite: link.suite, publicKey: link.publicKey };
+  if (!sealed) throw new Error("The request has no public key");
+  checkLength(sealed.nonce, REQUEST_NONCE_LENGTH, "Key nonce");
+  checkLength(sealed.ciphertext, REQUEST_SEALED_KEY_LENGTH, "Sealed key");
+  const publicKey = await aesGcm("decrypt", sealKey, sealed.nonce, KEY_LABEL, sealed.ciphertext);
+  if (!constantTimeEqual(await hashPublicKey(publicKey), link.keyHash)) {
+    throw new Error("The public key does not belong to this link");
+  }
+  return { suite: link.suite, publicKey };
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -404,38 +566,65 @@ export async function decryptRequestBrief(
   return decodeBrief(await aesGcm("decrypt", briefKey, brief.nonce, BRIEF_AAD, brief.ciphertext));
 }
 
-/**
- * Creates a request: key pair, both secrets, the sealed vault, the tokens and the brief. A
- * brief left out asks for files, with no title and no template.
- *
- * The private key is the one key in this package that is generated extractable, because it
- * has to be sealed into the vault once. Only its scalar leaves this function, inside the vault.
- */
-export async function createFileRequest(
-  brief: Partial<RequestBrief> = {},
-): Promise<NewFileRequest> {
-  const checked = checkBrief({
-    title: brief.title ?? null,
-    asks: brief.asks ?? ["files"],
-    template: brief.template ?? null,
-  });
-  const inboxSecret = randomBytes(REQUEST_SECRET_LENGTH);
-  const linkSecret = randomBytes(REQUEST_SECRET_LENGTH);
+/** A new key pair: what the link and the vault hold of it, and the public key of the hybrid suite. */
+interface NewKeyPair {
+  keyReference: Uint8Array;
+  privateKey: Uint8Array;
+  /** What the server has to keep, since the link only names it. */
+  storedPublicKey: Uint8Array | null;
+}
 
+async function generateP256Pair(): Promise<NewKeyPair> {
   const pair = (await crypto.subtle.generateKey(P256, true, ["deriveBits"])) as CryptoKeyPair;
   const publicKey = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
   const jwk = await crypto.subtle.exportKey("jwk", pair.privateKey);
   // An exported EC private key always carries d, its length is checked right below.
   const scalar = fromBase64url(jwk.d!);
   checkLength(scalar, SCALAR_LENGTH, "Private key");
+  return { keyReference: publicKey, privateKey: scalar, storedPublicKey: null };
+}
 
-  const [inbox, link] = await Promise.all([
-    deriveInboxKeys(inboxSecret),
-    deriveLinkKeys(linkSecret, publicKey),
-  ]);
-  const encryptedBrief = await encryptRequestBrief(checked, link.briefKey);
-  const plaintext = concatBytes(new Uint8Array([REQUEST_SUITE]), publicKey, linkSecret, scalar);
-  scalar.fill(0);
+async function generateHybridPair(kem: MlKem1024P384): Promise<NewKeyPair> {
+  const seed = randomBytes(HYBRID_SEED_LENGTH);
+  const publicKey = kem.publicKey(seed);
+  checkLength(publicKey, HYBRID_PUBLIC_KEY_LENGTH, "Public key");
+  return {
+    keyReference: await hashPublicKey(publicKey),
+    privateKey: seed,
+    storedPublicKey: publicKey,
+  };
+}
+
+/**
+ * Creates a request: key pair, both secrets, the sealed vault, the tokens and the brief. A
+ * brief left out asks for files, with no title and no template. `suite` is only passed to make
+ * requests of an older client in tests, everything else takes the default.
+ *
+ * The private key is the one key in this package that is generated extractable, because it
+ * has to be sealed into the vault once. Only its scalar or seed leaves this function, inside
+ * the vault.
+ */
+export async function createFileRequest(
+  brief: Partial<RequestBrief>,
+  loadKem: LoadRequestKem,
+  suite: RequestSuite = NEW_REQUEST_SUITE,
+): Promise<NewFileRequest> {
+  const checked = checkBrief({
+    title: brief.title ?? null,
+    asks: brief.asks ?? ["files"],
+    template: brief.template ?? null,
+  });
+  const pair =
+    suite === REQUEST_SUITE_P256
+      ? await generateP256Pair()
+      : await generateHybridPair(await loadKem());
+  const inboxSecret = randomBytes(REQUEST_SECRET_LENGTH);
+  const link = makeLink(suite, pair.keyReference, randomBytes(REQUEST_SECRET_LENGTH));
+
+  const [inbox, keys] = await Promise.all([deriveInboxKeys(inboxSecret), deriveLinkKeys(link)]);
+  const encryptedBrief = await encryptRequestBrief(checked, keys.briefKey);
+  const plaintext = concatBytes(linkBytes(link), pair.privateKey);
+  pair.privateKey.fill(0);
   const vaultNonce = randomBytes(REQUEST_NONCE_LENGTH);
   const vault = await aesGcm(
     "encrypt",
@@ -446,69 +635,97 @@ export async function createFileRequest(
   );
   plaintext.fill(0);
 
+  let sealedKey: SealedRequestKey | null = null;
+  if (pair.storedPublicKey) {
+    const nonce = randomBytes(REQUEST_NONCE_LENGTH);
+    sealedKey = {
+      ciphertext: await aesGcm("encrypt", keys.sealKey, nonce, KEY_LABEL, pair.storedPublicKey),
+      nonce,
+    };
+  }
+
   return {
-    local: { inboxSecret, linkSecret, publicKey },
+    local: { inboxSecret, link },
     server: {
+      suite,
       vault,
       vaultNonce,
       inboxAuthToken: inbox.inboxAuthToken,
       inboxOwnerToken: inbox.inboxOwnerToken,
-      uploadToken: link.uploadToken,
+      uploadToken: keys.uploadToken,
       brief: encryptedBrief,
+      sealedKey,
     },
   };
 }
 
 /**
  * Opens the vault with the key of the inbox link and the brief as the server stores it.
- * Throws if either was changed or the key is wrong.
+ * Throws if either was changed or the key is wrong, and a RequestSuiteError for a request of a
+ * suite this version does not open. The suite comes from inside the vault, never from the server.
  */
 export async function openRequestKey(
   vault: Uint8Array,
   vaultNonce: Uint8Array,
   inboxKey: CryptoKey,
   brief: EncryptedRequestBrief,
+  loadKem: LoadRequestKem,
 ): Promise<RequestKey> {
   checkLength(vaultNonce, REQUEST_NONCE_LENGTH, "Vault nonce");
-  checkLength(vault, REQUEST_VAULT_LENGTH, "Vault");
   // The AAD hashes nonce and ciphertext together, so their split has to be the one written.
   checkBriefLength(brief);
   const plaintext = await aesGcm("decrypt", inboxKey, vaultNonce, await vaultAad(brief), vault);
   try {
-    if (plaintext.length !== VAULT_PLAINTEXT_LENGTH || plaintext[0] !== REQUEST_SUITE) {
-      throw new Error("Unsupported request vault");
+    const suite = readableSuite(plaintext[0]);
+    checkLength(vault, REQUEST_VAULT_LENGTH[suite], "Vault");
+    const link = readLink(suite, plaintext);
+    const privateKey = plaintext.subarray(fragmentLength(suite));
+    if (link.suite === REQUEST_SUITE_HYBRID) {
+      const kem = await loadKem();
+      const seed = privateKey.slice();
+      // The link has to name this key, or senders would wrap to a key the seed does not open.
+      if (!constantTimeEqual(await hashPublicKey(kem.publicKey(seed)), link.keyHash)) {
+        throw new Error("The vault holds another key than its link");
+      }
+      return { suite: link.suite, link, seed, kem };
     }
-    const publicKey = plaintext.slice(1, 1 + HPKE_PUBLIC_KEY_LENGTH);
-    const linkSecret = plaintext.slice(1 + HPKE_PUBLIC_KEY_LENGTH, UPLOAD_FRAGMENT_LENGTH);
-    const scalar = plaintext.subarray(UPLOAD_FRAGMENT_LENGTH);
-    assertUncompressedPoint(publicKey);
+    const { publicKey } = link;
     const jwk: JsonWebKey = {
       kty: "EC",
       crv: "P-256",
-      d: toBase64url(scalar),
+      d: toBase64url(privateKey),
       x: toBase64url(publicKey.subarray(1, 33)),
       y: toBase64url(publicKey.subarray(33, 65)),
     };
-    const privateKey = await crypto.subtle.importKey("jwk", jwk, P256, false, ["deriveBits"]);
-    return { publicKey, linkSecret, privateKey };
+    return {
+      suite: link.suite,
+      link,
+      publicKey,
+      privateKey: await crypto.subtle.importKey("jwk", jwk, P256, false, ["deriveBits"]),
+    };
   } finally {
     plaintext.fill(0);
   }
 }
 
-function wrapInfo(requestId: string): Uint8Array {
-  return concatBytes(encodeUtf8(HPKE_INFO), uuidBytes(requestId));
+function wrapInfo(suite: RequestSuite, requestId: string): Uint8Array {
+  return concatBytes(encodeUtf8(HPKE_INFO[suite]), uuidBytes(requestId));
 }
 
-/** Wraps a file secret to the request's public key, bound to this request and upload. */
+/** Wraps a file secret to the public key of a request, bound to this request and upload. */
 export async function wrapFileSecret(
-  publicKey: Uint8Array,
+  recipient: RequestRecipient,
   requestId: string,
   uploadId: string,
   fileSecret: Uint8Array,
+  loadKem: LoadRequestKem,
 ): Promise<WrappedFileSecret> {
   checkLength(fileSecret, SECRET_LENGTH, "File secret");
-  return sealBase(publicKey, wrapInfo(requestId), uuidBytes(uploadId), fileSecret);
+  const info = wrapInfo(recipient.suite, requestId);
+  const aad = uuidBytes(uploadId);
+  return recipient.suite === REQUEST_SUITE_P256
+    ? sealBase(recipient.publicKey, info, aad, fileSecret)
+    : sealHybrid(await loadKem(), recipient.publicKey, info, aad, fileSecret);
 }
 
 /** Unwraps a file secret. Throws if the wrap belongs to another request or upload, or was changed. */
@@ -518,42 +735,54 @@ export async function unwrapFileSecret(
   uploadId: string,
   wrapped: WrappedFileSecret,
 ): Promise<Uint8Array> {
-  checkLength(wrapped.enc, WRAP_ENC_LENGTH, "Wrapped key enc");
-  checkLength(wrapped.ciphertext, WRAP_CIPHERTEXT_LENGTH, "Wrapped key ciphertext");
-  return openBase(
-    wrapped.enc,
-    key.privateKey,
-    key.publicKey,
-    wrapInfo(requestId),
-    uuidBytes(uploadId),
-    wrapped.ciphertext,
-  );
+  const { enc, ciphertext } = wrapped;
+  checkLength(enc, WRAP_ENC_LENGTH[key.suite], "Wrapped key enc");
+  checkLength(ciphertext, WRAP_CIPHERTEXT_LENGTH, "Wrapped key ciphertext");
+  const info = wrapInfo(key.suite, requestId);
+  const aad = uuidBytes(uploadId);
+  return key.suite === REQUEST_SUITE_P256
+    ? openBase(enc, key.privateKey, key.publicKey, info, aad, ciphertext)
+    : openHybrid(key.kem, enc, key.seed, info, aad, ciphertext);
 }
 
-/** The fragment of the upload link: suite, public key and link secret. */
-export function encodeUploadFragment(publicKey: Uint8Array, linkSecret: Uint8Array): string {
-  assertUncompressedPoint(publicKey);
-  checkLength(linkSecret, REQUEST_SECRET_LENGTH, "Link secret");
-  return toBase64url(concatBytes(new Uint8Array([REQUEST_SUITE]), publicKey, linkSecret));
+/** The bytes of an upload link, which also open the vault: suite, key or key hash, link secret. */
+function linkBytes(link: RequestLink): Uint8Array {
+  return concatBytes(new Uint8Array([link.suite]), keyReference(link), link.linkSecret);
+}
+
+/** Reads what linkBytes() wrote from the start of `bytes`. */
+function readLink(suite: RequestSuite, bytes: Uint8Array): RequestLink {
+  const secretAt = 1 + KEY_REFERENCE_LENGTH[suite];
+  return makeLink(suite, bytes.slice(1, secretAt), bytes.slice(secretAt, fragmentLength(suite)));
+}
+
+/** The fragment of the upload link. */
+export function encodeUploadFragment(link: RequestLink): string {
+  checkLink(link);
+  return toBase64url(linkBytes(link));
 }
 
 /**
- * Reads the fragment of an upload link, including whether the public key is a point on the
- * curve, so a broken link fails before anything is uploaded.
+ * Reads the fragment of an upload link, including whether a P-256 public key is a point on the
+ * curve, so a broken link fails before anything is uploaded. Throws a RequestSuiteError for a
+ * link of a suite this version does not open.
  */
-export async function decodeUploadFragment(
-  fragment: string,
-): Promise<{ publicKey: Uint8Array; linkSecret: Uint8Array }> {
+export async function decodeUploadFragment(fragment: string): Promise<RequestLink> {
   const error = "Not a valid upload link";
   const bytes = strictBase64url(fragment, error);
-  if (bytes.length !== UPLOAD_FRAGMENT_LENGTH || bytes[0] !== REQUEST_SUITE) throw new Error(error);
-  const publicKey = bytes.slice(1, 1 + HPKE_PUBLIC_KEY_LENGTH);
+  // Every suite carries the link secret and something that names the key, so a shorter text is
+  // a broken link and not one of a later version.
+  if (bytes.length < 1 + 2 * REQUEST_SECRET_LENGTH) throw new Error(error);
   try {
-    await importPublicKey(publicKey);
-  } catch {
-    throw new Error(error);
+    const suite = readableSuite(bytes[0]);
+    checkLength(bytes, fragmentLength(suite), "Upload link");
+    const link = readLink(suite, bytes);
+    if (link.suite === REQUEST_SUITE_P256) await importPublicKey(link.publicKey);
+    return link;
+  } catch (err) {
+    if (err instanceof RequestSuiteError) throw err;
+    throw new Error(error, { cause: err });
   }
-  return { publicKey, linkSecret: bytes.slice(1 + HPKE_PUBLIC_KEY_LENGTH) };
 }
 
 /**

@@ -14,6 +14,8 @@ export type RequestUploadPhase =
   | "invalid"
   | "broken"
   | "gone"
+  | "newer"
+  | "retired"
   | "error"
   | "ready"
   | "uploading"
@@ -33,7 +35,7 @@ export function useRequestUpload(id: string, fragment: string) {
     cancel: cancelUpload,
     ...uploadState
   } = useUpload();
-  const [phase, setPhase] = useState<"loading" | "invalid" | "broken" | "gone" | "error" | "ready">(
+  const [phase, setPhase] = useState<Exclude<RequestUploadPhase, "uploading" | "delivered">>(
     "loading",
   );
   const [status, setStatus] = useState<api.SenderRequest | null>(null);
@@ -93,7 +95,7 @@ export function useRequestUpload(id: string, fragment: string) {
       const access = accessRef.current;
       if (!access || sendingRef.current) return;
       sendingRef.current = true;
-      const request = { id, uploadToken: access.uploadToken, publicKey: access.publicKey };
+      const request = { id, uploadToken: access.uploadToken, recipient: access.recipient };
       try {
         const note = content.note ? padNote(serializeNote(content.note)) : undefined;
         // A note alone, or files alone, is one upload. A note after its files is the second

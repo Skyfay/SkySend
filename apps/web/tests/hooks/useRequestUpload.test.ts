@@ -2,9 +2,11 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 
-vi.mock("@skysend/crypto", () => ({
+vi.mock("@skysend/crypto", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@skysend/crypto")>()),
   decodeUploadFragment: vi.fn(),
   deriveLinkKeys: vi.fn(),
+  openRecipient: vi.fn(),
   decryptRequestBrief: vi.fn(),
   fromBase64url: (s: string) => new TextEncoder().encode(s),
   toBase64url: () => "upload-token",
@@ -36,11 +38,12 @@ import * as api from "../../src/lib/api.js";
 import { useRequestUpload } from "../../src/hooks/useRequestUpload.js";
 
 const ID = "6f1c2a7e-3b4d-4e5f-8a9b-0c1d2e3f4a5b";
-const publicKey = new Uint8Array(65).fill(4);
+const recipient = { suite: 2 as const, publicKey: new Uint8Array(1665).fill(4) };
 
 function senderView(overrides: Partial<api.SenderRequest> = {}): api.SenderRequest {
   return {
     brief: { ciphertext: "ct", nonce: "n" },
+    sealedKey: { ciphertext: "ct", nonce: "n" },
     open: true,
     closesAt: "2099-01-01T00:00:00.000Z",
     uploadsLeft: 2,
@@ -54,13 +57,16 @@ beforeEach(() => {
   uploadState.phase = "idle";
   uploadState.error = null;
   vi.mocked(crypto.decodeUploadFragment).mockResolvedValue({
-    publicKey,
+    suite: 2,
+    keyHash: new Uint8Array(32),
     linkSecret: new Uint8Array(32),
   });
   vi.mocked(crypto.deriveLinkKeys).mockResolvedValue({
     uploadToken: new Uint8Array(32),
     briefKey: {} as CryptoKey,
+    sealKey: {} as CryptoKey,
   });
+  vi.mocked(crypto.openRecipient).mockResolvedValue(recipient);
   vi.mocked(crypto.decryptRequestBrief).mockResolvedValue({
     title: "Tax documents",
     asks: ["files"],
@@ -90,7 +96,7 @@ describe("useRequestUpload", () => {
       files: [file],
       // A submission of its own, so the metadata looks like the one of a submission of two.
       submission: expect.stringMatching(/^[0-9a-f]{32}$/),
-      request: { id: ID, uploadToken: "upload-token", publicKey },
+      request: { id: ID, uploadToken: "upload-token", recipient },
     });
   });
 
@@ -321,6 +327,29 @@ describe("useRequestUpload", () => {
     const { result } = renderHook(() => useRequestUpload(ID, "fragment"));
     await waitFor(() => expect(result.current.phase).toBe("broken"));
     expect(result.current.brief).toBeNull();
+  });
+
+  it("calls a request whose public key does not belong to the link broken, and sends nothing", async () => {
+    vi.mocked(crypto.openRecipient).mockRejectedValueOnce(new Error("bad"));
+    const { result } = renderHook(() => useRequestUpload(ID, "fragment"));
+    await waitFor(() => expect(result.current.phase).toBe("broken"));
+    await act(() => result.current.send({ files: [new File(["x"], "a.txt")] }));
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it.each(["newer", "retired"] as const)("names a link of a %s encryption", async (reason) => {
+    vi.mocked(crypto.decodeUploadFragment).mockRejectedValueOnce(
+      new crypto.RequestSuiteError(reason),
+    );
+    const { result } = renderHook(() => useRequestUpload(ID, "fragment"));
+    await waitFor(() => expect(result.current.phase).toBe(reason));
+    expect(api.fetchRequestForSender).not.toHaveBeenCalled();
+  });
+
+  it("names a request the server no longer opens for its encryption", async () => {
+    vi.mocked(api.fetchRequestForSender).mockRejectedValueOnce(new api.ApiError(410, "Off"));
+    const { result } = renderHook(() => useRequestUpload(ID, "fragment"));
+    await waitFor(() => expect(result.current.phase).toBe("retired"));
   });
 
   it("passes on why an upload failed", async () => {

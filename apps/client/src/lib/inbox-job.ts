@@ -9,6 +9,7 @@ import {
   openInboxLink,
   parseShareLink,
   readInboxNote,
+  suiteProblem,
   type Inbox,
   type InboxAccess,
   type OpenedInbox,
@@ -68,9 +69,20 @@ export async function openInboxFrom(url: string, password?: string): Promise<Ope
   const api = apiFor(server);
   const config = await api.fetchConfig();
   let inbox: Inbox;
+  let opened: OpenedInbox;
   try {
     inbox = await api.fetchInbox(id, access.inboxToken);
+    opened = await openInbox(id, inbox, access.keys);
   } catch (err) {
+    const problem = suiteProblem(err);
+    if (problem) {
+      throw new Error(
+        problem === "newer"
+          ? "This inbox needs a newer version of the CLI. Run skysend update and try again."
+          : "This inbox uses an old encryption that is no longer supported.",
+        { cause: err },
+      );
+    }
     if (err instanceof ApiError && err.status === 404) {
       throw new Error(
         needsPassword
@@ -84,7 +96,6 @@ export async function openInboxFrom(url: string, password?: string): Promise<Ope
     }
     throw err;
   }
-  const opened = await openInbox(id, inbox, access.keys);
   return { server, id, access, inbox, opened, config, hasPassword: needsPassword };
 }
 

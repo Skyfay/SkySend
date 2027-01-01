@@ -1,5 +1,23 @@
 // Helpers shared by the HPKE and file request tests.
 
+import { ml_kem1024_p384 } from "@noble/post-quantum/hybrid.js";
+import type { MlKem1024P384 } from "../src/hpke.js";
+
+/** The hybrid KEM the clients inject, see packages/transfer/src/request-kem-noble.ts. */
+export const hybridKem: MlKem1024P384 = {
+  publicKey: (seed) => ml_kem1024_p384.getPublicKey(seed),
+  encapsulate(publicKey, randomness) {
+    const { cipherText, sharedSecret } = ml_kem1024_p384.encapsulate(publicKey, randomness);
+    return { enc: cipherText, ss: sharedSecret };
+  },
+  decapsulate: (enc, seed) => ml_kem1024_p384.decapsulate(enc, seed),
+};
+
+/** For a request that must not need the hybrid KEM. */
+export const noKem = (): never => {
+  throw new Error("The hybrid KEM was loaded");
+};
+
 /** The P-256 field prime. */
 export const P256_PRIME = 2n ** 256n - 2n ** 224n + 2n ** 192n + 2n ** 96n - 1n;
 

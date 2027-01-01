@@ -9,6 +9,8 @@ import { deleteFileRequest, deleteRequestUpload } from "../lib/cleanup.js";
 import {
   briefResponse,
   encodeBytes,
+  P256_OFF,
+  suiteRefused,
   tokenHeader,
   tokenMatches,
   UUID_PATTERN,
@@ -97,6 +99,10 @@ export function createInboxRoute({ storage, lockout }: InboxRouteOptions) {
       return { response: notFound(c) };
     }
     lockout.recordSuccess(resourceKey, ip);
+    // Only reading. The owner can still close and delete a request nobody opens any more.
+    if (header === "X-Inbox-Token" && suiteRefused(request)) {
+      return { response: c.json({ error: P256_OFF.error }, P256_OFF.status) };
+    }
     return { request };
   }
 

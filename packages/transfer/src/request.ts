@@ -11,17 +11,24 @@ import {
   deriveLinkKeys,
   encodeInboxFragment,
   encodeUploadFragment,
+  openRecipient,
   fromBase64url,
   randomBytes,
   toBase64url,
   PASSWORD_SALT_LENGTH,
   REQUEST_BRIEF_MAX_BYTES,
+  RequestSuiteError,
   type Argon2idHashFn,
+  type LinkKeys,
   type RequestAsk,
+  type RequestBrief,
+  type RequestLink,
+  type RequestRecipient,
 } from "@skysend/crypto";
 import { parseTemplate, serializeTemplate, type NoteBlock } from "@skysend/note-format";
 import { ApiError, type ApiClient, type CreateRequestBody, type SenderRequest } from "./api.js";
 import { sanitizeTitle } from "./names.js";
+import { loadRequestKem } from "./request-kem.js";
 
 /**
  * Whether the brief would fit: the title, what is asked for and the template, as the brief
@@ -66,11 +73,10 @@ export async function prepareRequest(options: {
     asks.includes("note") && options.template && options.template.length > 0
       ? serializeTemplate(options.template)
       : null;
-  const { local, server } = await createFileRequest({
-    title: options.title || null,
-    asks,
-    template,
-  });
+  const { local, server } = await createFileRequest(
+    { title: options.title || null, asks, template },
+    loadRequestKem,
+  );
 
   let inboxFragment: string;
   if (options.password) {
@@ -91,6 +97,7 @@ export async function prepareRequest(options: {
 
   return {
     body: {
+      suite: server.suite,
       vault: toBase64url(server.vault),
       vaultNonce: toBase64url(server.vaultNonce),
       inboxAuthToken: toBase64url(server.inboxAuthToken),
@@ -100,12 +107,34 @@ export async function prepareRequest(options: {
         ciphertext: toBase64url(server.brief.ciphertext),
         nonce: toBase64url(server.brief.nonce),
       },
+      ...(server.sealedKey && {
+        sealedKey: {
+          ciphertext: toBase64url(server.sealedKey.ciphertext),
+          nonce: toBase64url(server.sealedKey.nonce),
+        },
+      }),
       hasPassword: Boolean(options.password),
     },
     inboxFragment,
-    uploadFragment: encodeUploadFragment(local.publicKey, local.linkSecret),
+    uploadFragment: encodeUploadFragment(local.link),
   };
 }
+
+/**
+ * Whether a request failed to open because of its encryption suite: this client is too old for it
+ * (`newer`), or this client or the server no longer takes it (`retired`). A server answers 410 for
+ * a request with P-256 once it is set to refuse them. Null for any other error.
+ */
+export function suiteProblem(err: unknown): RequestSuiteError["reason"] | null {
+  if (err instanceof RequestSuiteError) return err.reason;
+  return err instanceof ApiError && err.status === 410 ? "retired" : null;
+}
+
+/** Ciphertext and nonce of an answer as bytes. Throws for anything but base64url. */
+const decodeSealed = (sealed: { ciphertext: string; nonce: string }) => ({
+  ciphertext: fromBase64url(sealed.ciphertext),
+  nonce: fromBase64url(sealed.nonce),
+});
 
 /** What the requester asked for, read from the brief. */
 export interface SenderBrief {
@@ -116,61 +145,72 @@ export interface SenderBrief {
   template: NoteBlock[] | null;
 }
 
-/** The keys behind an upload link. The public key comes only from the link, never from the server. */
+/**
+ * The keys behind an upload link. The public key is the one the link names: it stands in the
+ * link, or came from the server and matched the hash in the link.
+ */
 export interface RequestAccess {
-  publicKey: Uint8Array;
+  recipient: RequestRecipient;
   uploadToken: string;
 }
 
 /**
  * An upload link, opened: the link does not decode (`invalid`), the server has no such request
- * or offers none (`gone`), its brief is missing or does not open (`broken`), or the request with
- * what it asks for and how much it still takes.
+ * or offers none (`gone`), its brief or its public key is missing or does not open (`broken`), it
+ * was made by a newer version (`newer`) or with an encryption this client or the server no longer
+ * takes (`retired`), or the request with what it asks for and how much it still takes.
  */
 export type OpenedRequestLink =
-  | { state: "invalid" | "gone" | "broken" }
+  | { state: "invalid" | "gone" | "broken" | "newer" | "retired" }
   | { state: "ready"; access: RequestAccess; status: SenderRequest; brief: SenderBrief };
 
 /**
  * Reads an upload link: the keys from its fragment, then from the server how much the request
  * still takes and the brief, which only the key from the link opens. Every request has a brief.
  * One that is missing or does not open was dropped or swapped, and guessing what the requester
- * wanted would only help whoever did that. Throws what else the server answers.
+ * wanted would only help whoever did that. The same goes for a public key that does not match the
+ * link. Throws what else the server answers.
  */
 export async function openRequestLink(
   api: Pick<ApiClient, "fetchRequestForSender">,
   id: string,
   fragment: string,
 ): Promise<OpenedRequestLink> {
-  let access: RequestAccess;
-  let briefKey: CryptoKey;
+  let link: RequestLink;
+  let keys: LinkKeys;
   try {
-    const { publicKey, linkSecret } = await decodeUploadFragment(fragment);
-    const keys = await deriveLinkKeys(linkSecret, publicKey);
-    access = { publicKey, uploadToken: toBase64url(keys.uploadToken) };
-    briefKey = keys.briefKey;
-  } catch {
-    return { state: "invalid" };
+    link = await decodeUploadFragment(fragment);
+    keys = await deriveLinkKeys(link);
+  } catch (err) {
+    return { state: suiteProblem(err) ?? "invalid" };
   }
+  const uploadToken = toBase64url(keys.uploadToken);
 
   let status: SenderRequest;
   try {
-    status = await api.fetchRequestForSender(id, access.uploadToken);
+    status = await api.fetchRequestForSender(id, uploadToken);
   } catch (err) {
+    const problem = suiteProblem(err);
+    if (problem) return { state: problem };
     if (err instanceof ApiError && (err.status === 404 || err.status === 403)) {
       return { state: "gone" };
     }
     throw err;
   }
 
-  const stored = status.brief;
-  const opened = stored
-    ? await decryptRequestBrief(
-        { ciphertext: fromBase64url(stored.ciphertext), nonce: fromBase64url(stored.nonce) },
-        briefKey,
-      ).catch(() => null)
-    : null;
-  if (!opened) return { state: "broken" };
+  let recipient: RequestRecipient;
+  let opened: RequestBrief;
+  try {
+    if (!status.brief) return { state: "broken" };
+    recipient = await openRecipient(
+      link,
+      keys.sealKey,
+      status.sealedKey && decodeSealed(status.sealedKey),
+    );
+    opened = await decryptRequestBrief(decodeSealed(status.brief), keys.briefKey);
+  } catch {
+    return { state: "broken" };
+  }
 
   let template: NoteBlock[] | null = null;
   if (opened.asks.includes("note") && opened.template) {
@@ -184,7 +224,7 @@ export async function openRequestLink(
   const title = opened.title === null ? "" : sanitizeTitle(opened.title);
   return {
     state: "ready",
-    access,
+    access: { recipient, uploadToken },
     status,
     brief: { title: title || null, asks: opened.asks, template },
   };

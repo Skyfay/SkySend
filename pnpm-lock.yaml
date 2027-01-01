@@ -589,6 +589,9 @@ importers:
 
   packages/transfer:
     dependencies:
+      '@noble/post-quantum':
+        specifier: 0.8.0
+        version: 0.8.0
       '@skysend/crypto':
         specifier: workspace:*
         version: link:../crypto

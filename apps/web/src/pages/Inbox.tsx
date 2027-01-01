@@ -102,6 +102,14 @@ export function InboxPage() {
   }
   if (inbox.phase === "gone")
     return <LinkGone icon={Clock} title={t("inbox.gone")} text={t("inbox.goneText")} />;
+  if (inbox.phase === "newer")
+    return (
+      <LinkGone icon={Ban} title={t("requestUpload.newer")} text={t("requestUpload.newerText")} />
+    );
+  if (inbox.phase === "retired")
+    return (
+      <LinkGone icon={Ban} title={t("requestUpload.retired")} text={t("inbox.retiredText")} />
+    );
   if (inbox.phase === "deleted")
     return <LinkGone icon={Trash2} title={t("inbox.deleted")} text={t("inbox.deletedText")} />;
   if (inbox.phase === "error")

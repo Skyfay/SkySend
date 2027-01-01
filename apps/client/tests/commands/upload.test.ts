@@ -41,7 +41,7 @@ vi.mock("../../src/lib/upload-job.js", () => ({
   openRequest: vi.fn(async () => ({
     server: "https://send.example.com",
     id: "request",
-    access: { publicKey: new Uint8Array(65), uploadToken: "token" },
+    access: { recipient: { suite: 1, publicKey: new Uint8Array(65) }, uploadToken: "token" },
     status: { open: true, uploadsLeft: 2, maxUploadSize: 1024, maxFilesPerUpload: 32 },
     brief: { title: "Logs", asks: ["files"], template: null },
     config: {},

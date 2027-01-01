@@ -240,13 +240,23 @@ const base64url = z.string().regex(/^[A-Za-z0-9_-]*$/);
 // Every request carries a brief. A server that drops it shows the sender a broken request.
 const encryptedBriefSchema = z.object({ ciphertext: base64url, nonce: base64url });
 
+/** The encrypted public key of a request. Older servers and requests with P-256 have none. */
+const sealedKeySchema = z
+  .object({ ciphertext: base64url, nonce: base64url })
+  .nullable()
+  .default(null);
+
 export interface CreateRequestBody {
+  /** The encryption suite, the first byte of the upload link. */
+  suite: number;
   vault: string;
   vaultNonce: string;
   inboxAuthToken: string;
   inboxOwnerToken: string;
   uploadToken: string;
   brief: { ciphertext: string; nonce: string };
+  /** The encrypted public key, for the hybrid suite only. */
+  sealedKey?: { ciphertext: string; nonce: string };
   expireSec: number;
   maxUploads: number;
   maxSize: number;
@@ -260,6 +270,7 @@ const createRequestResponseSchema = z.object({ id: z.string().uuid(), closesAt: 
 const senderRequestSchema = z.object({
   // Null only from a server that dropped it, which leaves the request broken, never plain.
   brief: encryptedBriefSchema.nullable(),
+  sealedKey: sealedKeySchema,
   open: z.boolean(),
   closesAt: z.string().datetime(),
   uploadsLeft: z.number().int().nonnegative(),

@@ -29,6 +29,7 @@ import {
 import { NOTE_PAD_BLOCK, cleanLabel, parseNote, type ReadBlock } from "@skysend/note-format";
 import type { Inbox, InboxUpload } from "./api.js";
 import { sanitizeTitle } from "./names.js";
+import { loadRequestKem } from "./request-kem.js";
 
 /** Whether an inbox link needs a password. Throws for a link that is not one. */
 export function inboxNeedsPassword(fragment: string): boolean {
@@ -111,8 +112,15 @@ export function groupBySubmission(uploads: readonly OpenedUpload[]): OpenedUploa
 }
 
 /**
+ * The uploads opened at the same time. Opening one of the hybrid suite keeps the thread busy for
+ * some milliseconds, and the page has to stay usable while an inbox of hundreds opens.
+ */
+const OPEN_AT_ONCE = 8;
+
+/**
  * Opens the vault and every upload in it. Each upload is opened on its own, so one that
- * was damaged or crafted by a sender does not hide the others.
+ * was damaged or crafted by a sender does not hide the others. Throws a RequestSuiteError for a
+ * request of a suite this version does not open.
  */
 export async function openInbox(
   requestId: string,
@@ -130,8 +138,9 @@ export async function openInbox(
     fromBase64url(inbox.vaultNonce),
     keys.inboxKey,
     storedBrief,
+    loadRequestKem,
   );
-  const { briefKey } = await deriveLinkKeys(requestKey.linkSecret, requestKey.publicKey);
+  const { briefKey } = await deriveLinkKeys(requestKey.link);
   // The vault opened, so the brief is the one this request was made with.
   let brief: RequestBrief = { title: null, asks: ["files"], template: null };
   try {
@@ -140,45 +149,48 @@ export async function openInbox(
     // Only a client that wrote a broken brief gets here. The uploads still open.
   }
 
-  const uploads = await Promise.all(
-    inbox.uploads.map(async (upload): Promise<OpenedUpload> => {
-      try {
-        const secret = await unwrapFileSecret(requestKey, requestId, upload.id, {
-          enc: fromBase64url(upload.wrapEnc),
-          ciphertext: fromBase64url(upload.wrapCiphertext),
-        });
-        const salt = fromBase64url(upload.salt);
-        const fileKeys = await deriveKeys(secret, salt);
-        const metadata = await decryptRequestMetadata(
-          fromBase64url(upload.encryptedMeta),
-          fromBase64url(upload.metaNonce),
-          fileKeys.metaKey,
-        );
-        // Every sender uses a client that records the archive size, and without it the
-        // download could not be checked for completeness.
-        if (metadata.type === "archive" && metadata.archiveSize === undefined) {
-          return { upload, file: null };
-        }
-        // A note is read into memory, so its size has to be what the stored bytes hold, and
-        // every client pads it to whole blocks.
-        if (
-          metadata.type === "note" &&
-          (metadata.size % NOTE_PAD_BLOCK !== 0 ||
-            upload.size !== calculateEncryptedSize(metadata.size))
-        ) {
-          return { upload, file: null };
-        }
-        return { upload, file: { secret, salt, keys: fileKeys, metadata } };
-      } catch {
+  const openUpload = async (upload: InboxUpload): Promise<OpenedUpload> => {
+    try {
+      const secret = await unwrapFileSecret(requestKey, requestId, upload.id, {
+        enc: fromBase64url(upload.wrapEnc),
+        ciphertext: fromBase64url(upload.wrapCiphertext),
+      });
+      const salt = fromBase64url(upload.salt);
+      const fileKeys = await deriveKeys(secret, salt);
+      const metadata = await decryptRequestMetadata(
+        fromBase64url(upload.encryptedMeta),
+        fromBase64url(upload.metaNonce),
+        fileKeys.metaKey,
+      );
+      // Every sender uses a client that records the archive size, and without it the
+      // download could not be checked for completeness.
+      if (metadata.type === "archive" && metadata.archiveSize === undefined) {
         return { upload, file: null };
       }
-    }),
-  );
+      // A note is read into memory, so its size has to be what the stored bytes hold, and
+      // every client pads it to whole blocks.
+      if (
+        metadata.type === "note" &&
+        (metadata.size % NOTE_PAD_BLOCK !== 0 ||
+          upload.size !== calculateEncryptedSize(metadata.size))
+      ) {
+        return { upload, file: null };
+      }
+      return { upload, file: { secret, salt, keys: fileKeys, metadata } };
+    } catch {
+      return { upload, file: null };
+    }
+  };
+  const uploads: OpenedUpload[] = [];
+  for (let at = 0; at < inbox.uploads.length; at += OPEN_AT_ONCE) {
+    const batch = inbox.uploads.slice(at, at + OPEN_AT_ONCE);
+    uploads.push(...(await Promise.all(batch.map(openUpload))));
+  }
 
   return {
     title: brief.title === null ? null : sanitizeTitle(brief.title) || null,
     asks: brief.asks,
-    uploadFragment: encodeUploadFragment(requestKey.publicKey, requestKey.linkSecret),
+    uploadFragment: encodeUploadFragment(requestKey.link),
     uploads,
   };
 }

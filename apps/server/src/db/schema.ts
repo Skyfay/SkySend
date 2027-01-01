@@ -70,6 +70,8 @@ export const fileRequests = sqliteTable(
   "file_requests",
   {
     id: text("id").primaryKey(),
+    /** The encryption suite, a REQUEST_SUITE_* of the crypto package. Rows from before it have P-256. */
+    suite: integer("suite").default(1).notNull(),
     vault: blob("vault", { mode: "buffer" }).notNull(),
     vaultNonce: blob("vault_nonce", { mode: "buffer" }).notNull(),
     inboxAuthToken: text("inbox_auth_token").notNull(),
@@ -81,6 +83,12 @@ export const fileRequests = sqliteTable(
      */
     briefCiphertext: blob("brief_ciphertext", { mode: "buffer" }),
     briefNonce: blob("brief_nonce", { mode: "buffer" }),
+    /**
+     * The public key of the hybrid suite, encrypted with a key from the upload link, which only
+     * holds its hash. Null for P-256, where the link holds the key itself.
+     */
+    sealedKey: blob("sealed_key", { mode: "buffer" }),
+    sealedKeyNonce: blob("sealed_key_nonce", { mode: "buffer" }),
     hasPassword: integer("has_password", { mode: "boolean" }).default(false).notNull(),
     maxUploads: integer("max_uploads").notNull(),
     /** Most bytes one upload may have. */

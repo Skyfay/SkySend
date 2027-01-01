@@ -47,6 +47,7 @@ import { saveDecryptedDownload } from "../../src/lib/download-tiers.js";
 import { getRequest, markUploadsSeen, removeRequest } from "../../src/lib/upload-store.js";
 import { keepUnseen, setUnseen, unseenFor } from "../../src/lib/unseen-uploads.js";
 import { downloadName, useInbox } from "../../src/hooks/useInbox.js";
+import { RequestSuiteError } from "@skysend/crypto";
 import type { OpenedUpload } from "@skysend/transfer";
 
 const ID = "6f1c2a7e-3b4d-4e5f-8a9b-0c1d2e3f4a5b";
@@ -120,6 +121,18 @@ describe("useInbox", () => {
     await waitFor(() => expect(result.current.phase).toBe("ready"));
     expect(api.fetchInbox).toHaveBeenCalledWith(ID, "inbox-token");
     expect(result.current.opened?.title).toBe("Docs");
+  });
+
+  it("names an inbox of an encryption this page or the server does not open", async () => {
+    vi.mocked(fileRequest.openInbox).mockRejectedValueOnce(new RequestSuiteError("newer"));
+    const newer = renderHook(() => useInbox(ID, "fragment", argon2));
+    await waitFor(() => expect(newer.result.current.phase).toBe("newer"));
+
+    vi.mocked(api.fetchInbox).mockRejectedValueOnce(new fileRequest.ApiError(410, "Off"));
+    const retired = renderHook(() => useInbox(ID, "fragment", argon2));
+    await waitFor(() => expect(retired.result.current.phase).toBe("retired"));
+    // The link still deletes it, so the browser keeps it.
+    expect(removeRequest).not.toHaveBeenCalled();
   });
 
   it("opens a note in the page, counts it, and refuses one too large before fetching it", async () => {

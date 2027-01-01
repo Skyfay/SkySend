@@ -772,6 +772,22 @@ describe("config", () => {
       expect(config.FORCE_REQUEST_PASSWORD).toBe(false);
     });
 
+    it("should take requests with P-256 unless FILE_REQUEST_P256 says otherwise", async () => {
+      expect((await loadFreshConfig()).FILE_REQUEST_P256).toBe("accept");
+    });
+
+    it.each(["accept", "existing", "off"])("should take FILE_REQUEST_P256=%s", async (value) => {
+      vi.stubEnv("FILE_REQUEST_P256", value);
+      expect((await loadFreshConfig()).FILE_REQUEST_P256).toBe(value);
+      vi.unstubAllEnvs();
+    });
+
+    it("should refuse any other FILE_REQUEST_P256", async () => {
+      vi.stubEnv("FILE_REQUEST_P256", "false");
+      await expect(loadFreshConfig()).rejects.toThrow();
+      vi.unstubAllEnvs();
+    });
+
     it("should parse FILE_REQUEST_MAX_SIZE with units", async () => {
       process.env.FILE_REQUEST_MAX_SIZE = "1GB";
       const config = await loadFreshConfig();
