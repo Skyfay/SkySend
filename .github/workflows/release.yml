@@ -1,20 +1,38 @@
 # ─── Release ─────────────────────────────────────────────────
-# A release: everything is checked and built first, the release is published last (Skyfay
-# Workflows' release.yml, https://github.com/Skyfay/Workflows). Every push to main runs Validate
-# again on the merged commit, and nothing is built or published unless it passes. When package.json
-# names a version without a tag yet (the release pull request after the bot's preparation), it
-# builds the CLI binaries and the image for amd64 and arm64, starts the image and waits for
-# /api/health, waits for the approval of the `production` environment, pushes the image to
-# ghcr.io/skyfay/skysend and Docker Hub (skyfay/skysend) with its release tags and only then
-# publishes the GitHub release, which creates the tag and carries the CLI binaries, the Android app
-# and checksums.txt (install.sh, install.ps1 and `skysend update` download from the latest
-# release, and releases/latest/download/skysend.apk is the link to the app, so every release
-# carries it, even when the app did not change). The notes come from the pull requests merged since the last tag. A version like
-# 3.6.0-beta.1 becomes a prerelease and moves only the `beta` image tag.
+# A release: first the checks, then everything is built at the same time, and only once all of it is
+# there anything gets public. Every push to main runs Validate again on the merged commit, and
+# nothing more happens unless package.json names a version without a tag yet (the release pull
+# request after the bot's preparation). Then:
 #
-# Actions > Release > Run workflow runs a dry run: the same checks and builds, but it pushes and
-# publishes nothing and shows the notes in the summary (with `tag`, the notes of a published
-# release again).
+#   1. iOS: check   whether the iOS app changed since the version Apple got last, and whether Apple
+#                   waits for an answer to a refusal, which stops the release here.
+#   2. The CLI binaries, the image for amd64 and arm64 with its smoke test, the signed Android app
+#      and, when it changed, the iOS app, which is uploaded to Apple but not given to the testers.
+#   3. iOS: fill    the version in the App Store gets the build and its texts. An older version that
+#                   Apple still reviews is taken back, so this waits for every build.
+#   4. Gate         red unless all of that worked. Nothing is public before it.
+#   5. Release      the image goes to ghcr.io/skyfay/skysend and Docker Hub (skyfay/skysend) with its
+#                   release tags, then the GitHub release, which creates the tag and carries the CLI
+#                   binaries, the Android app and checksums.txt (install.sh, install.ps1 and `skysend
+#                   update` download from the latest release, and releases/latest/download/skysend.apk
+#                   is the link to the app, so every release carries it, even when the app did not
+#                   change). The notes come from the pull requests merged since the last tag. A
+#                   version like 3.6.0-beta.1 becomes a prerelease, moves only the `beta` image tag
+#                   and never goes to the App Store.
+#   6. iOS: submit  last, and only while the repository variable IOS_AUTO_SUBMIT is `true`. Nobody
+#                   waits for the review of Apple, after the approval the app comes out by itself.
+#
+# When a job fails, "Re-run failed jobs" repeats only that one and what comes after it, for 7 days.
+#
+# The image is built and published by Skyfay Workflows' release-build.yml and release-publish.yml
+# (https://github.com/Skyfay/Workflows), the apps are only SkySend's and built here.
+#
+# Actions > Release > Run workflow:
+#   dry run         the same checks and builds, the iOS app too, but it uploads and publishes nothing
+#                   and shows the notes in the summary (with `tag`, the notes of a published release
+#                   again). On dev or main, no other branch gets the keys.
+#   without-ios     with dry run off, on main: the way out when Apple or a certificate blocks a
+#                   release. Only for that run, the next release brings the iOS app up to date.
 
 name: Release
 
@@ -27,15 +45,22 @@ on:
         description: Build and test only, push and publish nothing
         type: boolean
         default: true
+      without-ios:
+        description: Release without the iOS app (with dry run off, on main)
+        type: boolean
+        default: false
       tag:
         description: With dry run, compute the notes of this published tag again (like v3.5.0)
         type: string
         default: ""
 
 permissions:
-  contents: write
-  packages: write
-  pull-requests: read
+  contents: read
+
+# One release at a time, and none is stopped halfway.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   # The same checks as on pull requests, on exactly the commit that is released.
@@ -45,8 +70,8 @@ jobs:
       contents: read
     uses: ./.github/workflows/validate.yml
 
-  # Whether this push releases: package.json names a version without a tag yet. The CLI binaries
-  # and the Android app are built only then (or in a dry run), the release workflow checks the same again.
+  # Whether this push releases: package.json names a version without a tag yet. Everything is built
+  # only then (or in a dry run), release-build.yml checks the same again.
   pending:
     name: Pending release
     runs-on: ubuntu-latest
@@ -66,18 +91,54 @@ jobs:
           VERSION="v$(node -p 'require("./package.json").version')"
           if [ "$MANUAL" = "true" ] || ! gh api "repos/${{ github.repository }}/git/ref/tags/$VERSION" > /dev/null 2>&1; then
             echo "release=true" >> "$GITHUB_OUTPUT"
-            echo "Builds the CLI and the Android app for $VERSION."
+            echo "Builds $VERSION."
           else
             echo "release=false" >> "$GITHUB_OUTPUT"
             echo "$VERSION is tagged already, nothing to release."
           fi
 
+  # ── The iOS app: is there something to do? ───────────────────
+  ios-check:
+    name: "iOS: check"
+    runs-on: ubuntu-latest
+    needs: pending
+    if: needs.pending.outputs.release == 'true'
+    environment:
+      name: app-store
+      deployment: false
+    permissions:
+      contents: read
+    outputs:
+      build: ${{ steps.check.outputs.build }}
+      submit: ${{ steps.check.outputs.submit }}
+      since: ${{ steps.check.outputs.since }}
+      number: ${{ steps.check.outputs.number }}
+    steps:
+      # With the tags, to compare the app with the version Apple got last.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - id: check
+        env:
+          MODE: release
+          AUTO_SUBMIT: ${{ vars.IOS_AUTO_SUBMIT }}
+          WITHOUT_APP: ${{ inputs.without-ios || false }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: node scripts/app-store.mjs check
+
   # ── Build CLI binaries ───────────────────────────────────────
   cli-binaries:
     name: Build CLI (${{ matrix.target }})
     runs-on: ${{ matrix.runner }}
-    needs: [validate, pending]
-    if: needs.pending.outputs.release == 'true'
+    needs: [validate, ios-check]
     permissions:
       contents: read
     strategy:
@@ -134,7 +195,8 @@ jobs:
         with:
           name: cli-${{ matrix.target }}
           path: apps/client/dist/skysend-${{ matrix.target }}*
-          retention-days: 1
+          retention-days: 7
+          overwrite: true
 
   # ── Build the Android app ────────────────────────────────────
   # Without a cache of Gradle, so what people install comes only from this commit and its lockfile.
@@ -142,8 +204,7 @@ jobs:
   android-build:
     name: Build Android app
     runs-on: ubuntu-latest
-    needs: [validate, pending]
-    if: needs.pending.outputs.release == 'true'
+    needs: [validate, ios-check]
     timeout-minutes: 60
     permissions:
       contents: read
@@ -179,7 +240,8 @@ jobs:
         with:
           name: android-unsigned
           path: apps/mobile/android/app/build/outputs/apk/release/app-release.apk
-          retention-days: 1
+          retention-days: 7
+          overwrite: true
 
   # ── Sign the Android app ─────────────────────────────────────
   # A job of its own that installs no dependencies, so none of their code runs next to the key. The
@@ -216,7 +278,8 @@ jobs:
         with:
           name: android-apk
           path: skysend.apk
-          retention-days: 1
+          retention-days: 7
+          overwrite: true
 
   # ── Prepare release assets ───────────────────────────────────
   # One artifact with every binary, the Android app and checksums.txt, attached to the release by
@@ -250,12 +313,18 @@ jobs:
             skysend-*
             skysend.apk
             checksums.txt
-          retention-days: 1
+          retention-days: 7
+          overwrite: true
 
-  release:
-    name: Release
-    needs: [validate, release-assets]
-    uses: Skyfay/Workflows/.github/workflows/release.yml@v1
+  # ── Build the image ──────────────────────────────────────────
+  # Stays a file of this run until the last job pushes it.
+  image:
+    name: Image
+    needs: [validate, ios-check]
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: Skyfay/Workflows/.github/workflows/release-build.yml@v1
     with:
       tool-ref: v1
       images: >-
@@ -265,12 +334,129 @@ jobs:
           "license": "AGPL-3.0"}]
       platforms: '["linux/amd64","linux/arm64"]'
       dockerhub-username: ${{ vars.DOCKERHUB_USERNAME }}
-      assets-artifact: release-assets
-      environment: production
       dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
       tag: ${{ inputs.tag }}
-      # The release bot comments "Released in vX.Y.Z" on the pull requests and issues of a release.
+      bot-client-id: ${{ vars.RELEASE_BOT_CLIENT_ID }}
+    secrets:
+      bot-private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
+
+  # ── Build the iOS app ────────────────────────────────────────
+  # A dry run builds it always, and keeps it to itself.
+  ios-build:
+    name: "iOS: build"
+    needs: [validate, ios-check]
+    if: needs.ios-check.outputs.build == 'true' || (github.event_name == 'workflow_dispatch' && inputs.dry-run)
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ios-build.yml
+    with:
+      number: ${{ needs.ios-check.outputs.number }}
+      upload: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry-run) }}
+    secrets: inherit
+
+  # ── Fill in the version in the App Store ─────────────────────
+  # After every build, since from here on a review of Apple that still runs is lost.
+  ios-fill:
+    name: "iOS: fill"
+    needs: [ios-check, release-assets, image, ios-build]
+    if: >-
+      needs.ios-check.outputs.submit != '' && needs.image.outputs.release == 'true' &&
+      !(github.event_name == 'workflow_dispatch' && inputs.dry-run)
+    permissions:
+      contents: read
+      pull-requests: read
+    # The same group as ios.yml, so nothing else touches the store meanwhile.
+    concurrency:
+      group: ios-store
+      cancel-in-progress: false
+    uses: ./.github/workflows/ios-store.yml
+    with:
+      mode: fill
+      number: ${{ needs.ios-check.outputs.number }}
+      since: ${{ needs.ios-check.outputs.since }}
+      cli-artifact: cli-linux-x64
+    secrets: inherit
+
+  # ── Is everything there? ─────────────────────────────────────
+  # Names every result it accepts, so a job that failed, was cancelled, ran out of time or was
+  # skipped for no reason keeps the release back. Only the iOS app may be missing, and only when the
+  # check said so.
+  gate:
+    name: Gate
+    needs: [validate, pending, ios-check, release-assets, image, ios-build, ios-fill]
+    if: ${{ !cancelled() && needs.pending.outputs.release == 'true' }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - env:
+          BUILDS: ${{ needs.validate.result }} ${{ needs.ios-check.result }} ${{ needs.release-assets.result }} ${{ needs.image.result }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
+          IOS: ${{ needs.ios-check.outputs.build }}
+          IOS_BUILD: ${{ needs.ios-build.result }}
+          SUBMIT: ${{ needs.ios-check.outputs.submit }}
+          IOS_FILL: ${{ needs.ios-fill.result }}
+        run: |
+          fail() { echo "::error::$1 Nothing is published."; exit 1; }
+          echo "Checks, iOS check, CLI and Android, image: $BUILDS. iOS: build $IOS_BUILD, fill $IOS_FILL."
+          [ "$BUILDS" = "success success success success" ] || fail "Not everything is built."
+          wanted=skipped
+          if [ "$IOS" = true ] || [ "$DRY_RUN" = true ]; then wanted=success; fi
+          [ "$IOS_BUILD" = "$wanted" ] || fail "The build of the iOS app: $IOS_BUILD instead of $wanted."
+          wanted=skipped
+          if [ -n "$SUBMIT" ] && [ "$DRY_RUN" != true ]; then wanted=success; fi
+          [ "$IOS_FILL" = "$wanted" ] || fail "The version in the App Store: $IOS_FILL instead of $wanted."
+
+  # ── Publish ──────────────────────────────────────────────────
+  release:
+    name: Release
+    needs: [gate, image]
+    if: >-
+      ${{ !cancelled() && needs.gate.result == 'success' &&
+      !(github.event_name == 'workflow_dispatch' && inputs.dry-run) }}
+    permissions:
+      contents: write
+      packages: write
+    uses: Skyfay/Workflows/.github/workflows/release-publish.yml@v1
+    with:
+      tool-ref: v1
+      plan: ${{ needs.image.outputs.plan }}
+      dockerhub-username: ${{ vars.DOCKERHUB_USERNAME }}
+      assets-artifact: release-assets
+      environment: production
+      # The release bot comments "Released in vX.Y.Z" on the issues of a release.
       bot-client-id: ${{ vars.RELEASE_BOT_CLIENT_ID }}
     secrets:
       dockerhub-token: ${{ secrets.DOCKERHUB_TOKEN }}
       bot-private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
+
+  # ── Submit the iOS app ───────────────────────────────────────
+  # Everything Apple could complain about is filled in already, so this is only the last click.
+  ios-submit:
+    name: "iOS: submit"
+    needs: [release, ios-fill]
+    if: ${{ !cancelled() && needs.release.result == 'success' && needs.ios-fill.result == 'success' }}
+    # The same group as ios.yml, so nothing else touches the store meanwhile.
+    concurrency:
+      group: ios-store
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    environment:
+      name: app-store
+      deployment: false
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Submit for review
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: node scripts/app-store.mjs send

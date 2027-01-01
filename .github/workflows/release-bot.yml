@@ -5,7 +5,7 @@
 # label on the preparation pull request chooses the version. Actions > Release bot > Run workflow
 # runs a dry run: it checks the app and prints what the bot would do.
 # Next to its preview of the notes, both pull requests get a comment with the text the App Store
-# gets, made by the same code as in ios.yml. That one is only about SkySend, so it is done here.
+# gets, made by the same code as in ios-store.yml. That one is only about SkySend, so it is done here.
 # Needs the GitHub App of the bot: the variable RELEASE_BOT_CLIENT_ID (its client ID) and the
 # secret RELEASE_BOT_PRIVATE_KEY.
 name: Release bot

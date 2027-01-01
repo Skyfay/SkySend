@@ -1,12 +1,17 @@
 #!/usr/bin/env node
-// Talks to App Store Connect for .github/workflows/ios.yml. Without any package, since it runs next
-// to the key of the API.
+// Talks to App Store Connect for .github/workflows/release.yml, ios.yml, ios-build.yml and
+// ios-store.yml. Without any package, since it runs next to the key of the API.
 //
 //   node scripts/app-store.mjs check              decides what the run does, for GITHUB_OUTPUT
-//   node scripts/app-store.mjs testflight BUILD   waits until Apple has processed the build
+//   node scripts/app-store.mjs testflight BUILD   waits until Apple has processed the build, and with
+//                                                 DISTRIBUTE=true gives it to the internal testers
 //   node scripts/app-store.mjs prepare [BUILD]    fills in the version in the store, with the
 //                                                 newest build if none is named
-//   node scripts/app-store.mjs submit [BUILD]     the same, and submits it for review
+//   node scripts/app-store.mjs submit [BUILD]     the same, and submits it for review. Takes back an
+//                                                 older version that Apple still reviews.
+//   node scripts/app-store.mjs fill BUILD         what submit does up to the submission, for a release
+//   node scripts/app-store.mjs send               submits the version that fill left, as the last step
+//                                                 of a release
 //   node scripts/app-store.mjs whats-new SINCE NOTES
 //                                                 makes the text "What's New" out of the release
 //                                                 notes in the file NOTES and those of the releases
@@ -38,6 +43,18 @@ const EDITABLE = [
 const LIVE = ["READY_FOR_DISTRIBUTION", "READY_FOR_SALE"];
 /** Versions that are over. Any other one is on its way, and Apple takes only one at a time. */
 const OVER = [...LIVE, "REPLACED_WITH_NEW_VERSION"];
+
+/** Approved, on the way into the store. */
+const COMING_OUT = ["ACCEPTED", "PENDING_APPLE_RELEASE", "PROCESSING_FOR_DISTRIBUTION"];
+/** Can be taken back before Apple is done with it. */
+const IN_REVIEW = ["WAITING_FOR_EXPORT_COMPLIANCE", "WAITING_FOR_REVIEW", "IN_REVIEW"];
+/** Never got to Apple, or was taken back: what changed in it still has to go there. */
+const NOT_HANDED_IN = [
+  "PREPARE_FOR_SUBMISSION",
+  "READY_FOR_REVIEW",
+  "DEVELOPER_REJECTED",
+  "INVALID_BINARY",
+];
 
 /** What the app is built from. A test compares the modules of the web app with its imports. */
 export const APP_PATHS = [
@@ -82,11 +99,41 @@ export function liveVersion(versions) {
     .sort((a, b) => compareVersions(nameOf(b), nameOf(a)))[0];
 }
 
+/** The versions Apple got, the newest first. The app is compared with the first one. */
+export function handedIn(versions) {
+  return versions
+    .filter((version) => !NOT_HANDED_IN.includes(stateOf(version)))
+    .map(nameOf)
+    .sort((a, b) => compareVersions(b, a));
+}
+
+/**
+ * Tells the builds of one version apart for Apple, which wants a higher one every time. Made of the
+ * time in UTC, since a release and a run by hand count their runs on their own: 26.1230.2352.
+ */
+export function buildNumber(now) {
+  const two = (value) => String(value).padStart(2, "0");
+  const day = Number(`${now.getUTCMonth() + 1}${two(now.getUTCDate())}`);
+  const time = Number(`${now.getUTCHours()}${two(now.getUTCMinutes())}`);
+  return `${now.getUTCFullYear() % 100}.${day}.${time}`;
+}
+
 /**
  * What a run does. `mode` is `release` after a release, otherwise what someone chose by hand. A
- * release may leave out the app, a run by hand that cannot work fails and says why.
+ * release may leave out the app, a run by hand that cannot work fails and says why. `since` is the
+ * version the app was compared with, `refused` says that Apple waits for an answer to a refusal,
+ * and `withoutApp` that someone started the release without the iOS app.
  */
-export function decide({ mode, version, versions, changed = true, autoSubmit = false }) {
+export function decide({
+  mode,
+  version,
+  versions,
+  changed = true,
+  since,
+  autoSubmit = false,
+  refused = false,
+  withoutApp = false,
+}) {
   const beta = version.includes("-");
   const number = version.replace(/-.*/, "");
   const same = versions.find((v) => nameOf(v) === number);
@@ -99,10 +146,15 @@ export function decide({ mode, version, versions, changed = true, autoSubmit = f
 
   if (mode === "release") {
     const reason =
+      (withoutApp && "Started without the iOS app, the next release makes up for it.") ||
       (beta && `${version} is a beta, the store gets releases only.`) ||
       taken ||
-      (!changed && `The app did not change since ${nameOf(live)}.`);
+      (!changed && `The app did not change since ${since ?? nameOf(live)}.`);
     if (reason) return { build: false, submit: "", reason };
+    if (refused)
+      throw new Error(
+        "Apple refused an earlier version and waits for an answer. Answer it in App Store Connect and run the failed jobs again, or start the release by hand without the iOS app. Nothing was published.",
+      );
     return { build: true, submit: autoSubmit ? "submit" : "", reason: `The app changed.` };
   }
   if (taken)
@@ -190,7 +242,7 @@ export function whatsNew(notes) {
 }
 
 /** The comment on a pull request of a release: the text for the store, or why it gets nothing. */
-export function previewComment({ version, live, changed, text }) {
+export function previewComment({ version, live, changed, text, unchangedSince }) {
   const versions = [
     { attributes: { versionString: live, appVersionState: "READY_FOR_DISTRIBUTION" } },
   ];
@@ -201,6 +253,12 @@ export function previewComment({ version, live, changed, text }) {
     "",
     ...(build
       ? [
+          ...(unchangedSince
+            ? [
+                `The app did not change since ${unchangedSince}. If Apple has that version already, the App Store gets nothing with this release.`,
+                "",
+              ]
+            : []),
           `The text "What's New" as the app gets it in the App Store, in every language. It is made of the \`mobile\` lines of the release notes and updated after every merge into \`dev\`. Lines that name Android are left out.`,
           "",
           "```text",
@@ -246,6 +304,8 @@ function token() {
 }
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+/** How long to wait before asking Apple again. */
+const WAIT = Number(process.env.ASC_WAIT ?? 30_000);
 
 /** What Apple says about a request it refused. What is missing for a review stands in `meta`. */
 function reasonsOf(text) {
@@ -277,7 +337,7 @@ async function api(method, path, body) {
     if (res?.status === 404 && method === "GET") return null;
     if (res && (last || (res.status !== 429 && res.status < 500)))
       throw new Error(`${method} ${url.pathname}: ${res.status} ${reasonsOf(text)}`);
-    await pause(attempt * 5000);
+    await pause((attempt * WAIT) / 6);
   }
 }
 
@@ -395,17 +455,77 @@ async function fillReviewNotes(version, live) {
   });
 }
 
-async function sendToReview(app, version) {
-  const open = await all(
-    `/v1/reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW,UNRESOLVED_ISSUES`,
+const readSubmissions = (app, ...states) =>
+  all(
+    `/v1/reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&filter[state]=${states.join()}`,
   );
+const readItems = (submission) =>
+  all(`/v1/reviewSubmissions/${submission.id}/items?include=appStoreVersion`);
+const holds = (item, version) => item.relationships?.appStoreVersion?.data?.id === version.id;
+
+/** Asks Apple to stop the review of a version. */
+async function cancelReview(app, version) {
+  const states = ["WAITING_FOR_REVIEW", "IN_REVIEW", "CANCELING"];
+  for (const submission of await readSubmissions(app, ...states)) {
+    // An earlier attempt of this run asked already.
+    if (submission.attributes.state === "CANCELING") return;
+    const items = await readItems(submission);
+    if (!items.some((item) => holds(item, version))) continue;
+    if (items.some((item) => !holds(item, version)))
+      throw new Error("The submission holds something else too, look at it in App Store Connect");
+    await api("PATCH", `/v1/reviewSubmissions/${submission.id}`, {
+      data: { type: "reviewSubmissions", id: submission.id, attributes: { canceled: true } },
+    });
+    return;
+  }
+  throw new Error("There is no submission that can be taken back");
+}
+
+/**
+ * Makes room for a new version, since Apple takes one at a time: takes back one that is still in
+ * review, and lets one come out that was approved already. Returns the versions as they are then.
+ */
+async function makeRoom(app, name) {
+  const end = Date.now() + 60 * WAIT;
+  let refusal;
+  let canceled = false;
+  for (;;) {
+    const versions = await readVersions(app);
+    const waiting = versions.find((v) => ![...OVER, ...EDITABLE].includes(stateOf(v)));
+    if (!waiting) return versions;
+    const what = `${nameOf(waiting)} is ${stateOf(waiting)}`;
+    if (compareVersions(nameOf(waiting), name) > 0)
+      throw new Error(`${what} and newer than ${name}, it stays as it is`);
+    if (IN_REVIEW.includes(stateOf(waiting))) {
+      // Refused, and not because Apple approved it in this very moment.
+      if (refusal)
+        throw new Error(
+          `${what} and Apple does not let it be taken back (${refusal}). Look at it in App Store Connect and run the failed jobs again.`,
+        );
+      if (!canceled) {
+        console.log(`${what}, taking it back.`);
+        await cancelReview(app, waiting).then(
+          () => (canceled = true),
+          (error) => (refusal = error.message),
+        );
+      }
+    } else if (COMING_OUT.includes(stateOf(waiting))) console.log(`${what}, waiting for it.`);
+    else throw new Error(`${what}, finish it in App Store Connect first`);
+    if (Date.now() > end)
+      throw new Error(`${what} for too long. Run the failed jobs again once it is over.`);
+    await pause(WAIT);
+  }
+}
+
+async function sendToReview(app, version) {
+  const open = await readSubmissions(app, "READY_FOR_REVIEW", "UNRESOLVED_ISSUES");
   if (open.some((submission) => submission.attributes.state === "UNRESOLVED_ISSUES"))
     throw new Error("Apple refused an earlier submission, answer it in App Store Connect first");
   const submission =
     open[0] ??
     (await create("reviewSubmissions", { platform: "IOS" }, { app: ref("apps", app.id) }));
-  const items = await all(`/v1/reviewSubmissions/${submission.id}/items?include=appStoreVersion`);
-  if (items.some((item) => item.relationships?.appStoreVersion?.data?.id !== version.id))
+  const items = await readItems(submission);
+  if (items.some((item) => !holds(item, version)))
     throw new Error("The open submission holds something else, look at it in App Store Connect");
   if (!items.length)
     await create("reviewSubmissionItems", undefined, {
@@ -425,23 +545,67 @@ function report(line) {
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${line}\n\n`);
 }
 
+const tags = () =>
+  git("tag", "--list", "v*")
+    .split("\n")
+    .map((tag) => tag.slice(1))
+    .filter((v) => /^\d+\.\d+\.\d+$/.test(v))
+    .sort((a, b) => compareVersions(b, a));
+
+/** The release before this one. */
+const releasedBefore = (version) =>
+  tags().find((tag) => compareVersions(tag, version.replace(/-.*/, "")) < 0);
+
+async function askApple(mode) {
+  const app = await readApp();
+  const versions = await readVersions(app);
+  const live = liveVersion(versions);
+  if (mode !== "release") return { versions, live };
+  const known = tags();
+  const since = handedIn(versions).find((v) => known.includes(v));
+  const refused = (await readSubmissions(app, "UNRESOLVED_ISSUES")).length > 0;
+  return { versions, live, since, refused };
+}
+
 async function check() {
   const mode = env("MODE");
   const version = packageVersion();
-  const versions = await readVersions(await readApp());
-  const live = liveVersion(versions);
+  const withoutApp = process.env.WITHOUT_APP === "true";
+  let apple;
+  try {
+    apple = await askApple(mode);
+  } catch (error) {
+    // A release that does not touch the app never hangs on Apple.
+    const before = releasedBefore(version);
+    if (mode !== "release" || !(withoutApp || (before && !appChanged(`v${before}`)))) throw error;
+    console.log(
+      `::warning::Apple did not answer, the release goes on without it: ${error.message}`,
+    );
+    apple = { versions: [], since: before };
+  }
+  const { versions, live, since, refused } = apple;
   let changed = true;
-  if (mode === "release" && live) {
-    console.log(`Changes of the app since ${nameOf(live)}:`);
-    changed = appChanged(`v${nameOf(live)}`);
+  if (mode === "release" && since) {
+    console.log(`Changes of the app since ${since}:`);
+    changed = appChanged(`v${since}`);
   }
   const autoSubmit = process.env.AUTO_SUBMIT === "true";
-  const { build, submit, reason } = decide({ mode, version, versions, changed, autoSubmit });
-  report(`${version}: ${reason} Build: ${build ? "yes" : "no"}. Store: ${submit || "no"}.`);
+  const { build, submit, reason } = decide({
+    mode,
+    version,
+    versions,
+    changed,
+    since,
+    autoSubmit,
+    refused,
+    withoutApp,
+  });
+  const number = buildNumber(new Date());
+  report(`${version}: ${reason} Build: ${build ? number : "no"}. Store: ${submit || "no"}.`);
   if (process.env.GITHUB_OUTPUT)
     appendFileSync(
       process.env.GITHUB_OUTPUT,
-      `build=${build}\nsubmit=${submit}\nsince=${live ? nameOf(live) : ""}\n`,
+      `build=${build}\nsubmit=${submit}\nsince=${live ? nameOf(live) : ""}\nnumber=${number}\n`,
     );
 }
 
@@ -449,12 +613,8 @@ async function check() {
 function readWhatsNew(since, file) {
   if (!since || !file) throw new Error("Name the version in the store and the file with the notes");
   const version = packageVersion();
-  const between = git("tag", "--list", "v*")
-    .split("\n")
-    .map((tag) => tag.slice(1))
-    .filter((v) => /^\d+\.\d+\.\d+$/.test(v))
+  const between = tags()
     .filter((v) => compareVersions(v, since) > 0 && compareVersions(v, version) < 0)
-    .sort((a, b) => compareVersions(b, a))
     .map((v) =>
       execFileSync("gh", ["release", "view", `v${v}`, "--json", "body", "--jq", ".body"], {
         cwd: ROOT,
@@ -480,9 +640,33 @@ function preview(since, file, comment) {
   if (compareVersions(version.replace(/-.*/, ""), since) <= 0)
     return report(`The store has ${since} already.`);
   console.log(`Changes of the app since ${since}:`);
-  const body = previewComment({ version, live: since, changed: appChanged(`v${since}`), text });
+  const before = releasedBefore(version);
+  const body = previewComment({
+    version,
+    live: since,
+    changed: appChanged(`v${since}`),
+    unchangedSince: before !== since && before && !appChanged(`v${before}`) ? before : undefined,
+    text,
+  });
   writeFileSync(comment, body);
   report(body);
+}
+
+/**
+ * Gives a build to the internal testers. Only for a run by hand: Apple gives every build to the
+ * groups with automatic distribution by itself, so the group of the testers must not have it.
+ */
+async function distribute(app, build) {
+  const groups = (await all(`/v1/betaGroups?filter[app]=${app.id}&limit=200`)).filter(
+    ({ attributes }) => attributes.isInternalGroup,
+  );
+  const own = groups.filter(({ attributes }) => !attributes.hasAccessToAllBuilds);
+  if (!groups.length)
+    console.log("::warning::There is no internal group, so nobody gets the build.");
+  for (const group of own)
+    await api("POST", `/v1/betaGroups/${group.id}/relationships/builds`, {
+      data: [{ type: "builds", id: build.id }],
+    });
 }
 
 async function testflight(number) {
@@ -495,12 +679,13 @@ async function testflight(number) {
     const state = build?.attributes.processingState;
     if (state === "VALID") {
       await answerEncryption(build, liveVersion(await readVersions(app)));
-      return report(`${version} (${number}) is in TestFlight.`);
+      if (process.env.DISTRIBUTE === "true") await distribute(app, build);
+      return report(`${version} (${number}) is processed.`);
     }
     if (state && state !== "PROCESSING")
       throw new Error(`Apple refused ${version} (${number}), ${state}. Its mail says why.`);
     console.log(state ? "Apple is processing the build." : "The build is not at Apple yet.");
-    await pause(30_000);
+    await pause(WAIT);
   }
   throw new Error(
     `${version} (${number}) is not ready after an hour. Look for a mail from Apple, or run this job again.`,
@@ -511,10 +696,10 @@ async function fillIn(number, mode) {
   const name = packageVersion();
   const text = env("WHATS_NEW");
   const app = await readApp();
-  const versions = await readVersions(app);
+  let versions = await readVersions(app);
   // Once more, since a lot can have happened after the check at the start of the run.
-  decide({ mode, version: name, versions });
-  const live = liveVersion(versions);
+  decide({ mode: mode === "fill" ? "submit" : mode, version: name, versions });
+  let live = liveVersion(versions);
   if (!live) throw new Error("There is no version in the store to take the texts from");
   const build = (await readBuilds(app, name, number)).find(
     ({ attributes }) => attributes.processingState === "VALID" && !attributes.expired,
@@ -522,6 +707,13 @@ async function fillIn(number, mode) {
   if (!build) throw new Error(`Apple has no finished build of ${name} ${number ?? ""}`);
   await checkCountries(app);
   await answerEncryption(build, live);
+  // Only now, when nothing is known that would keep the new version from being submitted.
+  if (mode !== "prepare") {
+    if ((await readSubmissions(app, "UNRESOLVED_ISSUES")).length)
+      throw new Error("Apple refused an earlier submission, answer it in App Store Connect first");
+    versions = await makeRoom(app, name);
+    live = liveVersion(versions);
+  }
 
   const version = await editableVersion(app, versions, live, name);
   const languages = await all(`/v1/appStoreVersions/${version.id}/appStoreVersionLocalizations`);
@@ -537,9 +729,21 @@ async function fillIn(number, mode) {
     ref("builds", build.id),
   );
   const title = `${name} (${build.attributes.version})`;
-  if (mode === "prepare") return report(`${title} is filled in, but not submitted.`);
+  if (mode !== "submit") return report(`${title} is filled in, but not submitted.`);
   await sendToReview(app, version);
   report(`${title} is submitted. It comes out by itself once Apple approves it.`);
+}
+
+/** The last step of a release. Safe to run again. */
+async function send() {
+  const name = packageVersion();
+  const app = await readApp();
+  const version = (await readVersions(app)).find((v) => nameOf(v) === name);
+  if (!version) throw new Error(`${name} is not filled in yet`);
+  if (!EDITABLE.includes(stateOf(version)))
+    return report(`${name} is with Apple already (${stateOf(version)}).`);
+  await sendToReview(app, version);
+  report(`${name} is submitted. It comes out by itself once Apple approves it.`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -549,11 +753,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     testflight: () => testflight(build),
     prepare: () => fillIn(build, "prepare"),
     submit: () => fillIn(build, "submit"),
+    fill: () => fillIn(build, "fill"),
+    send,
     "whats-new": () => tellWhatsNew(build, file),
     preview: () => preview(build, file, comment),
   }[command];
   try {
-    if (!run) throw new Error("Use check, testflight, prepare, submit, whats-new or preview");
+    if (!run)
+      throw new Error("Use check, testflight, prepare, submit, fill, send, whats-new or preview");
     await run();
   } catch (error) {
     console.log(`::error::${error.message.replaceAll("\n", " ")}`);

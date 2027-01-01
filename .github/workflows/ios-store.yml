@@ -1,0 +1,133 @@
+# ─── iOS Store ───────────────────────────────────────────────
+# Fills in the version in the App Store with a build Apple has already, and submits it when asked.
+# Called by release.yml and by ios.yml, which is the one to start by hand.
+#
+#   prepare   fill in the version, without submitting
+#   submit    the same, and submit it
+#   fill      the same as submit, up to the submission itself. A release does that before anything is
+#             public and submits as its very last step.
+
+name: iOS Store
+
+on:
+  workflow_call:
+    inputs:
+      mode:
+        description: prepare, submit or fill
+        type: string
+        required: true
+      number:
+        description: The build, empty for the newest one
+        type: string
+        default: ""
+      since:
+        description: The version in the store, to know what is new
+        type: string
+        required: true
+      cli-artifact:
+        description: An artifact of this run with skysend-linux-x64, empty for the one of the latest release
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  # ── Texts for the store ──────────────────────────────────────
+  # "What's New" is made of the lines about the app in the release notes. Before the release they
+  # come from the same tool and the same pull requests as the notes later on.
+  # The notes for the reviewers hold a link to a file and one to a note to try the app with. They
+  # expire, so every submission gets new ones. They protect only the icon of the app and a greeting,
+  # so they may stand in the outputs of a public run.
+  texts:
+    name: Texts for the store
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      whats-new: ${{ steps.notes.outputs.whats-new }}
+      file: ${{ steps.links.outputs.file }}
+      note: ${{ steps.links.outputs.note }}
+    steps:
+      # With the tags, to know which pull requests are new.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The same ref as in release.yml.
+      - uses: actions/checkout@v7
+        with:
+          repository: Skyfay/Workflows
+          ref: v1
+          path: .skyfay-workflows
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - id: notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SINCE: ${{ inputs.since }}
+        run: |
+          env -u GITHUB_OUTPUT -u GITHUB_STEP_SUMMARY node .skyfay-workflows/release-tool/src/cli.ts \
+            release-info --dry-run --out "$RUNNER_TEMP/release"
+          node scripts/app-store.mjs whats-new "$SINCE" "$RUNNER_TEMP/release/notes.md"
+
+      # A release has no published CLI yet, so it hands over the one it just built.
+      - uses: actions/download-artifact@v8
+        if: inputs.cli-artifact != ''
+        with:
+          name: ${{ inputs.cli-artifact }}
+
+      - id: links
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SERVER: https://ch.skysend.app
+        run: |
+          if [ ! -f skysend-linux-x64 ]; then
+            gh release download --repo "$GITHUB_REPOSITORY" --pattern skysend-linux-x64 --pattern checksums.txt
+            grep ' skysend-linux-x64$' checksums.txt | sha256sum --check
+          fi
+          chmod +x skysend-linux-x64
+          cp apps/mobile/assets/icon.png SkySend.png
+          FILE="$(./skysend-linux-x64 upload --server "$SERVER" --expires 7d --downloads 100 --json SkySend.png | jq -er .url)"
+          NOTE="$(./skysend-linux-x64 note --server "$SERVER" --expires 30d --views 1000 --json "Hello from SkySend" | jq -er .url)"
+          { echo "file=$FILE"; echo "note=$NOTE"; } >> "$GITHUB_OUTPUT"
+
+  # ── App Store ────────────────────────────────────────────────
+  # Takes back a version that Apple still reviews, except with `prepare`. The time it may need for
+  # that, or for a version that Apple approved just now, is why the job may take so long.
+  store:
+    name: ${{ inputs.mode == 'submit' && 'Submit for review' || 'Fill in the version' }}
+    needs: texts
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: app-store
+      deployment: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Fill in the version
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          REVIEW_FILE_URL: ${{ needs.texts.outputs.file }}
+          REVIEW_NOTE_URL: ${{ needs.texts.outputs.note }}
+          WHATS_NEW: ${{ needs.texts.outputs.whats-new }}
+          MODE: ${{ inputs.mode }}
+          # The build of this run, or the newest one when it built none.
+          NUMBER: ${{ inputs.number }}
+        run: node scripts/app-store.mjs "$MODE" ${NUMBER:+"$NUMBER"}

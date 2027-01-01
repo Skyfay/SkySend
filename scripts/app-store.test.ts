@@ -1,14 +1,25 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { generateKeyPairSync } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   APP_PATHS,
+  buildNumber,
   decide,
   filesOfTheApp,
+  handedIn,
   lockedPackages,
   previewComment,
   whatsNew,
@@ -51,6 +62,37 @@ describe("what a run does", () => {
   it("goes on with a version that is only filled in or was refused", () => {
     for (const state of ["PREPARE_FOR_SUBMISSION", "REJECTED"])
       expect(decide({ ...release, versions: [version("3.8.0", state), live] }).build).toBe(true);
+  });
+
+  it("stops a release with a changed app while Apple waits for an answer", () => {
+    expect(() => decide({ ...release, refused: true })).toThrow("Nothing was published");
+    const nothing = { build: false, submit: "" };
+    expect(decide({ ...release, refused: true, changed: false })).toMatchObject(nothing);
+    expect(decide({ ...release, refused: true, withoutApp: true })).toMatchObject(nothing);
+  });
+
+  it("compares the app with the newest version Apple got", () => {
+    const next = (state: string) => handedIn([live, version("3.10.0", state)]);
+    for (const state of [
+      "WAITING_FOR_REVIEW",
+      "IN_REVIEW",
+      "REJECTED",
+      "PROCESSING_FOR_DISTRIBUTION",
+    ])
+      expect(next(state)).toEqual(["3.10.0", "3.7.0"]);
+    for (const state of ["PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED"])
+      expect(next(state)).toEqual(["3.7.0"]);
+  });
+
+  it("numbers the builds so that a later one is always higher", () => {
+    const numbers = [
+      "2026-09-30T23:59:00Z",
+      "2026-10-01T00:00:00Z",
+      "2026-10-01T00:05:00Z",
+      "2026-10-01T13:05:00Z",
+      "2027-01-01T00:00:00Z",
+    ].map((time) => buildNumber(new Date(time)));
+    expect(numbers).toEqual(["26.930.2359", "26.1001.0", "26.1001.5", "26.1001.1305", "27.101.0"]);
   });
 
   it("says why a run by hand cannot work", () => {
@@ -159,8 +201,17 @@ describe("a submission", () => {
   let server: Server;
   afterEach(() => server?.close());
 
-  /** Stands in for App Store Connect, answers what `answers` holds and notes every write. */
-  async function run(command: string, change: Record<string, unknown> = {}) {
+  type Write = { call: string; body: { data: Record<string, unknown> } };
+
+  /**
+   * Stands in for App Store Connect, answers what `answers` holds and notes every write. An answer
+   * may be a function of the writes so far, and `refuse` names a write it does not take.
+   */
+  async function run(
+    command: string,
+    change: Record<string, unknown> = {},
+    { refuse = "", root = ROOT, more = {} as Record<string, string> } = {},
+  ) {
     const old = {
       contactFirstName: "First",
       contactLastName: "Last",
@@ -196,7 +247,7 @@ describe("a submission", () => {
       "/v1/reviewSubmissions/new/items": [],
       ...change,
     };
-    const writes: { call: string; body: { data: Record<string, unknown> } }[] = [];
+    const writes: Write[] = [];
     server = createServer((req, res) => {
       let body = "";
       req.on("data", (part) => (body += part));
@@ -207,15 +258,24 @@ describe("a submission", () => {
           res.end(JSON.stringify(value));
         };
         if (req.headers.authorization?.split(".").length !== 3) return send(401, {});
-        if (req.method === "GET")
-          return path in answers ? send(200, { data: answers[path] }) : send(404, {});
+        if (req.method === "GET") {
+          const answer = answers[path];
+          if (answer === undefined) return send(404, {});
+          const data = typeof answer === "function" ? answer(writes) : answer;
+          const states = new URL(req.url!, "http://apple").searchParams.get("filter[state]");
+          const asked = (one: { attributes: { state: string } }) =>
+            states!.split(",").includes(one.attributes.state);
+          return send(200, { data: states ? data.filter(asked) : data });
+        }
         writes.push({ call: `${req.method} ${path}`, body: JSON.parse(body) });
+        if (writes.at(-1)!.call === refuse)
+          return send(409, { errors: [{ detail: "Not in this state" }] });
         send(200, { data: { id: "new", attributes: {} } });
       });
     });
     await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
     const { privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
-    const child = spawn(process.execPath, [join(ROOT, "scripts/app-store.mjs"), command, "7.1"], {
+    const child = spawn(process.execPath, [join(root, "scripts/app-store.mjs"), command, "7.1"], {
       env: {
         ASC_BASE: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
         ASC_KEY_P8: privateKey.export({ type: "pkcs8", format: "pem" }) as string,
@@ -224,6 +284,9 @@ describe("a submission", () => {
         REVIEW_FILE_URL: FILE,
         REVIEW_NOTE_URL: NOTE,
         WHATS_NEW: "• New",
+        ASC_WAIT: "5",
+        PATH: process.env.PATH,
+        ...more,
       },
     });
     let output = "";
@@ -279,15 +342,210 @@ describe("a submission", () => {
     expect(writes).toEqual([]);
   });
 
-  it("writes no version while another one is with Apple", async () => {
-    const { code, output, calls } = await run("submit", {
-      "/v1/apps/app/appStoreVersions": [
-        version("0.2.0", "IN_REVIEW", "waiting"),
-        version("0.1.0", "READY_FOR_DISTRIBUTION", "live"),
-      ],
+  const taken = "PATCH /v1/reviewSubmissions/old";
+  const live = version("0.1.0", "READY_FOR_DISTRIBUTION", "live");
+  const has = (writes: Write[], call: string) => writes.some((write) => write.call === call);
+  const item = (id: string) => ({
+    id: `item-${id}`,
+    relationships: { appStoreVersion: { data: { id } } },
+  });
+  /** An older version Apple reviews. `states` are the ones it goes through after it was taken back. */
+  const inReview = (...states: string[]) => {
+    let reads = 0;
+    return {
+      "/v1/apps/app/appStoreVersions": (writes: Write[]) => {
+        const state = has(writes, taken)
+          ? states[Math.min(reads++, states.length - 1)]!
+          : "IN_REVIEW";
+        return [version("0.2.0", state, state.startsWith("READY") ? "live" : "new"), live];
+      },
+      "/v1/reviewSubmissions": (writes: Write[]) =>
+        has(writes, taken) ? [] : [{ id: "old", attributes: { state: "IN_REVIEW" } }],
+      "/v1/reviewSubmissions/old/items": [item("new")],
+    };
+  };
+
+  it("takes back an older version in review and submits the new one in its place", async () => {
+    const { code, output, writes, calls } = await run(
+      "submit",
+      inReview("IN_REVIEW", "IN_REVIEW", "DEVELOPER_REJECTED"),
+    );
+    expect(output).toContain("0.2.0 is IN_REVIEW, taking it back");
+    expect(code).toBe(0);
+    expect(calls.filter((call) => call === taken)).toHaveLength(1);
+    expect(writes.find((write) => write.call === taken)!.body.data.attributes).toEqual({
+      canceled: true,
     });
+    const renamed = writes.findIndex((write) => write.call === "PATCH /v1/appStoreVersions/new");
+    expect(renamed).toBeGreaterThan(calls.indexOf(taken));
+    expect(writes[renamed]!.body.data.attributes).toMatchObject({ versionString: VERSION });
+    expect(calls.at(-1)).toBe("PATCH /v1/reviewSubmissions/new");
+  });
+
+  it("lets a version come out that Apple approves in that moment", async () => {
+    const states = ["PROCESSING_FOR_DISTRIBUTION", "READY_FOR_DISTRIBUTION"];
+    const { code, output, calls } = await run("fill", inReview(...states), { refuse: taken });
+    expect(output).toContain("waiting for it");
+    expect(code).toBe(0);
+    expect(calls).toContain("POST /v1/appStoreVersions");
+  });
+
+  it("stops when Apple does not let the review be taken back", async () => {
+    const { code, output, calls } = await run("fill", inReview("IN_REVIEW"), { refuse: taken });
     expect(code).toBe(1);
-    expect(output).toContain("one version at a time");
+    expect(output).toContain("does not let it be taken back");
+    expect(output).toContain("Not in this state");
     expect(calls.join()).not.toContain("appStoreVersions");
+  });
+
+  it("asks only once when an earlier attempt took the review back already", async () => {
+    let reads = 0;
+    const { code, calls } = await run("fill", {
+      ...inReview(),
+      "/v1/apps/app/appStoreVersions": () => [
+        version("0.2.0", ++reads < 4 ? "IN_REVIEW" : "DEVELOPER_REJECTED", "new"),
+        live,
+      ],
+      "/v1/reviewSubmissions": () =>
+        reads < 4 && reads > 1 ? [{ id: "old", attributes: { state: "CANCELING" } }] : [],
+    });
+    expect(code).toBe(0);
+    expect(calls).not.toContain(taken);
+  });
+
+  it("never touches a review for prepare, a newer version or a broken new one", async () => {
+    const newer = {
+      ...inReview("IN_REVIEW"),
+      "/v1/apps/app/appStoreVersions": [version("999.0.0", "IN_REVIEW", "new"), live],
+    };
+    const cases = [
+      ["prepare", inReview("IN_REVIEW"), "one version at a time"],
+      ["fill", newer, "it stays as it is"],
+      ["fill", { ...inReview("IN_REVIEW"), "/v1/builds": [] }, "no finished build"],
+    ] as const;
+    for (const [command, change, reason] of cases) {
+      const { code, output, calls } = await run(command, change);
+      server.close();
+      expect(code).toBe(1);
+      expect(output).toContain(reason);
+      expect(calls).not.toContain(taken);
+    }
+  });
+
+  it("fills in everything for a release and leaves the submission to the last step", async () => {
+    const filled = await run("fill");
+    server.close();
+    expect(filled.code).toBe(0);
+    expect(filled.calls.join()).not.toContain("reviewSubmission");
+
+    const at = (state: string) => ({
+      "/v1/apps/app/appStoreVersions": [version(VERSION, state, "new"), live],
+    });
+    const sent = await run("send", at("PREPARE_FOR_SUBMISSION"));
+    server.close();
+    expect(sent.code).toBe(0);
+    expect(sent.calls).toEqual([
+      "POST /v1/reviewSubmissions",
+      "POST /v1/reviewSubmissionItems",
+      "PATCH /v1/reviewSubmissions/new",
+    ]);
+
+    const again = await run("send", at("WAITING_FOR_REVIEW"));
+    expect(again.code).toBe(0);
+    expect(again.calls).toEqual([]);
+  });
+
+  it("gives a build to the testers only when it is told to", async () => {
+    const group = (id: string, isInternalGroup: boolean, hasAccessToAllBuilds: boolean) => ({
+      id,
+      attributes: { isInternalGroup, hasAccessToAllBuilds },
+    });
+    const groups = {
+      "/v1/betaGroups": [
+        group("tests", true, false),
+        group("all", true, true),
+        group("public", false, false),
+      ],
+    };
+    const release = await run("testflight", groups);
+    server.close();
+    expect(release.code).toBe(0);
+    expect(release.calls).toEqual(["PATCH /v1/builds/build"]);
+    const test = await run("testflight", groups, { more: { DISTRIBUTE: "true" } });
+    expect(test.calls).toEqual([
+      "PATCH /v1/builds/build",
+      "POST /v1/betaGroups/tests/relationships/builds",
+    ]);
+  });
+
+  describe("the check at the start of a release", () => {
+    let root: string;
+    afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+    /** A repository with the releases 1.0.0 and 1.1.0, whose app changed only in the second one. */
+    function repository(appOfTheNext: string) {
+      root = mkdtempSync(join(tmpdir(), "app-store-"));
+      const git = (...args: string[]) =>
+        execFileSync(
+          "git",
+          ["-c", "user.name=Test", "-c", "user.email=test@example.com", ...args],
+          { cwd: root, stdio: "pipe" },
+        );
+      const commit = (number: string, app: string) => {
+        writeFileSync(join(root, "package.json"), JSON.stringify({ version: number }));
+        writeFileSync(join(root, "apps/mobile/app.ts"), app);
+        git("add", ".");
+        git("commit", "--quiet", "--no-gpg-sign", "-m", number);
+      };
+      mkdirSync(join(root, "scripts"));
+      mkdirSync(join(root, "apps/mobile"), { recursive: true });
+      cpSync(join(ROOT, "scripts/app-store.mjs"), join(root, "scripts/app-store.mjs"));
+      writeFileSync(join(root, "pnpm-lock.yaml"), "");
+      git("init", "--quiet");
+      commit("1.0.0", "one");
+      git("tag", "--no-sign", "v1.0.0");
+      commit("1.1.0", "two");
+      git("tag", "--no-sign", "v1.1.0");
+      commit("1.1.1", appOfTheNext);
+      return root;
+    }
+    const waiting = {
+      "/v1/apps/app/appStoreVersions": [
+        version("1.1.0", "WAITING_FOR_REVIEW"),
+        version("1.0.0", "READY_FOR_DISTRIBUTION"),
+      ],
+    };
+    const more = { MODE: "release", AUTO_SUBMIT: "true" };
+
+    it("leaves a running review alone when only the server changed", async () => {
+      const { code, output, writes } = await run("check", waiting, {
+        root: repository("two"),
+        more,
+      });
+      expect(output).toContain("did not change since 1.1.0. Build: no. Store: no.");
+      expect(code).toBe(0);
+      expect(writes).toEqual([]);
+    });
+
+    it("builds a changed app while an older one is in review", async () => {
+      const { output, writes } = await run("check", waiting, { root: repository("three"), more });
+      expect(output).toMatch(/The app changed\. Build: \d\d\.\d+\.\d+\. Store: submit\./);
+      expect(writes).toEqual([]);
+    });
+
+    it("goes on without Apple only when the app did not change", async () => {
+      const gone = { "/v1/apps": [] };
+      const server = await run("check", gone, { root: repository("two"), more });
+      expect(server.output).toContain("the release goes on without it");
+      expect(server.code).toBe(0);
+      rmSync(root, { recursive: true, force: true });
+      const app = await run("check", gone, { root: repository("three"), more });
+      expect(app.code).toBe(1);
+      rmSync(root, { recursive: true, force: true });
+      const without = { ...more, WITHOUT_APP: "true" };
+      const forced = await run("check", gone, { root: repository("three"), more: without });
+      expect(forced.output).toContain("Started without the iOS app");
+      expect(forced.code).toBe(0);
+    });
   });
 });
