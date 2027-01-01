@@ -293,8 +293,8 @@ export async function uploadEncrypted(
 
   // ── Upload into a file request ──
   if (request) {
-    // The KEM is a chunk of its own on the web. Loaded before the first byte goes out, so a load
-    // that fails never costs a finished upload.
+    // The KEM can be a chunk of its own. Loaded before the first byte goes out, so a load that
+    // fails never costs a finished upload.
     if (request.recipient.suite === REQUEST_SUITE_HYBRID) await loadRequestKem();
     const target = { requestId: request.id };
     const base = `/api/request/${encodeURIComponent(request.id)}/upload`;

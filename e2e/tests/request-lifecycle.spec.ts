@@ -1,4 +1,6 @@
+import { writeFile } from "node:fs/promises";
 import { expect, test } from "./support/fixtures.js";
+import { cliError } from "./support/cli.js";
 import { confirm, randomFile, rowMenu } from "./support/flows.js";
 import { createRequest, inboxRow, openInbox, sendToRequest } from "./support/requests.js";
 
@@ -28,6 +30,60 @@ test("a full request takes no more uploads", async ({ page, openRecipient, guard
   const late = await openRecipient();
   await late.goto(uploadLink);
   await expect(late.getByText("This request is full")).toBeVisible();
+});
+
+test("a new link carries the hash of its public key, and a key the server swapped gets no upload", async ({
+  page,
+  openRecipient,
+  guard,
+}) => {
+  const mine = await createRequest(page);
+  const other = await createRequest(page);
+  for (const { uploadLink, inboxLink } of [mine, other]) {
+    await guard.requestLinks(uploadLink, inboxLink);
+    // The suite byte, the hash and the link secret, and nothing of the old suite.
+    const fragment = Buffer.from(new URL(uploadLink).hash.slice(1), "base64url");
+    expect([fragment[0], fragment.length]).toEqual([0x02, 65]);
+  }
+
+  const sender = await openRecipient();
+  let sealedKey: unknown;
+  await sender.route(/\/api\/request\/[0-9a-f-]+$/, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { sealedKey: unknown };
+    sealedKey ??= body.sealedKey;
+    await route.fulfill({ response, json: { ...body, sealedKey } });
+  });
+  // The first link keeps its own key. The second one gets the key of the first.
+  await sender.goto(other.uploadLink);
+  await expect(sender.getByRole("button", { name: "Encrypt and send" })).toBeVisible();
+  await sender.goto(mine.uploadLink);
+  await expect(sender.getByText("This request cannot be read")).toBeVisible();
+  await expect(sender.locator('input[type="file"]')).toHaveCount(0);
+});
+
+test("a link of a later version asks for an update, in the browser and in the CLI", async ({
+  page,
+  openRecipient,
+  guard,
+  browserName,
+}, testInfo) => {
+  const { uploadLink, inboxLink } = await createRequest(page);
+  await guard.requestLinks(uploadLink, inboxLink);
+  const link = new URL(uploadLink);
+  const bytes = Buffer.from(link.hash.slice(1), "base64url");
+  bytes[0] = 0x03;
+  link.hash = bytes.toString("base64url");
+
+  const sender = await openRecipient();
+  await sender.goto(link.href);
+  await expect(sender.getByText("This link needs a newer version")).toBeVisible();
+  if (browserName !== "chromium") return;
+  const path = testInfo.outputPath("a.txt");
+  await writeFile(path, "a");
+  expect(
+    (await cliError(["upload", "--to", link.href, path], testInfo.outputPath("home"))).error,
+  ).toBe("This request needs a newer version of the CLI. Run skysend update and try again.");
 });
 
 test("an inbox deletes one file, then the whole request", async ({

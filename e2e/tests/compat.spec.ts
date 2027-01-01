@@ -1,4 +1,7 @@
+import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { unzipSync } from "fflate";
+import { cli } from "./support/cli.js";
 import { compatBytes, readSnapshot, snapshotVersions } from "./support/compat.js";
 import { expect, test, type Guard } from "./support/fixtures.js";
 import { downloadFile, randomFile, unlock, watchTiers } from "./support/flows.js";
@@ -113,6 +116,45 @@ for (const version of snapshotVersions()) {
           expect(received.data.equals(file.buffer)).toBe(true);
           expect(tiers).toEqual([expectedTier]);
         }
+      });
+
+      if (share.kind !== "inbox" && share.kind !== "open-request") continue;
+      test(`${share.title} still opens in the CLI`, async ({
+        baseURL,
+        guard,
+        browserName,
+      }, testInfo) => {
+        test.skip(browserName !== "chromium", "No browser takes part");
+        const home = testInfo.outputPath("home");
+        const inboxLink = new URL(share.inboxLink, baseURL).href;
+        const uploadLink = new URL(share.uploadLink, baseURL).href;
+        await guard.requestLinks(uploadLink, inboxLink);
+        const dir = testInfo.outputPath("saved");
+
+        if (share.kind === "inbox") {
+          const password = share.password ? ["-p", share.password] : [];
+          const saved = await cli(["inbox", inboxLink, ...password, "--save", dir], home);
+          expect(saved.failed).toEqual([]);
+          for (const file of share.files) {
+            const data = await readFile(join(dir, file.name));
+            expect(data.equals(compatBytes(file)), file.name).toBe(true);
+          }
+          if (share.texts.length > 0) {
+            const note = await readFile(join(dir, "note.txt"), "utf8");
+            for (const text of [...share.texts, ...share.secrets]) expect(note).toContain(text);
+          }
+          return;
+        }
+
+        const file = randomFile(70_000);
+        guard.text(file.name);
+        guard.content(file.name, file.buffer);
+        const path = testInfo.outputPath(file.name);
+        await writeFile(path, file.buffer);
+        const sent = await cli(["upload", "--to", uploadLink, path], home);
+        expect(sent).toMatchObject({ delivered: true });
+        await cli(["inbox", inboxLink, "--save", dir], home);
+        expect((await readFile(join(dir, file.name))).equals(file.buffer)).toBe(true);
       });
     }
   });

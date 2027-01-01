@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
-import { cliWithLogin } from "./support/cli.js";
+import { cli, cliError, cliWithLogin } from "./support/cli.js";
+import { readSnapshot } from "./support/compat.js";
 import { expect, test } from "./support/fixtures.js";
 import {
   downloadFile,
@@ -12,7 +13,13 @@ import {
   shareNote,
   unlock,
 } from "./support/flows.js";
-import { createRequest } from "./support/requests.js";
+import {
+  createRequest,
+  downloadFromInbox,
+  inboxRow,
+  openInbox,
+  sendToRequest,
+} from "./support/requests.js";
 
 // Each block runs against a server of its own with one setting changed, see variant() in
 // playwright.config.ts, which picks the block by the [tag] in its title.
@@ -260,6 +267,50 @@ test.describe("[requests-only]", () => {
     await expect(page).toHaveURL(/\/requests$/);
     const { uploadLink, inboxLink } = await createRequest(page);
     await guard.requestLinks(uploadLink, inboxLink);
+  });
+});
+
+test.describe("[p256-off]", () => {
+  test("links with the old encryption say that they are retired, new ones work", async ({
+    page,
+    baseURL,
+    openRecipient,
+    guard,
+  }, testInfo) => {
+    const { shares } = readSnapshot("v3.8.0");
+    const open = shares.find((share) => share.kind === "open-request")!;
+    const inbox = shares.find((share) => share.kind === "inbox" && !share.password)!;
+    if (open.kind !== "open-request" || inbox.kind !== "inbox") throw new Error("No requests");
+    const url = (path: string) => new URL(path, baseURL).href;
+    const home = testInfo.outputPath("home");
+    const file = randomFile(40_000);
+    guard.text(file.name);
+    guard.content(file.name, file.buffer);
+    const path = testInfo.outputPath(file.name);
+    await writeFile(path, file.buffer);
+
+    await page.goto(url(open.uploadLink));
+    await expect(page.getByText("This link is no longer supported")).toBeVisible();
+    await expect(page.getByText("Ask the person who sent it for a new link")).toBeVisible();
+    await expect(page.locator('input[type="file"]')).toHaveCount(0);
+    const reader = await openRecipient();
+    await reader.goto(url(inbox.inboxLink));
+    await expect(reader.getByText("This link is no longer supported")).toBeVisible();
+    expect((await cliError(["upload", "--to", url(open.uploadLink), path], home)).error).toContain(
+      "This request uses an old encryption that is no longer supported.",
+    );
+    expect((await cliError(["inbox", url(inbox.inboxLink)], home)).error).toContain(
+      "This inbox uses an old encryption that is no longer supported.",
+    );
+
+    const { uploadLink, inboxLink } = await createRequest(page);
+    await guard.requestLinks(uploadLink, inboxLink);
+    await sendToRequest(await openRecipient(), uploadLink, { files: [file] });
+    const current = await openRecipient();
+    await openInbox(current, inboxLink);
+    const received = await downloadFromInbox(inboxRow(current, file.name));
+    expect(received.data.equals(file.buffer)).toBe(true);
+    expect((await cli(["inbox", inboxLink], home)).uploads).toHaveLength(1);
   });
 });
 

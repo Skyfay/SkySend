@@ -242,6 +242,11 @@ const TARGETS: Target[] = [
     NOTE_STORAGE_MAX_SIZE: "100KB",
     NOTE_UPLOAD_QUOTA_BYTES: "1MB",
   }),
+  // The requests of an old release on an instance that retired their encryption.
+  variant("p256-off", 3670, {
+    FILE_REQUEST_P256: "off",
+    SNAPSHOT: join(SNAPSHOTS, "v3.8.0", "data.tar.gz"),
+  }),
   {
     // Downloads come from the store through presigned URLs, in the Service Worker of Chromium
     // and in the page of WebKit, which needs the store's CORS. Firefox goes the way of Chromium.
