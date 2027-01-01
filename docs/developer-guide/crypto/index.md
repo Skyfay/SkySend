@@ -7,7 +7,7 @@ The `@skysend/crypto` package (`packages/crypto`) is the shared encryption libra
 - Metadata encryption/decryption (AES-256-GCM)
 - Note content encryption/decryption (AES-256-GCM)
 - Password-based key derivation (Argon2id)
-- File requests: HPKE (RFC 9180) wrap of file secrets to a requester's public key
+- File requests: HPKE (RFC 9180) wrap of file secrets to a requester's public key, with a post-quantum hybrid of ML-KEM-1024 and P-384
 - Utility functions (base64url, constant-time comparison)
 
 ## Design Principles
@@ -47,14 +47,15 @@ deriveKeyFromPassword(password, salt, argon2id?): Promise<{ key, algorithm }>
 applyPasswordProtection(secret, passwordKey): Uint8Array
 
 // File Requests
-createFileRequest({ title?, asks?, template? }): Promise<{ local, server }>
+createFileRequest({ title?, asks?, template? }, loadKem, suite?): Promise<{ local, server }>
 deriveInboxKeys(inboxSecret): Promise<{ inboxKey, inboxAuthToken, inboxOwnerToken }>
-deriveLinkKeys(linkSecret, publicKey): Promise<{ uploadToken, briefKey }>
-openRequestKey(vault, vaultNonce, inboxKey, brief): Promise<{ publicKey, linkSecret, privateKey }>
-wrapFileSecret(publicKey, requestId, uploadId, fileSecret): Promise<{ enc, ciphertext }>
+deriveLinkKeys(link): Promise<{ uploadToken, briefKey, sealKey }>
+openRecipient(link, sealKey, sealedKey): Promise<{ suite, publicKey }>, checked against the link
+openRequestKey(vault, vaultNonce, inboxKey, brief, loadKem): Promise<RequestKey>
+wrapFileSecret(recipient, requestId, uploadId, fileSecret, loadKem): Promise<{ enc, ciphertext }>
 unwrapFileSecret(requestKey, requestId, uploadId, wrapped): Promise<Uint8Array>
-encodeUploadFragment(publicKey, linkSecret): string
-decodeUploadFragment(fragment): Promise<{ publicKey, linkSecret }>
+encodeUploadFragment(link): string
+decodeUploadFragment(fragment): Promise<RequestLink>, or a RequestSuiteError
 encodeInboxFragment(secret, passwordSalt?): string
 decodeInboxFragment(fragment): { secret, passwordSalt }
 encryptRequestBrief(brief, briefKey) / decryptRequestBrief(brief, briefKey): { title, asks, template }

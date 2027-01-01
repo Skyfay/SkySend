@@ -156,7 +156,7 @@
   },
   "marquee": {
     "argon": "Argon2id passwords",
-    "keyPairs": "P-256 key pairs",
+    "keyPairs": "ML-KEM-1024 with P-384",
     "records": "64 KB encrypted records",
     "fragment": "Key in the URL fragment",
     "zeroKnowledge": "Zero knowledge",
@@ -211,7 +211,7 @@
     "minAgo": "{count} min ago",
     "sendOne": "Send one as someone else",
     "emptyInbox": "Empty the inbox",
-    "hpke": "HPKE (RFC 9180) with P-256 and AES-256-GCM",
+    "hpke": "HPKE (RFC 9180) with ML-KEM-1024, P-384 and AES-256-GCM",
     "expiryTitle": "Shares that delete themselves",
     "expiryText": "An expiry time and a download limit on every share. Whichever runs out first, the ciphertext is gone.",
     "expiresIn": "Expires in {time}",

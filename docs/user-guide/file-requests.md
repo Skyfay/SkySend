@@ -104,7 +104,7 @@ Each upload can be downloaded as often as the request set, one of the [`FILE_REQ
 | The server stores | The server never sees |
 | --- | --- |
 | A random request ID | The key in either link |
-| The sealed vault with your private key, which opens only with the inbox link | The public key of the request |
+| The sealed vault with your private key, which opens only with the inbox link, and the public key, encrypted for the upload link | The public key of the request |
 | Three tokens derived from the links, to check who may upload, read and manage | Your title and your note template |
 | The limits and when the request closes | File names and types, and what a note says |
 | For each upload: its size, the ciphertext, the encrypted metadata and the file key wrapped to your public key | Who you are or who sent a file |
@@ -112,6 +112,16 @@ Each upload can be downloaded as often as the request set, one of the [`FILE_REQ
 A note is padded to whole kilobytes, so its size tells little about how long a password in it is. The server can still tell a note from a file by its size, since a note is always a whole number of kilobytes before it is encrypted.
 
 What a request asks for is encrypted, but the server can often tell. A request for files and a note takes two uploads per submission, so its number of uploads can give it away, and the two uploads of one submission arrive together.
+
+## Encryption
+
+What a sender uploads is locked with a key pair of two methods together, ML-KEM-1024 and the elliptic curve P-384. Someone who records the traffic today cannot read it with a quantum computer later.
+
+Requests from older versions use P-256 alone. Their links keep working, for sending and for the inbox, and need nothing from you. Only new requests get the new encryption, so create a new one where you want it for an open request.
+
+- **The CLI client** up to version 3.8.0 cannot open new links and calls them incomplete. Run `skysend update`.
+- **"This link needs a newer version"** means the page is older than the link. Reload it.
+- **"This link is no longer supported"** means the instance has switched the old encryption off with [`FILE_REQUEST_P256`](/user-guide/configuration/environment-variables#file-requests). Ask for a new link.
 
 The full design is on the [File Requests cryptography page](/developer-guide/crypto/file-requests).
 
@@ -128,6 +138,7 @@ File requests are on by default. Leave `request` out of [`ENABLED_SERVICES`](/us
 - One request can take its number of uploads times its size per upload. Any request may take up to twice the largest of the [`FILE_REQUEST_UPLOAD_OPTIONS`](/user-guide/configuration/environment-variables#file-requests), since a submission of files and a note takes two uploads and what a request asks for is encrypted, for example 200 × 2 GB with the defaults. Choose the options and [`FILE_REQUEST_MAX_SIZE`](/user-guide/configuration/environment-variables#file-requests) with that product in mind.
 - With `FORCE_REQUEST_PASSWORD`, the server refuses a request that does not say it has a password. It cannot check the password itself, which never reaches it.
 - Uploads into a request take the same transports as normal uploads: WebSocket when [`FILE_UPLOAD_WS`](/user-guide/configuration/environment-variables#file) is on, chunked HTTP otherwise and whenever the WebSocket cannot connect.
+- [`FILE_REQUEST_P256`](/user-guide/configuration/environment-variables#file-requests) switches the old encryption off when you no longer want it. `existing` refuses new requests with it, which only a page from before the update still makes. `off` also closes those that are there, so wait until the last of them ran out, or tell the people who use them.
 - The [admin CLI](/user-guide/admin-cli/commands) lists, counts and deletes requests like uploads and notes.
 
 ::: info Things to keep in mind

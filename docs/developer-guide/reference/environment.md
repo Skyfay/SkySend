@@ -374,6 +374,16 @@ All file-related variables have been renamed with a `FILE_` prefix (e.g. `MAX_FI
 | Default | `0` |
 | Description | New file requests per day and person, counted by OIDC user when `OIDC_PROTECT_REQUESTS` puts creating behind the login, and by HMAC-hashed IP otherwise. The day starts with the first request of that user or IP. `0`, the default, turns the limit off. In memory, a restart resets it. Behind a reverse proxy, `TRUST_PROXY` has to be on, or every user counts as the proxy's IP. A public instance should set it, for example to `100`, together with `FILE_UPLOAD_QUOTA_BYTES`. |
 
+### FILE_REQUEST_P256
+
+| Property | Value |
+| --- | --- |
+| Required | No |
+| Type | Enum |
+| Default | `accept` |
+| Allowed values | `accept`, `existing`, `off` |
+| Description | File requests of the P-256 suite, see [suites](/developer-guide/crypto/file-requests#suites). `accept` takes new ones and opens those that are there. `existing` refuses to create one with `400`. `off` also answers `410` to senders and to reading the inbox. Closing and deleting always work. |
+
 ### ENABLED_SERVICES
 
 | Property | Value |

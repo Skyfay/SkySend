@@ -72,13 +72,16 @@ WAL (Write-Ahead Logging) mode allows concurrent reads while writes are serializ
 | Column | Type | Default | Description |
 | --- | --- | --- | --- |
 | `id` | TEXT (PK) | - | UUID v4 |
-| `vault` | BLOB NOT NULL | - | The requester's private key, sealed with a key from the inbox link (146 bytes) |
+| `suite` | INTEGER NOT NULL | 1 | The [encryption suite](/developer-guide/crypto/file-requests#suites): `1` for P-256, `2` for the hybrid. Rows from before migration 0009 got 1. |
+| `vault` | BLOB NOT NULL | - | The requester's private key, sealed with a key from the inbox link (113 bytes, 146 with P-256) |
 | `vaultNonce` | BLOB NOT NULL | - | Vault IV (12 bytes) |
 | `inboxAuthToken` | TEXT NOT NULL | - | SHA-256 of the token from the inbox link for reading, base64url |
 | `inboxOwnerToken` | TEXT NOT NULL | - | SHA-256 of the token from the inbox link for managing, base64url |
 | `uploadToken` | TEXT NOT NULL | - | SHA-256 of the token from the upload link, base64url |
 | `briefCiphertext` | BLOB | NULL | AES-256-GCM encrypted brief: title, what is asked for, note template. Set for every request, nullable because migration 0004 renamed the title columns. |
 | `briefNonce` | BLOB | NULL | Brief IV (12 bytes) |
+| `sealedKey` | BLOB | NULL | The public key, encrypted with a key from the upload link (1681 bytes). NULL with P-256. |
+| `sealedKeyNonce` | BLOB | NULL | IV of the public key (12 bytes). NULL with P-256. |
 | `hasPassword` | INTEGER NOT NULL | 0 | Whether the inbox link is password protected |
 | `maxUploads` | INTEGER NOT NULL | - | Uploads the request takes |
 | `maxSize` | INTEGER NOT NULL | - | Most bytes one upload may have |
@@ -90,7 +93,7 @@ WAL (Write-Ahead Logging) mode allows concurrent reads while writes are serializ
 | `closesAt` | TIMESTAMP NOT NULL | - | When the request stops taking uploads |
 | `createdAt` | TIMESTAMP NOT NULL | `current_unix_time` | Creation timestamp |
 
-The public key of a request is never stored. It only exists in the upload link and inside the vault.
+The public key of a request is never stored in plain. With P-256 it only exists in the upload link and inside the vault, in the hybrid suite the server holds it encrypted.
 
 ### request_uploads
 
@@ -101,7 +104,7 @@ The public key of a request is never stored. It only exists in the upload link a
 | `size` | INTEGER NOT NULL | - | Encrypted size in bytes |
 | `fileCount` | INTEGER NOT NULL | 1 | Number of files (1 = single, >1 = archive) |
 | `salt` | BLOB NOT NULL | - | HKDF salt of the file (32 bytes) |
-| `wrapEnc` | BLOB NOT NULL | - | HPKE encapsulated key (65 bytes) |
+| `wrapEnc` | BLOB NOT NULL | - | HPKE encapsulated key (1665 bytes, 65 with P-256) |
 | `wrapCiphertext` | BLOB NOT NULL | - | The file secret sealed to the request's public key (48 bytes) |
 | `encryptedMeta` | BLOB NOT NULL | - | AES-256-GCM encrypted metadata |
 | `metaNonce` | BLOB NOT NULL | - | Metadata IV (12 bytes) |

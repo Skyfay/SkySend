@@ -9,13 +9,13 @@ This app owns **all** encryption and decryption. A bug here is a privacy bug, no
 ```
 https://host/file/<id>#<secret>
 https://host/note/<id>#<secret>
-https://host/request/<id>#<pk+linkSecret>  upload link of a file request, for the sender
+https://host/request/<id>#<keyHash+linkSecret>  upload link of a file request, for the sender
 https://host/inbox/<id>#<inboxSecret>      inbox link of a file request, for the requester
 ```
 
 - Never put the secret, a derived key, a filename or note content into a request path, query string, header or body, and never log one, also not in a `catch`.
 - `<Navigate>` drops the hash, so a redirect of a share link forwards it by hand (see `/d/:id`).
-- The public key of a request only ever comes from the upload link, never from the server, which could swap in its own.
+- The public key of a request only ever comes out of `openRequestLink`, which takes it from the upload link or checks it against the hash in the link. Never use one from the server directly, it could swap in its own.
 - "Open in the app" (`lib/open-in-app.ts`) hands the whole link to the mobile app on the same device, in an address no browser sends to a server. Only `appAddress` builds it, and it never goes into a request or a log. The app reads `skysend://?link=`, so this address never changes. With a page in it, version 3.7.0 of the app would show an empty one. No page can tell whether the app is installed.
 - `upload-store.ts` keeps links, owner tokens and names for My Links in IndexedDB, and they never leave the browser. For a request with a password it stores no token beside the fragment, or anyone with the store could test passwords offline.
 - Request templates never hold a value or a password. Every read goes through `readStoredTemplate`, the same check an import gets. `lib/defaults.ts` never holds a password either.

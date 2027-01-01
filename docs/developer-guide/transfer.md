@@ -60,13 +60,15 @@ The events of an upload, `onPhase`, `onProgress`, `onTransport`, `onStorage` and
 
 ## File Requests
 
-`openRequestLink` reads an upload link the way every sender does: the keys from its fragment, then from the server how much the request still takes and its brief, which only the key from the link opens. It answers `invalid` for a link that does not decode, `gone` for a request the server does not have, `broken` for a brief that is missing or does not open, and otherwise the request with its cleaned title, what it asks for and its note template. The public key of the request comes from the link and never from the server, which could swap in its own. The upload itself is `uploadEncrypted` with a `request` target, its metadata marked with a `newSubmission`.
+`openRequestLink` reads an upload link the way every sender does: the keys from its fragment, then from the server how much the request still takes and its brief, which only the key from the link opens. It answers `invalid` for a link that does not decode, `gone` for a request the server does not have, `broken` for a brief or a public key that is missing, changed or swapped, `newer` for a link of a later encryption suite, `retired` for one this client or the server no longer opens, and otherwise the request with its cleaned title, what it asks for and its note template. The public key of the request comes from the link, or from the server and then has to match the hash in the link. The upload itself is `uploadEncrypted` with a `request` target, its metadata marked with a `newSubmission`.
 
 `fetchInbox` reads the listing of an inbox first and then the encrypted metadata of its uploads in pages, so no single answer grows with the inbox. `listInbox` stops after the listing, which is enough to count uploads. A server up to 3.5.0 sends the metadata with the listing, and `fetchInbox` takes it from there.
 
 `openInbox` opens the vault of an inbox and every upload in it, each on its own, so a damaged or crafted upload shows as damaged and does not hide the others. `readInboxNote` checks the size of a note before it reads it and cleans every label a sender wrote. Names and titles go through `sanitizeFilename` and `sanitizeTitle` before anyone sees them. The CLI adds what a local disk needs on top.
 
-Making a request stays in the web app, which keeps its links in the browser. The CLI sends into requests that ask for files and opens inboxes, see the [CLI commands](/user-guide/client-cli/commands#inbox).
+`loadRequestKem` loads the KEM of the hybrid suite from `@noble/post-quantum` with a dynamic import, the same on every platform. It is not handed in like the KEM of pairing, since every client that opens a request needs it.
+
+`prepareRequest` makes a request and `createRequest` of the client sends it, both without anything of the browser. Making one is only offered in the web app so far, which keeps its links in the browser. The CLI sends into requests that ask for files and opens inboxes, see the [CLI commands](/user-guide/client-cli/commands#inbox).
 
 ## Device Pairing
 
@@ -93,7 +95,8 @@ pnpm --filter @skysend/transfer test
 | `upload.test.ts` | Both transports against a fake server, the fallback, the chunk window with a chunk held back, the error texts |
 | `download.test.ts` | Keys from a link with and without a password, the checks of size and base nonce |
 | `links.test.ts` | Links of every type built and read, the old `/d/` path, a link without its fragment, a type the caller does not open |
-| `requests.test.ts` | A request made and its brief read, an upload link opened, gone or with a swapped brief, inboxes with and without a password, damaged uploads, notes in an inbox, names and titles cleaned |
+| `request-upload.test.ts` | An upload into a request of each suite, and that nothing is sent when the KEM does not load |
+| `requests.test.ts` | For both suites: a request made and its brief read, an upload link opened, gone or with a swapped brief, inboxes with and without a password, damaged uploads, notes in an inbox, names and titles cleaned |
 | `note.test.ts` | A note through a fake server and back, with and without a password, a wrong password that uses up no view, a legacy note and one that does not parse |
 
 The end-to-end tests send shares between the browser and the CLI in both directions, see the [Testing Guide](/developer-guide/reference/testing#end-to-end-tests).
