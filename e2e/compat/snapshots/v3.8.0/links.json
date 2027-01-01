@@ -1,0 +1,109 @@
+{
+  "version": "v3.8.0",
+  "image": "ghcr.io/skyfay/skysend@sha256:063fd1351c65c0f0316daa5daa6b03e61845ea390e7f793a3601542b6f0aee6a",
+  "createdAt": "2027-01-01T23:28:42.005Z",
+  "shares": [
+    {
+      "kind": "file",
+      "title": "a file",
+      "files": [
+        {
+          "name": "compat-v3.8.0-single.bin",
+          "seed": "v3.8.0/single",
+          "size": 150000
+        }
+      ],
+      "link": "/file/9f38f77f-b7fb-4dd9-8b3a-0af0f0d45ebe#GCQSuJYw-xcFFeGCGucuxYVpQ6WE4ql_mHeIfHurrtk"
+    },
+    {
+      "kind": "file",
+      "title": "a file with a password",
+      "files": [
+        {
+          "name": "compat-v3.8.0-password.bin",
+          "seed": "v3.8.0/password",
+          "size": 70000
+        }
+      ],
+      "password": "v3.8.0-file-password",
+      "link": "/file/e5cfcb03-563c-48f1-b3d1-1847ba11eec9#HZbUKGbdjbSdAvkiJ_1GZAC6YjhC0T4xWydnrg_AGg8"
+    },
+    {
+      "kind": "file",
+      "title": "several files as a zip",
+      "files": [
+        {
+          "name": "compat-v3.8.0-part-a.bin",
+          "seed": "v3.8.0/part-a",
+          "size": 90000
+        },
+        {
+          "name": "compat-v3.8.0-part-b.txt",
+          "seed": "v3.8.0/part-b",
+          "size": 20000
+        }
+      ],
+      "link": "/file/27e0a420-b46b-4509-ba5a-43802c2c7a22#v8monsRl9I7p8VgNdbX427Sz3DxV0UM7jyg9zC_Ql4A"
+    },
+    {
+      "kind": "note",
+      "title": "a note of text, password and code",
+      "texts": [
+        "Notes of v3.8.0",
+        "const release = \"v3.8.0\";"
+      ],
+      "secrets": [
+        "v3.8.0-secret-value"
+      ],
+      "link": "/note/53b0313f-a269-4717-b00d-788327affdcf#701mhpcO7PkehCMJTK_LGQm1Qr9VwfeVvQgkDam1maM"
+    },
+    {
+      "kind": "note",
+      "title": "a note with a password",
+      "texts": [
+        "Protected note of v3.8.0"
+      ],
+      "secrets": [],
+      "password": "v3.8.0-note-password",
+      "link": "/note/b4fd59cc-60bb-4723-b2e9-97d2c28e4728#F7uPGD79naLfLOoKILoewwA5ClmWbDiSQJW5QbKiJPg"
+    },
+    {
+      "kind": "inbox",
+      "title": "files and a note in an inbox",
+      "uploadLink": "/request/1aff52d4-c968-4150-871a-2b53c8465a56#AQRcNhFR6d_FF-aet5tK0kA5hvT8aYfpK49nufoFj-4B9CYvVZQOU5NC6RMXwAZKukFlpXFBB_XyAforYUCfWiyrMFxKxzpNG1Ho5-pdy1ESLFOvSiH5ogwaxrlJ4iqCUGA",
+      "inboxLink": "/inbox/1aff52d4-c968-4150-871a-2b53c8465a56#AV_h5aIXfGi_COLTdADxSbiguEKAYnHOS0fJLWzicJfu",
+      "requestTitle": "Request of v3.8.0",
+      "files": [
+        {
+          "name": "compat-v3.8.0-request.bin",
+          "seed": "v3.8.0/request",
+          "size": 80000
+        }
+      ],
+      "texts": [
+        "Server password of v3.8.0"
+      ],
+      "secrets": [
+        "v3.8.0-field-value"
+      ]
+    },
+    {
+      "kind": "inbox",
+      "title": "a note in an inbox with a password",
+      "uploadLink": "/request/82ab7fc7-d559-4a7c-b578-bccdca3aa8ba#AQRm7NF6-ALzxVsrwyYMvhBm8XO8VSefBA8hJodTs6KiXW0pXhVZd02OMFk_gW_5RqZ2uwwTk-krMmIj17ouQCalsMMuk-DW0Rjoxrp-QL0ygvZtaf190jg7mtdQhMpl1mI",
+      "inboxLink": "/inbox/82ab7fc7-d559-4a7c-b578-bccdca3aa8ba#AYV_MDOzgnimUPJAUV5AGMhfT9uFnwrDW2jTwD4vzDbvd6o91kjftRntqTaz5tgfHA",
+      "password": "v3.8.0-inbox-password",
+      "files": [],
+      "texts": [
+        "Reply to v3.8.0"
+      ],
+      "secrets": []
+    },
+    {
+      "kind": "open-request",
+      "title": "an open request",
+      "uploadLink": "/request/1a37e989-0a0c-4e8e-a24e-28fe357ddc3d#AQTqk63-N2-CeBBNs6Bo1IxC8LJw271G6Cb3ziFttzCDol25xOy5n3Eh_iUL77zTRcDCc6vnDp3xhUJEpqEtDehmQdMZndI3kbdyf6aL6woSq5bCtwKaZ_i8OmKvjEKNalY",
+      "inboxLink": "/inbox/1a37e989-0a0c-4e8e-a24e-28fe357ddc3d#AScLZ_DIrf-UqPFuOOhCTQyZjSuzAMIogA7rGboovPLl"
+    }
+  ]
+}
