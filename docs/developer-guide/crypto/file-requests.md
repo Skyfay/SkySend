@@ -178,10 +178,11 @@ So the public key of the P-256 suite only travels in the fragment of the upload 
 - **Withhold uploads.** It can drop an upload, or list fewer than arrived. No client can tell.
 - **Pick the upload ID.** The sender wraps to the ID the server returns, after checking it is a UUID. The binding stops the server from moving a finished wrap, not from refusing to store one.
 - **Read a rewritten link.** A mail gateway that turns `#` into `%23` sends the fragment to the server as part of the path. For an inbox link, that is the key to the vault. For an upload link, it leads to the public key, so the server could then put uploads of its own into the inbox. See the [threat model](/user-guide/security/threat-model).
+- **Change the brief, with the upload link.** The brief key comes from the upload link, in both suites. A server that knows the link can encrypt another title, other asks and another note template, and the next sender sees those. It still reads no upload, and the inbox no longer opens, since the vault is bound to the brief it was made with.
 - **Read a reported link.** An abuse report for a request carries its upload link, so whoever receives the report learns the public key and could put uploads into the inbox as well. Reports never take an inbox link.
 
 ## Versions
 
 The upload fragment and the vault start with the suite byte, and the inbox fragment with a version byte, which is `0x01` for both suites. A later suite can be added next to these two without breaking existing links.
 
-A client from before the hybrid does not know its suite byte. The CLI up to 3.8.0 calls a new upload link incomplete and fails on a new inbox link with `Vault must be exactly 146 bytes`. `skysend update` solves both.
+A client from before the hybrid does not know its suite byte. The CLI up to 3.8.0 calls a new upload link incomplete and gets an answer of the server for a new inbox link that asks for an update. `skysend update` solves both.

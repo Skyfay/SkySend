@@ -35,6 +35,13 @@ An attacker who gains access to the server's filesystem or database.
 
 **Result**: The encryption key is not visible to network observers.
 
+### Recording Now, Decrypting Later
+**Threat**: Someone keeps a copy of encrypted data today and decrypts it once a quantum computer breaks elliptic curves.
+
+**Mitigation**: Files and notes use AES-256-GCM with keys from a 256-bit secret, without elliptic curves. An upload into a [file request](/user-guide/file-requests#encryption) has its key locked with ML-KEM-1024 and the elliptic curve P-384 together.
+
+**Result**: Even someone who copied the server's data **and** knows the upload link of a request cannot read what was sent into it, as long as one of the two methods holds. A request from before this change uses the elliptic curve P-256 alone and does not have this protection, so create a new one where it matters. What a request asks for can be read by anyone with its upload link, now and later.
+
 ### Brute-Force Token Guessing
 **Threat**: An attacker tries to guess auth tokens to download files.
 
@@ -74,7 +81,7 @@ The web app, its scripts and its Service Worker come from the instance you open.
 What to do about it:
 
 - Use an instance whose operator you trust, or [run your own](/user-guide/self-hosting/docker). The official instances are operated by the SkySend project.
-- For files and notes, the [CLI client](/user-guide/client-cli/) is shipped on its own and runs no code from the instance. It does not cover file requests yet.
+- The [CLI client](/user-guide/client-cli/) is shipped on its own and runs no code from the instance. It sends and receives files and notes, sends files into a [file request](/user-guide/file-requests) and opens its inbox. Only creating a request needs the web app.
 
 ### Share Link Interception
 If the share link is sent over an insecure channel (e.g., unencrypted email, public chat) and intercepted, the attacker can download and decrypt the file. Users should share links through secure channels.
@@ -114,7 +121,7 @@ Decrypting an upload takes three separate pieces, and a rewritten link puts all 
 SkySend does not inspect or scan file contents. It encrypts and stores whatever the user uploads. SkySend is not responsible for malicious file content.
 
 ### Unknown Senders in a File Request
-Anyone with the upload link of a [file request](/user-guide/file-requests) can upload into it, and nothing identifies them. The inbox marks every upload as unverified and cleans file names before showing them, but it cannot tell a wanted file from an unwanted one. Equally, a sender cannot verify who wrote the title of a request, which is why the upload page marks it as not checked. Hand out upload links only to the people you ask, and open only what you expected.
+Anyone with the upload link of a [file request](/user-guide/file-requests) can upload into it, and nothing identifies them. The inbox marks every upload as unverified and cleans file names before showing them, but it cannot tell a wanted file from an unwanted one. Equally, a sender cannot verify who wrote the title of a request, which is why the upload page marks it as not checked. An instance operator who also knows the upload link can replace the title, what the request asks for and the note template with their own, and the next sender sees those. That does not let them read what is sent, and the inbox no longer opens then. Hand out upload links only to the people you ask, and open only what you expected.
 
 ### Metadata Leakage (File Size)
 The server knows the encrypted file size, which reveals the approximate original file size. This is inherent to any file transfer system. File names and types are encrypted, and their metadata is padded to whole kilobytes, so its length does not reveal how long a file name is. Notes are padded the same way, so a note's size does not reveal how long a password in it is.

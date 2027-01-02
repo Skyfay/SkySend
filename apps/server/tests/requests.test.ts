@@ -119,6 +119,9 @@ const SUITES: Array<[string, RequestSuite]> = [
   ["hybrid", REQUEST_SUITE_HYBRID],
 ];
 
+/** What a client asks an inbox for since the hybrid suite, the uploads without their keys. */
+const APART = "metadata=omit&wraps=omit";
+
 describe.each(SUITES)("file requests (%s)", (_name, suite) => {
   const newRequest = (brief: Partial<RequestBrief> = {}) =>
     createFileRequest(brief, loadRequestKem, suite);
@@ -657,7 +660,7 @@ describe.each(SUITES)("file requests (%s)", (_name, suite) => {
       const fileSecret = generateSecret();
       const uid = await uploadInto(app, created, data, fileSecret);
 
-      const listed = await app.request(`/api/inbox/${created.id}`, {
+      const listed = await app.request(`/api/inbox/${created.id}?${APART}`, {
         headers: created.headers.inbox,
       });
       expect(listed.status).toBe(200);
@@ -689,9 +692,13 @@ describe.each(SUITES)("file requests (%s)", (_name, suite) => {
         created.request.server.brief,
         loadRequestKem,
       );
+      const page = await app.request(`/api/inbox/${created.id}/metadata?ids=${uid}`, {
+        headers: created.headers.inbox,
+      });
+      const [wrap] = ((await page.json()) as { uploads: Record<string, string>[] }).uploads;
       const unwrapped = await unwrapFileSecret(key, created.id, uid, {
-        enc: fromBase64url(entry.wrapEnc as string),
-        ciphertext: fromBase64url(entry.wrapCiphertext as string),
+        enc: fromBase64url(wrap!.wrapEnc!),
+        ciphertext: fromBase64url(wrap!.wrapCiphertext!),
       });
       expect(unwrapped).toEqual(fileSecret);
 
@@ -733,7 +740,7 @@ describe.each(SUITES)("file requests (%s)", (_name, suite) => {
       expect((await app.request(file, { headers: created.headers.inbox })).status).toBe(200);
       expect((await app.request(file, { headers: created.headers.inbox })).status).toBe(410);
       const inbox = (await (
-        await app.request(`/api/inbox/${created.id}`, { headers: created.headers.inbox })
+        await app.request(`/api/inbox/${created.id}?${APART}`, { headers: created.headers.inbox })
       ).json()) as {
         uploads: unknown[];
       };
@@ -1319,7 +1326,9 @@ describe.each(SUITES)("file requests (%s)", (_name, suite) => {
           (await app.request(`/api/inbox/${id}`, { headers: { "X-Inbox-Token": "junk" } })).status,
         ).toBe(404);
       }
-      expect((await app.request(`/api/inbox/${id}`, { headers: headers.inbox })).status).toBe(200);
+      expect(
+        (await app.request(`/api/inbox/${id}?${APART}`, { headers: headers.inbox })).status,
+      ).toBe(200);
     });
 
     it("never locks a request without a password, whose tokens nobody can guess", async () => {
@@ -1330,7 +1339,9 @@ describe.each(SUITES)("file requests (%s)", (_name, suite) => {
           headers: { "X-Inbox-Token": fakeBase64urlToken() },
         });
       }
-      expect((await app.request(`/api/inbox/${id}`, { headers: headers.inbox })).status).toBe(200);
+      expect(
+        (await app.request(`/api/inbox/${id}?${APART}`, { headers: headers.inbox })).status,
+      ).toBe(200);
     });
 
     it("looks like a missing request for an ID that is no lower-case UUID", async () => {
@@ -1372,7 +1383,7 @@ describe.each(SUITES)("file requests (%s)", (_name, suite) => {
       });
       expect((await init(app, created.id, created.headers.upload, 5)).status).toBe(201);
       const inbox = (await (
-        await app.request(`/api/inbox/${created.id}`, { headers: created.headers.inbox })
+        await app.request(`/api/inbox/${created.id}?${APART}`, { headers: created.headers.inbox })
       ).json()) as Record<string, unknown>;
       expect(inbox).toMatchObject({ open: true, usedUploads: 1, usedBytes: 10, uploads: [] });
       expect(typeof inbox.createdAt).toBe("string");
@@ -1409,35 +1420,76 @@ describe.each(SUITES)("file requests (%s)", (_name, suite) => {
       }
 
       type Page = {
-        uploads: { id: string; encryptedMeta: string | null; metaNonce: string | null }[];
+        uploads: {
+          id: string;
+          encryptedMeta: string | null;
+          metaNonce: string | null;
+          wrapEnc: string | null;
+          wrapCiphertext: string | null;
+        }[];
       };
 
-      it("lists many uploads with large metadata in a small answer", async () => {
+      it("lists many uploads in a small answer", async () => {
         const app = createApp();
         const { id, headers } = await createRequest(app);
         const ids = fill(id, 100, LARGE);
-        const res = await app.request(`/api/inbox/${id}?metadata=omit`, { headers: headers.inbox });
+        const res = await app.request(`/api/inbox/${id}?${APART}`, { headers: headers.inbox });
         expect(res.status).toBe(200);
         const text = await res.text();
-        // 1 KiB for each upload beside its wrapped key, which base64url makes a third longer.
-        expect(text.length).toBeLessThan(100 * (1024 + 1.34 * WRAP_ENC_LENGTH[suite]));
+        expect(text.length).toBeLessThan(100 * 1024);
         const { uploads } = JSON.parse(text) as { uploads: Record<string, unknown>[] };
         expect(uploads.map((upload) => upload.id).sort()).toEqual([...ids].sort());
         expect(uploads[0]).not.toHaveProperty("encryptedMeta");
         expect(uploads[0]).not.toHaveProperty("metaNonce");
+        expect(uploads[0]).not.toHaveProperty("wrapEnc");
+        expect(uploads[0]).not.toHaveProperty("wrapCiphertext");
+      });
+
+      it("keeps the wraps of P-256 in the listing of 3.8.0 and sends others to an update", async () => {
+        const app = createApp();
+        const { id, headers } = await createRequest(app);
+        fill(id, 2, 40);
+        const res = await app.request(`/api/inbox/${id}?metadata=omit`, { headers: headers.inbox });
+        const body = (await res.json()) as { error?: string; uploads?: { wrapEnc: string }[] };
+        if (suite === REQUEST_SUITE_P256) {
+          expect(res.status).toBe(200);
+          expect(body.uploads!.map((upload) => fromBase64url(upload.wrapEnc).length)).toEqual([
+            WRAP_ENC_LENGTH[suite],
+            WRAP_ENC_LENGTH[suite],
+          ]);
+        } else {
+          expect(res.status).toBe(400);
+          expect(body).toEqual({ error: expect.stringContaining("Update the SkySend CLI") });
+        }
+      });
+
+      it("counts the wraps towards the size of one answer", async () => {
+        const app = createApp();
+        const { id, headers } = await createRequest(app);
+        // With the metadata alone, all of them would fit exactly.
+        const ids = fill(id, 30, MAX_METADATA_PER_ANSWER / 30);
+        const res = await app.request(`/api/inbox/${id}/metadata?ids=${ids.join(",")}`, {
+          headers: headers.inbox,
+        });
+        const { uploads } = (await res.json()) as Page;
+        expect(uploads).toHaveLength(29);
+        expect(fromBase64url(uploads[0]!.wrapEnc!)).toHaveLength(WRAP_ENC_LENGTH[suite]);
+        expect(fromBase64url(uploads[0]!.wrapCiphertext!)).toHaveLength(48);
       });
 
       it("keeps the metadata in the listing for a client that does not ask without", async () => {
         const app = createApp();
         const { id, headers } = await createRequest(app);
         fill(id, Math.floor(MAX_METADATA_PER_ANSWER / LARGE), LARGE);
-        const fits = await app.request(`/api/inbox/${id}`, { headers: headers.inbox });
+        const fits = await app.request(`/api/inbox/${id}?wraps=omit`, { headers: headers.inbox });
         expect(fits.status).toBe(200);
         const { uploads } = (await fits.json()) as { uploads: { encryptedMeta: string }[] };
         expect(fromBase64url(uploads[0]!.encryptedMeta).byteLength).toBe(LARGE);
 
         fill(id, 1, LARGE);
-        const tooLarge = await app.request(`/api/inbox/${id}`, { headers: headers.inbox });
+        const tooLarge = await app.request(`/api/inbox/${id}?wraps=omit`, {
+          headers: headers.inbox,
+        });
         expect(tooLarge.status).toBe(413);
         expect(((await tooLarge.json()) as { error: string }).error).toContain(
           "Update the SkySend CLI",

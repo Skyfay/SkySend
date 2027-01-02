@@ -392,7 +392,7 @@ describe("createApiClient", () => {
             maxFilesPerUpload: 2,
           });
         }
-        if (url === "/api/inbox/r?metadata=omit" && request.method === "GET") {
+        if (url === "/api/inbox/r?metadata=omit&wraps=omit" && request.method === "GET") {
           return json({
             vault: "dg",
             vaultNonce: "bg",
@@ -423,7 +423,7 @@ describe("createApiClient", () => {
         ]),
       ).toEqual([
         ["GET", "/api/request/r", ["x-upload-token"]],
-        ["GET", "/api/inbox/r?metadata=omit", ["x-inbox-token"]],
+        ["GET", "/api/inbox/r?metadata=omit&wraps=omit", ["x-inbox-token"]],
         ["DELETE", `/api/inbox/r/file/${ID}`, ["x-inbox-owner-token"]],
         ["DELETE", "/api/inbox/r", ["x-inbox-owner-token"]],
       ]);
@@ -448,8 +448,6 @@ describe("createApiClient", () => {
           size: 1,
           fileCount: 1,
           salt: "a",
-          wrapEnc: "a",
-          wrapCiphertext: "a",
           downloadCount: 0,
           maxDownloads: 1,
           expiresAt: "x",
@@ -469,7 +467,13 @@ describe("createApiClient", () => {
                   .map((id) =>
                     id === uuid(3)
                       ? { id, encryptedMeta: null, metaNonce: null }
-                      : { id, encryptedMeta: `m${id}`, metaNonce: "bg" },
+                      : {
+                          id,
+                          encryptedMeta: `m${id}`,
+                          metaNonce: "bg",
+                          wrapEnc: `w${id}`,
+                          wrapCiphertext: "Yw",
+                        },
                   ),
               })
             : json(listing(60)),
@@ -479,6 +483,7 @@ describe("createApiClient", () => {
           Array.from({ length: 60 }, (_, i) => uuid(i)).filter((id) => id !== uuid(3)),
         );
         expect(uploads.every((upload) => upload.encryptedMeta === `m${upload.id}`)).toBe(true);
+        expect(uploads.every((upload) => upload.wrapEnc === `w${upload.id}`)).toBe(true);
         expect(sent).toHaveLength(4);
         expect(sent.slice(1).every((r) => r.headers["x-inbox-token"] === "t")).toBe(true);
         expect(Math.max(...sent.slice(1).map((r) => asked(r.url).length))).toBe(50);
@@ -486,11 +491,51 @@ describe("createApiClient", () => {
 
       it("takes it from the listing of an older server", async () => {
         const { sent, fetch } = server(() =>
-          json(listing(2, { encryptedMeta: "bQ", metaNonce: "bg" })),
+          json(
+            listing(2, {
+              encryptedMeta: "bQ",
+              metaNonce: "bg",
+              wrapEnc: "dw",
+              wrapCiphertext: "Yw",
+            }),
+          ),
         );
         const { uploads } = await createApiClient({ baseUrl: "", fetch }).fetchInbox("r", "t");
         expect(uploads.map((upload) => upload.encryptedMeta)).toEqual(["bQ", "bQ"]);
         expect(sent).toHaveLength(1);
+      });
+
+      it("takes the wraps from the listing of a server that has only the metadata apart", async () => {
+        const { sent, fetch } = server((url) =>
+          url.includes("/metadata?")
+            ? json({
+                uploads: asked(url).map((id) => ({ id, encryptedMeta: "bQ", metaNonce: "bg" })),
+              })
+            : json(listing(2, { wrapEnc: "dw", wrapCiphertext: "Yw" })),
+        );
+        const { uploads } = await createApiClient({ baseUrl: "", fetch }).fetchInbox("r", "t");
+        expect(uploads).toHaveLength(2);
+        for (const upload of uploads) {
+          expect(upload).toMatchObject({
+            encryptedMeta: "bQ",
+            metaNonce: "bg",
+            wrapEnc: "dw",
+            wrapCiphertext: "Yw",
+          });
+        }
+        expect(sent).toHaveLength(2);
+      });
+
+      it("keeps an upload whose wrap the server dropped, to show it as damaged", async () => {
+        const { fetch } = server((url) =>
+          url.includes("/metadata?")
+            ? json({
+                uploads: asked(url).map((id) => ({ id, encryptedMeta: "bQ", metaNonce: "bg" })),
+              })
+            : json(listing(1)),
+        );
+        const { uploads } = await createApiClient({ baseUrl: "", fetch }).fetchInbox("r", "t");
+        expect(uploads).toMatchObject([{ wrapEnc: "", wrapCiphertext: "" }]);
       });
 
       it("stops when the server answers with none of it", async () => {

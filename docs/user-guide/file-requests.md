@@ -119,7 +119,7 @@ What a sender uploads is locked with a key pair of two methods together, ML-KEM-
 
 Requests from older versions use P-256 alone. Their links keep working, for sending and for the inbox, and need nothing from you. Only new requests get the new encryption, so create a new one where you want it for an open request.
 
-- **The CLI client** up to version 3.8.0 cannot open new links and calls them incomplete. Run `skysend update`.
+- **The CLI client** up to version 3.8.0 cannot open new links. It calls an upload link incomplete and says that an inbox needs a newer version. Run `skysend update`.
 - **"This link needs a newer version"** means the page is older than the link. Reload it.
 - **"This link is no longer supported"** means the instance has switched the old encryption off with [`FILE_REQUEST_P256`](/user-guide/configuration/environment-variables#file-requests). Ask for a new link.
 

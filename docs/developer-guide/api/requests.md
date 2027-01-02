@@ -172,7 +172,9 @@ The body is checked before the session ends, so a broken body can be sent again.
 
 Needs `X-Inbox-Token`. Never counts as a download. With `FILE_REQUEST_P256=off`, every route that reads the inbox of a P-256 request answers `410`, while closing and deleting it still work.
 
-With `?metadata=omit` the uploads come without `encryptedMeta` and `metaNonce`, which the [metadata route](#get-api-inbox-id-metadata) answers in pages. The web app and the CLI after 3.5.0 use it. Without the parameter both fields are part of the listing, as shown here, and an inbox whose metadata is over 1.5 MB answers `413`.
+With `?metadata=omit` the uploads come without `encryptedMeta` and `metaNonce`, which the [metadata route](#get-api-inbox-id-metadata) answers in pages. Without the parameter both fields are part of the listing, as shown here, and an inbox whose metadata is over 1.5 MB answers `413`.
+
+With `&wraps=omit` they come without `wrapEnc` and `wrapCiphertext` as well, which the same route answers. A request of the hybrid suite needs this parameter and answers `400` without it, because its wraps are too large for one listing and a client that does not send it cannot open them. The web app and the CLI use both parameters, the CLI up to 3.8.0 only the first and up to 3.5.0 none.
 
 ```json
 {
@@ -215,13 +217,25 @@ Needs `X-Inbox-Token`. `?ids=` names 1 to 50 uploads, separated by commas. The u
 ```json
 {
   "uploads": [
-    { "id": "<upload uuid>", "encryptedMeta": "...", "metaNonce": "..." },
-    { "id": "<upload uuid>", "encryptedMeta": null, "metaNonce": null }
+    {
+      "id": "<upload uuid>",
+      "encryptedMeta": "...",
+      "metaNonce": "...",
+      "wrapEnc": "...",
+      "wrapCiphertext": "..."
+    },
+    {
+      "id": "<upload uuid>",
+      "encryptedMeta": null,
+      "metaNonce": null,
+      "wrapEnc": null,
+      "wrapCiphertext": null
+    }
   ]
 }
 ```
 
-One answer carries at most 1.5 MB of metadata before encoding and always at least one upload, so it may end before the last ID. Ask again for the ones that are missing. An upload that can no longer be downloaded, or that is not in this request, comes with `null`.
+One answer carries at most 1.5 MB of metadata and wrapped keys before encoding and always at least one upload, so it may end before the last ID. Ask again for the ones that are missing. An upload that can no longer be downloaded, or that is not in this request, comes with `null`.
 
 | Status | Meaning |
 | --- | --- |
