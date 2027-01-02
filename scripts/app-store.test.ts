@@ -24,6 +24,7 @@ import {
   previewComment,
   whatsNew,
   withLinks,
+  worthAVersion,
 } from "./app-store.mjs";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -126,6 +127,23 @@ describe("whether the app changed", () => {
     expect(filesOfTheApp([...inside, ...outside])).toEqual(inside);
   });
 
+  it("counts code it shares only with a line about the app", () => {
+    const notes = (...lines: string[]) => [lines.join("\n")];
+    const crypto = "- **crypto**: Protect requests by @Skyfay in #1";
+    const mobile = "- **mobile**: Fix opening a file by @Skyfay in #2";
+    const android = "- **mobile**: Fix the back button on Android by @Skyfay in #3";
+    const shared = { own: [], shared: ["packages/crypto/src/request.ts"] };
+    const left = { changed: false, shared: true };
+    expect(worthAVersion(shared, notes(crypto))).toEqual(left);
+    expect(worthAVersion(shared, notes(crypto, android))).toEqual(left);
+    expect(worthAVersion(shared, notes(crypto, mobile))).toEqual({ changed: true, shared: false });
+    // A change of the app itself needs no line, and a line alone brings no version.
+    const own = { own: ["apps/mobile/src/app/note.tsx"], shared: [] };
+    expect(worthAVersion(own, notes(crypto))).toEqual({ changed: true, shared: false });
+    const none = { own: [], shared: [] };
+    expect(worthAVersion(none, notes(mobile))).toEqual({ changed: false, shared: false });
+  });
+
   it("knows every module of the web app that the app imports", () => {
     const source = join(ROOT, "apps/mobile/src");
     const names = readdirSync(source, { recursive: true, encoding: "utf8" })
@@ -185,6 +203,14 @@ describe("the texts for Apple", () => {
     expect(unchanged).toContain("The app did not change since 3.7.0.");
     expect(previewComment({ ...release, version: "3.8.0-beta.1" })).toContain("is a beta");
     expect(unchanged).not.toContain("@someone");
+    expect(unchanged).not.toContain("Please check");
+
+    const left = { ...release, changed: false, shared: true, pullRequests: ["#1", "#2"] };
+    const comment = previewComment(left);
+    expect(comment).toContain("# No iOS app with v3.8.0");
+    expect(comment).toContain("changes to the shared code (#1, #2)");
+    expect(comment).not.toContain("@someone");
+    expect(previewComment({ ...left, version: "3.8.0-beta.1" })).not.toContain("Please check");
   });
 
   it("changes only the two links in the notes for the reviewers", () => {
@@ -210,7 +236,7 @@ describe("a submission", () => {
   async function run(
     command: string,
     change: Record<string, unknown> = {},
-    { refuse = "", root = ROOT, more = {} as Record<string, string> } = {},
+    { refuse = "", root = ROOT, args = ["7.1"], more = {} as Record<string, string> } = {},
   ) {
     const old = {
       contactFirstName: "First",
@@ -275,7 +301,7 @@ describe("a submission", () => {
     });
     await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
     const { privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
-    const child = spawn(process.execPath, [join(root, "scripts/app-store.mjs"), command, "7.1"], {
+    const child = spawn(process.execPath, [join(root, "scripts/app-store.mjs"), command, ...args], {
       env: {
         ASC_BASE: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
         ASC_KEY_P8: privateKey.export({ type: "pkcs8", format: "pem" }) as string,
@@ -483,7 +509,7 @@ describe("a submission", () => {
     afterEach(() => rmSync(root, { recursive: true, force: true }));
 
     /** A repository with the releases 1.0.0 and 1.1.0, whose app changed only in the second one. */
-    function repository(appOfTheNext: string) {
+    function repository(appOfTheNext: string, shared = "one", notes = "") {
       root = mkdtempSync(join(tmpdir(), "app-store-"));
       const git = (...args: string[]) =>
         execFileSync(
@@ -492,12 +518,15 @@ describe("a submission", () => {
           { cwd: root, stdio: "pipe" },
         );
       const commit = (number: string, app: string) => {
-        writeFileSync(join(root, "package.json"), JSON.stringify({ version: number }));
+        const version = number.split(" ")[0];
+        writeFileSync(join(root, "package.json"), JSON.stringify({ version }));
         writeFileSync(join(root, "apps/mobile/app.ts"), app);
         git("add", ".");
         git("commit", "--quiet", "--no-gpg-sign", "-m", number);
       };
       mkdirSync(join(root, "scripts"));
+      mkdirSync(join(root, "packages/crypto/src"), { recursive: true });
+      writeFileSync(join(root, "packages/crypto/src/index.ts"), "one");
       mkdirSync(join(root, "apps/mobile"), { recursive: true });
       cpSync(join(ROOT, "scripts/app-store.mjs"), join(root, "scripts/app-store.mjs"));
       writeFileSync(join(root, "pnpm-lock.yaml"), "");
@@ -506,7 +535,9 @@ describe("a submission", () => {
       git("tag", "--no-sign", "v1.0.0");
       commit("1.1.0", "two");
       git("tag", "--no-sign", "v1.1.0");
-      commit("1.1.1", appOfTheNext);
+      writeFileSync(join(root, "packages/crypto/src/index.ts"), shared);
+      commit("1.1.1 (#7)", appOfTheNext);
+      writeFileSync(join(root, "notes.md"), notes);
       return root;
     }
     const waiting = {
@@ -531,6 +562,34 @@ describe("a submission", () => {
       const { output, writes } = await run("check", waiting, { root: repository("three"), more });
       expect(output).toMatch(/The app changed\. Build: \d\d\.\d+\.\d+\. Store: submit\./);
       expect(writes).toEqual([]);
+    });
+
+    it("leaves out a change of shared code that no pull request calls one of the app", async () => {
+      const server = "- **crypto**: Protect requests by @Skyfay in #7";
+      const root = repository("two", "two", server);
+      const args = [join(root, "notes.md")];
+      const { code, output, writes } = await run("check", waiting, { root, args, more });
+      expect(output).toContain("packages/crypto/src/index.ts (shared)");
+      expect(output).toMatch(/only code changed that the app shares.* Build: no\. Store: no\./);
+      expect(code).toBe(0);
+      expect(writes).toEqual([]);
+
+      const preview = ["preview", "1.1.0", "notes.md", "comment.md"];
+      execFileSync(process.execPath, ["scripts/app-store.mjs", ...preview], { cwd: root });
+      const comment = readFileSync(join(root, "comment.md"), "utf8");
+      expect(comment).toContain("# No iOS app with v1.1.1");
+      expect(comment).toContain("(#7)");
+    });
+
+    it("builds a change of shared code with a line about the app", async () => {
+      const line = "- **mobile**: Fix opening a file by @Skyfay in #7";
+      const root = repository("two", "two", line);
+      const { output } = await run("check", waiting, {
+        root,
+        args: [join(root, "notes.md")],
+        more,
+      });
+      expect(output).toMatch(/The app changed\. Build: \d\d\./);
     });
 
     it("goes on without Apple only when the app did not change", async () => {

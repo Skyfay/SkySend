@@ -4,8 +4,9 @@
 # nothing more happens unless package.json names a version without a tag yet (the release pull
 # request after the bot's preparation). Then:
 #
-#   1. iOS: check   whether the iOS app changed since the version Apple got last, and whether Apple
-#                   waits for an answer to a refusal, which stops the release here.
+#   1. iOS: check   whether the iOS app changed since the version Apple got last. Code it shares with
+#                   the web app and the CLI counts only with a line about the app in the notes. Also
+#                   whether Apple waits for an answer to a refusal, which stops the release here.
 #   2. The CLI binaries, the image for amd64 and arm64 with its smoke test, the signed Android app
 #      and, when it changed, the iOS app, which is uploaded to Apple but not given to the testers.
 #   3. iOS: fill    the version in the App Store gets the build and its texts. An older version that
@@ -108,6 +109,7 @@ jobs:
       deployment: false
     permissions:
       contents: read
+      pull-requests: read
     outputs:
       build: ${{ steps.check.outputs.build }}
       submit: ${{ steps.check.outputs.submit }}
@@ -124,15 +126,29 @@ jobs:
         with:
           node-version: 24
 
+      # The same ref as below.
+      - uses: actions/checkout@v7
+        with:
+          repository: Skyfay/Workflows
+          ref: v1
+          path: .skyfay-workflows
+          persist-credentials: false
+
+      # With the notes of the release, since a change of code the app shares with the web app and the
+      # CLI counts only when a pull request has a line about the app.
       - id: check
         env:
+          GH_TOKEN: ${{ github.token }}
           MODE: release
           AUTO_SUBMIT: ${{ vars.IOS_AUTO_SUBMIT }}
           WITHOUT_APP: ${{ inputs.without-ios || false }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-        run: node scripts/app-store.mjs check
+        run: |
+          env -u GITHUB_OUTPUT -u GITHUB_STEP_SUMMARY node .skyfay-workflows/release-tool/src/cli.ts \
+            release-info --dry-run --out "$RUNNER_TEMP/release"
+          node scripts/app-store.mjs check "$RUNNER_TEMP/release/notes.md"
 
   # ── Build CLI binaries ───────────────────────────────────────
   cli-binaries:

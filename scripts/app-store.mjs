@@ -2,7 +2,8 @@
 // Talks to App Store Connect for .github/workflows/release.yml, ios.yml, ios-build.yml and
 // ios-store.yml. Without any package, since it runs next to the key of the API.
 //
-//   node scripts/app-store.mjs check              decides what the run does, for GITHUB_OUTPUT
+//   node scripts/app-store.mjs check [NOTES]      decides what the run does, for GITHUB_OUTPUT. A
+//                                                 release hands over its notes.
 //   node scripts/app-store.mjs testflight BUILD   waits until Apple has processed the build, and with
 //                                                 DISTRIBUTE=true gives it to the internal testers
 //   node scripts/app-store.mjs prepare [BUILD]    fills in the version in the store, with the
@@ -56,7 +57,11 @@ const NOT_HANDED_IN = [
   "INVALID_BINARY",
 ];
 
-/** What the app is built from. A test compares the modules of the web app with its imports. */
+/**
+ * What the app is built from. A test compares the modules of the web app with its imports. Only the
+ * first one is the app itself. The others are shared with the web app and the CLI, so a change there
+ * says nothing about the app, see `worthAVersion`.
+ */
 export const APP_PATHS = [
   "apps/mobile",
   "packages/crypto",
@@ -68,6 +73,7 @@ export const APP_PATHS = [
   "apps/web/src/lib/password-generator.ts",
   "apps/web/src/lib/ssh-keygen.ts",
 ];
+const OWN = APP_PATHS[0];
 const LOCKED = APP_PATHS.slice(0, 4);
 const NOT_IN_THE_APP = [
   /(^|\/)(CLAUDE\.md|stryker\.config\.mjs|vitest\.config\.\w+|tsconfig\.test\.json)$/,
@@ -121,7 +127,7 @@ export function buildNumber(now) {
 /**
  * What a run does. `mode` is `release` after a release, otherwise what someone chose by hand. A
  * release may leave out the app, a run by hand that cannot work fails and says why. `since` is the
- * version the app was compared with, `refused` says that Apple waits for an answer to a refusal,
+ * version the app was compared with, `shared` says that code it shares changed but not the app, `refused` says that Apple waits for an answer to a refusal,
  * and `withoutApp` that someone started the release without the iOS app.
  */
 export function decide({
@@ -129,6 +135,7 @@ export function decide({
   version,
   versions,
   changed = true,
+  shared = false,
   since,
   autoSubmit = false,
   refused = false,
@@ -149,7 +156,10 @@ export function decide({
       (withoutApp && "Started without the iOS app, the next release makes up for it.") ||
       (beta && `${version} is a beta, the store gets releases only.`) ||
       taken ||
-      (!changed && `The app did not change since ${since ?? nameOf(live)}.`);
+      (!changed &&
+        (shared
+          ? `Since ${since ?? nameOf(live)} only code changed that the app shares with the web app and the CLI, and no pull request has a line about the app.`
+          : `The app did not change since ${since ?? nameOf(live)}.`));
     if (reason) return { build: false, submit: "", reason };
     if (refused)
       throw new Error(
@@ -200,7 +210,18 @@ function manifest(commit, file) {
   }
 }
 
-function appChanged(since) {
+/**
+ * Whether the changes of the app are worth a version in the store. A change of the app itself always
+ * is. Code it shares may change for the web app or the CLI alone, and no tool can tell, so there the
+ * pull request says it with a line about the app in the release notes.
+ */
+export function worthAVersion({ own, shared }, notes) {
+  const changed = own.length > 0 || (shared.length > 0 && mobileLines(notes).length > 0);
+  return { changed, shared: !changed && shared.length > 0 };
+}
+
+/** What changed in the app since a release, apart for the app itself and the code it shares. */
+function changesOfTheApp(since) {
   const files = git("diff", "--name-only", since, "HEAD", "--", ...APP_PATHS)
     .split("\n")
     .filter(Boolean);
@@ -214,17 +235,39 @@ function appChanged(since) {
       (path) => `pnpm-lock.yaml (${path})`,
     ),
   ];
-  for (const file of found) console.log(`  ${file}`);
-  return found.length > 0;
+  const isOwn = (file) => file.startsWith(`${OWN}/`) || file.includes(`(${OWN})`);
+  const own = found.filter(isOwn);
+  const shared = found.filter((file) => !isOwn(file));
+  for (const file of own) console.log(`  ${file}`);
+  for (const file of shared) console.log(`  ${file} (shared)`);
+  return { own, shared };
+}
+
+/** The pull requests that changed code the app shares, like "#195". */
+function sharedPullRequests(since) {
+  const subjects = git(
+    "log",
+    "--first-parent",
+    "--format=%s",
+    `${since}..HEAD`,
+    "--",
+    ...APP_PATHS.filter((path) => path !== OWN),
+  );
+  // Of a squash at the end, of a merge commit at the start.
+  const numbers = subjects
+    .split("\n")
+    .map(
+      (subject) => (/^Merge pull request (#\d+)/.exec(subject) ?? /\((#\d+)\)$/.exec(subject))?.[1],
+    );
+  return [...new Set(numbers.filter(Boolean))];
 }
 
 /**
- * What is new in the app, from release notes with the newest first: their `mobile` lines without
- * names, numbers and Markdown. Lines about Android stay out, Apple refuses texts that name it. The
- * address of the support comes last.
+ * The `mobile` lines of release notes without names, numbers and Markdown. Lines about Android stay
+ * out, Apple refuses texts that name it.
  */
-export function whatsNew(notes) {
-  const lines = notes
+function mobileLines(notes) {
+  return notes
     .flatMap((text) => [...text.matchAll(/^- \*\*mobile\*\*: (.+)$/gm)])
     .map((match) =>
       match[1]
@@ -234,22 +277,34 @@ export function whatsNew(notes) {
         .replace(/`|\*\*/g, "")
         .trim(),
     )
-    .filter((line) => line && !/android|google play|\bapk\b/i.test(line))
-    .map((line) => `• ${line}`);
-  const unique = [...new Set(lines)];
+    .filter((line) => line && !/android|google play|\bapk\b/i.test(line));
+}
+
+/** What is new in the app, from release notes with the newest first. The address of the support comes last. */
+export function whatsNew(notes) {
+  const unique = [...new Set(mobileLines(notes).map((line) => `• ${line}`))];
   while (unique.join("\n").length + SUPPORT.length > MAX_TEXT) unique.pop();
   return (unique.join("\n") || NOTHING_TOLD) + SUPPORT;
 }
 
 /** The comment on a pull request of a release: the text for the store, or why it gets nothing. */
-export function previewComment({ version, live, changed, text, unchangedSince }) {
+export function previewComment({
+  version,
+  live,
+  changed,
+  shared = false,
+  pullRequests = [],
+  text,
+  unchangedSince,
+}) {
   const versions = [
     { attributes: { versionString: live, appVersionState: "READY_FOR_DISTRIBUTION" } },
   ];
-  const { build, reason } = decide({ mode: "release", version, versions, changed });
+  const { build, reason } = decide({ mode: "release", version, versions, changed, shared });
+  const from = pullRequests.length ? ` (${pullRequests.join(", ")})` : "";
   return [
     PREVIEW_MARKER,
-    `# App Store release notes of v${version}`,
+    build ? `# App Store release notes of v${version}` : `# No iOS app with v${version}`,
     "",
     ...(build
       ? [
@@ -265,7 +320,15 @@ export function previewComment({ version, live, changed, text, unchangedSince })
           text,
           "```",
         ]
-      : [`${reason} The App Store gets nothing with this release.`]),
+      : [
+          `${reason} The App Store gets nothing with this release.`,
+          ...(shared && !version.includes("-")
+            ? [
+                "",
+                `**Please check:** if one of the changes to the shared code${from} matters to people with the iPhone app, add a line like \`- mobile: Fix ...\` under \`## Changelog\` in the description of its pull request, merged or not. Then the release brings the iOS app too. Otherwise the change comes with the next version of the app.`,
+              ]
+            : []),
+        ]),
     "",
   ].join("\n");
 }
@@ -567,9 +630,19 @@ async function askApple(mode) {
   return { versions, live, since, refused };
 }
 
-async function check() {
+/** Whether the app of this release belongs in the store, seen from a version that is there. */
+function compare(since, file) {
+  console.log(`Changes of the app since ${since}:`);
+  const changes = changesOfTheApp(`v${since}`);
+  // Only then, since the notes of other releases come from GitHub.
+  const notes = !changes.own.length && changes.shared.length ? notesSince(since, file) : [];
+  return worthAVersion(changes, notes);
+}
+
+async function check(file) {
   const mode = env("MODE");
   const version = packageVersion();
+  if (mode === "release" && !file) throw new Error("Name the file with the notes of the release");
   const withoutApp = process.env.WITHOUT_APP === "true";
   let apple;
   try {
@@ -577,24 +650,23 @@ async function check() {
   } catch (error) {
     // A release that does not touch the app never hangs on Apple.
     const before = releasedBefore(version);
-    if (mode !== "release" || !(withoutApp || (before && !appChanged(`v${before}`)))) throw error;
+    if (mode !== "release" || !(withoutApp || (before && !compare(before, file).changed)))
+      throw error;
     console.log(
       `::warning::Apple did not answer, the release goes on without it: ${error.message}`,
     );
     apple = { versions: [], since: before };
   }
   const { versions, live, since, refused } = apple;
-  let changed = true;
-  if (mode === "release" && since) {
-    console.log(`Changes of the app since ${since}:`);
-    changed = appChanged(`v${since}`);
-  }
+  const { changed, shared } =
+    mode === "release" && since ? compare(since, file) : { changed: true, shared: false };
   const autoSubmit = process.env.AUTO_SUBMIT === "true";
   const { build, submit, reason } = decide({
     mode,
     version,
     versions,
     changed,
+    shared,
     since,
     autoSubmit,
     refused,
@@ -610,7 +682,7 @@ async function check() {
 }
 
 /** From the notes of this version, and of the releases before it that never got to the store. */
-function readWhatsNew(since, file) {
+function notesSince(since, file) {
   if (!since || !file) throw new Error("Name the version in the store and the file with the notes");
   const version = packageVersion();
   const between = tags()
@@ -621,11 +693,11 @@ function readWhatsNew(since, file) {
         encoding: "utf8",
       }),
     );
-  return whatsNew([readFileSync(file, "utf8"), ...between]);
+  return [readFileSync(file, "utf8"), ...between];
 }
 
 function tellWhatsNew(since, file) {
-  const text = readWhatsNew(since, file);
+  const text = whatsNew(notesSince(since, file));
   report(`What's New in ${packageVersion()}:\n\n${text}`);
   if (!process.env.GITHUB_OUTPUT) return;
   const end = randomUUID();
@@ -635,17 +707,20 @@ function tellWhatsNew(since, file) {
 function preview(since, file, comment) {
   if (!comment) throw new Error("Name the file for the comment");
   const version = packageVersion();
-  const text = readWhatsNew(since, file);
+  const text = whatsNew(notesSince(since, file));
   // Submitted before the release and out already: the comment stays as it was.
   if (compareVersions(version.replace(/-.*/, ""), since) <= 0)
     return report(`The store has ${since} already.`);
-  console.log(`Changes of the app since ${since}:`);
+  const { changed, shared } = compare(since, file);
   const before = releasedBefore(version);
   const body = previewComment({
     version,
     live: since,
-    changed: appChanged(`v${since}`),
-    unchangedSince: before !== since && before && !appChanged(`v${before}`) ? before : undefined,
+    changed,
+    shared,
+    pullRequests: shared ? sharedPullRequests(`v${since}`) : [],
+    unchangedSince:
+      changed && before && before !== since && !compare(before, file).changed ? before : undefined,
     text,
   });
   writeFileSync(comment, body);
@@ -749,7 +824,7 @@ async function send() {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [command, build, file, comment] = process.argv.slice(2);
   const run = {
-    check,
+    check: () => check(build),
     testflight: () => testflight(build),
     prepare: () => fillIn(build, "prepare"),
     submit: () => fillIn(build, "submit"),

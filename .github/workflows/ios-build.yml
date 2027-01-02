@@ -54,8 +54,11 @@ jobs:
   # ── Build ────────────────────────────────────────────────────
   # Without a cache, like the Android app, so what people install comes only from this commit and
   # its lockfile.
+  #
+  # Not for the release preparation of the release bot, which only sets the version.
   build:
     name: Build
+    if: ${{ !(github.head_ref == 'skyfay/release-next' && github.actor == 'skyfay-secretary[bot]') }}
     runs-on: xcode-27
     timeout-minutes: 90
     steps:
