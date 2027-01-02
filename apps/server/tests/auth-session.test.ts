@@ -9,6 +9,8 @@ import {
   sessionCookieOptions,
   pkceCookieOptions,
   clearCookieOptions,
+  sessionCookieName,
+  pkceCookieName,
 } from "../src/auth/session.js";
 import type { OidcUser } from "../src/auth/types.js";
 import { isSessionRevoked } from "../src/lib/session-revocation.js";
@@ -243,14 +245,29 @@ describe("pkceCookieOptions", () => {
   });
 });
 
+describe("cookie names", () => {
+  it("carry the __Host- prefix on HTTPS only", () => {
+    expect(sessionCookieName("https://example.com")).toBe("__Host-skysend-auth");
+    expect(pkceCookieName("https://example.com")).toBe("__Host-skysend-pkce");
+    expect(sessionCookieName("HTTPS://example.com")).toBe("__Host-skysend-auth");
+    expect(sessionCookieName("http://example.com")).toBe("skysend-auth");
+    expect(pkceCookieName("http://example.com")).toBe("skysend-pkce");
+  });
+});
+
 describe("clearCookieOptions", () => {
+  it("includes Secure for https origins, browsers ignore it otherwise", () => {
+    expect(clearCookieOptions("https://example.com")).toContain("Secure");
+    expect(clearCookieOptions("http://example.com")).not.toContain("Secure");
+  });
+
   it("sets Max-Age=0 to clear the cookie", () => {
-    const opts = clearCookieOptions();
+    const opts = clearCookieOptions("http://example.com");
     expect(opts).toContain("Max-Age=0");
   });
 
   it("includes Path=/ and HttpOnly", () => {
-    const opts = clearCookieOptions();
+    const opts = clearCookieOptions("http://example.com");
     expect(opts).toContain("Path=/");
     expect(opts).toContain("HttpOnly");
   });

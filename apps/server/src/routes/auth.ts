@@ -18,8 +18,8 @@ import {
   createPkceState,
   createPkceJwt,
   verifyPkceJwt,
-  SESSION_COOKIE,
-  PKCE_COOKIE,
+  sessionCookieName,
+  pkceCookieName,
   sessionCookieOptions,
   pkceCookieOptions,
   clearCookieOptions,
@@ -77,6 +77,9 @@ export function createAuthRoute(config: Config, adapter: OidcAdapterProfile): Ho
     c.res.headers.set("Cache-Control", "no-store");
   });
 
+  const sessionCookie = sessionCookieName(config.BASE_URL);
+  const pkceCookie = pkceCookieName(config.BASE_URL);
+  const clearOpts = clearCookieOptions(config.BASE_URL);
   const redirectUri = config.OIDC_REDIRECT_URI ?? `${config.BASE_URL}/auth/callback`;
 
   // ── Discovery cache (lazy + single-flight) ────────────
@@ -182,7 +185,7 @@ export function createAuthRoute(config: Config, adapter: OidcAdapterProfile): Ho
 
     const pkceToken = await createPkceJwt(pkce, config.OIDC_SESSION_SECRET!);
     const cookieOpts = pkceCookieOptions(config.BASE_URL);
-    c.header("Set-Cookie", `${PKCE_COOKIE}=${pkceToken}; ${cookieOpts}`);
+    c.header("Set-Cookie", `${pkceCookie}=${pkceToken}; ${cookieOpts}`);
 
     return c.redirect(authUrl.href, 302);
   });
@@ -190,7 +193,7 @@ export function createAuthRoute(config: Config, adapter: OidcAdapterProfile): Ho
   // ── Callback ─────────────────────────────────────────
 
   app.get("/callback", async (c) => {
-    const pkceToken = getCookie(c, PKCE_COOKIE);
+    const pkceToken = getCookie(c, pkceCookie);
     if (!pkceToken) {
       return c.json({ error: "Missing PKCE cookie - login session expired" }, 400);
     }
@@ -232,7 +235,7 @@ export function createAuthRoute(config: Config, adapter: OidcAdapterProfile): Ho
 
     const user = adapter.extractUser(claims as Record<string, unknown>);
     if (!isVerifiedEmailAllowed(config, user, claims as Record<string, unknown>)) {
-      c.header("Set-Cookie", `${PKCE_COOKIE}=; ${clearCookieOptions()}`, { append: true });
+      c.header("Set-Cookie", `${pkceCookie}=; ${clearOpts}`, { append: true });
       return c.json({ error: "Email address is not authorized or verified" }, 403);
     }
     const sessionJwt = await createSessionJwt(
@@ -241,7 +244,7 @@ export function createAuthRoute(config: Config, adapter: OidcAdapterProfile): Ho
       config.OIDC_SESSION_DURATION,
     );
 
-    c.header("Set-Cookie", `${PKCE_COOKIE}=; ${clearCookieOptions()}`, { append: true });
+    c.header("Set-Cookie", `${pkceCookie}=; ${clearOpts}`, { append: true });
 
     // A login of the CLI or the app waits for the user to allow it on a page of the instance,
     // which then hands it over: the token to the client's loopback listener, a code to the app.
@@ -259,7 +262,7 @@ export function createAuthRoute(config: Config, adapter: OidcAdapterProfile): Ho
     }
 
     const sessionOpts = sessionCookieOptions(config.BASE_URL, config.OIDC_SESSION_DURATION);
-    c.header("Set-Cookie", `${SESSION_COOKIE}=${sessionJwt}; ${sessionOpts}`, { append: true });
+    c.header("Set-Cookie", `${sessionCookie}=${sessionJwt}; ${sessionOpts}`, { append: true });
 
     return c.redirect("/", 302);
   });
@@ -267,13 +270,13 @@ export function createAuthRoute(config: Config, adapter: OidcAdapterProfile): Ho
   // ── Logout ───────────────────────────────────────────
 
   app.get("/logout", async (c) => {
-    c.header("Set-Cookie", `${SESSION_COOKIE}=; ${clearCookieOptions()}`);
+    c.header("Set-Cookie", `${sessionCookie}=; ${clearOpts}`);
 
     // The session ends for good, a copy of the token included. The CLI signs out with its
     // bearer token the same way.
     const bearer = c.req.header("Authorization");
     const token =
-      getCookie(c, SESSION_COOKIE) ?? (bearer?.startsWith("Bearer ") ? bearer.slice(7) : undefined);
+      getCookie(c, sessionCookie) ?? (bearer?.startsWith("Bearer ") ? bearer.slice(7) : undefined);
     const session = token ? await readSession(token, config.OIDC_SESSION_SECRET!) : null;
     if (session?.id) revokeSession(session.id, session.expiresAt);
 
@@ -334,7 +337,7 @@ export function createAuthRoute(config: Config, adapter: OidcAdapterProfile): Ho
   // ── Session ──────────────────────────────────────────
 
   app.get("/session", async (c) => {
-    const token = getCookie(c, SESSION_COOKIE);
+    const token = getCookie(c, sessionCookie);
     if (!token) {
       return c.json({ error: "Not authenticated" }, 401);
     }
