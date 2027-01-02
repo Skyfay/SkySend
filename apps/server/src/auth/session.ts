@@ -10,8 +10,19 @@ import { isSessionRevoked } from "../lib/session-revocation.js";
 
 // ── JWT session ────────────────────────────────────────
 
-const SESSION_COOKIE = "skysend-auth";
-const PKCE_COOKIE = "skysend-pkce";
+/** Whether browsers reach the instance over HTTPS. */
+function isHttps(baseUrl: string): boolean {
+  return new URL(baseUrl).protocol === "https:";
+}
+
+/**
+ * Browsers accept a cookie named `__Host-` only from the host itself, with `Secure`, `Path=/`
+ * and no `Domain`. Over plain HTTP they refuse the prefix, so the name stays without it there.
+ * Never fall back to the plain name on HTTPS.
+ */
+function cookieName(name: string, baseUrl: string): string {
+  return isHttps(baseUrl) ? `__Host-${name}` : name;
+}
 
 /**
  * Sign a session JWT containing the user's identity.
@@ -161,21 +172,28 @@ export async function verifyPkceJwt(
 
 // ── Cookie helpers ─────────────────────────────────────
 
-export { SESSION_COOKIE, PKCE_COOKIE };
+/** The name of the session cookie of this instance. */
+export function sessionCookieName(baseUrl: string): string {
+  return cookieName("skysend-auth", baseUrl);
+}
+
+/** The name of the cookie that carries the PKCE state through a login. */
+export function pkceCookieName(baseUrl: string): string {
+  return cookieName("skysend-pkce", baseUrl);
+}
 
 /**
  * Build the cookie attribute string for the session cookie.
- * Secure flag is set when BASE_URL starts with https://.
+ * Secure flag is set when BASE_URL is an https:// address.
  */
 export function sessionCookieOptions(baseUrl: string, maxAgeSec: number): string {
-  const secure = baseUrl.startsWith("https://");
   const parts = [
     `Max-Age=${maxAgeSec}`,
     "Path=/",
     "HttpOnly",
     "SameSite=Lax",
   ];
-  if (secure) parts.push("Secure");
+  if (isHttps(baseUrl)) parts.push("Secure");
   return parts.join("; ");
 }
 
@@ -187,10 +205,11 @@ export function pkceCookieOptions(baseUrl: string): string {
 }
 
 /**
- * Build a Set-Cookie header value that clears a cookie.
+ * Build a Set-Cookie header value that clears a cookie. It needs the same attributes, since
+ * browsers ignore a `__Host-` cookie without `Secure`, also one that only clears it.
  */
-export function clearCookieOptions(): string {
-  return "Max-Age=0; Path=/; HttpOnly; SameSite=Lax";
+export function clearCookieOptions(baseUrl: string): string {
+  return sessionCookieOptions(baseUrl, 0);
 }
 
 // ── Internal ───────────────────────────────────────────

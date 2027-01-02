@@ -37,7 +37,7 @@ Browser / CLI                  SkySend Server              OIDC Provider
      │                               │  ID token + access token   │
      │                               │ <──────────────────────────│
      │                               │  create session JWT        │
-     │  Set-Cookie: skysend-auth=... │                            │
+     │  Set-Cookie: session JWT      │                            │
      │ <─────────────────────────────│                            │
      │  302  →  /                    │                            │
 ```
@@ -73,7 +73,7 @@ Initiates the OIDC authorization code + PKCE flow.
 
 1. Fetches (or uses cached) provider metadata via OIDC Discovery.
 2. Generates a fresh PKCE bundle (`state`, `nonce`, `code_verifier`, `code_challenge`).
-3. Stores the PKCE bundle in a short-lived (5 min) HttpOnly JWT cookie (`skysend-pkce`).
+3. Stores the PKCE bundle in a short-lived (5 min) HttpOnly JWT cookie (`__Host-skysend-pkce`, see [Cookie names](#cookie-names)).
 4. Redirects the client to the provider authorization URL.
 
 **Error responses:**
@@ -89,11 +89,11 @@ Handles the redirect from the OIDC provider after authentication.
 
 **Behavior:**
 
-1. Reads and verifies the `skysend-pkce` cookie (signed JWT, 5 min TTL).
+1. Reads and verifies the PKCE cookie (signed JWT, 5 min TTL).
 2. Exchanges the authorization code for tokens (PKCE code verifier included).
 3. Extracts user identity from the ID token claims via the configured adapter.
 4. Creates a signed session JWT containing `sub`, `name`, and `email`.
-5. If the PKCE cookie holds a `cli_callback` or an `app_challenge`, keeps the session in memory and redirects to the page `/cli-login`, where the user allows or refuses the login. Otherwise sets the `skysend-auth` HttpOnly session cookie and redirects to `/`.
+5. If the PKCE cookie holds a `cli_callback` or an `app_challenge`, keeps the session in memory and redirects to the page `/cli-login`, where the user allows or refuses the login. Otherwise sets the `__Host-skysend-auth` HttpOnly session cookie and redirects to `/`.
 
 **Error responses:**
 
@@ -134,11 +134,20 @@ A code works once and for 60 seconds. A wrong verifier uses it up as well. The a
 
 Revokes the session in `Authorization: Bearer <token>`. Always answers `200` with `{ "ok": true }`.
 
+## Cookie names
+
+| Cookie | `BASE_URL` with `https://` | `BASE_URL` with `http://` |
+| --- | --- | --- |
+| Session | `__Host-skysend-auth` | `skysend-auth` |
+| PKCE state | `__Host-skysend-pkce` | `skysend-pkce` |
+
+Browsers tie a `__Host-` cookie to the exact host and accept it only over HTTPS. Over plain HTTP they refuse the prefix, so the names stay without it there. Use HTTPS for every instance with OIDC.
+
 ## OIDC Guard Middleware
 
 The `createOidcGuard` middleware is applied selectively to creation endpoints. It accepts credentials in two ways:
 
-1. `skysend-auth` session cookie (browser)
+1. `__Host-skysend-auth` session cookie (browser)
 2. `Authorization: Bearer <token>` header (CLI and mobile app)
 
 If the token is absent or expired, the middleware returns `401` immediately.

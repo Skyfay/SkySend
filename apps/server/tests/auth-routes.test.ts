@@ -138,6 +138,60 @@ describe("Cache-Control on /auth", () => {
   });
 });
 
+// ── Cookies over HTTPS ────────────────────────────────────────────────────────
+
+describe("login cookies on an HTTPS instance", () => {
+  /** What browsers require of a `__Host-` cookie, also of one that only clears it. */
+  function expectHostCookie(cookie: string | undefined) {
+    expect(cookie).toMatch(/; Path=\/;.*; Secure$/);
+    expect(cookie).not.toContain("Domain");
+  }
+
+  it("carry the prefix through login, callback, session and logout", async () => {
+    const { authorizationCodeGrant } = await import("openid-client");
+    vi.mocked(authorizationCodeGrant).mockResolvedValueOnce({
+      claims: () => TEST_USER,
+    } as unknown as Awaited<ReturnType<typeof authorizationCodeGrant>>);
+    const app = buildApp(makeConfig({ BASE_URL: "https://send.example.com" }));
+    const setBy = (res: Response, name: string) =>
+      res.headers.getSetCookie().find((c) => c.startsWith(`${name}=`));
+
+    const pkce = setBy(await app.request("/auth/login"), "__Host-skysend-pkce");
+    expectHostCookie(pkce);
+
+    const callback = await app.request("/auth/callback?code=c&state=mock-state", {
+      headers: { Cookie: `skysend-pkce=other; ${pkce!.split(";")[0]}` },
+    });
+    expect(callback.status).toBe(302);
+    expectHostCookie(setBy(callback, "__Host-skysend-pkce"));
+    const session = setBy(callback, "__Host-skysend-auth");
+    expectHostCookie(session);
+
+    const Cookie = `skysend-auth=other; ${session!.split(";")[0]}`;
+    const current = () => app.request("/auth/session", { headers: { Cookie } });
+    expect((await current()).status).toBe(200);
+
+    const logout = await app.request("/auth/logout", { headers: { Cookie } });
+    expectHostCookie(setBy(logout, "__Host-skysend-auth"));
+    expect((await current()).status).toBe(401);
+  });
+
+  it("does not take a login cookie without the prefix", async () => {
+    const app = buildApp(makeConfig({ BASE_URL: "https://send.example.com" }));
+    const pkce = await createPkceJwt(await createPkceState(), SECRET);
+    const callback = await app.request("/auth/callback?code=c&state=mock-state", {
+      headers: { Cookie: `skysend-pkce=${pkce}` },
+    });
+    expect(callback.status).toBe(400);
+
+    const token = await createSessionJwt(TEST_USER, SECRET, 3600);
+    const session = await app.request("/auth/session", {
+      headers: { Cookie: `skysend-auth=${token}` },
+    });
+    expect(session.status).toBe(401);
+  });
+});
+
 // ── GET /auth/logout ──────────────────────────────────────────────────────────
 
 describe("GET /auth/logout", () => {

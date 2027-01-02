@@ -448,7 +448,8 @@ test.describe("[oidc]", () => {
     const code = /^skysend:\/\/auth\?code=([\w-]{43})$/.exec(back ?? "")?.[1];
     expect(code).toBeDefined();
     // The app keeps the session, the browser it borrowed gets none.
-    expect((await page.context().cookies()).map(({ name }) => name)).not.toContain("skysend-auth");
+    const cookies = await page.context().cookies();
+    expect(cookies.filter(({ name }) => name.endsWith("skysend-auth"))).toEqual([]);
 
     const redeem = () => request.post("/auth/app/token", { data: { code, verifier } });
     const { token } = (await (await redeem()).json()) as { token: string };

@@ -16,6 +16,7 @@ const SECRET = "test-guard-secret-at-least-32-chars-ok!";
 
 function makeConfig(overrides: Partial<Config> = {}): Config {
   return {
+    BASE_URL: "http://localhost:3000",
     OIDC_SESSION_SECRET: SECRET,
     OIDC_ALLOWED_EMAILS: [],
     ...overrides,
@@ -50,6 +51,21 @@ describe("createOidcGuard - cookie authentication", () => {
     const token = await createSessionJwt(TEST_USER, SECRET, 3600);
     const res = await app.request("/", { headers: { Cookie: `skysend-auth=${token}` } });
     expect(res.status).toBe(200);
+  });
+
+  it("takes only the prefixed cookie on an HTTPS instance", async () => {
+    const app = buildApp(makeConfig({ BASE_URL: "https://send.example.com" }));
+    const token = await createSessionJwt(TEST_USER, SECRET, 3600);
+    const other = await createSessionJwt({ ...TEST_USER, sub: "u-2" }, SECRET, 3600);
+    const get = (Cookie: string) => app.request("/", { headers: { Cookie } });
+
+    expect((await get(`skysend-auth=${token}`)).status).toBe(401);
+    for (const cookies of [
+      `skysend-auth=${other}; __Host-skysend-auth=${token}`,
+      `__Host-skysend-auth=${token}; skysend-auth=${other}`,
+    ]) {
+      expect(await (await get(cookies)).json()).toMatchObject({ sub: "u-1" });
+    }
   });
 
   it("allows a request with a valid session cookie and injects oidcUser", async () => {

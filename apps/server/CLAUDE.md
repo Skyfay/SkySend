@@ -33,7 +33,8 @@ An opaque ID, the ciphertext blob, the HKDF salt, `authToken` and `ownerToken` (
 
 ## OIDC
 
-- It gates who may create uploads, notes and file requests (`OIDC_PROTECT_*`), never who may read a link. `createOidcGuard` accepts the `skysend-auth` cookie or an `Authorization: Bearer` token for the CLI and the app.
+- It gates who may create uploads, notes and file requests (`OIDC_PROTECT_*`), never who may read a link. `createOidcGuard` accepts the session cookie or an `Authorization: Bearer` token for the CLI and the app.
+- On HTTPS both login cookies carry the `__Host-` prefix. Read and write them only through `sessionCookieName` and `pkceCookieName`, and never fall back to the name without the prefix.
 - Every `/auth` response is `no-store`.
 - A CLI login never sends the token straight to the loopback address, since any web page can start a login in a signed-in browser. The callback keeps the token in memory (`lib/cli-login.ts`, five minutes, once) and redirects to `/cli-login#<code>`, where the user allows it.
 - A login of the mobile app takes the same way with `app_challenge` in place of an address. `skysend://auth` carries only a code, never the token, since any app can claim the scheme. `/auth/app/token` wants the verifier, 60 seconds and one try.
