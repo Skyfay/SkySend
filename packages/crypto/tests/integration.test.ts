@@ -22,7 +22,11 @@ import {
   PASSWORD_SALT_LENGTH,
   createFileRequest,
   deriveInboxKeys,
+  deriveLinkKeys,
+  openRecipient,
   openRequestKey,
+  REQUEST_SUITE_HYBRID,
+  REQUEST_SUITE_P256,
   wrapFileSecret,
   unwrapFileSecret,
   decodeUploadFragment,
@@ -32,6 +36,7 @@ import {
   type Argon2idHashFn,
 } from "../src/index.js";
 import { asBytes } from "../src/util.js";
+import { hybridKem } from "./helpers.js";
 
 /**
  * Deterministic Argon2id mock for tests - uses PBKDF2 (1 iteration) as a stand-in.
@@ -344,15 +349,20 @@ describe("Integration: full upload/download roundtrip", () => {
 });
 
 describe("Integration: file request roundtrip", () => {
-  it("should let a sender upload to a request and only the requester read it", async () => {
+  it.each([
+    ["P-256", REQUEST_SUITE_P256],
+    ["hybrid", REQUEST_SUITE_HYBRID],
+  ] as const)("should let a sender upload and only the requester read it, %s", async (_name, suite) => {
+    const loadKem = () => hybridKem;
     // The requester creates the request. The server gets the vault and the tokens.
-    const { local, server } = await createFileRequest();
+    const { local, server } = await createFileRequest({}, loadKem, suite);
     const requestId = crypto.randomUUID();
-    const uploadLink = encodeUploadFragment(local.publicKey, local.linkSecret);
+    const uploadLink = encodeUploadFragment(local.link);
     const inboxLink = encodeInboxFragment(local.inboxSecret);
 
     // The sender reads only the upload link and uploads a file the usual way.
-    const { publicKey } = await decodeUploadFragment(uploadLink);
+    const link = await decodeUploadFragment(uploadLink);
+    const recipient = await openRecipient(link, (await deriveLinkKeys(link)).sealKey, server.sealedKey);
     const plaintext = randomBytes(RECORD_SIZE * 2 + 17);
     const fileSecret = generateSecret();
     const salt = generateSalt();
@@ -360,11 +370,11 @@ describe("Integration: file request roundtrip", () => {
     const encrypted = await collectStream(toStream(plaintext).pipeThrough(createEncryptStream(senderKeys.fileKey)));
     const meta = await encryptMetadata({ type: "single", name: "contract.pdf", size: plaintext.length, mimeType: "application/pdf" }, senderKeys.metaKey);
     const uploadId = crypto.randomUUID();
-    const wrapped = await wrapFileSecret(publicKey, requestId, uploadId, fileSecret);
+    const wrapped = await wrapFileSecret(recipient, requestId, uploadId, fileSecret, loadKem);
 
     // The requester opens the inbox link on any device: vault, wrap, then a normal download.
     const { inboxKey } = await deriveInboxKeys(decodeInboxFragment(inboxLink).secret);
-    const key = await openRequestKey(server.vault, server.vaultNonce, inboxKey, server.brief);
+    const key = await openRequestKey(server.vault, server.vaultNonce, inboxKey, server.brief, loadKem);
     const recovered = await unwrapFileSecret(key, requestId, uploadId, wrapped);
     expect(constantTimeEqual(recovered, fileSecret)).toBe(true);
     const readerKeys = await deriveKeys(recovered, salt);

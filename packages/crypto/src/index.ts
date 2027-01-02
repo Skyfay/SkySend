@@ -91,6 +91,7 @@ export {
   createFileRequest,
   deriveInboxKeys,
   deriveLinkKeys,
+  openRecipient,
   openRequestKey,
   wrapFileSecret,
   unwrapFileSecret,
@@ -102,11 +103,11 @@ export {
   decodeInboxFragment,
   applyInboxPassword,
   INBOX_PASSWORD_ARGON2,
-  REQUEST_SUITE,
   REQUEST_SECRET_LENGTH,
   REQUEST_NONCE_LENGTH,
   REQUEST_TOKEN_LENGTH,
   REQUEST_VAULT_LENGTH,
+  REQUEST_SEALED_KEY_LENGTH,
   REQUEST_TITLE_MAX_BYTES,
   REQUEST_BRIEF_BLOCK,
   REQUEST_BRIEF_MAX_BYTES,
@@ -118,6 +119,10 @@ export {
 export type {
   InboxKeys,
   LinkKeys,
+  LoadRequestKem,
+  RequestLink,
+  RequestRecipient,
+  SealedRequestKey,
   EncryptedRequestBrief,
   RequestAsk,
   RequestBrief,
@@ -127,6 +132,15 @@ export type {
   RequestKey,
   WrappedFileSecret,
 } from "./request.js";
+export {
+  NEW_REQUEST_SUITE,
+  READABLE_REQUEST_SUITES,
+  REQUEST_SUITE_HYBRID,
+  REQUEST_SUITE_P256,
+  RequestSuiteError,
+} from "./request-suites.js";
+export type { RequestSuite } from "./request-suites.js";
+export type { MlKem1024P384 } from "./hpke.js";
 
 // Note encryption/decryption
 export { encryptNoteContent, decryptNoteContent, NOTE_NONCE_LENGTH } from "./note.js";

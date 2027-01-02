@@ -10,6 +10,7 @@ import {
   openInboxLink,
   readInboxNote,
   sanitizeFilename,
+  suiteProblem,
   NoteTooLargeError,
   type InboxAccess,
   type OpenedInbox,
@@ -26,6 +27,8 @@ export type InboxPhase =
   | "loading"
   | "ready"
   | "gone"
+  | "newer"
+  | "retired"
   | "deleted"
   | "locked"
   | "error";
@@ -124,6 +127,11 @@ export function useInbox(
             : s.fresh,
         }));
       } catch (err) {
+        const problem = suiteProblem(err);
+        if (problem) {
+          setState((s) => ({ ...s, phase: problem }));
+          return;
+        }
         if (err instanceof api.ApiError && err.status === 429) {
           // Without a password there is nothing to type, so asking for one would mislead.
           setState((s) =>

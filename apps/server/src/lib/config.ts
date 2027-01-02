@@ -294,6 +294,14 @@ const configSchema = z.object({
     .transform((v) => parseInt(v, 10))
     .pipe(z.number().int().min(0)),
 
+  /**
+   * What this instance does with file requests encrypted with P-256, which every request was
+   * before the hybrid with ML-KEM. `accept` takes new ones too, which only a page loaded before
+   * the update still makes. `existing` opens what is there and refuses new ones. `off` opens
+   * none any more, neither for senders nor in the inbox. Deleting them always works.
+   */
+  FILE_REQUEST_P256: z.enum(["accept", "existing", "off"]).default("accept"),
+
   // --- General configuration ---
 
   ENABLED_SERVICES: z

@@ -156,7 +156,7 @@
   },
   "marquee": {
     "argon": "Argon2id-Passwörter",
-    "keyPairs": "P-256-Schlüsselpaare",
+    "keyPairs": "ML-KEM-1024 mit P-384",
     "records": "Verschlüsselte 64-KB-Blöcke",
     "fragment": "Schlüssel im URL-Fragment",
     "zeroKnowledge": "Zero Knowledge",
@@ -211,7 +211,7 @@
     "minAgo": "vor {count} Min.",
     "sendOne": "Als jemand anderes etwas senden",
     "emptyInbox": "Posteingang leeren",
-    "hpke": "HPKE (RFC 9180) mit P-256 und AES-256-GCM",
+    "hpke": "HPKE (RFC 9180) mit ML-KEM-1024, P-384 und AES-256-GCM",
     "expiryTitle": "Freigaben, die sich selbst löschen",
     "expiryText": "Eine Ablaufzeit und ein Download-Limit für jede Freigabe. Was zuerst eintritt, beendet sie, und der Chiffretext ist weg.",
     "expiresIn": "Läuft in {time} ab",

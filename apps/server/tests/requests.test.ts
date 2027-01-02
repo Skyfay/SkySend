@@ -8,15 +8,24 @@ import { getTableConfig } from "drizzle-orm/sqlite-core";
 import {
   createFileRequest,
   deriveInboxKeys,
+  deriveLinkKeys,
   fromBase64url,
   generateSalt,
   generateSecret,
+  openRecipient,
   openRequestKey,
   toBase64url,
   unwrapFileSecret,
   wrapFileSecret,
+  REQUEST_SUITE_HYBRID,
+  REQUEST_SUITE_P256,
+  WRAP_ENC_LENGTH,
   type NewFileRequest,
+  type RequestBrief,
+  type RequestRecipient,
+  type RequestSuite,
 } from "@skysend/crypto";
+import { loadRequestKem } from "@skysend/transfer";
 import { createTestDb, createTestStorage, fakeBase64urlToken } from "./helpers.js";
 import { createFakeWs, createMockUpgrade, msgEvent } from "./ws-helpers.js";
 import { fileRequests, pendingBlobDeletes, requestUploads } from "../src/db/schema.js";
@@ -60,6 +69,7 @@ const DEFAULT_CONFIG = {
   FILE_REQUEST_DOWNLOAD_OPTIONS: [1, 2, 5],
   FILE_REQUEST_DEFAULT_DOWNLOADS: 5,
   FILE_REQUEST_DAILY_LIMIT: 10,
+  FILE_REQUEST_P256: "accept",
   FORCE_FILE_PASSWORD: false,
   FORCE_REQUEST_PASSWORD: false,
   TRUST_PROXY: false,
@@ -79,6 +89,13 @@ const json = (body: unknown) => ({
 function createBody(request: NewFileRequest, overrides: Record<string, unknown> = {}) {
   const { server } = request;
   return {
+    suite: server.suite,
+    ...(server.sealedKey && {
+      sealedKey: {
+        ciphertext: toBase64url(server.sealedKey.ciphertext),
+        nonce: toBase64url(server.sealedKey.nonce),
+      },
+    }),
     vault: toBase64url(server.vault),
     vaultNonce: toBase64url(server.vaultNonce),
     inboxAuthToken: toBase64url(server.inboxAuthToken),
@@ -96,7 +113,19 @@ function createBody(request: NewFileRequest, overrides: Record<string, unknown> 
   };
 }
 
-describe("file requests", () => {
+// Everything holds for the links that exist and for the new ones.
+const SUITES: Array<[string, RequestSuite]> = [
+  ["P-256", REQUEST_SUITE_P256],
+  ["hybrid", REQUEST_SUITE_HYBRID],
+];
+
+/** What a client asks an inbox for since the hybrid suite, the uploads without their keys. */
+const APART = "metadata=omit&wraps=omit";
+
+describe.each(SUITES)("file requests (%s)", (_name, suite) => {
+  const newRequest = (brief: Partial<RequestBrief> = {}) =>
+    createFileRequest(brief, loadRequestKem, suite);
+
   let dbCtx: ReturnType<typeof createTestDb>;
   let storageCtx: Awaited<ReturnType<typeof createTestStorage>>;
   let storage: FileStorage;
@@ -169,14 +198,17 @@ describe("file requests", () => {
 
   /** Creates a request through the API and returns its ID with everything a link carries. */
   async function createRequest(app: Hono, overrides: Record<string, unknown> = {}) {
-    const request = await createFileRequest({ title: "Tax documents 2026" });
+    const request = await newRequest({ title: "Tax documents 2026" });
     const res = await app.request("/api/request", json(createBody(request, overrides)));
     expect(res.status).toBe(201);
     const { id } = (await res.json()) as { id: string };
     const upload = { "X-Upload-Token": toBase64url(request.server.uploadToken) };
     const inbox = { "X-Inbox-Token": toBase64url(request.server.inboxAuthToken) };
     const owner = { "X-Inbox-Owner-Token": toBase64url(request.server.inboxOwnerToken) };
-    return { id, request, headers: { upload, inbox, owner } };
+    const { link } = request.local;
+    const { sealKey } = await deriveLinkKeys(link);
+    const recipient = await openRecipient(link, sealKey, request.server.sealedKey);
+    return { id, request, recipient, headers: { upload, inbox, owner } };
   }
 
   /** Opens an upload session into a request. */
@@ -193,12 +225,18 @@ describe("file requests", () => {
 
   /** What a sender sends at finalize: a wrapped file secret and encrypted metadata. */
   async function finalizeBody(
-    publicKey: Uint8Array,
+    recipient: RequestRecipient,
     requestId: string,
     uploadId: string,
     fileSecret: Uint8Array,
   ) {
-    const wrapped = await wrapFileSecret(publicKey, requestId, uploadId, fileSecret);
+    const wrapped = await wrapFileSecret(
+      recipient,
+      requestId,
+      uploadId,
+      fileSecret,
+      loadRequestKem,
+    );
     return {
       wrapEnc: toBase64url(wrapped.enc),
       wrapCiphertext: toBase64url(wrapped.ciphertext),
@@ -223,7 +261,7 @@ describe("file requests", () => {
       body: data,
     });
     expect(chunk.status).toBe(200);
-    const body = await finalizeBody(created.request.local.publicKey, created.id, uid, fileSecret);
+    const body = await finalizeBody(created.recipient, created.id, uid, fileSecret);
     const done = await app.request(`/api/request/${created.id}/upload/${uid}/finalize`, json(body));
     expect(done.status).toBe(200);
     return uid;
@@ -257,8 +295,9 @@ describe("file requests", () => {
   describe("POST /api/request", () => {
     it("stores the request without any secret of the links", async () => {
       const app = createApp();
-      const { id, request } = await createRequest(app);
+      const { id, request, recipient } = await createRequest(app);
       const row = requestRow(id);
+      expect(row.suite).toBe(suite);
       expect(row.maxUploads).toBe(3);
       expect(row.maxSize).toBe(4096);
       expect(row.reservedUploads).toBe(0);
@@ -266,7 +305,9 @@ describe("file requests", () => {
       expect(row.uploadToken).toBe(hashToken(request.server.uploadToken));
       const stored = JSON.stringify(row);
       for (const value of [
-        ...Object.values(request.local),
+        request.local.inboxSecret,
+        request.local.link.linkSecret,
+        recipient.publicKey,
         request.server.uploadToken,
         request.server.inboxAuthToken,
         request.server.inboxOwnerToken,
@@ -277,7 +318,7 @@ describe("file requests", () => {
 
     it("requires a brief of a sound length", async () => {
       const app = createApp();
-      const request = await createFileRequest();
+      const request = await newRequest();
       const nonce = toBase64url(request.server.brief.nonce);
       for (const brief of [
         undefined,
@@ -299,7 +340,7 @@ describe("file requests", () => {
 
     it("rejects a vault of the wrong length", async () => {
       const app = createApp();
-      const request = await createFileRequest();
+      const request = await newRequest();
       const res = await app.request(
         "/api/request",
         json(createBody(request, { vault: toBase64url(new Uint8Array(145)) })),
@@ -309,7 +350,7 @@ describe("file requests", () => {
 
     it("rejects a token that is not canonical base64url", async () => {
       const app = createApp();
-      const request = await createFileRequest();
+      const request = await newRequest();
       const token = toBase64url(request.server.uploadToken);
       const res = await app.request(
         "/api/request",
@@ -320,7 +361,7 @@ describe("file requests", () => {
 
     it("rejects unknown fields", async () => {
       const app = createApp();
-      const request = await createFileRequest();
+      const request = await newRequest();
       const res = await app.request("/api/request", json(createBody(request, { publicKey: "x" })));
       expect(res.status).toBe(400);
     });
@@ -339,7 +380,7 @@ describe("file requests", () => {
 
     it("rejects a body above 16 KiB before it reads it as a request", async () => {
       const app = createApp();
-      const request = await createFileRequest();
+      const request = await newRequest();
       const res = await app.request(
         "/api/request",
         json(createBody(request, { padding: "x".repeat(16 * 1024) })),
@@ -359,7 +400,7 @@ describe("file requests", () => {
         await next();
       };
       const app = createApp({ createGuard: guard });
-      const request = await createFileRequest();
+      const request = await newRequest();
       const create = (sub: string) => {
         const body = json(createBody(request));
         return app.request("/api/request", {
@@ -385,14 +426,14 @@ describe("file requests", () => {
 
     it("rejects an expiry that is not one of the options", async () => {
       const app = createApp();
-      const request = await createFileRequest();
+      const request = await newRequest();
       const res = await app.request("/api/request", json(createBody(request, { expireSec: 3600 })));
       expect(res.status).toBe(400);
     });
 
     it("takes only the uploads and downloads the server offers, and refuses more bytes", async () => {
       const app = createApp();
-      const request = await createFileRequest();
+      const request = await newRequest();
       const create = (overrides: Record<string, unknown>) =>
         app.request("/api/request", json(createBody(request, overrides)));
       for (const maxUploads of [11, 4 + 3, 0]) {
@@ -413,7 +454,7 @@ describe("file requests", () => {
     it("requires a password when FORCE_REQUEST_PASSWORD is set, not FORCE_FILE_PASSWORD", async () => {
       vi.mocked(getConfig).mockReturnValue({ ...DEFAULT_CONFIG, FORCE_FILE_PASSWORD: true });
       const app = createApp();
-      const request = await createFileRequest();
+      const request = await newRequest();
       expect((await app.request("/api/request", json(createBody(request)))).status).toBe(201);
       vi.mocked(getConfig).mockReturnValue({ ...DEFAULT_CONFIG, FORCE_REQUEST_PASSWORD: true });
       const without = await app.request("/api/request", json(createBody(request)));
@@ -428,7 +469,7 @@ describe("file requests", () => {
     it("stops at the daily limit", async () => {
       limiter = createRequestLimiter(2);
       const app = createApp();
-      const request = await createFileRequest();
+      const request = await newRequest();
       expect((await app.request("/api/request", json(createBody(request)))).status).toBe(201);
       expect((await app.request("/api/request", json(createBody(request)))).status).toBe(201);
       expect((await app.request("/api/request", json(createBody(request)))).status).toBe(429);
@@ -437,7 +478,7 @@ describe("file requests", () => {
     it("refuses a body that is not JSON before it counts against the daily limit", async () => {
       limiter = createRequestLimiter(1);
       const app = createApp();
-      const request = await createFileRequest();
+      const request = await newRequest();
       // The simple request another site can send without a CORS preflight.
       const plain = await app.request("/api/request", {
         method: "POST",
@@ -454,7 +495,7 @@ describe("file requests", () => {
       const app = createApp();
       const left = async () => (await (await app.request("/api/request/limit")).json()) as object;
       expect(await left()).toEqual({ dailyLimit: 2, remaining: 2, resetsAt: null });
-      const request = await createFileRequest();
+      const request = await newRequest();
       await app.request("/api/request", json(createBody(request)));
       // The end of the day stays hidden while some are left, so it tells nobody behind the
       // same IP when another made a request.
@@ -496,7 +537,7 @@ describe("file requests", () => {
         await next();
       };
       const app = createApp({ createGuard: guard });
-      const request = await createFileRequest();
+      const request = await newRequest();
       const body = json(createBody(request));
 
       expect((await app.request("/api/request", body)).status).toBe(401);
@@ -524,7 +565,7 @@ describe("file requests", () => {
         ENABLED_SERVICES: ["file", "note"],
       });
       const app = createApp();
-      const request = await createFileRequest();
+      const request = await newRequest();
       expect((await app.request("/api/request", json(createBody(request)))).status).toBe(403);
       expect((await app.request(`/api/request/${crypto.randomUUID()}`)).status).toBe(403);
       expect((await app.request(`/api/inbox/${crypto.randomUUID()}`)).status).toBe(403);
@@ -619,7 +660,7 @@ describe("file requests", () => {
       const fileSecret = generateSecret();
       const uid = await uploadInto(app, created, data, fileSecret);
 
-      const listed = await app.request(`/api/inbox/${created.id}`, {
+      const listed = await app.request(`/api/inbox/${created.id}?${APART}`, {
         headers: created.headers.inbox,
       });
       expect(listed.status).toBe(200);
@@ -649,10 +690,15 @@ describe("file requests", () => {
         fromBase64url(inbox.vaultNonce),
         inboxKey,
         created.request.server.brief,
+        loadRequestKem,
       );
+      const page = await app.request(`/api/inbox/${created.id}/metadata?ids=${uid}`, {
+        headers: created.headers.inbox,
+      });
+      const [wrap] = ((await page.json()) as { uploads: Record<string, string>[] }).uploads;
       const unwrapped = await unwrapFileSecret(key, created.id, uid, {
-        enc: fromBase64url(entry.wrapEnc as string),
-        ciphertext: fromBase64url(entry.wrapCiphertext as string),
+        enc: fromBase64url(wrap!.wrapEnc!),
+        ciphertext: fromBase64url(wrap!.wrapCiphertext!),
       });
       expect(unwrapped).toEqual(fileSecret);
 
@@ -694,7 +740,7 @@ describe("file requests", () => {
       expect((await app.request(file, { headers: created.headers.inbox })).status).toBe(200);
       expect((await app.request(file, { headers: created.headers.inbox })).status).toBe(410);
       const inbox = (await (
-        await app.request(`/api/inbox/${created.id}`, { headers: created.headers.inbox })
+        await app.request(`/api/inbox/${created.id}?${APART}`, { headers: created.headers.inbox })
       ).json()) as {
         uploads: unknown[];
       };
@@ -725,12 +771,7 @@ describe("file requests", () => {
           headers: { ...created.headers.upload, "Content-Length": "10" },
           body: new Uint8Array(10),
         });
-        const body = await finalizeBody(
-          created.request.local.publicKey,
-          created.id,
-          uid,
-          generateSecret(),
-        );
+        const body = await finalizeBody(created.recipient, created.id, uid, generateSecret());
         const done = await app.request(
           `/api/request/${created.id}/upload/${uid}/finalize`,
           json(body),
@@ -898,12 +939,7 @@ describe("file requests", () => {
         method: "POST",
         body: new Uint8Array(50),
       });
-      const body = await finalizeBody(
-        created.request.local.publicKey,
-        created.id,
-        uid,
-        generateSecret(),
-      );
+      const body = await finalizeBody(created.recipient, created.id, uid, generateSecret());
       const res = await app.request(
         `/api/request/${created.id}/upload/${uid}/finalize`,
         json(body),
@@ -923,12 +959,7 @@ describe("file requests", () => {
       });
       const finalize = `/api/request/${created.id}/upload/${uid}/finalize`;
       expect((await app.request(finalize, json({ wrapEnc: "x" }))).status).toBe(400);
-      const body = await finalizeBody(
-        created.request.local.publicKey,
-        created.id,
-        uid,
-        generateSecret(),
-      );
+      const body = await finalizeBody(created.recipient, created.id, uid, generateSecret());
       expect((await app.request(finalize, json(body))).status).toBe(200);
     });
 
@@ -946,12 +977,7 @@ describe("file requests", () => {
         body: new Uint8Array(size),
       });
       expect(chunk.status).toBe(200);
-      const body = await finalizeBody(
-        created.request.local.publicKey,
-        created.id,
-        uid,
-        generateSecret(),
-      );
+      const body = await finalizeBody(created.recipient, created.id, uid, generateSecret());
       return { uid, finalize: `/api/request/${created.id}/upload/${uid}/finalize`, body };
     }
 
@@ -1086,12 +1112,7 @@ describe("file requests", () => {
         body: new Uint8Array(10),
       });
       expect(chunk.status).toBe(404);
-      const body = await finalizeBody(
-        second.request.local.publicKey,
-        second.id,
-        uid,
-        generateSecret(),
-      );
+      const body = await finalizeBody(second.recipient, second.id, uid, generateSecret());
       expect(
         (await app.request(`/api/request/${second.id}/upload/${uid}/finalize`, json(body))).status,
       ).toBe(404);
@@ -1110,12 +1131,7 @@ describe("file requests", () => {
         method: "DELETE",
         headers: created.headers.owner,
       });
-      const body = await finalizeBody(
-        created.request.local.publicKey,
-        created.id,
-        uid,
-        generateSecret(),
-      );
+      const body = await finalizeBody(created.recipient, created.id, uid, generateSecret());
       expect(
         (await app.request(`/api/request/${created.id}/upload/${uid}/finalize`, json(body))).status,
       ).toBe(404);
@@ -1310,7 +1326,9 @@ describe("file requests", () => {
           (await app.request(`/api/inbox/${id}`, { headers: { "X-Inbox-Token": "junk" } })).status,
         ).toBe(404);
       }
-      expect((await app.request(`/api/inbox/${id}`, { headers: headers.inbox })).status).toBe(200);
+      expect(
+        (await app.request(`/api/inbox/${id}?${APART}`, { headers: headers.inbox })).status,
+      ).toBe(200);
     });
 
     it("never locks a request without a password, whose tokens nobody can guess", async () => {
@@ -1321,7 +1339,9 @@ describe("file requests", () => {
           headers: { "X-Inbox-Token": fakeBase64urlToken() },
         });
       }
-      expect((await app.request(`/api/inbox/${id}`, { headers: headers.inbox })).status).toBe(200);
+      expect(
+        (await app.request(`/api/inbox/${id}?${APART}`, { headers: headers.inbox })).status,
+      ).toBe(200);
     });
 
     it("looks like a missing request for an ID that is no lower-case UUID", async () => {
@@ -1363,7 +1383,7 @@ describe("file requests", () => {
       });
       expect((await init(app, created.id, created.headers.upload, 5)).status).toBe(201);
       const inbox = (await (
-        await app.request(`/api/inbox/${created.id}`, { headers: created.headers.inbox })
+        await app.request(`/api/inbox/${created.id}?${APART}`, { headers: created.headers.inbox })
       ).json()) as Record<string, unknown>;
       expect(inbox).toMatchObject({ open: true, usedUploads: 1, usedBytes: 10, uploads: [] });
       expect(typeof inbox.createdAt).toBe("string");
@@ -1385,7 +1405,7 @@ describe("file requests", () => {
               size: 10,
               fileCount: 1,
               salt: Buffer.alloc(16),
-              wrapEnc: Buffer.alloc(65),
+              wrapEnc: Buffer.alloc(WRAP_ENC_LENGTH[suite]),
               wrapCiphertext: Buffer.alloc(48),
               encryptedMeta: Buffer.alloc(bytes, i),
               metaNonce: Buffer.alloc(12, i),
@@ -1400,14 +1420,20 @@ describe("file requests", () => {
       }
 
       type Page = {
-        uploads: { id: string; encryptedMeta: string | null; metaNonce: string | null }[];
+        uploads: {
+          id: string;
+          encryptedMeta: string | null;
+          metaNonce: string | null;
+          wrapEnc: string | null;
+          wrapCiphertext: string | null;
+        }[];
       };
 
-      it("lists many uploads with large metadata in a small answer", async () => {
+      it("lists many uploads in a small answer", async () => {
         const app = createApp();
         const { id, headers } = await createRequest(app);
         const ids = fill(id, 100, LARGE);
-        const res = await app.request(`/api/inbox/${id}?metadata=omit`, { headers: headers.inbox });
+        const res = await app.request(`/api/inbox/${id}?${APART}`, { headers: headers.inbox });
         expect(res.status).toBe(200);
         const text = await res.text();
         expect(text.length).toBeLessThan(100 * 1024);
@@ -1415,19 +1441,55 @@ describe("file requests", () => {
         expect(uploads.map((upload) => upload.id).sort()).toEqual([...ids].sort());
         expect(uploads[0]).not.toHaveProperty("encryptedMeta");
         expect(uploads[0]).not.toHaveProperty("metaNonce");
+        expect(uploads[0]).not.toHaveProperty("wrapEnc");
+        expect(uploads[0]).not.toHaveProperty("wrapCiphertext");
+      });
+
+      it("keeps the wraps of P-256 in the listing of 3.8.0 and sends others to an update", async () => {
+        const app = createApp();
+        const { id, headers } = await createRequest(app);
+        fill(id, 2, 40);
+        const res = await app.request(`/api/inbox/${id}?metadata=omit`, { headers: headers.inbox });
+        const body = (await res.json()) as { error?: string; uploads?: { wrapEnc: string }[] };
+        if (suite === REQUEST_SUITE_P256) {
+          expect(res.status).toBe(200);
+          expect(body.uploads!.map((upload) => fromBase64url(upload.wrapEnc).length)).toEqual([
+            WRAP_ENC_LENGTH[suite],
+            WRAP_ENC_LENGTH[suite],
+          ]);
+        } else {
+          expect(res.status).toBe(400);
+          expect(body).toEqual({ error: expect.stringContaining("Update the SkySend CLI") });
+        }
+      });
+
+      it("counts the wraps towards the size of one answer", async () => {
+        const app = createApp();
+        const { id, headers } = await createRequest(app);
+        // With the metadata alone, all of them would fit exactly.
+        const ids = fill(id, 30, MAX_METADATA_PER_ANSWER / 30);
+        const res = await app.request(`/api/inbox/${id}/metadata?ids=${ids.join(",")}`, {
+          headers: headers.inbox,
+        });
+        const { uploads } = (await res.json()) as Page;
+        expect(uploads).toHaveLength(29);
+        expect(fromBase64url(uploads[0]!.wrapEnc!)).toHaveLength(WRAP_ENC_LENGTH[suite]);
+        expect(fromBase64url(uploads[0]!.wrapCiphertext!)).toHaveLength(48);
       });
 
       it("keeps the metadata in the listing for a client that does not ask without", async () => {
         const app = createApp();
         const { id, headers } = await createRequest(app);
         fill(id, Math.floor(MAX_METADATA_PER_ANSWER / LARGE), LARGE);
-        const fits = await app.request(`/api/inbox/${id}`, { headers: headers.inbox });
+        const fits = await app.request(`/api/inbox/${id}?wraps=omit`, { headers: headers.inbox });
         expect(fits.status).toBe(200);
         const { uploads } = (await fits.json()) as { uploads: { encryptedMeta: string }[] };
         expect(fromBase64url(uploads[0]!.encryptedMeta).byteLength).toBe(LARGE);
 
         fill(id, 1, LARGE);
-        const tooLarge = await app.request(`/api/inbox/${id}`, { headers: headers.inbox });
+        const tooLarge = await app.request(`/api/inbox/${id}?wraps=omit`, {
+          headers: headers.inbox,
+        });
         expect(tooLarge.status).toBe(413);
         expect(((await tooLarge.json()) as { error: string }).error).toContain(
           "Update the SkySend CLI",
@@ -1695,14 +1757,7 @@ describe("file requests", () => {
         init(app, created.id, upload, 10),
         app.request(
           `/api/request/${created.id}/upload/${late}/finalize`,
-          json(
-            await finalizeBody(
-              created.request.local.publicKey,
-              created.id,
-              late,
-              generateSecret(),
-            ),
-          ),
+          json(await finalizeBody(created.recipient, created.id, late, generateSecret())),
         ),
       ]);
       expect(statuses.map((res) => res.status)).toEqual([404, 404, 404, 404, 404]);
@@ -1801,14 +1856,14 @@ describe("file requests", () => {
     }
 
     async function wsFinalize(
-      publicKey: Uint8Array,
+      recipient: RequestRecipient,
       requestId: string,
       uploadId: string,
       secret: Uint8Array,
     ) {
       return JSON.stringify({
         type: "finalize",
-        ...(await finalizeBody(publicKey, requestId, uploadId, secret)),
+        ...(await finalizeBody(recipient, requestId, uploadId, secret)),
       });
     }
 
@@ -1843,7 +1898,7 @@ describe("file requests", () => {
 
       await events.onMessage!(msgEvent(data.buffer), fake.ws);
       await events.onMessage!(
-        msgEvent(await wsFinalize(created.request.local.publicKey, created.id, ready.id, secret)),
+        msgEvent(await wsFinalize(created.recipient, created.id, ready.id, secret)),
         fake.ws,
       );
       expect(fake.lastJson()).toMatchObject({ type: "done", id: ready.id });
@@ -1866,6 +1921,7 @@ describe("file requests", () => {
         created.request.server.vaultNonce,
         inboxKey,
         created.request.server.brief,
+        loadRequestKem,
       );
       const unwrapped = await unwrapFileSecret(key, created.id, ready.id, {
         enc: new Uint8Array(row.wrapEnc),
@@ -1892,9 +1948,7 @@ describe("file requests", () => {
       const ready = fake.allJson().find((m) => m.type === "ready") as { id: string };
       await events.onMessage!(msgEvent(new Uint8Array(8).buffer), fake.ws);
       await events.onMessage!(
-        msgEvent(
-          await wsFinalize(created.request.local.publicKey, created.id, ready.id, generateSecret()),
-        ),
+        msgEvent(await wsFinalize(created.recipient, created.id, ready.id, generateSecret())),
         fake.ws,
       );
       const row = dbCtx.db
@@ -1919,14 +1973,7 @@ describe("file requests", () => {
         const ready = fake.allJson().find((m) => m.type === "ready") as { id: string };
         await events.onMessage!(msgEvent(new Uint8Array(8).buffer), fake.ws);
         await events.onMessage!(
-          msgEvent(
-            await wsFinalize(
-              created.request.local.publicKey,
-              created.id,
-              ready.id,
-              generateSecret(),
-            ),
-          ),
+          msgEvent(await wsFinalize(created.recipient, created.id, ready.id, generateSecret())),
           fake.ws,
         );
         return fake.lastJson() as { type: string; hold?: string };
@@ -2148,9 +2195,7 @@ describe("file requests", () => {
         headers: created.headers.owner,
       });
       await events.onMessage!(
-        msgEvent(
-          await wsFinalize(created.request.local.publicKey, created.id, ready.id, generateSecret()),
-        ),
+        msgEvent(await wsFinalize(created.recipient, created.id, ready.id, generateSecret())),
         fake.ws,
       );
       expect(fake.lastJson()).toMatchObject({ type: "error", status: 404 });
@@ -2169,12 +2214,7 @@ describe("file requests", () => {
       );
       const ready = fake.allJson().find((m) => m.type === "ready") as { id: string };
       await events.onMessage!(msgEvent(new Uint8Array(10).buffer), fake.ws);
-      const finalize = await wsFinalize(
-        created.request.local.publicKey,
-        created.id,
-        ready.id,
-        generateSecret(),
-      );
+      const finalize = await wsFinalize(created.recipient, created.id, ready.id, generateSecret());
       vi.spyOn(dbCtx.db, "transaction").mockImplementationOnce(() => {
         throw new Error("disk I/O error");
       });
@@ -2246,12 +2286,7 @@ describe("file requests", () => {
       );
       const ready = fake.allJson().find((m) => m.type === "ready") as { id: string };
       await events.onMessage!(msgEvent(new Uint8Array(10).buffer), fake.ws);
-      const finalize = await wsFinalize(
-        created.request.local.publicKey,
-        created.id,
-        ready.id,
-        generateSecret(),
-      );
+      const finalize = await wsFinalize(created.recipient, created.id, ready.id, generateSecret());
 
       // The close lands while finalize writes the last bytes to storage.
       const append = storage.appendChunk.bind(storage);

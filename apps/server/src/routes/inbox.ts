@@ -1,3 +1,4 @@
+import { REQUEST_SUITE_P256 } from "@skysend/crypto";
 import { Hono, type Context } from "hono";
 import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { Readable } from "node:stream";
@@ -9,6 +10,8 @@ import { deleteFileRequest, deleteRequestUpload } from "../lib/cleanup.js";
 import {
   briefResponse,
   encodeBytes,
+  P256_OFF,
+  suiteRefused,
   tokenHeader,
   tokenMatches,
   UUID_PATTERN,
@@ -32,8 +35,9 @@ const uploadAvailable = (now: Date) =>
   );
 
 /**
- * Most encrypted metadata one answer carries, 2 MB as base64url. The metadata of one upload holds
- * the names of all its files, up to 75 KB, and an inbox may hold hundreds of uploads.
+ * Most encrypted metadata and wrapped keys one answer carries, 2 MB as base64url. The metadata of
+ * one upload holds the names of all its files, up to 75 KB, a hybrid wrap has 1.7 KB, and an inbox
+ * may hold hundreds of uploads.
  */
 export const MAX_METADATA_PER_ANSWER = 1.5 * 1024 * 1024;
 
@@ -97,17 +101,25 @@ export function createInboxRoute({ storage, lockout }: InboxRouteOptions) {
       return { response: notFound(c) };
     }
     lockout.recordSuccess(resourceKey, ip);
+    // Only reading. The owner can still close and delete a request nobody opens any more.
+    if (header === "X-Inbox-Token" && suiteRefused(request)) {
+      return { response: c.json({ error: P256_OFF.error }, P256_OFF.status) };
+    }
     return { request };
   }
 
   /**
    * GET /api/inbox/:id
-   * The vault, the encrypted brief and every upload that can still be downloaded, with its
-   * wrapped file secret. Listing never counts as a download.
+   * The vault, the encrypted brief and every upload that can still be downloaded. Listing never
+   * counts as a download.
    *
    * With `?metadata=omit` the uploads come without their encrypted metadata, which the client
    * then reads from the route below. The CLI up to 3.5.0 needs it in the listing, so without the
    * parameter it is still in there, as long as it fits into one answer.
+   *
+   * With `&wraps=omit` they come without their wrapped file secrets too, which the same route
+   * carries. The CLI up to 3.8.0 needs those in the listing. With P-256 they are small enough to
+   * stay there, and a hybrid request is one it cannot open, so it is told to update.
    */
   route.get("/:id", async (c) => {
     const auth = await authorize(c, "X-Inbox-Token");
@@ -116,6 +128,16 @@ export function createInboxRoute({ storage, lockout }: InboxRouteOptions) {
     const db = getDb();
     const listed = and(eq(requestUploads.requestId, request.id), uploadAvailable(new Date()));
     const withMetadata = c.req.query("metadata") !== "omit";
+    const withWraps = c.req.query("wraps") !== "omit";
+    if (withWraps && request.suite !== REQUEST_SUITE_P256) {
+      return c.json(
+        {
+          error:
+            "This inbox needs a newer version of SkySend. Update the SkySend CLI or reload the page.",
+        },
+        400,
+      );
+    }
 
     if (withMetadata) {
       // Raw SQL, since the query builder has no sum over an expression.
@@ -141,8 +163,6 @@ export function createInboxRoute({ storage, lockout }: InboxRouteOptions) {
         size: requestUploads.size,
         fileCount: requestUploads.fileCount,
         salt: requestUploads.salt,
-        wrapEnc: requestUploads.wrapEnc,
-        wrapCiphertext: requestUploads.wrapCiphertext,
         downloadCount: requestUploads.downloadCount,
         maxDownloads: requestUploads.maxDownloads,
         expiresAt: requestUploads.expiresAt,
@@ -150,6 +170,10 @@ export function createInboxRoute({ storage, lockout }: InboxRouteOptions) {
         ...(withMetadata && {
           encryptedMeta: requestUploads.encryptedMeta,
           metaNonce: requestUploads.metaNonce,
+        }),
+        ...(withWraps && {
+          wrapEnc: requestUploads.wrapEnc,
+          wrapCiphertext: requestUploads.wrapCiphertext,
         }),
       })
       .from(requestUploads)
@@ -175,8 +199,11 @@ export function createInboxRoute({ storage, lockout }: InboxRouteOptions) {
         size: upload.size,
         fileCount: upload.fileCount,
         salt: encodeBytes(upload.salt),
-        wrapEnc: encodeBytes(upload.wrapEnc),
-        wrapCiphertext: encodeBytes(upload.wrapCiphertext),
+        ...(upload.wrapEnc &&
+          upload.wrapCiphertext && {
+            wrapEnc: encodeBytes(upload.wrapEnc),
+            wrapCiphertext: encodeBytes(upload.wrapCiphertext),
+          }),
         ...(upload.encryptedMeta &&
           upload.metaNonce && {
             encryptedMeta: encodeBytes(upload.encryptedMeta),
@@ -192,7 +219,7 @@ export function createInboxRoute({ storage, lockout }: InboxRouteOptions) {
 
   /**
    * GET /api/inbox/:id/metadata?ids=<uid>,<uid>
-   * The encrypted metadata of the named uploads, in the order asked for. The answer ends early
+   * The encrypted metadata and the wrapped file secrets of the named uploads, in the order asked for. The answer ends early
    * once it is full, and the client asks again for the rest. An upload that is gone comes with
    * null, so the client can tell it from one that did not fit.
    */
@@ -213,7 +240,7 @@ export function createInboxRoute({ storage, lockout }: InboxRouteOptions) {
       db
         .select({
           id: requestUploads.id,
-          bytes: sql<number>`length(${requestUploads.encryptedMeta})`,
+          bytes: sql<number>`length(${requestUploads.encryptedMeta}) + length(${requestUploads.wrapEnc})`,
         })
         .from(requestUploads)
         .where(ofRequest)
@@ -233,6 +260,8 @@ export function createInboxRoute({ storage, lockout }: InboxRouteOptions) {
               .select({
                 encryptedMeta: requestUploads.encryptedMeta,
                 metaNonce: requestUploads.metaNonce,
+                wrapEnc: requestUploads.wrapEnc,
+                wrapCiphertext: requestUploads.wrapCiphertext,
               })
               .from(requestUploads)
               .where(eq(requestUploads.id, id))
@@ -241,6 +270,8 @@ export function createInboxRoute({ storage, lockout }: InboxRouteOptions) {
         id,
         encryptedMeta: row ? encodeBytes(row.encryptedMeta) : null,
         metaNonce: row ? encodeBytes(row.metaNonce) : null,
+        wrapEnc: row ? encodeBytes(row.wrapEnc) : null,
+        wrapCiphertext: row ? encodeBytes(row.wrapCiphertext) : null,
       });
     }
     return c.json({ uploads });

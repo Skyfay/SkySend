@@ -22,8 +22,10 @@ Create a request. Needs the OIDC session when `OIDC_PROTECT_REQUESTS` is on.
 
 ```json
 {
-  "vault": "<146 bytes>",
+  "suite": 2,
+  "vault": "<113 bytes>",
   "vaultNonce": "<12 bytes>",
+  "sealedKey": { "ciphertext": "<1681 bytes>", "nonce": "<12 bytes>" },
   "inboxAuthToken": "<32 bytes>",
   "inboxOwnerToken": "<32 bytes>",
   "uploadToken": "<32 bytes>",
@@ -38,6 +40,9 @@ Create a request. Needs the OIDC session when `OIDC_PROTECT_REQUESTS` is on.
 
 | Field | Rule |
 | --- | --- |
+| `suite` | `2` for the hybrid [suite](/developer-guide/crypto/file-requests#suites), `1` for P-256. Without it the request counts as P-256, which is what a page from before the hybrid sends. |
+| `vault` | 113 bytes, or 146 bytes with P-256 |
+| `sealedKey` | The encrypted public key. Required with `suite` `2`, refused with `1`. |
 | `brief` | Required. The ciphertext is 16 bytes longer than a multiple of 1024, see [the brief](/developer-guide/crypto/file-requests#the-brief) |
 | `expireSec` | One of `FILE_REQUEST_EXPIRE_OPTIONS_SEC` |
 | `maxUploads` | One of `FILE_REQUEST_UPLOAD_OPTIONS`, or twice one. A request for files and a note counts submissions with the options, and each takes two uploads. What a request asks for is encrypted and the server does not check it, so any request may take up to twice the largest option. |
@@ -50,7 +55,7 @@ Unknown fields are refused, and the body may be at most 16 KB.
 | Status | Body |
 | --- | --- |
 | `201` | `{ "id": "<uuid>", "closesAt": "<ISO date>" }` |
-| `400` | Invalid body or a limit the server does not allow |
+| `400` | Invalid body, a limit the server does not allow, or P-256 while `FILE_REQUEST_P256` is `existing` or `off` |
 | `401` | Login required |
 | `413` | Body too large |
 | `429` | `FILE_REQUEST_DAILY_LIMIT` used up for this user or IP |
@@ -74,6 +79,7 @@ What a sender sees. Needs `X-Upload-Token`.
 ```json
 {
   "brief": { "ciphertext": "...", "nonce": "..." },
+  "sealedKey": { "ciphertext": "...", "nonce": "..." },
   "open": true,
   "closesAt": "2026-10-09T12:00:00.000Z",
   "uploadsLeft": 9,
@@ -81,6 +87,8 @@ What a sender sees. Needs `X-Upload-Token`.
   "maxFilesPerUpload": 200
 }
 ```
+
+`sealedKey` is the public key, encrypted with a key from the upload link, and `null` for a P-256 request, whose link holds the key. With `FILE_REQUEST_P256=off` such a request answers `410`.
 
 `maxUploadSize` is the smaller of `FILE_MAX_SIZE` and the `maxSize` of the request. A closed or expired request answers `open: false` with `uploadsLeft` and `maxUploadSize` at `0`.
 
@@ -97,8 +105,10 @@ The WebSocket transport of normal uploads, with the same frames, buffering, back
 ```
 
 ```json
-{ "type": "finalize", "wrapEnc": "<65 bytes>", "wrapCiphertext": "<48 bytes>", "encryptedMeta": "<17 to 75000 bytes>", "metaNonce": "<12 bytes>" }
+{ "type": "finalize", "wrapEnc": "<1665 bytes>", "wrapCiphertext": "<48 bytes>", "encryptedMeta": "<17 to 75000 bytes>", "metaNonce": "<12 bytes>" }
 ```
+
+`wrapEnc` has 65 bytes in a request with P-256. A length that does not fit the suite of the request is refused.
 
 The server answers `{ "type": "ready", "id": "<upload uuid>" }`, then `{ "type": "done", "id" }` once the upload is stored. A refusal is `{ "type": "error", "message", "status" }`, where `status` is the one the same refusal has over HTTP, for example `404` for a wrong upload token or `409` for a full request. A socket that closes before `done` gives its slot back at once.
 
@@ -125,7 +135,7 @@ Init reserves a slot in one statement, which also checks the declared size again
 | `403` | File requests are disabled |
 | `404` | Unknown request or wrong upload token |
 | `409` | Every slot is taken |
-| `410` | The request is closed or expired |
+| `410` | The request is closed or expired, or uses P-256 while `FILE_REQUEST_P256` is `off` |
 | `413` | Larger than `FILE_MAX_SIZE`, than the `maxSize` of the request, or than the sender's remaining upload quota |
 | `429` | The sender's upload quota or the rate limit is used up |
 | `507` | The upload does not fit into what `STORAGE_MAX_SIZE` leaves, `This instance does not have enough free storage for this upload right now. Try again later.` |
@@ -142,7 +152,7 @@ Ends an upload the sender cancelled, so its slot is free again at once instead o
 
 ```json
 {
-  "wrapEnc": "<65 bytes>",
+  "wrapEnc": "<1665 bytes, 65 with P-256>",
   "wrapCiphertext": "<48 bytes>",
   "encryptedMeta": "<17 to 75000 bytes>",
   "metaNonce": "<12 bytes>"
@@ -160,9 +170,11 @@ The body is checked before the session ends, so a broken body can be sent again.
 
 ## GET /api/inbox/:id
 
-Needs `X-Inbox-Token`. Never counts as a download.
+Needs `X-Inbox-Token`. Never counts as a download. With `FILE_REQUEST_P256=off`, every route that reads the inbox of a P-256 request answers `410`, while closing and deleting it still work.
 
-With `?metadata=omit` the uploads come without `encryptedMeta` and `metaNonce`, which the [metadata route](#get-api-inbox-id-metadata) answers in pages. The web app and the CLI after 3.5.0 use it. Without the parameter both fields are part of the listing, as shown here, and an inbox whose metadata is over 1.5 MB answers `413`.
+With `?metadata=omit` the uploads come without `encryptedMeta` and `metaNonce`, which the [metadata route](#get-api-inbox-id-metadata) answers in pages. Without the parameter both fields are part of the listing, as shown here, and an inbox whose metadata is over 1.5 MB answers `413`.
+
+With `&wraps=omit` they come without `wrapEnc` and `wrapCiphertext` as well, which the same route answers. A request of the hybrid suite needs this parameter and answers `400` without it, because its wraps are too large for one listing and a client that does not send it cannot open them. The web app and the CLI use both parameters, the CLI up to 3.8.0 only the first and up to 3.5.0 none.
 
 ```json
 {
@@ -205,13 +217,25 @@ Needs `X-Inbox-Token`. `?ids=` names 1 to 50 uploads, separated by commas. The u
 ```json
 {
   "uploads": [
-    { "id": "<upload uuid>", "encryptedMeta": "...", "metaNonce": "..." },
-    { "id": "<upload uuid>", "encryptedMeta": null, "metaNonce": null }
+    {
+      "id": "<upload uuid>",
+      "encryptedMeta": "...",
+      "metaNonce": "...",
+      "wrapEnc": "...",
+      "wrapCiphertext": "..."
+    },
+    {
+      "id": "<upload uuid>",
+      "encryptedMeta": null,
+      "metaNonce": null,
+      "wrapEnc": null,
+      "wrapCiphertext": null
+    }
   ]
 }
 ```
 
-One answer carries at most 1.5 MB of metadata before encoding and always at least one upload, so it may end before the last ID. Ask again for the ones that are missing. An upload that can no longer be downloaded, or that is not in this request, comes with `null`.
+One answer carries at most 1.5 MB of metadata and wrapped keys before encoding and always at least one upload, so it may end before the last ID. Ask again for the ones that are missing. An upload that can no longer be downloaded, or that is not in this request, comes with `null`.
 
 | Status | Meaning |
 | --- | --- |

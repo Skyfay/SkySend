@@ -7,6 +7,7 @@ import {
   NONCE_LENGTH,
   randomBytes,
   toBase64url,
+  type RequestRecipient,
   type RequestUploadMetadata,
 } from "@skysend/crypto";
 import { buildShareLink } from "@skysend/transfer";
@@ -67,7 +68,7 @@ interface RequestUploadOptions {
   reserveNext?: boolean;
   /** The slot the first part of a submission held for this one. */
   hold?: string;
-  request: { id: string; uploadToken: string; publicKey: Uint8Array };
+  request: { id: string; uploadToken: string; recipient: RequestRecipient };
 }
 
 /** What a finished upload hands back: the slot held for the next part of its submission. */
@@ -382,7 +383,7 @@ export function useUpload() {
             request: request && {
               id: request.id,
               uploadToken: request.uploadToken,
-              publicKey: request.publicKey.slice().buffer,
+              recipient: request.recipient,
               ...slot,
             },
           },

@@ -72,7 +72,7 @@ describe("useUpload", () => {
     const { saveUpload } = await import("../../src/lib/upload-store.js");
     const { useUpload } = await import("../../src/hooks/useUpload.js");
     const { result } = renderHook(() => useUpload());
-    const publicKey = new Uint8Array(65).fill(4);
+    const recipient = { suite: 1 as const, publicKey: new Uint8Array(65).fill(4) };
 
     act(() => {
       result.current.upload({
@@ -80,17 +80,17 @@ describe("useUpload", () => {
         maxDownloads: 0,
         expireSec: 0,
         password: "",
-        request: { id: "req-1", uploadToken: "token", publicKey },
+        request: { id: "req-1", uploadToken: "token", recipient },
       });
     });
     await waitFor(() => expect(MockWorker.lastInstance).not.toBeNull());
     const worker = MockWorker.lastInstance!;
     const sent = worker.postMessage.mock.calls[0]![0] as {
-      request: { id: string; uploadToken: string; publicKey: ArrayBuffer };
+      request: { id: string; uploadToken: string; recipient: typeof recipient };
     };
     expect(sent.request.id).toBe("req-1");
     expect(sent.request.uploadToken).toBe("token");
-    expect(new Uint8Array(sent.request.publicKey)).toEqual(publicKey);
+    expect(sent.request.recipient).toEqual(recipient);
 
     act(() => worker.emit({ type: "delivered", id: "upload-1" }));
     await waitFor(() => expect(result.current.phase).toBe("done"));
@@ -108,7 +108,11 @@ describe("useUpload", () => {
       result.current.upload({
         files: [],
         note,
-        request: { id: "req-1", uploadToken: "token", publicKey: new Uint8Array(65) },
+        request: {
+          id: "req-1",
+          uploadToken: "token",
+          recipient: { suite: 1, publicKey: new Uint8Array(65) },
+        },
       });
     });
     await waitFor(() => expect(MockWorker.lastInstance).not.toBeNull());
@@ -132,7 +136,11 @@ describe("useUpload", () => {
   it("tells its caller how an upload ended, also a cancelled one, and marks a submission", async () => {
     const { useUpload } = await import("../../src/hooks/useUpload.js");
     const { result } = renderHook(() => useUpload());
-    const request = { id: "req-1", uploadToken: "token", publicKey: new Uint8Array(65) };
+    const request = {
+      id: "req-1",
+      uploadToken: "token",
+      recipient: { suite: 1, publicKey: new Uint8Array(65) },
+    };
     const submission = "0123456789abcdef0123456789abcdef";
 
     const hold = "AbCdEfGhIjKlMnOpQrStUv";
@@ -172,14 +180,23 @@ describe("useUpload", () => {
   it("keeps the timeline of the files while the note of their submission goes out", async () => {
     const { useUpload } = await import("../../src/hooks/useUpload.js");
     const { result } = renderHook(() => useUpload());
-    const request = { id: "req-1", uploadToken: "token", publicKey: new Uint8Array(65) };
+    const request = {
+      id: "req-1",
+      uploadToken: "token",
+      recipient: { suite: 1, publicKey: new Uint8Array(65) },
+    };
     const submission = "0123456789abcdef0123456789abcdef";
     const hold = "AbCdEfGhIjKlMnOpQrStUv";
     const messages = () => result.current.debugInfo?.events.map((e) => e.message);
 
     let files: Promise<UploadResult | null> = Promise.resolve(null);
     act(() => {
-      files = result.current.upload({ files: [makeFile()], submission, reserveNext: true, request });
+      files = result.current.upload({
+        files: [makeFile()],
+        submission,
+        reserveNext: true,
+        request,
+      });
     });
     await waitFor(() => expect(MockWorker.lastInstance).not.toBeNull());
     act(() => MockWorker.lastInstance!.emit({ type: "storage", backend: "filesystem" }));
@@ -211,7 +228,12 @@ describe("useUpload", () => {
     const { useUpload } = await import("../../src/hooks/useUpload.js");
     const { result } = renderHook(() => useUpload());
     act(() => {
-      void result.current.upload({ files: [makeFile()], maxDownloads: 1, expireSec: 3600, password: "" });
+      void result.current.upload({
+        files: [makeFile()],
+        maxDownloads: 1,
+        expireSec: 3600,
+        password: "",
+      });
     });
     await waitFor(() => expect(MockWorker.lastInstance).not.toBeNull());
     act(() => MockWorker.lastInstance!.emit({ type: "error", message: "Origin not allowed" }));
@@ -229,13 +251,18 @@ describe("useUpload", () => {
     let readable: () => void = () => {};
     const file = makeFile();
     vi.spyOn(file, "slice").mockReturnValue({
-      arrayBuffer: () => new Promise<ArrayBuffer>((resolve) => (readable = () => resolve(new ArrayBuffer(1)))),
+      arrayBuffer: () =>
+        new Promise<ArrayBuffer>((resolve) => (readable = () => resolve(new ArrayBuffer(1)))),
     } as unknown as Blob);
     let pending: Promise<UploadResult | null> = Promise.resolve({});
     act(() => {
       pending = result.current.upload({
         files: [file],
-        request: { id: "req-1", uploadToken: "token", publicKey: new Uint8Array(65) },
+        request: {
+          id: "req-1",
+          uploadToken: "token",
+          recipient: { suite: 1, publicKey: new Uint8Array(65) },
+        },
       });
     });
     act(() => result.current.cancel());
@@ -253,15 +280,22 @@ describe("useUpload", () => {
     act(() => {
       result.current.upload({
         files: [makeFile()],
-        request: { id: "req-1", uploadToken: "token", publicKey: new Uint8Array(65) },
+        request: {
+          id: "req-1",
+          uploadToken: "token",
+          recipient: { suite: 1, publicKey: new Uint8Array(65) },
+        },
       });
     });
     await waitFor(() => expect(MockWorker.lastInstance).not.toBeNull());
     act(() => MockWorker.lastInstance!.emit({ type: "session", id: "up-1" }));
     act(() => result.current.cancel());
-    expect(fetchSpy).toHaveBeenCalledWith(expect.stringMatching(/\/api\/request\/req-1\/upload\/up-1$/), {
-      method: "DELETE",
-    });
+    expect(fetchSpy).toHaveBeenCalledWith(
+      expect.stringMatching(/\/api\/request\/req-1\/upload\/up-1$/),
+      {
+        method: "DELETE",
+      },
+    );
   });
 
   it("starts in idle state", async () => {
@@ -280,7 +314,12 @@ describe("useUpload", () => {
 
     // Start an upload so state changes, then reset
     act(() => {
-      result.current.upload({ files: [makeFile()], maxDownloads: 1, expireSec: 3600, password: "" });
+      result.current.upload({
+        files: [makeFile()],
+        maxDownloads: 1,
+        expireSec: 3600,
+        password: "",
+      });
     });
     await waitFor(() => expect(MockWorker.lastInstance).not.toBeNull());
 
@@ -298,7 +337,12 @@ describe("useUpload", () => {
     const { result } = renderHook(() => useUpload());
 
     act(() => {
-      result.current.upload({ files: [makeFile()], maxDownloads: 1, expireSec: 3600, password: "" });
+      result.current.upload({
+        files: [makeFile()],
+        maxDownloads: 1,
+        expireSec: 3600,
+        password: "",
+      });
     });
     await waitFor(() => expect(MockWorker.lastInstance).not.toBeNull());
 
@@ -315,14 +359,24 @@ describe("useUpload", () => {
     const { result } = renderHook(() => useUpload());
 
     act(() => {
-      result.current.upload({ files: [makeFile()], maxDownloads: 1, expireSec: 3600, password: "" });
+      result.current.upload({
+        files: [makeFile()],
+        maxDownloads: 1,
+        expireSec: 3600,
+        password: "",
+      });
     });
 
     await waitFor(() => expect(MockWorker.lastInstance).not.toBeNull());
 
     const worker = MockWorker.lastInstance!;
     act(() => {
-      worker.emit({ type: "done", id: "file-123", ownerToken: "owner-tok", effectiveSecret: "sec64" });
+      worker.emit({
+        type: "done",
+        id: "file-123",
+        ownerToken: "owner-tok",
+        effectiveSecret: "sec64",
+      });
     });
 
     await waitFor(() => expect(result.current.phase).toBe("done"));
@@ -335,7 +389,12 @@ describe("useUpload", () => {
     const { result } = renderHook(() => useUpload());
 
     act(() => {
-      result.current.upload({ files: [makeFile()], maxDownloads: 1, expireSec: 3600, password: "" });
+      result.current.upload({
+        files: [makeFile()],
+        maxDownloads: 1,
+        expireSec: 3600,
+        password: "",
+      });
     });
 
     await waitFor(() => expect(MockWorker.lastInstance).not.toBeNull());
@@ -355,13 +414,20 @@ describe("useUpload", () => {
 
     const badFile = makeFile("bad.txt");
     Object.defineProperty(badFile, "slice", {
-      value: () => { throw new Error("read error"); },
+      value: () => {
+        throw new Error("read error");
+      },
       writable: true,
       configurable: true,
     });
 
     await act(async () => {
-      await result.current.upload({ files: [badFile], maxDownloads: 1, expireSec: 3600, password: "" });
+      await result.current.upload({
+        files: [badFile],
+        maxDownloads: 1,
+        expireSec: 3600,
+        password: "",
+      });
     });
 
     expect(result.current.phase).toBe("error");
@@ -415,7 +481,12 @@ describe("useUpload", () => {
     const { result } = renderHook(() => useUpload());
 
     act(() => {
-      result.current.upload({ files: [makeFile()], maxDownloads: 1, expireSec: 3600, password: "" });
+      result.current.upload({
+        files: [makeFile()],
+        maxDownloads: 1,
+        expireSec: 3600,
+        password: "",
+      });
     });
     await waitFor(() => expect(MockWorker.lastInstance).not.toBeNull());
 
@@ -436,7 +507,12 @@ describe("useUpload", () => {
     const { result } = renderHook(() => useUpload());
 
     act(() => {
-      result.current.upload({ files: [makeFile()], maxDownloads: 1, expireSec: 3600, password: "" });
+      result.current.upload({
+        files: [makeFile()],
+        maxDownloads: 1,
+        expireSec: 3600,
+        password: "",
+      });
     });
     await waitFor(() => expect(MockWorker.lastInstance).not.toBeNull());
 
@@ -458,7 +534,12 @@ describe("useUpload", () => {
     const { result } = renderHook(() => useUpload());
 
     act(() => {
-      result.current.upload({ files: [makeFile()], maxDownloads: 1, expireSec: 3600, password: "" });
+      result.current.upload({
+        files: [makeFile()],
+        maxDownloads: 1,
+        expireSec: 3600,
+        password: "",
+      });
     });
     await waitFor(() => expect(MockWorker.lastInstance).not.toBeNull());
 
@@ -479,7 +560,12 @@ describe("useUpload", () => {
     const { result } = renderHook(() => useUpload());
 
     act(() => {
-      result.current.upload({ files: [makeFile()], maxDownloads: 1, expireSec: 3600, password: "" });
+      result.current.upload({
+        files: [makeFile()],
+        maxDownloads: 1,
+        expireSec: 3600,
+        password: "",
+      });
     });
     await waitFor(() => expect(MockWorker.lastInstance).not.toBeNull());
 
@@ -505,7 +591,12 @@ describe("useUpload", () => {
     const { result } = renderHook(() => useUpload());
 
     act(() => {
-      result.current.upload({ files: [makeFile()], maxDownloads: 1, expireSec: 3600, password: "" });
+      result.current.upload({
+        files: [makeFile()],
+        maxDownloads: 1,
+        expireSec: 3600,
+        password: "",
+      });
     });
     await waitFor(() => expect(MockWorker.lastInstance).not.toBeNull());
 
@@ -516,7 +607,9 @@ describe("useUpload", () => {
 
     expect(result.current.debugInfo?.transport).toBe("ws");
     expect(result.current.debugInfo?.fallback).toBe(false);
-    expect(result.current.debugInfo?.events.some((e) => e.message === "WebSocket transport active")).toBe(true);
+    expect(
+      result.current.debugInfo?.events.some((e) => e.message === "WebSocket transport active"),
+    ).toBe(true);
   });
 
   it("Worker 'transport'-Message (HTTP-Fallback) \u2192 debugInfo aktualisiert", async () => {
@@ -524,7 +617,12 @@ describe("useUpload", () => {
     const { result } = renderHook(() => useUpload());
 
     act(() => {
-      result.current.upload({ files: [makeFile()], maxDownloads: 1, expireSec: 3600, password: "" });
+      result.current.upload({
+        files: [makeFile()],
+        maxDownloads: 1,
+        expireSec: 3600,
+        password: "",
+      });
     });
     await waitFor(() => expect(MockWorker.lastInstance).not.toBeNull());
 
@@ -535,7 +633,9 @@ describe("useUpload", () => {
 
     expect(result.current.debugInfo?.transport).toBe("http");
     expect(result.current.debugInfo?.fallback).toBe(true);
-    expect(result.current.debugInfo?.events.some((e) => e.message.includes("HTTP fallback"))).toBe(true);
+    expect(result.current.debugInfo?.events.some((e) => e.message.includes("HTTP fallback"))).toBe(
+      true,
+    );
   });
 
   it("Worker 'transport'-Message (HTTP-Chunks, kein Fallback) → 'HTTP chunks transport active'", async () => {
@@ -543,7 +643,12 @@ describe("useUpload", () => {
     const { result } = renderHook(() => useUpload());
 
     act(() => {
-      result.current.upload({ files: [makeFile()], maxDownloads: 1, expireSec: 3600, password: "" });
+      result.current.upload({
+        files: [makeFile()],
+        maxDownloads: 1,
+        expireSec: 3600,
+        password: "",
+      });
     });
     await waitFor(() => expect(MockWorker.lastInstance).not.toBeNull());
 
@@ -554,7 +659,9 @@ describe("useUpload", () => {
 
     expect(result.current.debugInfo?.transport).toBe("http");
     expect(result.current.debugInfo?.fallback).toBe(false);
-    expect(result.current.debugInfo?.events.some((e) => e.message === "HTTP chunks transport active")).toBe(true);
+    expect(
+      result.current.debugInfo?.events.some((e) => e.message === "HTTP chunks transport active"),
+    ).toBe(true);
   });
 
   it("Datei ohne MIME-Typ → fällt auf 'application/octet-stream' zurück", async () => {
@@ -564,7 +671,12 @@ describe("useUpload", () => {
     const noMimeFile = new File(["hello"], "test.bin", { type: "" });
 
     act(() => {
-      result.current.upload({ files: [noMimeFile], maxDownloads: 1, expireSec: 3600, password: "" });
+      result.current.upload({
+        files: [noMimeFile],
+        maxDownloads: 1,
+        expireSec: 3600,
+        password: "",
+      });
     });
     await waitFor(() => expect(MockWorker.lastInstance).not.toBeNull());
 
@@ -583,7 +695,12 @@ describe("useUpload", () => {
     const { result } = renderHook(() => useUpload());
 
     act(() => {
-      result.current.upload({ files: [makeFile()], maxDownloads: 1, expireSec: 3600, password: "" });
+      result.current.upload({
+        files: [makeFile()],
+        maxDownloads: 1,
+        expireSec: 3600,
+        password: "",
+      });
     });
     await waitFor(() => expect(MockWorker.lastInstance).not.toBeNull());
 
@@ -600,7 +717,12 @@ describe("useUpload", () => {
     const { result } = renderHook(() => useUpload());
 
     act(() => {
-      result.current.upload({ files: [makeFile()], maxDownloads: 1, expireSec: 3600, password: "" });
+      result.current.upload({
+        files: [makeFile()],
+        maxDownloads: 1,
+        expireSec: 3600,
+        password: "",
+      });
     });
     await waitFor(() => expect(MockWorker.lastInstance).not.toBeNull());
 
@@ -611,7 +733,9 @@ describe("useUpload", () => {
 
     await waitFor(() => expect(result.current.phase).toBe("done"));
     expect(result.current.averageSpeed).toBeNull();
-    expect(result.current.debugInfo?.events.some((e) => e.message === "Upload complete")).toBe(true);
+    expect(result.current.debugInfo?.events.some((e) => e.message === "Upload complete")).toBe(
+      true,
+    );
   });
 
   it("Catch: Non-Error-Wert geworfen → error='Upload failed'", async () => {
@@ -624,7 +748,12 @@ describe("useUpload", () => {
     const { result } = renderHook(() => useUpload());
 
     await act(async () => {
-      await result.current.upload({ files: [makeFile()], maxDownloads: 1, expireSec: 3600, password: "" });
+      await result.current.upload({
+        files: [makeFile()],
+        maxDownloads: 1,
+        expireSec: 3600,
+        password: "",
+      });
     });
 
     expect(result.current.phase).toBe("error");
@@ -636,7 +765,12 @@ describe("useUpload", () => {
     const { result } = renderHook(() => useUpload());
 
     act(() => {
-      result.current.upload({ files: [makeFile()], maxDownloads: 1, expireSec: 3600, password: "" });
+      result.current.upload({
+        files: [makeFile()],
+        maxDownloads: 1,
+        expireSec: 3600,
+        password: "",
+      });
     });
     await waitFor(() => expect(MockWorker.lastInstance).not.toBeNull());
 
@@ -645,7 +779,9 @@ describe("useUpload", () => {
       worker.emit({ type: "storage", backend: "s3" });
     });
 
-    expect(result.current.debugInfo?.events.some((e) => e.message === "S3 upload active")).toBe(true);
+    expect(result.current.debugInfo?.events.some((e) => e.message === "S3 upload active")).toBe(
+      true,
+    );
     expect(result.current.debugInfo?.storage).toBe("s3");
   });
 
@@ -654,7 +790,12 @@ describe("useUpload", () => {
     const { result } = renderHook(() => useUpload());
 
     act(() => {
-      result.current.upload({ files: [makeFile()], maxDownloads: 1, expireSec: 3600, password: "" });
+      result.current.upload({
+        files: [makeFile()],
+        maxDownloads: 1,
+        expireSec: 3600,
+        password: "",
+      });
     });
     await waitFor(() => expect(MockWorker.lastInstance).not.toBeNull());
 
@@ -663,7 +804,9 @@ describe("useUpload", () => {
       worker.emit({ type: "storage", backend: "filesystem" });
     });
 
-    expect(result.current.debugInfo?.events.some((e) => e.message === "Filesystem upload active")).toBe(true);
+    expect(
+      result.current.debugInfo?.events.some((e) => e.message === "Filesystem upload active"),
+    ).toBe(true);
     expect(result.current.debugInfo?.storage).toBe("filesystem");
   });
 
@@ -674,7 +817,12 @@ describe("useUpload", () => {
     const { result } = renderHook(() => useUpload());
 
     act(() => {
-      result.current.upload({ files: [makeFile()], maxDownloads: 1, expireSec: 3600, password: "" });
+      result.current.upload({
+        files: [makeFile()],
+        maxDownloads: 1,
+        expireSec: 3600,
+        password: "",
+      });
     });
     await waitFor(() => expect(MockWorker.lastInstance).not.toBeNull());
 
@@ -693,7 +841,12 @@ describe("useUpload", () => {
     const { result } = renderHook(() => useUpload());
 
     act(() => {
-      result.current.upload({ files: [makeFile()], maxDownloads: 1, expireSec: 3600, password: "" });
+      result.current.upload({
+        files: [makeFile()],
+        maxDownloads: 1,
+        expireSec: 3600,
+        password: "",
+      });
     });
     await waitFor(() => expect(MockWorker.lastInstance).not.toBeNull());
 
@@ -713,7 +866,12 @@ describe("useUpload", () => {
     const { result } = renderHook(() => useUpload());
 
     act(() => {
-      result.current.upload({ files: [makeFile()], maxDownloads: 1, expireSec: 3600, password: "" });
+      result.current.upload({
+        files: [makeFile()],
+        maxDownloads: 1,
+        expireSec: 3600,
+        password: "",
+      });
     });
     await waitFor(() => expect(MockWorker.lastInstance).not.toBeNull());
 
@@ -732,4 +890,3 @@ describe("useUpload", () => {
     expect(result.current.averageSpeed).toBeNull();
   });
 });
-

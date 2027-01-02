@@ -240,13 +240,23 @@ const base64url = z.string().regex(/^[A-Za-z0-9_-]*$/);
 // Every request carries a brief. A server that drops it shows the sender a broken request.
 const encryptedBriefSchema = z.object({ ciphertext: base64url, nonce: base64url });
 
+/** The encrypted public key of a request. Older servers and requests with P-256 have none. */
+const sealedKeySchema = z
+  .object({ ciphertext: base64url, nonce: base64url })
+  .nullable()
+  .default(null);
+
 export interface CreateRequestBody {
+  /** The encryption suite, the first byte of the upload link. */
+  suite: number;
   vault: string;
   vaultNonce: string;
   inboxAuthToken: string;
   inboxOwnerToken: string;
   uploadToken: string;
   brief: { ciphertext: string; nonce: string };
+  /** The encrypted public key, for the hybrid suite only. */
+  sealedKey?: { ciphertext: string; nonce: string };
   expireSec: number;
   maxUploads: number;
   maxSize: number;
@@ -260,6 +270,7 @@ const createRequestResponseSchema = z.object({ id: z.string().uuid(), closesAt: 
 const senderRequestSchema = z.object({
   // Null only from a server that dropped it, which leaves the request broken, never plain.
   brief: encryptedBriefSchema.nullable(),
+  sealedKey: sealedKeySchema,
   open: z.boolean(),
   closesAt: z.string().datetime(),
   uploadsLeft: z.number().int().nonnegative(),
@@ -274,9 +285,10 @@ const listedUploadSchema = z.object({
   size: z.number(),
   fileCount: z.number(),
   salt: base64url,
-  wrapEnc: base64url,
-  wrapCiphertext: base64url,
-  // Only from a server up to 3.5.0. A newer one leaves them out and has a route for them.
+  // Only from a server up to 3.8.0, the metadata only from one up to 3.5.0. A newer one leaves
+  // them out and has a route for them.
+  wrapEnc: base64url.optional(),
+  wrapCiphertext: base64url.optional(),
   encryptedMeta: base64url.optional(),
   metaNonce: base64url.optional(),
   downloadCount: z.number(),
@@ -287,7 +299,15 @@ const listedUploadSchema = z.object({
 
 type ListedUpload = z.infer<typeof listedUploadSchema>;
 
-export type InboxUpload = ListedUpload & { encryptedMeta: string; metaNonce: string };
+/** What it takes to open an upload, which comes apart from the listing. */
+interface UploadSeal {
+  encryptedMeta: string;
+  metaNonce: string;
+  wrapEnc: string;
+  wrapCiphertext: string;
+}
+
+export type InboxUpload = ListedUpload & UploadSeal;
 
 const inboxResponseSchema = z.object({
   vault: base64url,
@@ -307,7 +327,7 @@ const inboxResponseSchema = z.object({
   uploads: z.array(listedUploadSchema).max(2000),
 });
 
-/** An inbox without the encrypted metadata of its uploads, enough to count them. */
+/** An inbox without what it takes to open its uploads, enough to count them. */
 export type InboxListing = z.infer<typeof inboxResponseSchema>;
 
 export type Inbox = Omit<InboxListing, "uploads"> & { uploads: InboxUpload[] };
@@ -323,6 +343,9 @@ const inboxMetadataResponseSchema = z.object({
         // Null for an upload that is gone.
         encryptedMeta: base64url.nullable(),
         metaNonce: base64url.nullable(),
+        // Missing from a server up to 3.8.0, which has them in the listing.
+        wrapEnc: base64url.nullish(),
+        wrapCiphertext: base64url.nullish(),
       }),
     )
     .max(METADATA_IDS_PER_REQUEST),
@@ -584,7 +607,7 @@ export function createApiClient(options: ApiClientOptions) {
     `/api/inbox/${id(requestId)}/file/${id(uploadId)}`;
 
   async function listInbox(requestId: string, inboxToken: string): Promise<InboxListing> {
-    const res = await call(`/api/inbox/${id(requestId)}?metadata=omit`, {
+    const res = await call(`/api/inbox/${id(requestId)}?metadata=omit&wraps=omit`, {
       headers: { "X-Inbox-Token": inboxToken },
     });
     return handleResponse(res, inboxResponseSchema);
@@ -770,27 +793,39 @@ export function createApiClient(options: ApiClientOptions) {
     listInbox,
 
     /**
-     * The inbox of a request with the encrypted metadata of every upload, which comes in several
+     * The inbox of a request with what it takes to open every upload, which comes in several
      * answers when it is large. An upload that went away in between is left out. Listing never
      * counts as a download.
      */
     async fetchInbox(requestId: string, inboxToken: string): Promise<Inbox> {
       const listing = await listInbox(requestId, inboxToken);
-      const metadata = new Map<string, { encryptedMeta: string; metaNonce: string } | null>();
-      for (const { id: uid, encryptedMeta, metaNonce } of listing.uploads) {
-        if (encryptedMeta && metaNonce) metadata.set(uid, { encryptedMeta, metaNonce });
+      const listed = new Map(listing.uploads.map((upload) => [upload.id, upload]));
+      const seals = new Map<string, UploadSeal | null>();
+      for (const upload of listing.uploads) {
+        const { encryptedMeta, metaNonce, wrapEnc, wrapCiphertext } = upload;
+        if (encryptedMeta && metaNonce && wrapEnc && wrapCiphertext) {
+          seals.set(upload.id, { encryptedMeta, metaNonce, wrapEnc, wrapCiphertext });
+        }
       }
-      let missing = listing.uploads.map((upload) => upload.id).filter((uid) => !metadata.has(uid));
+      let missing = [...listed.keys()].filter((uid) => !seals.has(uid));
       while (missing.length > 0) {
         const ids = missing.slice(0, METADATA_IDS_PER_REQUEST).join(",");
         const res = await call(`/api/inbox/${id(requestId)}/metadata?ids=${ids}`, {
           headers: { "X-Inbox-Token": inboxToken },
         });
         const { uploads } = await handleResponse(res, inboxMetadataResponseSchema);
-        for (const { id: uid, encryptedMeta, metaNonce } of uploads) {
-          metadata.set(uid, encryptedMeta && metaNonce ? { encryptedMeta, metaNonce } : null);
+        for (const { id: uid, encryptedMeta, metaNonce, ...wrap } of uploads) {
+          // An upload without a wrap anywhere opens as damaged and does not hide the others.
+          const wrapEnc = wrap.wrapEnc ?? listed.get(uid)?.wrapEnc ?? "";
+          const wrapCiphertext = wrap.wrapCiphertext ?? listed.get(uid)?.wrapCiphertext ?? "";
+          seals.set(
+            uid,
+            encryptedMeta && metaNonce
+              ? { encryptedMeta, metaNonce, wrapEnc, wrapCiphertext }
+              : null,
+          );
         }
-        const left = missing.filter((uid) => !metadata.has(uid));
+        const left = missing.filter((uid) => !seals.has(uid));
         // A server that answers without any of them would keep this going forever.
         if (left.length === missing.length) throw new Error("The inbox did not load completely");
         missing = left;
@@ -798,7 +833,7 @@ export function createApiClient(options: ApiClientOptions) {
       return {
         ...listing,
         uploads: listing.uploads.flatMap((upload) => {
-          const found = metadata.get(upload.id);
+          const found = seals.get(upload.id);
           return found ? [{ ...upload, ...found }] : [];
         }),
       };

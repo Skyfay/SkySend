@@ -84,7 +84,7 @@ Inspired by [timvisee/send](https://github.com/timvisee/send), the community for
 | Note and metadata encryption | AES-256-GCM with a random IV |
 | Auth token | HMAC-SHA256 |
 | Password KDF | Argon2id (WASM) |
-| File requests | HPKE (RFC 9180), P-256 and AES-256-GCM |
+| File requests | HPKE (RFC 9180), ML-KEM-1024 with P-384 and AES-256-GCM |
 | Device pairing | CPaceOQUAKE (X25519 and ML-KEM-1024) on the code, the link sealed with AES-256-GCM |
 
 ## 🚀 Quick Start

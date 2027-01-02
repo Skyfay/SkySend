@@ -5,7 +5,7 @@ import {
   type BrowserContext,
   type Page,
 } from "@playwright/test";
-import { decodeInboxFragment, decodeUploadFragment } from "@skysend/crypto";
+import { decodeInboxFragment, decodeUploadFragment, REQUEST_SUITE_HYBRID } from "@skysend/crypto";
 
 /** `inBody` marks a needle that only a request body or a frame can carry, like file content. */
 type Needle = { name: string; bytes: Buffer; inBody?: boolean };
@@ -91,7 +91,9 @@ export class Guard {
     const inbox = fragmentOf(inboxLink);
     this.secret("upload link fragment", Buffer.from(upload, "base64url"));
     this.secret("inbox link fragment", Buffer.from(inbox, "base64url"));
-    this.secret("link secret", (await decodeUploadFragment(upload)).linkSecret);
+    const link = await decodeUploadFragment(upload);
+    this.secret("link secret", link.linkSecret);
+    if (link.suite === REQUEST_SUITE_HYBRID) this.secret("key hash", link.keyHash);
     this.secret("inbox secret", decodeInboxFragment(inbox).secret);
   }
 

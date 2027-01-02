@@ -8,6 +8,9 @@ import {
   REQUEST_BRIEF_MAX_CIPHERTEXT_LENGTH,
   REQUEST_BRIEF_MIN_CIPHERTEXT_LENGTH,
   REQUEST_NONCE_LENGTH,
+  REQUEST_SEALED_KEY_LENGTH,
+  REQUEST_SUITE_HYBRID,
+  REQUEST_SUITE_P256,
   REQUEST_TOKEN_LENGTH,
   REQUEST_VAULT_LENGTH,
   MAX_ENCRYPTED_METADATA_BYTES,
@@ -15,6 +18,7 @@ import {
   SALT_LENGTH,
   WRAP_CIPHERTEXT_LENGTH,
   WRAP_ENC_LENGTH,
+  type RequestSuite,
 } from "@skysend/crypto";
 import { getDb } from "../db/index.js";
 import { fileRequests, requestUploads, type FileRequest } from "../db/schema.js";
@@ -23,7 +27,10 @@ import { createChunkedUploads } from "../lib/chunked-upload.js";
 import {
   base64urlBytes,
   briefResponse,
+  encodeBytes,
   hashToken,
+  P256_OFF,
+  suiteRefused,
   tokenMatches,
   UUID_PATTERN,
 } from "../lib/request-validation.js";
@@ -47,6 +54,7 @@ import { discardBlob } from "../lib/blob-removal.js";
 /** What an upload session into a request remembers until finalize. */
 interface RequestUploadSession {
   requestId: string;
+  suite: RequestSuite;
   salt: Buffer;
   fileCount: number;
   contentLength: number;
@@ -63,9 +71,8 @@ interface RequestUploadSession {
   quotaReservation?: QuotaReservation | null;
 }
 
-const createSchema = z
+const requestFields = z
   .object({
-    vault: base64urlBytes(REQUEST_VAULT_LENGTH),
     vaultNonce: base64urlBytes(REQUEST_NONCE_LENGTH),
     inboxAuthToken: base64urlBytes(REQUEST_TOKEN_LENGTH),
     inboxOwnerToken: base64urlBytes(REQUEST_TOKEN_LENGTH),
@@ -88,6 +95,33 @@ const createSchema = z
     hasPassword: z.boolean().default(false),
   })
   .strict();
+
+/**
+ * A new request. The suite decides how long the vault is and whether a sealed public key comes
+ * along. A body without one is from a page that was loaded before there was a second suite.
+ */
+const createSchema = z.preprocess(
+  (body) =>
+    typeof body === "object" && body !== null && !("suite" in body)
+      ? { ...body, suite: REQUEST_SUITE_P256 }
+      : body,
+  z.discriminatedUnion("suite", [
+    requestFields.extend({
+      suite: z.literal(REQUEST_SUITE_P256),
+      vault: base64urlBytes(REQUEST_VAULT_LENGTH[REQUEST_SUITE_P256]),
+    }),
+    requestFields.extend({
+      suite: z.literal(REQUEST_SUITE_HYBRID),
+      vault: base64urlBytes(REQUEST_VAULT_LENGTH[REQUEST_SUITE_HYBRID]),
+      sealedKey: z
+        .object({
+          ciphertext: base64urlBytes(REQUEST_SEALED_KEY_LENGTH),
+          nonce: base64urlBytes(REQUEST_NONCE_LENGTH),
+        })
+        .strict(),
+    }),
+  ]),
+);
 
 /**
  * Whether a request may take this many uploads. The server cannot tell a request for files
@@ -122,15 +156,28 @@ const initSchema = z.object({
   hold: z.string().regex(SLOT_HOLD_PATTERN).optional(),
 });
 
-const finalizeSchema = z
-  .object({
-    wrapEnc: base64urlBytes(WRAP_ENC_LENGTH),
-    wrapCiphertext: base64urlBytes(WRAP_CIPHERTEXT_LENGTH),
-    // At least the AES-GCM tag and one byte of JSON.
-    encryptedMeta: base64urlBytes(17, MAX_ENCRYPTED_METADATA_BYTES),
-    metaNonce: base64urlBytes(META_IV_LENGTH),
-  })
-  .strict();
+const finalizeFields = (suite: RequestSuite) =>
+  z
+    .object({
+      wrapEnc: base64urlBytes(WRAP_ENC_LENGTH[suite]),
+      wrapCiphertext: base64urlBytes(WRAP_CIPHERTEXT_LENGTH),
+      // At least the AES-GCM tag and one byte of JSON.
+      encryptedMeta: base64urlBytes(17, MAX_ENCRYPTED_METADATA_BYTES),
+      metaNonce: base64urlBytes(META_IV_LENGTH),
+    })
+    .strict();
+
+/** What finalize carries, by the suite of the request, which decides how long a wrapped key is. */
+const finalizeSchemas = {
+  [REQUEST_SUITE_P256]: finalizeFields(REQUEST_SUITE_P256),
+  [REQUEST_SUITE_HYBRID]: finalizeFields(REQUEST_SUITE_HYBRID),
+};
+type FinalizeBody = z.infer<(typeof finalizeSchemas)[RequestSuite]>;
+
+/** The suite of a stored request. Only the create route writes the column, after its schema. */
+function suiteOf(request: FileRequest): RequestSuite {
+  return request.suite === REQUEST_SUITE_HYBRID ? REQUEST_SUITE_HYBRID : REQUEST_SUITE_P256;
+}
 
 function isOpen(request: FileRequest, now = new Date()): boolean {
   return !request.closed && request.closesAt > now;
@@ -220,7 +267,7 @@ async function checkHeldSlot(id: string, contentLength: number): Promise<SlotRef
  */
 function storeRequestUpload(
   upload: { requestId: string; uploadId: string; size: number; session: RequestUploadSession },
-  body: z.infer<typeof finalizeSchema>,
+  body: FinalizeBody,
 ): boolean {
   const config = getConfig();
   const now = new Date();
@@ -397,6 +444,15 @@ export function createRequestRoute({
         );
       }
       const data = parsed.data;
+      if (data.suite === REQUEST_SUITE_P256 && config.FILE_REQUEST_P256 !== "accept") {
+        return c.json(
+          {
+            error:
+              "This server takes new file requests with the new encryption only. Reload the page.",
+          },
+          400,
+        );
+      }
 
       if (!config.FILE_REQUEST_EXPIRE_OPTIONS_SEC.includes(data.expireSec)) {
         return c.json({ error: "Invalid expiry time" }, 400);
@@ -429,6 +485,11 @@ export function createRequestRoute({
         .insert(fileRequests)
         .values({
           id,
+          suite: data.suite,
+          ...(data.suite === REQUEST_SUITE_HYBRID && {
+            sealedKey: data.sealedKey.ciphertext,
+            sealedKeyNonce: data.sealedKey.nonce,
+          }),
           vault: data.vault,
           vaultNonce: data.vaultNonce,
           // Only the hashes, see hashToken.
@@ -470,15 +531,24 @@ export function createRequestRoute({
 
   /**
    * GET /api/request/:id
-   * What a sender sees: the encrypted brief and how much the request still takes.
+   * What a sender sees: the encrypted brief, the encrypted public key of the hybrid suite, and
+   * how much the request still takes.
    */
   route.get("/:id", async (c) => {
     const request = await requestForUploadToken(c, c.req.param("id"));
     if (!request) return notFound(c);
+    if (suiteRefused(request)) return c.json({ error: P256_OFF.error }, P256_OFF.status);
     const config = getConfig();
     const open = isOpen(request);
     return c.json({
       brief: briefResponse(request),
+      sealedKey:
+        request.sealedKey && request.sealedKeyNonce
+          ? {
+              ciphertext: encodeBytes(request.sealedKey),
+              nonce: encodeBytes(request.sealedKeyNonce),
+            }
+          : null,
       open,
       closesAt: request.closesAt.toISOString(),
       uploadsLeft: open ? Math.max(0, request.maxUploads - request.reservedUploads) : 0,
@@ -496,6 +566,7 @@ export function createRequestRoute({
     const id = c.req.param("id");
     const request = await requestForUploadToken(c, id);
     if (!request) return notFound(c);
+    if (suiteRefused(request)) return c.json({ error: P256_OFF.error }, P256_OFF.status);
     const config = getConfig();
 
     const parsed = initSchema.safeParse({
@@ -521,6 +592,7 @@ export function createRequestRoute({
 
     const meta: RequestUploadSession = {
       requestId: id,
+      suite: suiteOf(request),
       salt,
       fileCount,
       contentLength,
@@ -576,7 +648,8 @@ export function createRequestRoute({
     async (c) => {
       const id = c.req.param("id");
       const uid = c.req.param("uid");
-      if (chunked.meta(uid)?.requestId !== id) {
+      const running = chunked.meta(uid);
+      if (running?.requestId !== id) {
         return c.json({ error: "Upload session not found or expired" }, 404);
       }
 
@@ -587,7 +660,7 @@ export function createRequestRoute({
       } catch {
         return c.json({ error: "Invalid JSON body" }, 400);
       }
-      const parsed = finalizeSchema.safeParse(body);
+      const parsed = finalizeSchemas[running.suite].safeParse(body);
       if (!parsed.success) {
         return c.json(
           { error: "Invalid request body", details: parsed.error.flatten().fieldErrors },
@@ -677,6 +750,7 @@ export function createRequestRoute({
             if (!request || !tokenMatches(uploadToken, request.uploadToken)) {
               return refuse(404, "File request not found");
             }
+            if (suiteRefused(request)) return refuse(P256_OFF.status, P256_OFF.error);
             const sizeError = validateUploadSize(contentLength, fileCount, getConfig());
             if (sizeError) return refuse(sizeError.status, sizeError.message);
             const quotaResult = quota
@@ -699,6 +773,7 @@ export function createRequestRoute({
               contentLength,
               meta: {
                 requestId: id,
+                suite: suiteOf(request),
                 salt,
                 fileCount,
                 contentLength,
@@ -711,7 +786,7 @@ export function createRequestRoute({
 
           async commit({ id: uploadId, bytesReceived, meta }, finalize) {
             const { type: _type, ...body } = finalize;
-            const parsed = finalizeSchema.safeParse(body);
+            const parsed = finalizeSchemas[meta.suite].safeParse(body);
             if (!parsed.success) return refuse(400, "Invalid request body");
             try {
               const stored = storeRequestUpload(

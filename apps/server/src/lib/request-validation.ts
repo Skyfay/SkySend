@@ -4,8 +4,10 @@ import {
   constantTimeEqual,
   fromBase64url,
   toBase64url,
+  REQUEST_SUITE_P256,
   REQUEST_TOKEN_LENGTH,
 } from "@skysend/crypto";
+import { getConfig } from "./config.js";
 
 /** Request and upload IDs come from randomUUID() and are stored in lower case. */
 export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -74,6 +76,17 @@ export function tokenMatches(value: string | undefined, storedHash: string): boo
     provided !== null &&
     constantTimeEqual(fromBase64url(hashToken(provided)), fromBase64url(storedHash))
   );
+}
+
+/** The answer for a request with P-256 once FILE_REQUEST_P256 is off. Clients go by the 410. */
+export const P256_OFF = {
+  status: 410,
+  error: "This server no longer opens file requests with the old encryption",
+} as const;
+
+/** Whether FILE_REQUEST_P256 keeps this request from being opened. Deleting it always works. */
+export function suiteRefused(request: { suite: number }): boolean {
+  return request.suite === REQUEST_SUITE_P256 && getConfig().FILE_REQUEST_P256 === "off";
 }
 
 /** Encodes a stored binary column for a response. */

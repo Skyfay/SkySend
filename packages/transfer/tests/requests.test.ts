@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   calculateEncryptedSize,
   createEncryptStream,
@@ -9,12 +9,17 @@ import {
   deriveLinkKeys,
   encodeUploadFragment,
   encryptMetadata,
+  openRecipient,
   fromBase64url,
   generateSalt,
   generateSecret,
   toBase64url,
   wrapFileSecret,
+  REQUEST_SUITE_HYBRID,
+  REQUEST_SUITE_P256,
   type Argon2idHashFn,
+  type RequestRecipient,
+  type RequestSuite,
 } from "@skysend/crypto";
 import { padNote, parseTemplate, serializeNote, type NoteBlock } from "@skysend/note-format";
 import { ApiError, type Inbox, type InboxUpload, type SenderRequest } from "../src/api.js";
@@ -29,7 +34,36 @@ import {
   type OpenedUpload,
 } from "../src/inbox.js";
 import { sanitizeFilename, sanitizeTitle } from "../src/names.js";
-import { briefFits, newSubmission, openRequestLink, prepareRequest } from "../src/request.js";
+import { loadRequestKem } from "../src/request-kem.js";
+import {
+  briefFits,
+  newSubmission,
+  openRequestLink,
+  prepareRequest,
+  suiteProblem,
+  type PreparedRequest,
+} from "../src/request.js";
+
+/** The suite the requests of a test are made with, in place of NEW_REQUEST_SUITE. */
+const made = vi.hoisted(() => ({ suite: 0 as RequestSuite }));
+vi.mock("@skysend/crypto", async (original) => {
+  const actual = await original<typeof import("@skysend/crypto")>();
+  return {
+    ...actual,
+    createFileRequest: ((brief, loadKem) =>
+      actual.createFileRequest(
+        brief,
+        loadKem,
+        made.suite,
+      )) satisfies typeof actual.createFileRequest,
+  };
+});
+
+/** Both suites, so everything below holds for the links that exist and for the new ones. */
+const SUITES = [
+  ["P-256", REQUEST_SUITE_P256],
+  ["hybrid", REQUEST_SUITE_HYBRID],
+] as const;
 
 /** Stands in for Argon2id: deterministic, so the same password always gives the same key. */
 const fakeArgon2: Argon2idHashFn = async (password, salt, params) => {
@@ -60,13 +94,23 @@ function inboxFor(
   };
 }
 
+/** The key a sender wraps to, from the link and what the server stores. */
+async function recipientOf({ uploadFragment, body }: PreparedRequest): Promise<RequestRecipient> {
+  const link = await decodeUploadFragment(uploadFragment);
+  const { sealKey } = await deriveLinkKeys(link);
+  const sealed = body.sealedKey && {
+    ciphertext: fromBase64url(body.sealedKey.ciphertext),
+    nonce: fromBase64url(body.sealedKey.nonce),
+  };
+  return openRecipient(link, sealKey, sealed ?? null);
+}
+
 /** What a sender stores for one file: a wrapped secret and metadata under the file keys. */
 async function senderUpload(
-  uploadFragment: string,
+  prepared: PreparedRequest,
   name: string,
 ): Promise<{ upload: InboxUpload; secret: Uint8Array }> {
-  const bytes = fromBase64url(uploadFragment);
-  const publicKey = bytes.slice(1, 66);
+  const recipient = await recipientOf(prepared);
   const uploadId = crypto.randomUUID();
   const secret = generateSecret();
   const salt = generateSalt();
@@ -75,7 +119,7 @@ async function senderUpload(
     { type: "single", name, size: 5, mimeType: "text/plain" },
     keys.metaKey,
   );
-  const wrapped = await wrapFileSecret(publicKey, REQUEST_ID, uploadId, secret);
+  const wrapped = await wrapFileSecret(recipient, REQUEST_ID, uploadId, secret, loadRequestKem);
   return {
     secret,
     upload: {
@@ -96,8 +140,8 @@ async function senderUpload(
 }
 
 /** What a sender stores for a note: the padded document, ECE, note metadata, the wrap. */
-async function senderNote(uploadFragment: string, document: string, size?: number) {
-  const { publicKey } = await decodeUploadFragment(uploadFragment);
+async function senderNote(prepared: PreparedRequest, document: string, size?: number) {
+  const recipient = await recipientOf(prepared);
   const uploadId = crypto.randomUUID();
   const secret = generateSecret();
   const salt = generateSalt();
@@ -106,7 +150,7 @@ async function senderNote(uploadFragment: string, document: string, size?: numbe
   const stream = new Blob([bytes]).stream().pipeThrough(createEncryptStream(keys.fileKey));
   const ciphertext = new Uint8Array(await new Response(stream).arrayBuffer());
   const meta = await encryptMetadata({ type: "note", size: size ?? bytes.length }, keys.metaKey);
-  const wrapped = await wrapFileSecret(publicKey, REQUEST_ID, uploadId, secret);
+  const wrapped = await wrapFileSecret(recipient, REQUEST_ID, uploadId, secret, loadRequestKem);
   const upload: InboxUpload = {
     id: uploadId,
     size: calculateEncryptedSize(size ?? bytes.length),
@@ -126,7 +170,9 @@ async function senderNote(uploadFragment: string, document: string, size?: numbe
 
 const MiB = 1024 * 1024;
 
-describe("note requests", () => {
+describe.each(SUITES)("note requests (%s)", (_name, suite) => {
+  beforeEach(() => void (made.suite = suite));
+
   it("writes what is asked for and the template into the brief a sender reads", async () => {
     const template: NoteBlock[] = [
       { type: "password", entries: [{ label: "PIN", value: "not for the template" }] },
@@ -136,8 +182,7 @@ describe("note requests", () => {
       asks: ["files", "note"],
       template,
     });
-    const { publicKey, linkSecret } = await decodeUploadFragment(prepared.uploadFragment);
-    const { briefKey } = await deriveLinkKeys(linkSecret, publicKey);
+    const { briefKey } = await deriveLinkKeys(await decodeUploadFragment(prepared.uploadFragment));
     const brief = await decryptRequestBrief(
       {
         ciphertext: fromBase64url(prepared.body.brief.ciphertext),
@@ -172,7 +217,7 @@ describe("note requests", () => {
       { type: "code", title: "a\u200Bb", language: "auto", code: "x" },
       { type: "sshkey", publicKey: "ssh-ed25519 AAAA", privateKey: "", passphrase: "" },
     ];
-    const note = await senderNote(prepared.uploadFragment, padNote(serializeNote(blocks)));
+    const note = await senderNote(prepared, padNote(serializeNote(blocks)));
     const access = await openInboxLink(prepared.inboxFragment);
     const opened = await openInbox(REQUEST_ID, inboxFor(prepared.body, [note.upload]), access.keys);
     const file = opened.uploads[0]!.file!;
@@ -191,7 +236,7 @@ describe("note requests", () => {
 
   it("shows a note that does not parse as plain text, so nothing in it is lost", async () => {
     const prepared = await prepareRequest({ asks: ["note"] });
-    const note = await senderNote(prepared.uploadFragment, padNote("not a document"));
+    const note = await senderNote(prepared, padNote("not a document"));
     const access = await openInboxLink(prepared.inboxFragment);
     const opened = await openInbox(REQUEST_ID, inboxFor(prepared.body, [note.upload]), access.keys);
     const read = await readInboxNote(opened.uploads[0]!.file!, note.stream(), MiB);
@@ -203,7 +248,7 @@ describe("note requests", () => {
 
   it("stops reading a note whose stream runs past its size", async () => {
     const prepared = await prepareRequest({ asks: ["note"] });
-    const note = await senderNote(prepared.uploadFragment, padNote("{}"));
+    const note = await senderNote(prepared, padNote("{}"));
     const access = await openInboxLink(prepared.inboxFragment);
     const opened = await openInbox(REQUEST_ID, inboxFor(prepared.body, [note.upload]), access.keys);
     const extra = new Blob([
@@ -225,7 +270,7 @@ describe("note requests", () => {
 
   it("refuses to read a note larger than the instance takes, before reading it", async () => {
     const prepared = await prepareRequest({ asks: ["note"] });
-    const note = await senderNote(prepared.uploadFragment, padNote("x".repeat(5000)));
+    const note = await senderNote(prepared, padNote("x".repeat(5000)));
     const access = await openInboxLink(prepared.inboxFragment);
     const opened = await openInbox(REQUEST_ID, inboxFor(prepared.body, [note.upload]), access.keys);
     const file = opened.uploads[0]!.file!;
@@ -235,8 +280,8 @@ describe("note requests", () => {
 
   it("counts a note as damaged when its size is not padded or not what is stored", async () => {
     const prepared = await prepareRequest({ asks: ["note"] });
-    const unpadded = await senderNote(prepared.uploadFragment, '{"v":1,"blocks":[]}');
-    const lying = await senderNote(prepared.uploadFragment, padNote("{}"));
+    const unpadded = await senderNote(prepared, '{"v":1,"blocks":[]}');
+    const lying = await senderNote(prepared, padNote("{}"));
     lying.upload.size += 1;
     const access = await openInboxLink(prepared.inboxFragment);
     const opened = await openInbox(
@@ -249,7 +294,7 @@ describe("note requests", () => {
 
   it("does not read a file as a note", async () => {
     const prepared = await prepareRequest({});
-    const file = await senderUpload(prepared.uploadFragment, "a.txt");
+    const file = await senderUpload(prepared, "a.txt");
     const access = await openInboxLink(prepared.inboxFragment);
     const opened = await openInbox(REQUEST_ID, inboxFor(prepared.body, [file.upload]), access.keys);
     const entry = opened.uploads[0]!.file!;
@@ -258,7 +303,9 @@ describe("note requests", () => {
   });
 });
 
-describe("file requests", () => {
+describe.each(SUITES)("file requests (%s)", (_name, suite) => {
+  beforeEach(() => void (made.suite = suite));
+
   it("opens the inbox a new request made, with its title and the upload link", async () => {
     const prepared = await prepareRequest({ title: "Tax documents" });
     expect(prepared.body.hasPassword).toBe(false);
@@ -289,16 +336,22 @@ describe("file requests", () => {
   it("never puts a secret of the links into the body for the server", async () => {
     const prepared = await prepareRequest({ title: "x" });
     const body = JSON.stringify(prepared.body);
-    const upload = fromBase64url(prepared.uploadFragment);
-    expect(body).not.toContain(toBase64url(upload.slice(1, 66)));
-    expect(body).not.toContain(toBase64url(upload.slice(66)));
+    const link = await decodeUploadFragment(prepared.uploadFragment);
+    const { publicKey } = await recipientOf(prepared);
+    for (const secret of [
+      link.linkSecret,
+      publicKey,
+      ...("keyHash" in link ? [link.keyHash] : []),
+    ]) {
+      expect(body).not.toContain(toBase64url(secret));
+    }
     expect(body).not.toContain(toBase64url(fromBase64url(prepared.inboxFragment).slice(1, 33)));
   });
 
   it("unwraps what a sender uploaded and skips an entry that does not open", async () => {
     const prepared = await prepareRequest({});
-    const good = await senderUpload(prepared.uploadFragment, "report.pdf");
-    const broken = await senderUpload(prepared.uploadFragment, "other.pdf");
+    const good = await senderUpload(prepared, "report.pdf");
+    const broken = await senderUpload(prepared, "other.pdf");
     broken.upload.wrapCiphertext = toBase64url(new Uint8Array(48));
 
     const access = await openInboxLink(prepared.inboxFragment);
@@ -315,7 +368,7 @@ describe("file requests", () => {
 
   it("counts an archive without its size as damaged", async () => {
     const prepared = await prepareRequest({});
-    const archive = await senderUpload(prepared.uploadFragment, "x");
+    const archive = await senderUpload(prepared, "x");
     const salt = fromBase64url(archive.upload.salt);
     const keys = await deriveKeys(archive.secret, salt);
     const meta = await encryptMetadata(
@@ -335,7 +388,7 @@ describe("file requests", () => {
 
   it("refuses an upload moved in from another request", async () => {
     const prepared = await prepareRequest({});
-    const moved = await senderUpload(prepared.uploadFragment, "a.txt");
+    const moved = await senderUpload(prepared, "a.txt");
     const access = await openInboxLink(prepared.inboxFragment);
     const opened = await openInbox(
       crypto.randomUUID(),
@@ -486,7 +539,9 @@ describe("groupBySubmission", () => {
   });
 });
 
-describe("openRequestLink", () => {
+describe.each(SUITES)("openRequestLink (%s)", (_name, suite) => {
+  beforeEach(() => void (made.suite = suite));
+
   /** The sender view of a server that holds the request, answering with `answer`. */
   function senderApi(answer: () => Promise<SenderRequest>) {
     const calls: string[] = [];
@@ -498,8 +553,12 @@ describe("openRequestLink", () => {
       },
     };
   }
-  const view = (brief: SenderRequest["brief"]): SenderRequest => ({
+  const view = (
+    brief: SenderRequest["brief"],
+    sealedKey: PreparedRequest["body"]["sealedKey"] | null = null,
+  ): SenderRequest => ({
     brief,
+    sealedKey: sealedKey ?? null,
     open: true,
     closesAt: "2099-01-01T00:00:00.000Z",
     uploadsLeft: 3,
@@ -513,7 +572,7 @@ describe("openRequestLink", () => {
       asks: ["files", "note"],
       template: [{ type: "text", format: "plain", label: "What broke?", text: "" }],
     });
-    const api = senderApi(async () => view(prepared.body.brief));
+    const api = senderApi(async () => view(prepared.body.brief, prepared.body.sealedKey));
     const opened = await openRequestLink(api, REQUEST_ID, prepared.uploadFragment);
     if (opened.state !== "ready") throw new Error(opened.state);
     expect(opened.brief).toEqual({
@@ -523,8 +582,8 @@ describe("openRequestLink", () => {
     });
     expect(api.calls).toEqual([opened.access.uploadToken]);
     expect(opened.access.uploadToken).toBe(prepared.body.uploadToken);
-    // The public key comes from the link.
-    expect(opened.access.publicKey).toEqual(fromBase64url(prepared.uploadFragment).slice(1, 66));
+    expect(opened.access.recipient).toEqual(await recipientOf(prepared));
+    expect(opened.access.recipient.suite).toBe(suite);
     expect(opened.status.uploadsLeft).toBe(3);
   });
 
@@ -558,13 +617,18 @@ describe("openRequestLink", () => {
 
   it("leaves a note written freely when the template does not parse", async () => {
     // The brief format only checks that a template is an object, the note format reads it.
-    const { local, server } = await createFileRequest({ asks: ["note"], template: { v: 99 } });
-    const brief = {
-      ciphertext: toBase64url(server.brief.ciphertext),
-      nonce: toBase64url(server.brief.nonce),
-    };
-    const api = senderApi(async () => view(brief));
-    const fragment = encodeUploadFragment(local.publicKey, local.linkSecret);
+    const { local, server } = await createFileRequest(
+      { asks: ["note"], template: { v: 99 } },
+      loadRequestKem,
+    );
+    const text = (sealed: { ciphertext: Uint8Array; nonce: Uint8Array }) => ({
+      ciphertext: toBase64url(sealed.ciphertext),
+      nonce: toBase64url(sealed.nonce),
+    });
+    const api = senderApi(async () =>
+      view(text(server.brief), server.sealedKey && text(server.sealedKey)),
+    );
+    const fragment = encodeUploadFragment(local.link);
     const opened = await openRequestLink(api, REQUEST_ID, fragment);
     if (opened.state !== "ready") throw new Error(opened.state);
     expect(opened.brief).toEqual({ title: null, asks: ["note"], template: null });
@@ -574,11 +638,94 @@ describe("openRequestLink", () => {
     const prepared = await prepareRequest({ title: "Mine" });
     const other = await prepareRequest({ title: "Swapped in" });
     for (const brief of [null, other.body.brief]) {
-      const api = senderApi(async () => view(brief));
+      const api = senderApi(async () => view(brief, prepared.body.sealedKey));
       expect(await openRequestLink(api, REQUEST_ID, prepared.uploadFragment)).toEqual({
         state: "broken",
       });
     }
+  });
+
+  it("calls a request the server no longer takes for its encryption retired", async () => {
+    const prepared = await prepareRequest({});
+    const api = senderApi(async () => {
+      throw new ApiError(410, "No longer supported");
+    });
+    expect(await openRequestLink(api, REQUEST_ID, prepared.uploadFragment)).toEqual({
+      state: "retired",
+    });
+  });
+});
+
+describe("the suite of a request", () => {
+  const api = (body: PreparedRequest["body"], sealedKey: SenderRequest["sealedKey"]) => ({
+    fetchRequestForSender: vi.fn(async (): Promise<SenderRequest> => ({
+      brief: body.brief,
+      sealedKey,
+      open: true,
+      closesAt: "2099-01-01T00:00:00.000Z",
+      uploadsLeft: 3,
+      maxUploadSize: 4096,
+      maxFilesPerUpload: 32,
+    })),
+  });
+
+  it("sends the suite, and the encrypted public key only where the link has no room for it", async () => {
+    made.suite = REQUEST_SUITE_P256;
+    const old = await prepareRequest({});
+    expect(old.body.suite).toBe(1);
+    expect(old.body).not.toHaveProperty("sealedKey");
+    expect(old.uploadFragment).toHaveLength(131);
+
+    made.suite = REQUEST_SUITE_HYBRID;
+    const current = await prepareRequest({});
+    expect(current.body.suite).toBe(2);
+    expect(fromBase64url(current.body.sealedKey!.ciphertext)).toHaveLength(1681);
+    expect(current.uploadFragment).toHaveLength(87);
+  });
+
+  it("gives no key to send to when the server drops or swaps the public key", async () => {
+    made.suite = REQUEST_SUITE_HYBRID;
+    const prepared = await prepareRequest({});
+    const other = await prepareRequest({});
+    const { ciphertext, nonce } = prepared.body.sealedKey!;
+    const changed = `${ciphertext[0] === "A" ? "B" : "A"}${ciphertext.slice(1)}`;
+    for (const sealedKey of [null, other.body.sealedKey!, { ciphertext: changed, nonce }]) {
+      expect(
+        await openRequestLink(api(prepared.body, sealedKey), REQUEST_ID, prepared.uploadFragment),
+      ).toEqual({ state: "broken" });
+    }
+  });
+
+  it("calls a link of a later version newer, without asking the server", async () => {
+    made.suite = REQUEST_SUITE_HYBRID;
+    const prepared = await prepareRequest({});
+    const server = api(prepared.body, null);
+    const bytes = fromBase64url(prepared.uploadFragment);
+    bytes[0] = 0x03;
+    expect(await openRequestLink(server, REQUEST_ID, toBase64url(bytes))).toEqual({
+      state: "newer",
+    });
+    expect(server.fetchRequestForSender).not.toHaveBeenCalled();
+  });
+
+  it("tells a problem of the suite from any other error", () => {
+    expect(suiteProblem(new ApiError(410, "No longer supported"))).toBe("retired");
+    expect(suiteProblem(new ApiError(404, "Not found"))).toBeNull();
+    expect(suiteProblem(new Error("x"))).toBeNull();
+  });
+
+  it("opens an inbox of many uploads in order, a damaged one among them", async () => {
+    made.suite = REQUEST_SUITE_HYBRID;
+    const prepared = await prepareRequest({});
+    const names = Array.from({ length: 19 }, (_, i) => `file-${i}.txt`);
+    const uploads = [];
+    for (const name of names) uploads.push((await senderUpload(prepared, name)).upload);
+    uploads[9]!.wrapEnc = uploads[10]!.wrapEnc;
+    const access = await openInboxLink(prepared.inboxFragment);
+    const opened = await openInbox(REQUEST_ID, inboxFor(prepared.body, uploads), access.keys);
+    expect(
+      opened.uploads.map(({ file }) => (file?.metadata as { name?: string } | undefined)?.name),
+    ).toEqual(names.map((name, i) => (i === 9 ? undefined : name)));
   });
 });
 

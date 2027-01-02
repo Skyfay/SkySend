@@ -16,18 +16,21 @@ import {
   deriveInboxKeys,
   deriveKeyFromPassword,
   deriveKeys,
+  deriveLinkKeys,
   encryptMetadata,
   encryptNoteContent,
   expectedPlaintextSize,
   fromBase64url,
   generateSalt,
   generateSecret,
+  openRecipient,
   openRequestKey,
   randomBytes,
   toBase64url,
   unwrapFileSecret,
   wrapFileSecret,
   PASSWORD_SALT_LENGTH,
+  REQUEST_SUITE_P256,
   TAG_LENGTH,
   type Argon2idHashFn,
 } from "@skysend/crypto";
@@ -78,12 +81,24 @@ async function createNote(blocks: NoteBlock[], password = "") {
     const { key } = await deriveKeyFromPassword(password, passwordSalt, argon2);
     link = applyPasswordProtection(secret, key);
   }
-  return { ...encrypted, salt, link, passwordSalt, authToken: await computeAuthToken(keys.authKey) };
+  return {
+    ...encrypted,
+    salt,
+    link,
+    passwordSalt,
+    authToken: await computeAuthToken(keys.authKey),
+  };
 }
 
 /** Decrypts like useNoteView in the web app, starting from the secret in the link. */
 async function openNote(
-  note: { link: Uint8Array; salt: Uint8Array; ciphertext: Uint8Array; nonce: Uint8Array; passwordSalt?: Uint8Array },
+  note: {
+    link: Uint8Array;
+    salt: Uint8Array;
+    ciphertext: Uint8Array;
+    nonce: Uint8Array;
+    passwordSalt?: Uint8Array;
+  },
   kind: string,
   password = "",
 ) {
@@ -106,7 +121,11 @@ describe("notes encrypted before this version", () => {
       nonce: fromBase64(fixture.nonce),
       ...(fixture.passwordSalt ? { passwordSalt: fromBase64url(fixture.passwordSalt) } : {}),
     };
-    const opened = await openNote(note, fixture.kind, "password" in fixture ? fixture.password : "");
+    const opened = await openNote(
+      note,
+      fixture.kind,
+      "password" in fixture ? fixture.password : "",
+    );
 
     // The server lets the reader in only with the auth token it stored at creation.
     expect(toBase64url(opened.authToken)).toBe(fixture.authToken);
@@ -121,7 +140,9 @@ describe("notes encrypted before this version", () => {
     expect([...kinds].sort()).toEqual(["blocks", "code", "markdown", "password", "sshkey", "text"]);
     expect(fixtures.notes.some((note) => "password" in note && note.kind === NOTE_KIND)).toBe(true);
     expect(fixtures.notes.some((note) => "password" in note && note.kind !== NOTE_KIND)).toBe(true);
-    expect(new Set(fixtures.notes.map((note) => fromBase64url(note.salt).length))).toEqual(new Set([16, 32]));
+    expect(new Set(fixtures.notes.map((note) => fromBase64url(note.salt).length))).toEqual(
+      new Set([16, 32]),
+    );
   });
 });
 
@@ -167,7 +188,9 @@ describe("a note made of blocks", () => {
     const nonce = note.nonce.slice();
     nonce[0]! ^= 0x01;
     await expect(openNote({ ...note, nonce }, NOTE_KIND)).rejects.toThrow();
-    await expect(openNote({ ...note, ciphertext: note.ciphertext.slice(0, -1) }, NOTE_KIND)).rejects.toThrow();
+    await expect(
+      openNote({ ...note, ciphertext: note.ciphertext.slice(0, -1) }, NOTE_KIND),
+    ).rejects.toThrow();
   });
 
   it("encrypts the same note to a different nonce and ciphertext every time", async () => {
@@ -199,7 +222,13 @@ describe("a note sent into a file request", () => {
   it("travels padded, as an upload wrapped to the requester, and opens in the inbox", async () => {
     const requestId = crypto.randomUUID();
     const uploadId = crypto.randomUUID();
-    const { local, server } = await createFileRequest({ asks: ["note"] });
+    // The suite makes no difference to the note, and this one needs no KEM from outside.
+    const noKem = () => Promise.reject(new Error("The P-256 suite needs no KEM"));
+    const { local, server } = await createFileRequest(
+      { asks: ["note"] },
+      noKem,
+      REQUEST_SUITE_P256,
+    );
     const blocks: NoteBlock[] = [
       { type: "password", entries: [{ label: "PIN", value: "4711" }] },
       { type: "text", format: "plain", text: "Behind the plant", label: "Where" },
@@ -215,7 +244,13 @@ describe("a note sent into a file request", () => {
     const ciphertext = new Uint8Array(await new Response(encrypted).arrayBuffer());
     expect(ciphertext.length).toBe(calculateEncryptedSize(bytes.length));
     const meta = await encryptMetadata({ type: "note", size: bytes.length }, keys.metaKey);
-    const wrapped = await wrapFileSecret(local.publicKey, requestId, uploadId, secret);
+    const wrapped = await wrapFileSecret(
+      await openRecipient(local.link, (await deriveLinkKeys(local.link)).sealKey, null),
+      requestId,
+      uploadId,
+      secret,
+      noKem,
+    );
 
     // The requester: the vault, the unwrap, the metadata of a request upload, the note.
     const { inboxKey } = await deriveInboxKeys(local.inboxSecret);
@@ -224,6 +259,7 @@ describe("a note sent into a file request", () => {
       server.vaultNonce,
       inboxKey,
       server.brief,
+      noKem,
     );
     const fileKeys = await deriveKeys(
       await unwrapFileSecret(requestKey, requestId, uploadId, wrapped),

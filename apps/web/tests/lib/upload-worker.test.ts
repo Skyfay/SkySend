@@ -2,12 +2,27 @@ import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 import {
   createFileRequest,
   deriveInboxKeys,
+  deriveLinkKeys,
   fromBase64url,
   generateSalt,
   generateSecret,
+  openRecipient,
   openRequestKey,
   unwrapFileSecret,
+  REQUEST_SUITE_HYBRID,
+  REQUEST_SUITE_P256,
+  type RequestSuite,
 } from "@skysend/crypto";
+import { loadRequestKem } from "@skysend/transfer";
+
+/** A new request with what a sender gets from its link. */
+async function newRequest(suite: RequestSuite = REQUEST_SUITE_HYBRID) {
+  const { local, server } = await createFileRequest({}, loadRequestKem, suite);
+  const { sealKey } = await deriveLinkKeys(local.link);
+  // The page hands it to the worker with postMessage, so it has to survive a clone.
+  const recipient = structuredClone(await openRecipient(local.link, sealKey, server.sealedKey));
+  return { local, server, recipient };
+}
 
 /**
  * Runs the real upload worker in this thread: `self` is the global object, its messages
@@ -144,8 +159,7 @@ beforeEach(() => {
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
       requests.push({ url, init });
-      if (url.endsWith("/api/config"))
-        return json(serverConfig());
+      if (url.endsWith("/api/config")) return json(serverConfig());
       if (url.endsWith("/upload/init")) {
         return initStatus === 201
           ? json({ id: initId }, 201)
@@ -202,52 +216,59 @@ describe("upload worker", () => {
     expect(posted.some((m) => m.type === "session")).toBe(false);
   });
 
-  it("uploads into a request and wraps the file secret so only the requester unwraps it", async () => {
-    const created = await createFileRequest();
-    const secret = generateSecret();
-    await onmessage(
-      message({
-        secret: secret.slice().buffer,
-        request: {
-          id: REQUEST_ID,
-          uploadToken: "upload-token",
-          publicKey: created.local.publicKey.slice().buffer,
-        },
-      }),
-    );
-    expect(posted.at(-1)).toEqual({ type: "delivered", id: UPLOAD_ID });
+  it.each([
+    ["P-256", REQUEST_SUITE_P256],
+    ["hybrid", REQUEST_SUITE_HYBRID],
+  ] as const)(
+    "wraps the file secret of an upload into a %s request so only the requester unwraps it",
+    async (_name, suite) => {
+      const created = await newRequest(suite);
+      const secret = generateSecret();
+      await onmessage(
+        message({
+          secret: secret.slice().buffer,
+          request: {
+            id: REQUEST_ID,
+            uploadToken: "upload-token",
+            recipient: created.recipient,
+          },
+        }),
+      );
+      expect(posted.at(-1)).toEqual({ type: "delivered", id: UPLOAD_ID });
 
-    const base = `/api/request/${REQUEST_ID}/upload`;
-    const init = requests.find((r) => r.url === `${base}/init`)!;
-    const headers = init.init!.headers as Record<string, string>;
-    expect(headers["X-Upload-Token"]).toBe("upload-token");
-    expect(headers["X-Auth-Token"]).toBeUndefined();
-    expect(headers["X-Owner-Token"]).toBeUndefined();
-    expect(requests.some((r) => r.url === `${base}/${UPLOAD_ID}/chunk?index=0`)).toBe(true);
-    // No metadata call and no share link: everything travels with the finalize.
-    expect(requests.some((r) => r.url.includes("/api/meta/"))).toBe(false);
+      const base = `/api/request/${REQUEST_ID}/upload`;
+      const init = requests.find((r) => r.url === `${base}/init`)!;
+      const headers = init.init!.headers as Record<string, string>;
+      expect(headers["X-Upload-Token"]).toBe("upload-token");
+      expect(headers["X-Auth-Token"]).toBeUndefined();
+      expect(headers["X-Owner-Token"]).toBeUndefined();
+      expect(requests.some((r) => r.url === `${base}/${UPLOAD_ID}/chunk?index=0`)).toBe(true);
+      // No metadata call and no share link: everything travels with the finalize.
+      expect(requests.some((r) => r.url.includes("/api/meta/"))).toBe(false);
 
-    const finalize = requests.find((r) => r.url === `${base}/${UPLOAD_ID}/finalize`)!;
-    const body = JSON.parse(finalize.init!.body as string) as Record<string, string>;
-    expect(Object.keys(body).sort()).toEqual([
-      "encryptedMeta",
-      "metaNonce",
-      "wrapCiphertext",
-      "wrapEnc",
-    ]);
-    const { inboxKey } = await deriveInboxKeys(created.local.inboxSecret);
-    const key = await openRequestKey(
-      created.server.vault,
-      created.server.vaultNonce,
-      inboxKey,
-      created.server.brief,
-    );
-    const unwrapped = await unwrapFileSecret(key, REQUEST_ID, UPLOAD_ID, {
-      enc: fromBase64url(body.wrapEnc!),
-      ciphertext: fromBase64url(body.wrapCiphertext!),
-    });
-    expect(unwrapped).toEqual(secret);
-  });
+      const finalize = requests.find((r) => r.url === `${base}/${UPLOAD_ID}/finalize`)!;
+      const body = JSON.parse(finalize.init!.body as string) as Record<string, string>;
+      expect(Object.keys(body).sort()).toEqual([
+        "encryptedMeta",
+        "metaNonce",
+        "wrapCiphertext",
+        "wrapEnc",
+      ]);
+      const { inboxKey } = await deriveInboxKeys(created.local.inboxSecret);
+      const key = await openRequestKey(
+        created.server.vault,
+        created.server.vaultNonce,
+        inboxKey,
+        created.server.brief,
+        loadRequestKem,
+      );
+      const unwrapped = await unwrapFileSecret(key, REQUEST_ID, UPLOAD_ID, {
+        enc: fromBase64url(body.wrapEnc!),
+        ciphertext: fromBase64url(body.wrapCiphertext!),
+      });
+      expect(unwrapped).toEqual(secret);
+    },
+  );
 
   it.each([
     [409, "File request is full", "full"],
@@ -259,7 +280,7 @@ describe("upload worker", () => {
     [429, "Upload quota exceeded. Try again later.", "quota"],
     [429, "Too many requests", "Too many requests"],
   ])("names a refused init with %i %s as %s", async (status, error, code) => {
-    const created = await createFileRequest();
+    const created = await newRequest();
     initStatus = status;
     initError = error;
     await onmessage(
@@ -267,7 +288,7 @@ describe("upload worker", () => {
         request: {
           id: REQUEST_ID,
           uploadToken: "t",
-          publicKey: created.local.publicKey.slice().buffer,
+          recipient: created.recipient,
         },
       }),
     );
@@ -275,13 +296,13 @@ describe("upload worker", () => {
   });
 
   it("reserves the slot of the note with the files and hands the hold on", async () => {
-    const created = await createFileRequest();
+    const created = await newRequest();
     const hold = "AbCdEfGhIjKlMnOpQrStUv";
     finalizeExtra = { hold };
     const request = {
       id: REQUEST_ID,
       uploadToken: "t",
-      publicKey: created.local.publicKey.slice().buffer,
+      recipient: created.recipient,
     };
     await onmessage(message({ request: { ...request, reserveNext: true } }));
     expect(posted.at(-1)).toEqual({ type: "delivered", id: UPLOAD_ID, hold });
@@ -299,14 +320,14 @@ describe("upload worker", () => {
   });
 
   it("drops a hold that does not look like one the server makes", async () => {
-    const created = await createFileRequest();
+    const created = await newRequest();
     finalizeExtra = { hold: "../../etc" };
     await onmessage(
       message({
         request: {
           id: REQUEST_ID,
           uploadToken: "t",
-          publicKey: created.local.publicKey.slice().buffer,
+          recipient: created.recipient,
           reserveNext: true,
         },
       }),
@@ -315,14 +336,14 @@ describe("upload worker", () => {
   });
 
   it("names a request deleted during the upload at finalize", async () => {
-    const created = await createFileRequest();
+    const created = await newRequest();
     finalizeStatus = 404;
     await onmessage(
       message({
         request: {
           id: REQUEST_ID,
           uploadToken: "t",
-          publicKey: created.local.publicKey.slice().buffer,
+          recipient: created.recipient,
         },
       }),
     );
@@ -331,14 +352,14 @@ describe("upload worker", () => {
   });
 
   it("sends no chunk when the server answers init with something that is not an upload ID", async () => {
-    const created = await createFileRequest();
+    const created = await newRequest();
     initId = "../../etc";
     await onmessage(
       message({
         request: {
           id: REQUEST_ID,
           uploadToken: "t",
-          publicKey: created.local.publicKey.slice().buffer,
+          recipient: created.recipient,
         },
       }),
     );
@@ -363,7 +384,7 @@ describe("upload worker", () => {
 
     it("uploads into a request over the same WebSocket protocol", async () => {
       wsEnabled = true;
-      const created = await createFileRequest();
+      const created = await newRequest();
       const secret = generateSecret();
       await onmessage(
         message({
@@ -372,7 +393,7 @@ describe("upload worker", () => {
           request: {
             id: REQUEST_ID,
             uploadToken: "upload-token",
-            publicKey: created.local.publicKey.slice().buffer,
+            recipient: created.recipient,
           },
         }),
       );
@@ -405,6 +426,7 @@ describe("upload worker", () => {
         created.server.vaultNonce,
         inboxKey,
         created.server.brief,
+        loadRequestKem,
       );
       const unwrapped = await unwrapFileSecret(key, REQUEST_ID, UPLOAD_ID, {
         enc: fromBase64url(finalize.wrapEnc!),
@@ -419,14 +441,14 @@ describe("upload worker", () => {
       wsEnabled = true;
       const hold = "AbCdEfGhIjKlMnOpQrStUv";
       finalizeExtra = { hold };
-      const created = await createFileRequest();
+      const created = await newRequest();
       await onmessage(
         message({
           apiBase: API,
           request: {
             id: REQUEST_ID,
             uploadToken: "t",
-            publicKey: created.local.publicKey.slice().buffer,
+            recipient: created.recipient,
             reserveNext: true,
           },
         }),
@@ -440,14 +462,14 @@ describe("upload worker", () => {
     it("falls back to HTTP chunks when the handshake fails", async () => {
       wsEnabled = true;
       wsHandshakeFails = true;
-      const created = await createFileRequest();
+      const created = await newRequest();
       await onmessage(
         message({
           apiBase: API,
           request: {
             id: REQUEST_ID,
             uploadToken: "t",
-            publicKey: created.local.publicKey.slice().buffer,
+            recipient: created.recipient,
           },
         }),
       );
@@ -461,14 +483,14 @@ describe("upload worker", () => {
     it("names a refusal over WebSocket the same as over HTTP", async () => {
       wsEnabled = true;
       wsInitReply = { type: "error", message: "File request is full", status: 409 };
-      const created = await createFileRequest();
+      const created = await newRequest();
       await onmessage(
         message({
           apiBase: API,
           request: {
             id: REQUEST_ID,
             uploadToken: "t",
-            publicKey: created.local.publicKey.slice().buffer,
+            recipient: created.recipient,
           },
         }),
       );
@@ -478,14 +500,14 @@ describe("upload worker", () => {
     it("refuses an upload id the server did not make", async () => {
       wsEnabled = true;
       wsInitReply = { type: "ready", id: "../other-request" };
-      const created = await createFileRequest();
+      const created = await newRequest();
       await onmessage(
         message({
           apiBase: API,
           request: {
             id: REQUEST_ID,
             uploadToken: "t",
-            publicKey: created.local.publicKey.slice().buffer,
+            recipient: created.recipient,
           },
         }),
       );

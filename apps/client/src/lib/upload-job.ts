@@ -269,6 +269,9 @@ export async function openRequest(url: string): Promise<OpenRequest> {
       invalid: "This upload link is not complete. Copy it again from where you got it.",
       gone: "This request no longer exists.",
       broken: "This request cannot be read. Ask whoever sent it for a new link.",
+      newer: "This request needs a newer version of the CLI. Run skysend update and try again.",
+      retired:
+        "This request uses an old encryption that is no longer supported. Ask whoever sent it for a new link.",
     }[opened.state]);
   }
   const { brief, status } = opened;
@@ -350,7 +353,7 @@ export async function runRequestUpload(
       fileCount: files.length,
       metadata: { ...metadata, submission: newSubmission() },
       plaintext: abortable(plaintextOf(files, metadata), job.signal),
-      request: { id: request.id, uploadToken: request.access.uploadToken, publicKey: request.access.publicKey },
+      request: { id: request.id, uploadToken: request.access.uploadToken, recipient: request.access.recipient },
       ...events,
       onTransport: (used, fallback, reason) => {
         transport = used;

@@ -35,7 +35,7 @@ Browser (Client)                              Server
 | Nonce Handling | Counter-based XOR (32-bit big-endian) |
 | Auth Token | HMAC-SHA256 |
 | Password KDF | Argon2id (64 MiB memory, 3 iterations, 1 parallelism) |
-| File Request Key Wrap | HPKE base mode (RFC 9180): DHKEM(P-256, HKDF-SHA256), HKDF-SHA256, AES-256-GCM |
+| File Request Key Wrap | HPKE base mode (RFC 9180): MLKEM1024-P384 (ML-KEM-1024 and P-384 together), HKDF-SHA384, AES-256-GCM. Requests from before the hybrid: DHKEM(P-256, HKDF-SHA256), HKDF-SHA256, AES-256-GCM |
 
 ## Key Derivation
 
@@ -209,17 +209,20 @@ A [file request](/user-guide/file-requests) lets someone upload into an inbox th
 ```
 Requester                                     Server
 ---------------------------------------       ------
-1. Generate a P-256 key pair, an inbox
+1. Generate a hybrid key pair, an inbox
    secret and a link secret
 2. Seal the private key with a key from
-   the inbox secret (the vault)
-3. Send vault + three derived tokens ------> Stores the vault and the tokens
-4. Upload link:  /request/<id>#<public key + link secret>
+   the inbox secret (the vault), and the
+   public key with one from the link secret
+3. Send vault, sealed public key
+   and three derived tokens ---------------> Stores all of it
+4. Upload link:  /request/<id>#<hash of the public key + link secret>
    Inbox link:   /inbox/<id>#<inbox secret>
 
 Sender                                        Server
 ---------------------------------------       ------
-5. Public key from the upload link only
+5. Open the public key with the link and
+   check it against the hash in the link
 6. Encrypt file and metadata as above
 7. HPKE-seal the file secret to the
    public key, bound to request and upload
@@ -231,7 +234,9 @@ Requester
 10. Unseal each file secret, decrypt as above
 ```
 
-The server never learns the public key. A server that handed it out could swap in its own and read every upload, so it travels only in the upload link and inside the vault. The details are on the [File Requests cryptography page](/developer-guide/crypto/file-requests).
+The key pair joins two methods, ML-KEM-1024 and the elliptic curve P-384. Traffic recorded today stays secret as long as one of them holds, also against a quantum computer later. Requests made before this have a P-256 key pair, whose public key stands in the upload link. Their links keep working.
+
+The server never learns the public key. It holds the key only encrypted, and a key it swaps does not match the hash in the link, so the sender's browser refuses to send. The details are on the [File Requests cryptography page](/developer-guide/crypto/file-requests).
 
 ## Security Invariants
 

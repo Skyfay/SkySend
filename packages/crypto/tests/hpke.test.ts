@@ -6,6 +6,7 @@ import {
   importPublicKey,
   keySchedule,
   openBase,
+  P256_SCHEDULE,
   sealBase,
   type EphemeralKeyPair,
 } from "../src/hpke.js";
@@ -59,7 +60,7 @@ describe("HPKE against the CFRG test vectors", () => {
   });
 
   it("should derive the vector's key schedule", async () => {
-    const schedule = await keySchedule(fromHex(vectors.shared_secret), info);
+    const schedule = await keySchedule(P256_SCHEDULE, fromHex(vectors.shared_secret), info);
     expect(toHex(schedule.context)).toBe(vectors.key_schedule_context);
     expect(toHex(schedule.secret)).toBe(vectors.secret);
     expect(toHex(schedule.key)).toBe(vectors.key);

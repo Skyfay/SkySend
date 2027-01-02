@@ -87,6 +87,15 @@ export function RequestUploadPage() {
       />
     );
   }
+  if (sender.phase === "newer" || sender.phase === "retired") {
+    return (
+      <LinkGone
+        icon={AlertCircle}
+        title={t(`requestUpload.${sender.phase}`)}
+        text={t(`requestUpload.${sender.phase}Text`)}
+      />
+    );
+  }
   if (sender.phase === "gone") {
     return (
       <LinkGone

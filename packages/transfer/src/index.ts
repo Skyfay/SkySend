@@ -61,7 +61,13 @@ export { createEncryptedNote, openNote } from "./note.js";
 export type { NoteOptions, OpenedNote, OpenNoteOptions, SharedNote } from "./note.js";
 
 // A file request: creating one, and reading its upload link as a sender
-export { briefFits, newSubmission, openRequestLink, prepareRequest } from "./request.js";
+export {
+  briefFits,
+  newSubmission,
+  openRequestLink,
+  prepareRequest,
+  suiteProblem,
+} from "./request.js";
 export type { OpenedRequestLink, PreparedRequest, RequestAccess, SenderBrief } from "./request.js";
 
 // The inbox of a file request, opened with the key in its link
@@ -141,3 +147,6 @@ export type {
   ReceiveOptions,
   SendOptions,
 } from "./pair.js";
+
+// The KEM of the hybrid suite, for a caller that makes or opens requests with the crypto package
+export { loadRequestKem } from "./request-kem.js";
